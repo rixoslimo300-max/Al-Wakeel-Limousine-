@@ -387,12 +387,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         const pax = parseStrictInt(next.passengersCount);
         const bags = parseStrictInt(next.luggageCount);
 
-        if (pax !== null && pax >= 1 && bags !== null && bags >= 0 && !prev.serviceCategory) {
+        if (pax !== null && pax >= 1 && bags !== null && bags >= 0) {
           const outAlloc = allocateVehicleForTrip({
             passengersCount: pax,
             luggageCount: bags,
-            preferredCategory: null,
+            preferredCategory: prev.serviceCategory,
           });
+          // Re-evaluate on every capacity change so a stale Sedan/SUV selection
+          // cannot survive a luggage/passenger increase.
           next.serviceCategory = outAlloc.effectiveCategory;
         }
       }
