@@ -6,7 +6,6 @@ on:
       - ai-development
       - main
       - integration/main-validation
-      - fix/bun-lockfile-sync
   pull_request:
     branches:
       - main
@@ -40,36 +39,3 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
-
-  regenerate-bun-lock:
-    name: Regenerate Bun lockfile
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/bun-lockfile-sync'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout fix branch
-        uses: actions/checkout@v4
-        with:
-          ref: fix/bun-lockfile-sync
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.4.4"
-
-      - name: Regenerate lockfile from package.json
-        run: bun install --lockfile-only
-
-      - name: Commit updated lockfile if changed
-        run: |
-          if git diff --quiet -- bun.lock; then
-            echo "bun.lock is already synchronized."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bun.lock
-          git commit -m "fix: synchronize bun lockfile"
-          git push origin HEAD:fix/bun-lockfile-sync
