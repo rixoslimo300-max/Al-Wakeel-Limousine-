@@ -79,7 +79,7 @@ function sanitizeText(value: string | undefined | null): string {
 }
 
 function isValidTimeInput(value: string): boolean {
-  return /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 function isTimeAlreadyPassed(dateValue: string, timeValue: string): boolean {
