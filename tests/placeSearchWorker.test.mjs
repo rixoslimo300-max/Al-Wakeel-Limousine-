@@ -5,14 +5,28 @@ import worker, { SearchCoordinator } from '../workers/place-search/worker.js';
 function createStorage() {
   const values = new Map();
   let transactionTail = Promise.resolve();
+  let alarm = null;
   return {
     async get(key) { return values.get(key); },
     async put(key, value) { values.set(key, structuredClone(value)); },
-    async delete(key) { values.delete(key); },
+    async delete(keyOrKeys) {
+      for (const key of Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]) values.delete(key);
+    },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async list({ prefix = '', limit = 1000 } = {}) {
+      return new Map([...values.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(0, limit));
+    },
     transaction(callback) {
       const run = transactionTail.then(() => callback({
         get: async (key) => values.get(key),
         put: async (key, value) => values.set(key, structuredClone(value)),
+        delete: async (keyOrKeys) => {
+          for (const key of Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]) values.delete(key);
+        },
       }));
       transactionTail = run.catch(() => {});
       return run;
@@ -28,7 +42,11 @@ function createEnvironment() {
       idFromName(name) { return name; },
       get(id) {
         if (!objects.has(id)) {
-          const coordinator = new SearchCoordinator({ storage: createStorage() }, env);
+          const storage = createStorage();
+          const coordinator = new SearchCoordinator({
+            storage,
+            blockConcurrencyWhile: (callback) => callback(),
+          }, env);
           objects.set(id, coordinator);
         }
         const coordinator = objects.get(id);
