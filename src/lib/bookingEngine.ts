@@ -374,13 +374,13 @@ export function allocateVehicleForTrip(params: {
     matchedRuleNumber = 3;
     matrixVehicleId = 'toyota-hiace-m55';
     matrixCategory = 'mini_van';
-  } else if (bags === 5 && pax <= 4) {
-    // 4. luggageCount === 5 && passengersCount <= 4 -> Mitsubishi Xpander (Metallic Grey)
+  } else if (bags >= 4 && pax <= 4) {
+    // 4. luggageCount > 3 && passengersCount <= 4 -> Mitsubishi Xpander (Metallic Grey)
     matchedRuleNumber = 4;
     matrixVehicleId = 'mitsubishi-xpander';
     matrixCategory = 'mini_van';
-  } else if (bags <= 4 && pax <= 4) {
-    // 5. luggageCount <= 4 && passengersCount <= 4 -> Soueast S07 (Black)
+  } else if (bags <= 3 && pax <= 4) {
+    // 5. luggageCount <= 3 && passengersCount <= 4 -> Soueast S07 (Black)
     matchedRuleNumber = 5;
     matrixVehicleId = 'soueast-s07';
     matrixCategory = 'suv_premium';
@@ -454,7 +454,7 @@ export function allocateVehicleForTrip(params: {
       : 'لوجود 7 إلى 10 ركاب، تم تخصيص فئة ميني فان (Toyota Hiace M55) تلقائيًا.';
   } else if (matchedRuleNumber === 4 && effectiveCategory !== 'mini_van_premium') {
     noticeAr =
-      'لوجود 5 حقائب مع حتى 4 ركاب، تم تخصيص فئة ميني فان (Mitsubishi Xpander) تلقائيًا، ويمكنك اختيار «ميني فان بريميوم» المستقلة عند الرغبة.';
+      'لوجود أكثر من 3 حقائب مع حتى 4 ركاب، تم تخصيص فئة ميني فان (Mitsubishi Xpander) تلقائيًا، ويمكنك اختيار «ميني فان بريميوم» المستقلة عند الرغبة.';
   } else if (params.preferredCategory === 'sedan_comfort' && !sedanEligible) {
     noticeAr =
       'نظرًا لعدد الركاب أو الحقائب، تم التحديث تلقائيًا إلى فئة بريميوم (Soueast S07) المناسبة للسعة.';
