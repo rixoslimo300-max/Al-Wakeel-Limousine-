@@ -9,6 +9,8 @@ const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_LIMIT = 40;
 const MAX_QUERY_LENGTH = 160;
 const MAX_CITY_LENGTH = 100;
+const CLEANUP_BATCH_SIZE = 500;
+const CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
@@ -42,10 +44,19 @@ async function sha256Hex(value) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+function expiryIndexKey(prefix, expiresAt, id) {
+  return `${prefix}${String(expiresAt).padStart(13, '0')}:${id}`;
+}
+
 export class SearchCoordinator {
   constructor(ctx) {
     this.ctx = ctx;
     this.inFlight = new Map();
+    ctx.blockConcurrencyWhile(async () => {
+      if (await ctx.storage.getAlarm() === null) {
+        await ctx.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+      }
+    });
   }
 
   async fetch(request) {
@@ -102,7 +113,15 @@ export class SearchCoordinator {
         ? current
         : { count: 0, resetAt: now + RATE_WINDOW_MS };
 
+      if (current && current.resetAt <= now && current.expiryKey) {
+        await transaction.delete(current.expiryKey);
+      }
+
       windowState.count += 1;
+      if (!windowState.expiryKey) {
+        windowState.expiryKey = expiryIndexKey('rate-expiry:', windowState.resetAt, rateKey);
+        await transaction.put(windowState.expiryKey, storageKey);
+      }
       await transaction.put(storageKey, windowState);
 
       return {
@@ -132,8 +151,8 @@ export class SearchCoordinator {
       };
     }
 
-    if (stored && stored.expiresAt <= now) {
-      await this.ctx.storage.delete(storageKey);
+    if (stored) {
+      await this.ctx.storage.delete([storageKey, stored.expiryKey].filter(Boolean));
     }
 
     const searchText = city ? `${query} ${city}` : query;
@@ -163,15 +182,19 @@ export class SearchCoordinator {
       const providerData = await response.json();
       const features = sanitizePhotonFeatures(providerData?.features);
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
+      const expiresAt = now + ttl * 1000;
+      const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);
       const cacheValue = {
         features,
         attribution: '© OpenStreetMap contributors · Photon',
         provider: 'Photon',
         cachedAt: now,
-        expiresAt: now + ttl * 1000,
+        expiresAt,
+        expiryKey,
       };
 
       await this.ctx.storage.put(storageKey, cacheValue);
+      await this.ctx.storage.put(expiryKey, storageKey);
 
       return {
         status: 200,
@@ -192,6 +215,35 @@ export class SearchCoordinator {
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  async alarm() {
+    const now = Date.now();
+    let needsQuickRetry = false;
+
+    for (const prefix of ['place-expiry:', 'rate-expiry:']) {
+      const entries = await this.ctx.storage.list({
+        prefix,
+        limit: CLEANUP_BATCH_SIZE,
+      });
+      const keysToDelete = [];
+
+      for (const [indexKey, targetKey] of entries) {
+        const timestamp = Number(indexKey.slice(prefix.length).split(':', 1)[0]);
+        if (!Number.isFinite(timestamp) || timestamp > now) break;
+        keysToDelete.push(indexKey, targetKey);
+      }
+
+      if (keysToDelete.length > 0) {
+        await this.ctx.storage.delete(keysToDelete);
+      }
+
+      if (entries.size === CLEANUP_BATCH_SIZE && keysToDelete.length === CLEANUP_BATCH_SIZE * 2) {
+        needsQuickRetry = true;
+      }
+    }
+
+    await this.ctx.storage.setAlarm(Date.now() + (needsQuickRetry ? 1000 : CLEANUP_INTERVAL_MS));
   }
 }
 
