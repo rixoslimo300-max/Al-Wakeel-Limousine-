@@ -1072,6 +1072,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <input
                       id="daily-name"
                       type="text"
+                      autoComplete="name"
                       placeholder="الاسم الكامل"
                       value={dailyName}
                       onChange={(e) => {
@@ -1097,6 +1098,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <input
                       id="daily-phone"
                       type="tel"
+                      autoComplete="tel"
                       dir="ltr"
                       placeholder="+20 10..."
                       value={dailyPhone}
