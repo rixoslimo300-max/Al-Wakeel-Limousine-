@@ -13,6 +13,7 @@ interface PlaceAutocompleteProps {
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
+  autoComplete?: string;
 }
 
 export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
@@ -22,6 +23,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   pricingRules,
   placeholder,
   className,
+  autoComplete = 'street-address',
 }) => {
   const [query, setQuery] = useState('');
   const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
@@ -102,7 +104,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         id={id}
         type="text"
         required
-        autoComplete="off"
+        autoComplete={autoComplete}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showPanel && (status === 'ready' || status === 'loading' || status === 'empty')}
