@@ -2,7 +2,7 @@
 
 ## Scope
 
-This change introduces a standalone, read-only place-search service. It does not alter booking records, Firestore rules, pricing, or the customer booking UI.
+This change introduces a read-only place-search service and connects it to the four route fields in the customer booking form (outbound pickup/drop-off and return pickup/drop-off). It does not change booking record schemas, Firestore rules, approved pricing values, or booking confirmation behavior.
 
 ## Request flow
 
@@ -22,11 +22,19 @@ The initial adapter uses the public Photon endpoint backed by OpenStreetMap data
 
 Only public place-search results are stored. Customer names, phone numbers, booking details, and account identifiers are not sent to Photon or stored in the shared place cache.
 
-## Safety boundaries
+## Booking UI integration
 
-- Search results are suggestions, not verified pickup/drop-off selections.
-- The client must require an explicit user selection.
-- A selected display label must not silently become a fixed-price route unless it matches an approved pricing route.
+- The mobile booking form requests suggestions after 3 characters with a 450 ms debounce.
+- Suggestions require an explicit click. If the provider is unavailable or no result matches, the customer can explicitly keep the text they entered.
+- The client keeps a short-lived in-memory cache (10 minutes, up to 100 queries) to avoid repeat calls in the same session. The shared Durable Object cache and in-flight coalescing remain the cross-user cache layer.
+- OpenStreetMap/Photon attribution is shown with the suggestions.
+- Outbound and return route fields use the same component and search endpoint.
+
+## Safe route alias handling
+
+- A selected result maps to an approved pricing endpoint only when its name exactly matches a documented Arabic/English airport/city alias, the relevant locality is present in the result address/city, and that endpoint exists in the currently loaded active pricing rules.
+- All other selections retain the full place name plus address. This intentionally causes an unlisted detailed POI (for example, a hotel) to remain quote-required instead of accidentally matching an airport's fixed fare.
+- Manually entered text is retained exactly as entered; existing pricing rules remain the authority for whether it is priced.
 - This service does not confirm vehicle availability or booking acceptance.
 
 ## Test cases
@@ -36,3 +44,8 @@ Only public place-search results are stored. Customer names, phone numbers, book
 - City-specific cache separation.
 - Malformed geospatial result rejection.
 - Simultaneous request coalescing and cache hit behavior must be verified in the Cloudflare preview before UI integration.
+
+
+## Client validation
+
+`tests/placeSearchClient.test.ts` verifies safe endpoint aliasing, locality mismatch handling, quote-safe detailed place labels, and the short-lived browser cache. The existing Worker tests remain part of the same `test:place-search` CI command.
