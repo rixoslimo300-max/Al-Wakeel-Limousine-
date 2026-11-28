@@ -13,8 +13,12 @@ test('pads single-digit months and days for date inputs', () => {
 });
 
 test('vehicle allocation follows passenger and luggage capacity together', () => {
+  const fourPassengersThreeBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 3 });
+  assert.equal(fourPassengersThreeBags.effectiveCategory, 'suv_premium');
+
   const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
-  assert.equal(fourPassengersFourBags.effectiveCategory, 'suv_premium');
+  assert.equal(fourPassengersFourBags.effectiveCategory, 'mini_van');
+  assert.equal(fourPassengersFourBags.matrixVehicleId, 'mitsubishi-xpander');
 
   const fourPassengersFiveBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 5 });
   assert.equal(fourPassengersFiveBags.effectiveCategory, 'mini_van');
