@@ -85,6 +85,29 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("allows a booking with independently structured return-trip details", async () => {
+    const booking = {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+      returnServiceCategory: "sedan_comfort",
+      returnServiceCategoryLabel: "سيدان مريحة",
+      returnEstimatedPrice: 650,
+      returnPricingType: "fixed",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-with-return"), booking));
+  });
+
+  it("rejects incomplete structured return-trip details", async () => {
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-incomplete"), {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
+    }));
+  });
+
   it("rejects booking creation by an unauthenticated visitor", async () => {
     await assertFails(
       setDoc(
