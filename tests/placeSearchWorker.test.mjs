@@ -51,7 +51,7 @@ function createEnvironment() {
         }
         const coordinator = objects.get(id);
         return {
-          fetch: (request) => coordinator.fetch(request),
+          fetch: (input, init) => coordinator.fetch(input instanceof Request ? input : new Request(input, init)),
         };
       },
     },
