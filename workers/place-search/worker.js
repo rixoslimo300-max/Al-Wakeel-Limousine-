@@ -6,7 +6,7 @@ import {
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT = 40;
+const RATE_LIMIT = 150;
 const MAX_QUERY_LENGTH = 160;
 const MAX_CITY_LENGTH = 100;
 const CLEANUP_BATCH_SIZE = 500;
