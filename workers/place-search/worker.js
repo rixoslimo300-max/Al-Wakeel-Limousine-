@@ -73,13 +73,17 @@ export class SearchCoordinator {
     }
 
     const existing = this.inFlight.get(cacheKey);
-    if (existing) return existing;
+    if (existing) {
+      const shared = await existing;
+      return json(shared.body, shared.status);
+    }
 
     const pending = this.resolveSearch({ cacheKey, query, city, lang });
     this.inFlight.set(cacheKey, pending);
 
     try {
-      return await pending;
+      const result = await pending;
+      return json(result.body, result.status);
     } finally {
       this.inFlight.delete(cacheKey);
     }
@@ -116,12 +120,15 @@ export class SearchCoordinator {
     const stored = await this.ctx.storage.get('place-result');
 
     if (stored && stored.cacheKey === cacheKey && stored.expiresAt > now) {
-      return json({
-        features: stored.features,
-        attribution: stored.attribution,
-        cacheHit: true,
-        providerCalls: 0,
-      });
+      return {
+        status: 200,
+        body: {
+          features: stored.features,
+          attribution: stored.attribution,
+          cacheHit: true,
+          providerCalls: 0,
+        },
+      };
     }
 
     if (stored && stored.expiresAt <= now) {
@@ -131,19 +138,23 @@ export class SearchCoordinator {
     const kvValue = await this.env.PLACE_CACHE.get(cacheKey, 'json');
     if (kvValue && kvValue.expiresAt > now) {
       await this.ctx.storage.put('place-result', kvValue);
-      return json({
-        features: kvValue.features,
-        attribution: kvValue.attribution,
-        cacheHit: true,
-        providerCalls: 0,
-      });
+      return {
+        status: 200,
+        body: {
+          features: kvValue.features,
+          attribution: kvValue.attribution,
+          cacheHit: true,
+          providerCalls: 0,
+        },
+      };
     }
 
     const searchText = city ? `${query} ${city}` : query;
     const providerUrl = new URL('https://photon.komoot.io/api/');
     providerUrl.searchParams.set('q', searchText);
     providerUrl.searchParams.set('limit', '8');
-    providerUrl.searchParams.set('lang', lang === 'en' ? 'en' : 'en');
+    providerUrl.searchParams.set('bbox', '24.5,22,37.5,31.8');
+    if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 7000);
@@ -159,7 +170,7 @@ export class SearchCoordinator {
       });
 
       if (!response.ok) {
-        return json({ error: 'place_provider_unavailable' }, 502);
+        return { status: 502, body: { error: 'place_provider_unavailable' } };
       }
 
       const providerData = await response.json();
@@ -181,16 +192,22 @@ export class SearchCoordinator {
         }),
       ]);
 
-      return json({
-        features,
-        attribution: cacheValue.attribution,
-        cacheHit: false,
-        providerCalls: 1,
-      });
+      return {
+        status: 200,
+        body: {
+          features,
+          attribution: cacheValue.attribution,
+          cacheHit: false,
+          providerCalls: 1,
+        },
+      };
     } catch (error) {
-      return json({
-        error: error?.name === 'AbortError' ? 'place_provider_timeout' : 'place_search_failed',
-      }, 503);
+      return {
+        status: 503,
+        body: {
+          error: error?.name === 'AbortError' ? 'place_provider_timeout' : 'place_search_failed',
+        },
+      };
     } finally {
       clearTimeout(timeout);
     }
