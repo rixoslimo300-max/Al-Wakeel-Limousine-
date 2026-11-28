@@ -27,6 +27,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
 
@@ -61,6 +62,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       } catch (error) {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
         setFeatures([]);
+        setErrorMessage(
+          error instanceof Error ? error.message : 'تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.'
+        );
         setStatus('error');
       }
     }, 450);
@@ -134,7 +138,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
           {status === 'error' && (
             <p className="px-3 py-3 text-xs text-amber-200">
-              تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.
+              {errorMessage}
             </p>
           )}
 
