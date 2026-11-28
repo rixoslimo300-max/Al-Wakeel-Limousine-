@@ -294,6 +294,7 @@ export function buildTransferBookingRecord(
     data.airline ? `شركة الطيران: ${data.airline}` : '',
     data.flightNumber ? `رقم الرحلة: ${data.flightNumber}` : '',
     data.actualArrivalTime ? `موعد الوصول الفعلي: ${data.actualArrivalTime}` : '',
+    data.hasReturnTrip ? `رحلة عودة: ${data.returnDate} ${data.returnTime} (من ${data.returnPickupLocation} إلى ${data.returnDropoffLocation})` : '',
     data.companyName ? `الجهة/الشركة: ${data.companyName}` : '',
   ].filter(Boolean).join(' | ');
 
