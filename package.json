@@ -15,7 +15,7 @@
     "test:firestore": "firebase emulators:exec --only firestore --project demo-alwakeel-rules-tests \"node --test tests/firestore.rules.test.js\"",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
-    "test:place-search": "node --test tests/placeSearchCore.test.mjs"
+    "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
