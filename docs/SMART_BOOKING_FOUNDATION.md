@@ -11,7 +11,7 @@ This change introduces a standalone, read-only place-search service. It does not
 3. Apply a per-IP request limit.
 4. Route identical cache identities to the same Durable Object instance.
 5. Coalesce simultaneous requests in that object so one provider request is in flight per identity.
-6. Read/write persistent results in Durable Object SQLite storage and Cloudflare KV.
+6. Read/write persistent results in Durable Object SQLite storage and Cloudflare KV (not used in the final design).
 7. Cache positive results for 30 days and empty results for 3 minutes. Provider errors are not cached.
 
 ## Provider and attribution
