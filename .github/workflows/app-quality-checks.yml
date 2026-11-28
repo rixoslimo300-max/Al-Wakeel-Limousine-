@@ -37,6 +37,9 @@ jobs:
       - name: Run booking engine tests
         run: npm run test:booking
 
+      - name: Run shared place-search tests
+        run: npm run test:place-search
+
       - name: Run Firebase Auth proxy tests
         run: npm run test:auth-proxy
 
