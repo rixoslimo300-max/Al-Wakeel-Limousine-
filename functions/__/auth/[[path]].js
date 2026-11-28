@@ -28,10 +28,12 @@ export async function onRequest({ request }) {
 
   try {
     const upstreamResponse = await fetch(upstreamRequest);
+    const responseHeaders = new Headers(upstreamResponse.headers);
+    responseHeaders.set('cache-control', 'no-store');
     return new Response(upstreamResponse.body, {
       status: upstreamResponse.status,
       statusText: upstreamResponse.statusText,
-      headers: upstreamResponse.headers
+      headers: responseHeaders
     });
   } catch (error) {
     console.error('Firebase Auth proxy request failed:', error);
