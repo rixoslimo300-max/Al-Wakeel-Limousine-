@@ -565,7 +565,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       const customerEmail = auth.currentUser?.email || '';
       const hasReturnTrip = Boolean(formData.hasReturnTrip);
-      const estimatedPrice = pricingSummary.totalPriceEgp ?? 0;
       const outboundPrice = pricingSummary.outboundPriceEgp;
       const outboundPricingType: 'fixed' | 'quote_required' =
         outboundPrice !== null ? 'fixed' : 'quote_required';
@@ -603,6 +602,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         customerEmail,
         serviceId: 'transfer-booking',
         serviceName: `${formData.tripType}: ${formData.pickupLocation} إلى ${formData.dropoffLocation}`,
+        tripType: formData.tripType,
+        airline: formData.tripType === 'استقبال من المطار' ? formData.airline.trim() : '',
+        flightNumber: formData.tripType === 'استقبال من المطار' ? formData.flightNumber.trim() : '',
+        actualArrivalTime: formData.tripType === 'استقبال من المطار' ? formData.actualArrivalTime : '',
         vehicleCategoryId: vehicleCategory,
         pickupLocation: formData.pickupLocation.trim(),
         dropoffLocation: formData.dropoffLocation.trim(),
@@ -611,12 +614,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         luggageCount: pricingSummary.luggageCount || 0,
         notes: notesCombined,
         status: 'pending_review' as const,
-        estimatedPrice,
+        // null means quotation required; never persist a misleading zero fare.
+        estimatedPrice: pricingSummary.totalPriceEgp,
         paymentStatus: 'unpaid' as const,
         createdAt: new Date().toISOString(),
         serviceCategory: vehicleCategory,
         serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
         pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
+        requiresPriceReview: pricingSummary.requiresPriceReview,
+        outboundQuoteReason: pricingSummary.outboundQuote?.quoteReason ?? null,
+        returnQuoteReason: hasReturnTrip ? pricingSummary.returnQuote?.quoteReason ?? null : null,
         assignmentStatus: 'unassigned' as const,
         hasReturnTrip,
         outboundPrice,
