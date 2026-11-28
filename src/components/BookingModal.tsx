@@ -42,6 +42,7 @@ import {
   getLocalDateInputValue,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
+import { buildTransferBookingRecord } from '../lib/bookingRecord';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -593,42 +594,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const vehicleCategory = pricingSummary.outboundAllocation?.effectiveCategory || 'sedan_comfort';
       const categoryMeta = SERVICE_CATEGORIES[vehicleCategory];
 
-      const notesCombined = [
-        formData.notes?.trim(),
-        formData.airline ? `شركة الطيران: ${formData.airline}` : '',
-        formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
-        formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
-        formData.hasReturnTrip
-          ? `رحلة عودة: ${formData.returnDate} ${formData.returnTime} (من ${formData.returnPickupLocation} إلى ${formData.returnDropoffLocation})`
-          : '',
-        formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
-      ]
-        .filter(Boolean)
-        .join(' | ');
-
-      const bookingRecord = {
+      const bookingRecord = buildTransferBookingRecord(
+        formData,
+        pricingSummary,
         customerId,
-        customerName: formData.fullName.trim(),
-        customerPhone: formData.phone.trim(),
         customerEmail,
-        serviceId: 'transfer-booking',
-        serviceName: `${formData.tripType}: ${formData.pickupLocation} إلى ${formData.dropoffLocation}`,
-        vehicleCategoryId: vehicleCategory,
-        pickupLocation: formData.pickupLocation.trim(),
-        dropoffLocation: formData.dropoffLocation.trim(),
-        pickupDateTime: `${formData.tripDate}T${formData.tripTime || '00:00'}`,
-        passengersCount: pricingSummary.passengersCount || 1,
-        luggageCount: pricingSummary.luggageCount || 0,
-        notes: notesCombined,
-        status: 'pending_review' as const,
-        estimatedPrice,
-        paymentStatus: 'unpaid' as const,
-        createdAt: new Date().toISOString(),
-        serviceCategory: vehicleCategory,
-        serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
-        pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
-        assignmentStatus: 'unassigned' as const,
-      };
+        new Date().toISOString()
+      );
 
       await addDoc(collection(db, 'bookings'), bookingRecord);
       onBookingSubmitted?.();
