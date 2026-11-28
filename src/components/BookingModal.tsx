@@ -1810,49 +1810,81 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 pricingRules
                               ).outboundPriceEgp;
                               const capSpec = pricingSummary.outboundCapacity?.categorySpecs[catKey];
+                              const isPremiumUpgrade = catKey === 'suv_premium' && allowedCategories.includes('sedan_comfort');
+                              const comfortQuote = isPremiumUpgrade
+                                ? computeBookingPricingSummary(
+                                    { ...formData, serviceCategory: 'sedan_comfort' },
+                                    pricingRules
+                                  ).outboundPriceEgp
+                                : null;
+                              const premiumDifference =
+                                isPremiumUpgrade && catQuote !== null && comfortQuote !== null
+                                  ? catQuote - comfortQuote
+                                  : null;
 
                               return (
                                 <button
                                   key={catKey}
                                   type="button"
+                                  aria-pressed={isSelected}
                                   onClick={() => updateField('serviceCategory', catKey)}
-                                  className={`text-right rounded-2xl p-4 border transition-all flex flex-col justify-between gap-2.5 ${
+                                  className={`text-right rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DFC89B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#152438] ${
                                     isSelected
-                                      ? 'bg-[#101D2D] border-[#C9A96B] ring-1 ring-[#C9A96B]/60'
-                                      : 'bg-[#101D2D]/75 border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
+                                      ? 'bg-[#101D2D] border-[#C9A96B] ring-1 ring-[#C9A96B]/60 shadow-[0_12px_30px_rgba(0,0,0,0.24)]'
+                                      : isPremiumUpgrade
+                                        ? 'bg-gradient-to-br from-[#C9A96B]/[0.13] via-[#101D2D]/95 to-[#101D2D] border-[#C9A96B]/55 hover:border-[#DFC89B] hover:shadow-[0_12px_32px_rgba(201,169,107,0.12)]'
+                                        : 'bg-[#101D2D]/75 border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
                                   }`}
                                 >
-                                  <div className="space-y-1.5 w-full">
-                                    <div className="flex items-center justify-between gap-2 w-full">
-                                      <div>
+                                  <div className="space-y-2 w-full">
+                                    <div className="flex items-start justify-between gap-2 w-full">
+                                      <div className="space-y-1">
                                         <p className="text-sm font-bold text-white">{meta.titleAr}</p>
                                         <span dir="ltr" className="font-latin text-xs text-[#C9A96B]">
                                           {meta.titleEn}
                                         </span>
                                       </div>
-                                      <span
-                                        className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${
-                                          isSelected
-                                            ? 'bg-[#C9A96B] border-[#C9A96B] text-[#101D2D]'
-                                            : 'border-[#C9A96B]/35 text-transparent'
-                                        }`}
-                                      >
-                                        <Check className="w-3.5 h-3.5" />
-                                      </span>
+                                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                        {isPremiumUpgrade && (
+                                          <span className="rounded-full border border-[#C9A96B]/60 bg-[#C9A96B]/15 px-2.5 py-1 text-[10px] font-bold text-[#DFC89B]">
+                                            ترقية مقترحة
+                                          </span>
+                                        )}
+                                        <span
+                                          className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                                            isSelected
+                                              ? 'bg-[#C9A96B] border-[#C9A96B] text-[#101D2D]'
+                                              : 'border-[#C9A96B]/35 text-transparent'
+                                          }`}
+                                        >
+                                          <Check className="w-3.5 h-3.5" />
+                                        </span>
+                                      </div>
                                     </div>
+                                    <p className="text-xs leading-relaxed text-[#C8D2DA]">{meta.descriptionAr}</p>
                                     {capSpec && (
                                       <p className="text-[11px] text-[#91B9C8] tabular-nums">
                                         {capSpec.capacitySummaryAr}
                                       </p>
                                     )}
+                                    {isPremiumUpgrade && premiumDifference !== null && premiumDifference > 0 && (
+                                      <p className="inline-flex rounded-lg bg-[#C9A96B]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#DFC89B]">
+                                        فرق الترقية: +{premiumDifference.toLocaleString('en-US')} جنيه
+                                      </p>
+                                    )}
+                                    {isPremiumUpgrade && (
+                                      <p className="text-[11px] font-semibold text-[#DFC89B]">
+                                        اكتشف مستوى Premium
+                                      </p>
+                                    )}
                                   </div>
 
-                                  <div className="pt-2 border-t border-[#C9A96B]/15 w-full flex items-center justify-between text-xs">
+                                  <div className="pt-3 border-t border-[#C9A96B]/20 w-full flex items-center justify-between gap-2 text-xs">
                                     <span className="text-[#9A9A96]">سعر الذهاب:</span>
                                     <span className="font-bold text-[#C9A96B] tabular-nums">
                                       {catQuote !== null
                                         ? `${catQuote.toLocaleString('en-US')} ج.م`
-                                        : 'بعد المراجعة'}
+                                        : 'يُحدد بعد المراجعة'}
                                     </span>
                                   </div>
                                 </button>
