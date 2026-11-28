@@ -30,11 +30,32 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      if (!active) return;
       setAvatarError(false);
+
+      if (!currentUser) {
+        setUser(null);
+        return;
+      }
+
+      // Firebase may restore the authenticated session before refreshed profile
+      // fields are available. Reload the user, then read the latest auth instance.
+      try {
+        await currentUser.reload();
+      } catch (error) {
+        console.warn('Could not refresh Google profile; using cached user data.', error);
+      }
+
+      if (!active) return;
+      const refreshedUser = auth.currentUser || currentUser;
+      setUser(refreshedUser);
     });
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -142,6 +163,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     onNavigateSection(target);
   };
 
+  const googleProfile = user?.providerData.find((provider) => provider.providerId === 'google.com');
+  const profileName = user?.displayName || googleProfile?.displayName || user?.email?.split('@')[0] || 'عميل مسجل';
+  const profilePhoto = user?.photoURL || googleProfile?.photoURL || null;
+
   const isAdmin =
     user?.email === 'eyad.marine30@gmail.com' &&
     user.emailVerified === true;
@@ -243,10 +268,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             <div className="hidden lg:flex items-center">
               {isGoogleUser && user ? (
                 <div className="flex items-center gap-2 bg-[#152438] border border-[#C9A96B]/25 px-2.5 py-1.5 rounded-xl">
-                  {user.photoURL && !avatarError ? (
+                  {profilePhoto && !avatarError ? (
                     <img
-                      src={user.photoURL}
-                      alt={user.displayName || 'المستخدم'}
+                      src={profilePhoto || undefined}
+                      alt={profileName}
                       referrerPolicy="no-referrer"
                       onError={() => setAvatarError(true)}
                       className="w-7 h-7 rounded-full object-cover border border-[#C9A96B]/60"
@@ -256,6 +281,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                       <UserIcon className="w-3.5 h-3.5 text-[#C9A96B]" />
                     </div>
                   )}
+                  <span className="hidden xl:inline max-w-[110px] truncate text-xs font-medium text-[#F6F5F1]" title={profileName}>
+                    {profileName}
+                  </span>
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -394,10 +422,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               {isGoogleUser && user ? (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    {user.photoURL && !avatarError ? (
+                    {profilePhoto && !avatarError ? (
                       <img
-                        src={user.photoURL}
-                        alt={user.displayName || 'المستخدم'}
+                        src={profilePhoto || undefined}
+                        alt={profileName}
                         referrerPolicy="no-referrer"
                         onError={() => setAvatarError(true)}
                         className="w-9 h-9 rounded-full object-cover border border-[#C9A96B]/60 shrink-0"
@@ -408,7 +436,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{user.displayName || 'عميل مسجل'}</p>
+                      <p className="text-sm font-semibold text-white truncate">{profileName}</p>
                       <p className="text-xs text-[#9A9A96] truncate" dir="ltr">{user.email}</p>
                     </div>
                   </div>
