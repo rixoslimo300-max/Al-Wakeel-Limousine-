@@ -23,23 +23,28 @@ Collect and normalize:
 
 ### B. Recommend a suitable service category
 Use passenger and luggage capacity rules to determine eligible service categories, explain any restriction, and request operational review when the request falls outside configured capacity.
+- More than 3 bags automatically moves the recommendation to Mini Van; a previously selected Sedan/SUV must not remain active after this capacity change.
+- 5 or more passengers also requires Mini Van. Four passengers must not remain in Sedan; the flow moves to Premium unless an eligible Premium Mini Van is selected.
+- Premium Mini Van is eligible only up to 4 passengers and 5 bags.
+- Exactly 3 bags in Sedan triggers capacity review and must not be treated as a fixed-price automatic booking.
 Do not silently retain an ineligible category. Do not promise a particular car model.
 Capacity thresholds and category availability should be configurable by the authorized administrator in a later administration phase; avoid duplicating business policy as scattered UI constants.
 
 ### C. Resolve route and pricing
 - Place search helps the customer identify a location; it does not itself authorize a fixed fare.
 - The pricing engine must match a route and active pricing rule from the current catalog.
-- A route/category with no configured price is a quote request, not a zero-price or guessed-price booking.
-- A return leg is priced independently from the outbound leg.
+- A route/category with no configured price is a quote request, not a zero-price or guessed-price booking. Persist a null estimated fare plus an explicit quote-required state; never use zero as a real fare.
+- A return leg is priced independently from the outbound leg. If either leg requires a quote, do not display or persist a misleading partial trip total.
 - Capacity review, special arrangements, unsupported stops, or other configured exceptions must produce a clear quote/review state.
 - The customer must see the final computed total, or a clear "quotation required" state, before submitting.
 - Route and fare catalogs are to be administered later from the manager dashboard. Their completeness is not a blocker for building the booking architecture; the engine must consume managed data and must not depend on a permanent hard-coded route list.
 
 ### D. Validate and review
 Before submission:
-- Validate required fields and cross-field consistency.
+- Validate required fields and cross-field consistency, including valid time format and future time for same-day journeys.
 - Explain missing or conflicting information beside the relevant field.
 - Recalculate dependent values whenever route, dates, return option, passenger count, luggage count, or category changes.
+- A return on the same date must be later than the outbound departure.
 - Present a concise review of every leg, category, passenger/luggage counts, date/time, contact details, and price/quote status.
 - Never show a confirmed booking state merely because a WhatsApp link was opened or a message was prepared.
 
