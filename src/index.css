@@ -239,3 +239,121 @@ footer[id] {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Al Wakeel Smart Booking — premium, responsive and purposeful field interactions */
+.booking-modal-premium {
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .58), 0 0 0 1px rgba(223, 200, 155, .08);
+  background-image: linear-gradient(145deg, rgba(201, 169, 107, .035), transparent 34%);
+}
+
+.booking-modal-premium > div:first-child {
+  background-image: linear-gradient(105deg, rgba(201, 169, 107, .075), transparent 48%);
+}
+
+.booking-modal-premium .booking-flow-form,
+.booking-modal-premium .booking-daily-form {
+  --booking-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+.booking-flow-form > [class*="space-y-"]:not(.booking-stepper) {
+  animation: booking-stage-enter 360ms var(--booking-ease) both;
+}
+
+@keyframes booking-stage-enter {
+  from { opacity: 0; transform: translate3d(0, 9px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.booking-modal-premium input:not([type="checkbox"]),
+.booking-modal-premium select,
+.booking-modal-premium textarea {
+  border-radius: 14px;
+  border-color: rgba(201, 169, 107, .28);
+  background-color: rgba(11, 21, 34, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  transition: border-color 200ms ease, background-color 200ms ease,
+    box-shadow 220ms ease, transform 220ms ease;
+}
+
+.booking-modal-premium input:not([type="checkbox"]):hover,
+.booking-modal-premium select:hover,
+.booking-modal-premium textarea:hover {
+  border-color: rgba(201, 169, 107, .52);
+  background-color: rgba(11, 21, 34, .9);
+}
+
+.booking-modal-premium input:not([type="checkbox"]):focus,
+.booking-modal-premium select:focus,
+.booking-modal-premium textarea:focus {
+  border-color: #DFC89B;
+  background-color: #101D2D;
+  box-shadow: 0 0 0 3px rgba(201, 169, 107, .13), 0 8px 22px rgba(0, 0, 0, .16);
+  outline: none;
+}
+
+.booking-modal-premium input::placeholder,
+.booking-modal-premium textarea::placeholder {
+  color: rgba(154, 154, 150, .68);
+}
+
+.booking-modal-premium label {
+  letter-spacing: .005em;
+}
+
+.booking-modal-premium .booking-stepper button {
+  position: relative;
+  overflow: hidden;
+  transition: color 220ms ease, background-color 220ms ease,
+    border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
+.booking-modal-premium .booking-stepper button:active,
+.booking-modal-premium form button:active {
+  transform: scale(.975);
+}
+
+.booking-modal-premium .booking-stepper button:focus-visible,
+.booking-modal-premium form button:focus-visible {
+  outline: 2px solid #DFC89B;
+  outline-offset: 3px;
+}
+
+.booking-modal-premium .booking-stepper > div:last-child > div {
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(201, 169, 107, .28);
+  transition: width 360ms cubic-bezier(.2, .75, .25, 1);
+}
+
+.booking-modal-premium form [class*="rounded-2xl"][class*="border"] {
+  transition: border-color 220ms ease, background-color 220ms ease,
+    box-shadow 240ms ease, transform 240ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .booking-modal-premium form button[class*="rounded-2xl"]:hover {
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .2), 0 0 0 1px rgba(201, 169, 107, .12);
+  }
+}
+
+@media (max-width: 639px) {
+  .booking-modal-premium {
+    border-radius: 24px 24px 0 0;
+  }
+  .booking-modal-premium input:not([type="checkbox"]),
+  .booking-modal-premium select {
+    min-height: 52px;
+    font-size: 16px;
+  }
+  .booking-modal-premium .booking-stepper button {
+    min-height: 48px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-flow-form > [class*="space-y-"]:not(.booking-stepper) {
+    animation: none;
+  }
+}
