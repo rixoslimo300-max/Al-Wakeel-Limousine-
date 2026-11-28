@@ -42,6 +42,7 @@ import {
   getLocalDateInputValue,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
+import { buildTransferBookingRecord } from '../lib/bookingRecord';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -51,7 +52,6 @@ import {
   BookingValidationErrors,
   TripTypeOption,
   computeBookingPricingSummary,
-  buildTransferBookingRecord,
   hasConfirmedPaxAndLuggage,
   isCoreOutboundTripReady,
   normalizeTripType,
