@@ -24,14 +24,20 @@ service cloud.firestore {
           'serviceId', 'serviceName', 'vehicleCategoryId', 'pickupLocation',
           'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
-          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus'
+          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus',
+          'hasReturnTrip', 'returnPickupLocation', 'returnDropoffLocation',
+          'returnPickupDateTime', 'returnServiceCategory', 'returnServiceCategoryLabel',
+          'returnEstimatedPrice', 'returnPricingType'
         ]) &&
         data.keys().hasOnly([
           'customerId', 'customerName', 'customerPhone', 'customerEmail',
           'serviceId', 'serviceName', 'vehicleCategoryId', 'pickupLocation',
           'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
-          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus'
+          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus',
+          'hasReturnTrip', 'returnPickupLocation', 'returnDropoffLocation',
+          'returnPickupDateTime', 'returnServiceCategory', 'returnServiceCategoryLabel',
+          'returnEstimatedPrice', 'returnPricingType'
         ]) &&
         data.customerId == request.auth.uid &&
         data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 120 &&
@@ -53,7 +59,17 @@ service cloud.firestore {
         data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium'] &&
         data.serviceCategoryLabel is string && data.serviceCategoryLabel.size() > 0 && data.serviceCategoryLabel.size() <= 120 &&
         data.pricingType in ['fixed', 'quote_required'] &&
-        data.assignmentStatus == 'unassigned';
+        data.assignmentStatus == 'unassigned' &&
+        (!('hasReturnTrip' in data) || data.hasReturnTrip is bool) &&
+        (!('hasReturnTrip' in data) || data.hasReturnTrip == false || (
+          data.returnPickupLocation is string && data.returnPickupLocation.size() > 0 && data.returnPickupLocation.size() <= 250 &&
+          data.returnDropoffLocation is string && data.returnDropoffLocation.size() > 0 && data.returnDropoffLocation.size() <= 250 &&
+          data.returnPickupDateTime is string && data.returnPickupDateTime.size() >= 10 && data.returnPickupDateTime.size() <= 40 &&
+          data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium'] &&
+          data.returnServiceCategoryLabel is string && data.returnServiceCategoryLabel.size() > 0 && data.returnServiceCategoryLabel.size() <= 120 &&
+          (data.returnEstimatedPrice == null || (data.returnEstimatedPrice is number && data.returnEstimatedPrice >= 0 && data.returnEstimatedPrice <= 1000000)) &&
+          data.returnPricingType in ['fixed', 'quote_required']
+        ));
     }
 
     match /services/{serviceId} {
