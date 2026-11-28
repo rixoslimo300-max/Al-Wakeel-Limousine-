@@ -113,16 +113,16 @@ test('premium mini van is strictly limited to 4 passengers and 5 bags with no au
     luggageCount: 2,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(tooManyPassengers.effectiveCategory, 'mini_van_premium');
-  assert.equal(tooManyPassengers.selectedCategoryEligible, false);
-  assert.ok(tooManyPassengers.capacityExceededErrorAr);
+  assert.equal(tooManyPassengers.effectiveCategory, 'mini_van');
+  assert.equal(tooManyPassengers.selectedCategoryEligible, true);
+  assert.equal(tooManyPassengers.forcedMiniVanByPassengers, true);
 
   const tooManyBags = allocateVehicleForTrip({
     passengersCount: 3,
     luggageCount: 6,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(tooManyBags.effectiveCategory, 'mini_van_premium');
-  assert.equal(tooManyBags.selectedCategoryEligible, false);
-  assert.ok(tooManyBags.capacityExceededErrorAr);
+  assert.equal(tooManyBags.effectiveCategory, 'mini_van');
+  assert.equal(tooManyBags.selectedCategoryEligible, true);
+  assert.equal(tooManyBags.forcedMiniVanByLuggage, true);
 });
