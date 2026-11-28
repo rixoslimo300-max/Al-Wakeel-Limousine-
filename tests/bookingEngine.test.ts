@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateVehicleForTrip, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
+import { buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import {
-  buildTransferBookingRecord,
   computeBookingPricingSummary,
   type WhatsAppBookingFormData,
 } from '../src/lib/whatsappBooking.ts';
