@@ -1,13 +1,8 @@
 import { getRedirectResult, linkWithPopup, linkWithRedirect, signInWithPopup, signInWithRedirect } from 'firebase/auth';
-import { auth, googleProvider } from './firebase';
-
-const FIRST_PARTY_AUTH_HOSTS = new Set([
-  'al-wakeel-limousine.pages.dev',
-  'ai-development.al-wakeel-limousine.pages.dev'
-]);
+import { auth, googleProvider, isFirstPartyAuthHost } from './firebase';
 
 export function usesFirstPartyAuthRedirect(): boolean {
-  return typeof window !== 'undefined' && FIRST_PARTY_AUTH_HOSTS.has(window.location.hostname);
+  return isFirstPartyAuthHost();
 }
 
 // Resolve the redirect result once, before any UI-specific handler tries to inspect it.
