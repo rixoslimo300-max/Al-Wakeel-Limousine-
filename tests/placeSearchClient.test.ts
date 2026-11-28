@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  clearPlaceSearchCacheForTests,
+  formatPlaceSelectionLabel,
+  searchPlaces,
+} from '../src/lib/placeSearch.ts';
+import type { PricingRule } from '../src/types.ts';
+
+const pricingRules: PricingRule[] = [
+  {
+    id: 'alex-borg',
+    serviceId: 'airport',
+    vehicleCategoryId: 'sedan',
+    routeName: 'الإسكندرية ↔ مطار برج العرب الدولي',
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    baseRate: 850,
+    sedanPrice: 850,
+    isActive: true,
+    bidirectional: true,
+    notes: '',
+  },
+];
+
+test('an exact airport alias with matching locality maps to the configured route endpoint', () => {
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'airport:1',
+      name: 'Borg El Arab International Airport',
+      address: 'Borg El Arab, Alexandria Governorate, Egypt',
+      city: 'Borg El Arab',
+      state: 'Alexandria Governorate',
+      country: 'Egypt',
+      latitude: 30.93,
+      longitude: 29.69,
+      category: 'airport',
+    },
+    pricingRules
+  );
+  assert.equal(label, 'مطار برج العرب الدولي');
+});
+
+test('an airport name without matching locality remains a detailed quote destination', () => {
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'airport:2',
+      name: 'Borg El Arab International Airport',
+      address: 'Cairo, Egypt',
+      city: 'Cairo',
+      state: 'Cairo Governorate',
+      country: 'Egypt',
+      latitude: 30.0,
+      longitude: 31.2,
+      category: 'airport',
+    },
+    pricingRules
+  );
+  assert.equal(
+    label,
+    'Borg El Arab International Airport — Cairo, Egypt'
+  );
+});
+
+test('an unpriced hotel selection keeps its address and cannot match a fixed route', () => {
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'hotel:1',
+      name: 'Four Seasons Hotel Alexandria',
+      address: 'San Stefano, Alexandria, Egypt',
+      city: 'Alexandria',
+      state: 'Alexandria Governorate',
+      country: 'Egypt',
+      latitude: 31.24,
+      longitude: 29.97,
+      category: 'hotel',
+    },
+    pricingRules
+  );
+  assert.equal(
+    label,
+    'Four Seasons Hotel Alexandria — San Stefano, Alexandria, Egypt'
+  );
+});
+
+test('repeated exact queries use the short-lived client cache', async () => {
+  clearPlaceSearchCacheForTests();
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return new Response(
+      JSON.stringify({
+        features: [],
+        attribution: '© OpenStreetMap contributors · Photon',
+        cacheHit: false,
+        providerCalls: 1,
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } }
+    );
+  }) as typeof fetch;
+
+  try {
+    await searchPlaces('Four Seasons Alexandria');
+    const second = await searchPlaces('Four Seasons Alexandria');
+    assert.equal(calls, 1);
+    assert.equal(second.cacheHit, true);
+    assert.equal(second.providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearPlaceSearchCacheForTests();
+  }
+});
