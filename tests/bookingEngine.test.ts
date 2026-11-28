@@ -126,3 +126,44 @@ test('premium mini van is strictly limited to 4 passengers and 5 bags with no au
   assert.equal(tooManyBags.selectedCategoryEligible, true);
   assert.equal(tooManyBags.forcedMiniVanByLuggage, true);
 });
+
+
+test('outbound and return routes are evaluated independently when the return needs a quote', () => {
+  const outbound = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 2,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+  const returnLeg = calculateTripQuote({
+    origin: 'مطار برج العرب الدولي',
+    destination: 'عنوان غير مدرج',
+    passengersCount: 2,
+    luggageCount: 2,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+
+  assert.equal(outbound.fixedPrice, 850);
+  assert.equal(returnLeg.requiresCustomQuote, true);
+  assert.equal(returnLeg.fixedPrice, null);
+  assert.equal(returnLeg.quoteReason, 'unlisted_route');
+});
+
+test('a missing route/category price is a quote state and never a zero fare', () => {
+  const quote = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'موقع غير مدرج',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.fixedPrice, null);
+  assert.equal(quote.quoteReason, 'unlisted_route');
+});
