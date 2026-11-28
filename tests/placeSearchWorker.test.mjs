@@ -4,15 +4,18 @@ import worker, { SearchCoordinator } from '../workers/place-search/worker.js';
 
 function createStorage() {
   const values = new Map();
+  let transactionTail = Promise.resolve();
   return {
     async get(key) { return values.get(key); },
     async put(key, value) { values.set(key, structuredClone(value)); },
     async delete(key) { values.delete(key); },
-    async transaction(callback) {
-      return callback({
+    transaction(callback) {
+      const run = transactionTail.then(() => callback({
         get: async (key) => values.get(key),
         put: async (key, value) => values.set(key, structuredClone(value)),
-      });
+      }));
+      transactionTail = run.catch(() => {});
+      return run;
     },
   };
 }
