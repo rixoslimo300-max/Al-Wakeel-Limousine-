@@ -8,7 +8,7 @@ This change introduces a standalone, read-only place-search service. It does not
 
 1. Normalize Arabic/English query text and common Four Seasons aliases.
 2. Include canonical city and normalized destination in the cache identity so same-named places are not mixed; equivalent Arabic and English spellings share one identity.
-3. Apply a per-IP request limit.
+3. Apply a per-IP request limit of 150 searches per 10 minutes, allowing 100 users behind one shared network.
 4. Route all requests through one shared Durable Object instance, keyed internally by normalized destination.
 5. Coalesce simultaneous requests in that object so one provider request is in flight per identity.
 6. Read and write persistent results in one shared Durable Object SQLite store; no KV namespace or per-search KV writes are required.
