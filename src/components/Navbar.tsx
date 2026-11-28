@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Car, User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle } from 'lucide-react';
-import { auth, googleProvider, linkWithPopup, signInWithPopup, signOut } from '../lib/firebase';
+import { auth, signOut } from '../lib/firebase';
+import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -37,6 +38,28 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void authRedirectResult.then(({ error }) => {
+      if (!active || !error) return;
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/credential-already-in-use' ||
+          code === 'auth/email-already-in-use' ||
+          code === 'auth/account-exists-with-different-credential') {
+        setAuthConflictOpen(true);
+        return;
+      }
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      console.error('Google redirect authentication error:', error);
+      const message = code === 'auth/unauthorized-domain'
+        ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
+        : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
+      setAuthNotice(message);
+      setTimeout(() => setAuthNotice(null), 8000);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobileMenuOpen(false);
@@ -61,11 +84,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const handleLogin = async () => {
     setAuthNotice(null);
     try {
-      if (auth.currentUser?.isAnonymous) {
-        await linkWithPopup(auth.currentUser, googleProvider);
-      } else {
-        await signInWithPopup(auth, googleProvider);
-      }
+      await startGoogleLogin(true);
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -73,8 +92,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
         setAuthConflictOpen(true);
       } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         console.error('Login error:', error);
-        setAuthNotice('تعذر إتمام تسجيل الدخول بحساب جوجل حالياً.');
-        setTimeout(() => setAuthNotice(null), 5000);
+        setAuthNotice('تعذر بدء تسجيل الدخول بحساب جوجل. تحقق من الاتصال وإعدادات المصادقة ثم حاول مجدداً.');
+        setTimeout(() => setAuthNotice(null), 7000);
       }
     }
   };
@@ -83,14 +102,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAuthConflictOpen(false);
     setAuthNotice(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await switchToExistingGoogleAccount();
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
         console.error('Switch login error:', error);
         setAuthNotice('تعذر التبديل إلى حساب جوجل المسجل.');
-        setTimeout(() => setAuthNotice(null), 5000);
+        setTimeout(() => setAuthNotice(null), 7000);
       }
     }
   };
