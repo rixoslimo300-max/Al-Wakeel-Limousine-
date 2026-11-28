@@ -1,6 +1,6 @@
 # Firebase Google Authentication on Cloudflare Pages
 
-The application now uses a same-origin Firebase Auth helper proxy and redirect-based Google authentication on the two stable app hostnames:
+The application now uses a same-origin Firebase Auth helper proxy and redirect-based Google authentication on the production, development, and dedicated PR test hostnames:
 
 - Production: `al-wakeel-limousine.pages.dev`
 - Development: `ai-development.al-wakeel-limousine.pages.dev`
@@ -8,13 +8,13 @@ The application now uses a same-origin Firebase Auth helper proxy and redirect-b
 
 ## Required one-time console configuration
 
-These settings are external to this repository and must be completed before testing the redirect flow on either stable hostname.
+These settings are external to this repository and must be completed before testing the redirect flow on any of the listed hostnames.
 
 1. In Firebase Console → Authentication → Settings → Authorized domains, add:
    - `al-wakeel-limousine.pages.dev`
    - `ai-development.al-wakeel-limousine.pages.dev`
    - `fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev`
-2. In the Google OAuth 2.0 Web client used by this Firebase project, preserve the existing Firebase callback URI and add both:
+2. In the Google OAuth 2.0 Web client used by this Firebase project, preserve the existing Firebase callback URI and add all three:
    - `https://al-wakeel-limousine.pages.dev/__/auth/handler`
    - `https://ai-development.al-wakeel-limousine.pages.dev/__/auth/handler`
    - `https://fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev/__/auth/handler`
