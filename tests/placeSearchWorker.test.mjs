@@ -22,18 +22,8 @@ function createStorage() {
 
 function createEnvironment() {
   const objects = new Map();
-  const cache = new Map();
 
   const env = {
-    PLACE_CACHE: {
-      async get(key, type) {
-        const value = cache.get(key);
-        return value && type === 'json' ? structuredClone(value) : value ?? null;
-      },
-      async put(key, value) {
-        cache.set(key, JSON.parse(value));
-      },
-    },
     SEARCH_COORDINATOR: {
       idFromName(name) { return name; },
       get(id) {
