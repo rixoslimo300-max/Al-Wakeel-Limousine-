@@ -48,6 +48,7 @@ import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
   BOOKING_OPEN_FAILED_INSTRUCTION_AR,
+  BOOKING_CONSENT_TEXT_AR,
   WHATSAPP_COMPANY_PHONE_DISPLAY,
   WhatsAppBookingFormData,
   BookingValidationErrors,
@@ -2273,22 +2274,60 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-[#C9A96B]/20 bg-[#C9A96B]/[0.06] px-3.5 py-3 space-y-1.5">
-                    {effectiveCategory === 'suv_premium' ? (
-                      <p className="text-xs font-semibold text-[#DFC89B]">
-                        اختيار Premium يمنح رحلتك مساحة أوسع — اختيارك أصبح ضمن ملخص الحجز.
-                      </p>
-                    ) : (
-                      <p className="text-xs font-semibold text-[#DFC89B]">
-                        طلبك جاهز للمراجعة والإرسال.
+                  <section
+                    aria-label="معلومات مهمة قبل إرسال الحجز"
+                    className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.06] px-3.5 py-3.5 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-[#DFC89B]">قبل إرسال طلبك</p>
+                      <span className="text-[10px] text-[#91B9C8]">معلومات واضحة قبل التأكيد</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#C9A96B] shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-semibold text-white">السعر</p>
+                          <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
+                            {pricingSummary.totalPriceEgp !== null
+                              ? 'السعر الإجمالي الظاهر محسوب للرحلة وفق البيانات الحالية.'
+                              : 'سنراجع السعر ونوضحه لك قبل تأكيد الحجز؛ لا يتم افتراض سعر غير مسجل.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#C9A96B] shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-semibold text-white">تأكيد الحجز</p>
+                          <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
+                            إرسال الطلب لا يعني تأكيده؛ تتم مراجعته ثم التواصل معك بالتأكيد.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#C9A96B] shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-semibold text-white">السيارة والفئة</p>
+                          <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
+                            الصورة تمثّل فئة الخدمة، أما السيارة الفعلية فتُخصص عند التأكيد وفق المتاح.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#C9A96B] shrink-0" />
+                        <div className="space-y-0.5">
+                          <p className="text-[11px] font-semibold text-white">الدفع</p>
+                          <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
+                            لا يلزم دفع إلكتروني مقدمًا عند إرسال طلب الحجز.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    {effectiveCategory === 'suv_premium' && (
+                      <p className="pt-2 border-t border-[#C9A96B]/15 text-[11px] leading-relaxed text-[#DFC89B]">
+                        اختيار Premium تم تسجيله ضمن طلبك، ويمكنك الرجوع لتعديل الفئة قبل الإرسال.
                       </p>
                     )}
-                    <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
-                      {pricingSummary.totalPriceEgp !== null
-                        ? 'راجع السعر والتفاصيل، ثم أرسل طلبك. لا يلزم دفع إلكتروني مقدمًا.'
-                        : 'إذا كانت الرحلة تحتاج مراجعة سعر، سنتواصل معك لتحديد السعر قبل تأكيد الحجز. لا يلزم دفع إلكتروني مقدمًا.'}
-                    </p>
-                  </div>
+                  </section>
 
                   {/* Privacy & Booking Data Consent */}
                   <div className="pt-1">
@@ -2303,7 +2342,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
                       />
                       <span>
-                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                        {BOOKING_CONSENT_TEXT_AR}
                       </span>
                     </label>
                     {consentError && (
