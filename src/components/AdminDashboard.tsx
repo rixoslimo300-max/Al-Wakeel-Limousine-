@@ -884,7 +884,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </div>
                             )}
                             <span className="font-sub text-slate-300">
-                              {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0
+                              {booking.pricingType === 'quote_required' || booking.estimatedPrice == null || booking.estimatedPrice === 0
                                 ? 'عرض سعر خاص'
                                 : `مبدئي: ${booking.estimatedPrice} ج.م`}
                             </span>
