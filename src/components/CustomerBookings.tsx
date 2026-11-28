@@ -142,7 +142,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     setAccountConflict(false);
     try {
       await startGoogleAccountLink();
-      showNotice('success', 'تم ربط حجوزاتك بحساب جوجل بنجاح لتتمكن من متابعتها من أي جهاز.');
+      // Redirect navigation completes the operation; success is reflected by the returned auth state.
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
       if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
