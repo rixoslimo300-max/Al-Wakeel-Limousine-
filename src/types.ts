@@ -87,6 +87,15 @@ export interface Booking {
   assignedVehicleModel?: string;
   assignedDriverName?: string;
   assignmentStatus?: 'unassigned' | 'assigned';
+  // Structured return leg; optional to keep older booking documents compatible.
+  hasReturnTrip?: boolean;
+  returnPickupLocation?: string;
+  returnDropoffLocation?: string;
+  returnPickupDateTime?: string;
+  returnServiceCategory?: ServiceCategoryKey;
+  returnServiceCategoryLabel?: string;
+  returnEstimatedPrice?: number | null;
+  returnPricingType?: 'fixed' | 'quote_required';
 }
 
 export interface Driver {
