@@ -43,9 +43,8 @@ async function sha256Hex(value) {
 }
 
 export class SearchCoordinator {
-  constructor(ctx, env) {
+  constructor(ctx) {
     this.ctx = ctx;
-    this.env = env;
     this.inFlight = new Map();
   }
 
@@ -90,20 +89,21 @@ export class SearchCoordinator {
   }
 
   async checkRateLimit(request) {
-    const { ip } = await request.json();
-    if (typeof ip !== 'string' || !ip) {
+    const { rateKey } = await request.json();
+    if (typeof rateKey !== 'string' || !rateKey) {
       return json({ allowed: false, retryAfterSeconds: RATE_WINDOW_MS / 1000 }, 429);
     }
 
     const now = Date.now();
     const result = await this.ctx.storage.transaction(async (transaction) => {
-      const current = await transaction.get('rate-window');
+      const storageKey = `rate-window:${rateKey}`;
+      const current = await transaction.get(storageKey);
       const windowState = current && current.resetAt > now
         ? current
         : { count: 0, resetAt: now + RATE_WINDOW_MS };
 
       windowState.count += 1;
-      await transaction.put('rate-window', windowState);
+      await transaction.put(storageKey, windowState);
 
       return {
         allowed: windowState.count <= RATE_LIMIT,
@@ -117,9 +117,10 @@ export class SearchCoordinator {
 
   async resolveSearch({ cacheKey, query, city, lang }) {
     const now = Date.now();
-    const stored = await this.ctx.storage.get('place-result');
+    const storageKey = `place-result:${cacheKey}`;
+    const stored = await this.ctx.storage.get(storageKey);
 
-    if (stored && stored.cacheKey === cacheKey && stored.expiresAt > now) {
+    if (stored && stored.expiresAt > now) {
       return {
         status: 200,
         body: {
@@ -132,21 +133,7 @@ export class SearchCoordinator {
     }
 
     if (stored && stored.expiresAt <= now) {
-      await this.ctx.storage.delete('place-result');
-    }
-
-    const kvValue = await this.env.PLACE_CACHE.get(cacheKey, 'json');
-    if (kvValue && kvValue.expiresAt > now) {
-      await this.ctx.storage.put('place-result', kvValue);
-      return {
-        status: 200,
-        body: {
-          features: kvValue.features,
-          attribution: kvValue.attribution,
-          cacheHit: true,
-          providerCalls: 0,
-        },
-      };
+      await this.ctx.storage.delete(storageKey);
     }
 
     const searchText = city ? `${query} ${city}` : query;
@@ -177,7 +164,6 @@ export class SearchCoordinator {
       const features = sanitizePhotonFeatures(providerData?.features);
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
       const cacheValue = {
-        cacheKey,
         features,
         attribution: '© OpenStreetMap contributors · Photon',
         provider: 'Photon',
@@ -185,12 +171,7 @@ export class SearchCoordinator {
         expiresAt: now + ttl * 1000,
       };
 
-      await Promise.all([
-        this.ctx.storage.put('place-result', cacheValue),
-        this.env.PLACE_CACHE.put(cacheKey, JSON.stringify(cacheValue), {
-          expirationTtl: ttl,
-        }),
-      ]);
+      await this.ctx.storage.put(storageKey, cacheValue);
 
       return {
         status: 200,
@@ -229,14 +210,14 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, service: 'al-wakeel-place-search', provider: 'photon' }, 200, cors);
+      return json({ ok: true, service: 'al-wakeel-place-search', provider: 'photon', storage: 'durable-object-sqlite' }, 200, cors);
     }
 
     if (request.method !== 'POST' || url.pathname !== '/places/search') {
       return json({ error: 'not_found' }, 404, cors);
     }
 
-    if (!env.PLACE_CACHE || !env.SEARCH_COORDINATOR) {
+    if (!env.SEARCH_COORDINATOR) {
       return json({ error: 'service_not_configured' }, 503, cors);
     }
 
@@ -263,13 +244,15 @@ export default {
 
     const cacheKey = await sha256Hex(identity.keyMaterial);
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+    const rateKey = await sha256Hex(ip);
 
-    const rateId = env.SEARCH_COORDINATOR.idFromName(`rate:${ip}`);
-    const rateStub = env.SEARCH_COORDINATOR.get(rateId);
-    const rateResponse = await rateStub.fetch('https://coordinator/rate-limit', {
+    const coordinatorId = env.SEARCH_COORDINATOR.idFromName('shared-place-search-v1');
+    const coordinator = env.SEARCH_COORDINATOR.get(coordinatorId);
+
+    const rateResponse = await coordinator.fetch('https://coordinator/rate-limit', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ip }),
+      body: JSON.stringify({ rateKey }),
     });
 
     if (!rateResponse.ok) {
@@ -279,9 +262,7 @@ export default {
       });
     }
 
-    const searchId = env.SEARCH_COORDINATOR.idFromName(`search:${cacheKey}`);
-    const searchStub = env.SEARCH_COORDINATOR.get(searchId);
-    const result = await searchStub.fetch('https://coordinator/search', {
+    const result = await coordinator.fetch('https://coordinator/search', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
