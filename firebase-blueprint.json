@@ -77,7 +77,18 @@
         "pricingType": { "type": "string" },
         "assignedVehicleModel": { "type": "string", "maxLength": 120 },
         "assignedDriverName": { "type": "string", "maxLength": 100 },
-        "assignmentStatus": { "type": "string" }
+        "assignmentStatus": { "type": "string" },
+        "hasReturnTrip": { "type": "boolean" },
+        "outboundPrice": { "type": "number" },
+        "outboundPricingType": { "type": "string" },
+        "returnPrice": { "type": "number" },
+        "returnPricingType": { "type": "string" },
+        "returnPickupLocation": { "type": "string", "maxLength": 250 },
+        "returnDropoffLocation": { "type": "string", "maxLength": 250 },
+        "returnPickupDateTime": { "type": "string", "maxLength": 40 },
+        "returnServiceCategory": { "type": "string" },
+        "returnServiceCategoryLabel": { "type": "string", "maxLength": 120 },
+        "requiresCapacityReview": { "type": "boolean" }
       }
     },
     "Driver": {
@@ -89,6 +100,20 @@
         "vehicleAssigned": { "type": "string" },
         "status": { "type": "string" }
       }
+    },
+    "AuditLog": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "action": { "type": "string", "maxLength": 80 },
+        "entityType": { "type": "string" },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 254 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      }
     }
   },
   "firestore": {
@@ -97,7 +122,8 @@
       "vehicles": { "entity": "Vehicle" },
       "pricingRules": { "entity": "PricingRule" },
       "bookings": { "entity": "Booking" },
-      "drivers": { "entity": "Driver" }
+      "drivers": { "entity": "Driver" },
+      "auditLogs": { "entity": "AuditLog" }
     }
   }
 }

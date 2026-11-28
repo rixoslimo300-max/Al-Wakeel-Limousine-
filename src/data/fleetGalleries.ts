@@ -283,7 +283,7 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
     {
       category: 'seating',
       labelAr: 'المقاعد والرحابة',
-      captionAr: 'مقصورة سياحية عالية السقف تتسع حتى 10 ركاب مع ممر وسطي مريح وتكييف مركزي.',
+      captionAr: 'مقصورة سياحية عالية السقف مهيأة للمجموعات مع ممر وسطي مريح وتكييف مركزي.',
       imageUrl: hiaceSeating,
       aspect: '4:3',
       width: 800,

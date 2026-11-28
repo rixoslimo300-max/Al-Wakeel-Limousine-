@@ -88,12 +88,12 @@ export const initialVehicles: Vehicle[] = [
     nameAr: 'SUV بريميوم (Premium SUV)',
     nameEn: 'Premium SUV',
     category: 'suv',
-    passengers: 6,
-    luggage: 4,
-    descriptionAr: 'ارتقِ بتجربة انتقالك مع سيارة SUV خاصة (Soueast S07 / Kia Sportage 2027) مناسبة لـ 1–4 ركاب بالأمتعة أو 5–6 ركاب بدون حقائب.',
-    descriptionEn: 'Elevated SUV executive comfort (Soueast S07 / Kia Sportage 2027) for up to 4 passengers with luggage or 5-6 without luggage.',
+    passengers: 4,
+    luggage: 3,
+    descriptionAr: 'ارتقِ بتجربة انتقالك مع فئة بريميوم (Soueast S07 / Kia Sportage 2027) بمساحة أوسع، مع مراجعة السعة حسب تفاصيل الركاب والحقائب.',
+    descriptionEn: 'Elevated SUV executive comfort (Soueast S07 / Kia Sportage 2027) with expanded space subject to trip capacity review.',
     imageUrl: '',
-    features: ['رحابة أكبر للأمتعة', 'تحكم مناخي مستقل', 'عزل صوتي متطور', 'حتى 4 حقائب']
+    features: ['رحابة أكبر للأمتعة', 'تحكم مناخي مستقل', 'عزل صوتي متطور', 'تخضع لمراجعة السعة']
   },
   {
     id: 'premium-minivan',
@@ -112,12 +112,12 @@ export const initialVehicles: Vehicle[] = [
     nameAr: 'ميني فان (Mini Van)',
     nameEn: 'Mini Van',
     category: 'van',
-    passengers: 10,
-    luggage: 7,
-    descriptionAr: 'فئة عائلية وجماعية رحبة تُخصَّص تلقائيًا عند وجود 5 حقائب فأكثر أو أكثر من 4 ركاب مع أمتعة أو 7–10 ركاب.',
-    descriptionEn: 'Dedicated group and luggage capacity (Mitsubishi Xpander 2027 / Toyota Hiace M55 2027) for up to 10 passengers.',
+    passengers: 4,
+    luggage: 4,
+    descriptionAr: 'فئة عائلية وجماعية رحبة تُفتح للتقييم عند زيادة عدد الحقائب عن 3 أو زيادة عدد الركاب، وتُراجع سعتها وسعرها حسب تفاصيل الرحلة.',
+    descriptionEn: 'Dedicated group and larger-luggage category (Mitsubishi Xpander 2027 / Toyota Hiace M55 2027) reviewed per trip details.',
     imageUrl: '',
-    features: ['حتى 10 ركاب', 'مساحة كبيرة للأمتعة', 'تكييف خلفي مستقل', 'تخصيص تلقائي']
+    features: ['للمجموعات والحمولات الأكبر', 'مساحة كبيرة للأمتعة', 'تكييف خلفي مستقل', 'تخضع لمراجعة السعة']
   }
 ];
 

@@ -158,16 +158,76 @@ describe("Firestore booking rules", () => {
     await assertFails(getDoc(doc(otherDb(), "bookings/booking-read")));
   });
 
-  it("allows the owner to cancel only the status field", async () => {
+  it("allows the owner to cancel only the status field in cancellable states", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-cancel"), validBooking());
+      await setDoc(doc(context.firestore(), "bookings/booking-quote"), {
+        ...validBooking(),
+        status: "quote_provided",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-approval"), {
+        ...validBooking(),
+        status: "pending_customer_approval",
+      });
     });
 
     await assertSucceeds(
       updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { status: "cancelled" }),
     );
+    await assertSucceeds(
+      updateDoc(doc(ownerDb(), "bookings/booking-quote"), { status: "cancelled" }),
+    );
+    await assertSucceeds(
+      updateDoc(doc(ownerDb(), "bookings/booking-approval"), { status: "cancelled" }),
+    );
     await assertFails(
       updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { estimatedPrice: 1 }),
+    );
+  });
+
+  it("blocks the owner from cancelling confirmed, in_progress, or completed bookings", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/booking-confirmed"), {
+        ...validBooking(),
+        status: "confirmed",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-inprogress"), {
+        ...validBooking(),
+        status: "in_progress",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-completed"), {
+        ...validBooking(),
+        status: "completed",
+      });
+    });
+
+    await assertFails(
+      updateDoc(doc(ownerDb(), "bookings/booking-confirmed"), { status: "cancelled" }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), "bookings/booking-inprogress"), { status: "cancelled" }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), "bookings/booking-completed"), { status: "cancelled" }),
+    );
+  });
+
+  it("allows split outbound/return booking fields on creation", async () => {
+    await assertSucceeds(
+      setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
+        ...validBooking(),
+        hasReturnTrip: true,
+        outboundPrice: 850,
+        outboundPricingType: "fixed",
+        returnPrice: null,
+        returnPricingType: "quote_required",
+        returnPickupLocation: "مطار برج العرب الدولي",
+        returnDropoffLocation: "الساحل الشمالي / مارينا",
+        returnPickupDateTime: "2026-12-05T14:00",
+        returnServiceCategory: "sedan_comfort",
+        returnServiceCategoryLabel: "Comfort Sedan — سيدان مريحة",
+        requiresCapacityReview: false,
+      }),
     );
   });
 
@@ -181,6 +241,33 @@ describe("Firestore booking rules", () => {
     await assertSucceeds(deleteDoc(doc(verifiedAdminDb(), "bookings/booking-admin")));
   });
 
+  it("protects auditLogs: verified admin read/create only, immutable for all", async () => {
+    const validAudit = {
+      action: "booking_status_updated",
+      entityType: "booking",
+      entityId: "booking-123",
+      adminUid: "admin-uid",
+      adminEmail: ADMIN_EMAIL,
+      summary: "Updated booking status to confirmed",
+      createdAt: "2026-11-28T10:00:00.000Z",
+    };
+
+    await assertFails(setDoc(doc(ownerDb(), "auditLogs/log-1"), validAudit));
+    await assertFails(
+      setDoc(doc(verifiedAdminDb(), "auditLogs/log-bad-uid"), {
+        ...validAudit,
+        adminUid: "spoofed-uid",
+      }),
+    );
+    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "auditLogs/log-1"), validAudit));
+    await assertSucceeds(getDoc(doc(verifiedAdminDb(), "auditLogs/log-1")));
+    await assertFails(getDoc(doc(ownerDb(), "auditLogs/log-1")));
+    await assertFails(
+      updateDoc(doc(verifiedAdminDb(), "auditLogs/log-1"), { summary: "tampered" }),
+    );
+    await assertFails(deleteDoc(doc(verifiedAdminDb(), "auditLogs/log-1")));
+  });
+
   it("denies ordinary customers access to admin-managed collections", async () => {
     await assertFails(
       setDoc(doc(ownerDb(), "pricingRules/customer-write"), { baseRate: 1 }),
@@ -190,3 +277,4 @@ describe("Firestore booking rules", () => {
     );
   });
 });
+

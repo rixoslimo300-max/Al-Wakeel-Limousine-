@@ -27,6 +27,7 @@ import {
   Info,
 } from 'lucide-react';
 import {
+  CAPACITY_REVIEW_QUOTE_MESSAGE_AR,
   DAILY_RENTAL_PACKAGES,
   OFFICIAL_TEL_HREF,
   OFFICIAL_WHATSAPP_NUMBER,
@@ -133,10 +134,12 @@ function sanitizeIntegerInput(raw: string): string {
   return raw.replace(/[^\d]/g, '');
 }
 
-function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardStep } | null {
+function loadLocalDraft(): { formData: WhatsAppBookingFormData; step: WizardStep } | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(DRAFT_STORAGE_KEY) ||
+      window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       formData?: Partial<WhatsAppBookingFormData>;
@@ -160,20 +163,13 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
     };
 
     const { confirmed, passengersCount, luggageCount } = hasConfirmedPaxAndLuggage(merged);
-    if (confirmed && passengersCount !== null && luggageCount !== null) {
+    if (confirmed && passengersCount !== null && luggageCount !== null && !merged.serviceCategory) {
       const enforced = evaluateVehicleCapacity({
         passengersCount,
         luggageCount,
-        preferredCategory: merged.serviceCategory,
+        preferredCategory: null,
       });
       merged.serviceCategory = enforced.effectiveCategory;
-
-      const returnEnforced = evaluateVehicleCapacity({
-        passengersCount,
-        luggageCount,
-        preferredCategory: merged.returnServiceCategory,
-      });
-      merged.returnServiceCategory = returnEnforced.effectiveCategory;
     }
 
     const validStep: WizardStep =
@@ -204,7 +200,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   onEditPassengersAtEntry,
   onBookingSubmitted,
 }) => {
-  const initialDraft = useMemo(() => loadSessionDraft(), []);
+  const initialDraft = useMemo(() => loadLocalDraft(), []);
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>(initialBookingMode);
   const [step, setStep] = useState<WizardStep>(initialDraft?.step || 1);
@@ -213,10 +209,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   );
   const [errors, setErrors] = useState<BookingValidationErrors>({});
 
-  // Daily Rental State (preserved functional flow)
+  // Daily Rental State (Sedan Comfort strictly capped at 1..3 passengers)
   const [dailyPackageId, setDailyPackageId] = useState<DailyRentalPackageId>('daily-rental-8h');
   const [dailyUsageDate, setDailyUsageDate] = useState<string>('');
   const [dailyStartTime, setDailyStartTime] = useState<string>('');
+  const [dailyPassengersCount, setDailyPassengersCount] = useState<number>(2);
   const [dailyName, setDailyName] = useState<string>('');
   const [dailyPhone, setDailyPhone] = useState<string>('');
   const [dailyNotes, setDailyNotes] = useState<string>('');
@@ -236,7 +233,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step }));
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step }));
     } catch {
       // Ignore storage quota errors
     }
@@ -294,11 +291,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       let nextCategory: ServiceCategoryKey | null =
         preselectedCategory ?? (openTriggerNonce > 0 && !openedFromQuickBar ? null : prev.serviceCategory);
 
-      if (paxNum !== null && paxNum >= 1 && bagsNum !== null && bagsNum >= 0) {
+      if (nextCategory === null && paxNum !== null && paxNum >= 1 && bagsNum !== null && bagsNum >= 0) {
         nextCategory = evaluateVehicleCapacity({
           passengersCount: paxNum,
           luggageCount: bagsNum,
-          preferredCategory: nextCategory,
+          preferredCategory: null,
         }).effectiveCategory;
       }
 
@@ -349,33 +346,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     [formData, pricingRules]
   );
 
-  // Synchronize effective category whenever central capacity matrix changes
+  // Suggest an initial default category ONLY when the customer hasn't picked one yet.
+  // Never forcibly override an explicit customer category selection.
   useEffect(() => {
     if (!pricingSummary.countsConfirmed || !pricingSummary.outboundCapacity) return;
-
-    const cap = pricingSummary.outboundCapacity;
-    const needCategoryFix = formData.serviceCategory !== cap.effectiveCategory;
-
-    const retCap = pricingSummary.returnCapacity;
-    const needRetCategoryFix =
-      Boolean(retCap) &&
-      formData.returnUseDifferentCategory &&
-      formData.returnServiceCategory !== retCap!.effectiveCategory;
-
-    if (needCategoryFix || needRetCategoryFix) {
+    if (formData.serviceCategory === null) {
       setFormData((prev) => ({
         ...prev,
-        serviceCategory: cap.effectiveCategory,
-        returnServiceCategory:
-          needRetCategoryFix && retCap ? retCap.effectiveCategory : prev.returnServiceCategory,
+        serviceCategory: prev.serviceCategory ?? pricingSummary.outboundCapacity!.effectiveCategory,
       }));
     }
-  }, [
-    formData.serviceCategory,
-    formData.returnUseDifferentCategory,
-    formData.returnServiceCategory,
-    pricingSummary,
-  ]);
+  }, [formData.serviceCategory, pricingSummary]);
 
   const updateField = <K extends keyof WhatsAppBookingFormData>(
     field: K,
@@ -405,27 +386,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         const pax = parseStrictInt(next.passengersCount);
         const bags = parseStrictInt(next.luggageCount);
 
-        if (pax !== null && pax >= 1 && bags !== null && bags >= 0) {
+        if (pax !== null && pax >= 1 && bags !== null && bags >= 0 && !prev.serviceCategory) {
           const outAlloc = allocateVehicleForTrip({
             passengersCount: pax,
             luggageCount: bags,
-            preferredCategory: prev.serviceCategory,
+            preferredCategory: null,
           });
           next.serviceCategory = outAlloc.effectiveCategory;
         }
       }
 
       if (field === 'serviceCategory') {
-        const pax = parseStrictInt(next.passengersCount);
-        const bags = parseStrictInt(next.luggageCount);
-        if (pax !== null && pax >= 1 && bags !== null && bags >= 0) {
-          const outAlloc = allocateVehicleForTrip({
-            passengersCount: pax,
-            luggageCount: bags,
-            preferredCategory: value as ServiceCategoryKey,
-          });
-          next.serviceCategory = outAlloc.effectiveCategory;
-        }
+        next.serviceCategory = value as ServiceCategoryKey;
       }
 
       return next;
@@ -589,18 +561,33 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       }
 
       const customerEmail = auth.currentUser?.email || '';
-      const estimatedPrice = pricingSummary.totalPriceEgp ?? (pricingSummary.outboundPriceEgp ?? 0);
+      const hasReturnTrip = Boolean(formData.hasReturnTrip);
+      const estimatedPrice = pricingSummary.totalPriceEgp ?? 0;
+      const outboundPrice = pricingSummary.outboundPriceEgp;
+      const outboundPricingType: 'fixed' | 'quote_required' =
+        outboundPrice !== null ? 'fixed' : 'quote_required';
       const vehicleCategory = pricingSummary.outboundAllocation?.effectiveCategory || 'sedan_comfort';
       const categoryMeta = SERVICE_CATEGORIES[vehicleCategory];
+      const returnCategory = hasReturnTrip
+        ? pricingSummary.returnAllocation?.effectiveCategory || vehicleCategory
+        : null;
+      const returnCategoryMeta = returnCategory ? SERVICE_CATEGORIES[returnCategory] : null;
+      const returnPrice = hasReturnTrip ? pricingSummary.returnPriceEgp : null;
+      const returnPricingType: 'fixed' | 'quote_required' | null = hasReturnTrip
+        ? returnPrice !== null
+          ? 'fixed'
+          : 'quote_required'
+        : null;
+      const requiresCapacityReview = Boolean(
+        pricingSummary.outboundAllocation?.requiresCapacityReview ||
+          (hasReturnTrip && pricingSummary.returnAllocation?.requiresCapacityReview)
+      );
 
       const notesCombined = [
         formData.notes?.trim(),
         formData.airline ? `شركة الطيران: ${formData.airline}` : '',
         formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
         formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
-        formData.hasReturnTrip
-          ? `رحلة عودة: ${formData.returnDate} ${formData.returnTime} (من ${formData.returnPickupLocation} إلى ${formData.returnDropoffLocation})`
-          : '',
         formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
       ]
         .filter(Boolean)
@@ -628,6 +615,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
         pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
         assignmentStatus: 'unassigned' as const,
+        hasReturnTrip,
+        outboundPrice,
+        outboundPricingType,
+        requiresCapacityReview,
+        ...(hasReturnTrip
+          ? {
+              returnPrice,
+              returnPricingType,
+              returnPickupLocation: formData.returnPickupLocation.trim(),
+              returnDropoffLocation: formData.returnDropoffLocation.trim(),
+              returnPickupDateTime: `${formData.returnDate}T${formData.returnTime || '00:00'}`,
+              returnServiceCategory: returnCategory,
+              returnServiceCategoryLabel: returnCategoryMeta?.fullLabelAr || 'فئة الخدمة',
+            }
+          : {}),
       };
 
       await addDoc(collection(db, 'bookings'), bookingRecord);
@@ -670,6 +672,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       nextErr.dailyUsageDate = 'تاريخ الاستخدام لا يمكن أن يكون في الماضي.';
     }
     if (!dailyStartTime.trim()) nextErr.dailyStartTime = 'حدد وقت البدء.';
+    if (dailyPassengersCount < 1 || dailyPassengersCount > 3) {
+      nextErr.dailyPassengersCount = 'عدد ركاب فئة سيدان مريحة في التأجير اليومي بحد أقصى 3 ركاب.';
+    }
     if (!dailyName.trim()) nextErr.dailyName = 'أدخل الاسم بالكامل.';
     if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) {
       nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
@@ -692,19 +697,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           customerId = credential.user.uid;
         } catch (authErr) {
           console.error('Anonymous auth failed during daily rental submit:', authErr);
-          setDailyErrors({ ...dailyErrors, general: 'تعذر إنشاء الهوية الآمنة للحجز. يرجى إعادة المحاولة.' });
+          setDailyErrors({ ...nextErr, general: 'تعذر إنشاء الهوية الآمنة للحجز. يرجى إعادة المحاولة.' });
           setIsSubmitting(false);
           return;
         }
       }
 
       if (!customerId) {
-        setDailyErrors({ ...dailyErrors, general: 'تعذر توثيق جلسة الحجز. يرجى إعادة المحاولة.' });
+        setDailyErrors({ ...nextErr, general: 'تعذر توثيق جلسة الحجز. يرجى إعادة المحاولة.' });
         setIsSubmitting(false);
         return;
       }
 
       const customerEmail = auth.currentUser?.email || '';
+      const safeSedanPassengers = Math.min(3, Math.max(1, dailyPassengersCount));
 
       const bookingRecord = {
         customerId,
@@ -717,7 +723,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         pickupLocation: 'الإسكندرية',
         dropoffLocation: activeDailyPackage.titleAr,
         pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`,
-        passengersCount: 4,
+        passengersCount: safeSedanPassengers,
         luggageCount: 0,
         notes: dailyNotes.trim(),
         status: 'pending_review' as const,
@@ -728,6 +734,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         serviceCategoryLabel: activeDailyPackage.titleAr,
         pricingType: 'fixed' as const,
         assignmentStatus: 'unassigned' as const,
+        hasReturnTrip: false,
+        outboundPrice: activeDailyPackage.priceEgp,
+        outboundPricingType: 'fixed' as const,
+        requiresCapacityReview: false,
       };
 
       await addDoc(collection(db, 'bookings'), bookingRecord);
@@ -743,12 +753,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       return;
     }
 
+    const safeSedanPassengers = Math.min(3, Math.max(1, dailyPassengersCount));
     const message = buildDailyRentalWhatsAppMessage({
       customerName: dailyName.trim(),
       customerPhone: dailyPhone.trim(),
       pkg: activeDailyPackage,
       usageDate: dailyUsageDate,
       startTime: dailyStartTime,
+      passengersCount: safeSedanPassengers,
       notes: dailyNotes,
     });
     const waUrl = buildDailyRentalWhatsAppUrl({
@@ -757,6 +769,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       pkg: activeDailyPackage,
       usageDate: dailyUsageDate,
       startTime: dailyStartTime,
+      passengersCount: safeSedanPassengers,
       notes: dailyNotes,
     });
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
@@ -1092,19 +1105,51 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="daily-notes" className="block font-label text-[#91B9C8] mb-1.5">
-                  عنوان الاستلام داخل الإسكندرية (اختياري)
-                </label>
-                <input
-                  id="daily-notes"
-                  type="text"
-                  placeholder="مثال: سموحة / سان ستيفانو..."
-                  value={dailyNotes}
-                  onChange={(e) => setDailyNotes(e.target.value)}
-                  className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="daily-passengers" className="block font-label text-[#91B9C8] mb-1.5">
+                    عدد الركاب (سيدان مريحة — حد أقصى 3 ركاب) *
+                  </label>
+                  <select
+                    id="daily-passengers"
+                    value={dailyPassengersCount}
+                    onChange={(e) => {
+                      setDailyPassengersCount(Number(e.target.value));
+                      setDailyErrors((p) => ({ ...p, dailyPassengersCount: '' }));
+                    }}
+                    className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
+                  >
+                    <option value={1}>1 راكب</option>
+                    <option value={2}>2 ركاب</option>
+                    <option value={3}>3 ركاب (الحد الأقصى للسيدان)</option>
+                  </select>
+                  {dailyErrors.dailyPassengersCount && (
+                    <p role="alert" className="mt-1 text-xs text-red-300">
+                      {dailyErrors.dailyPassengersCount}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="daily-notes" className="block font-label text-[#91B9C8] mb-1.5">
+                    عنوان الاستلام داخل الإسكندرية (اختياري)
+                  </label>
+                  <input
+                    id="daily-notes"
+                    type="text"
+                    placeholder="مثال: سموحة / سان ستيفانو..."
+                    value={dailyNotes}
+                    onChange={(e) => setDailyNotes(e.target.value)}
+                    className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
+                  />
+                </div>
               </div>
+
+              {dailyErrors.general && (
+                <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2.5">
+                  {dailyErrors.general}
+                </p>
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
                 <a
@@ -1787,7 +1832,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     </div>
                                     {capSpec && (
                                       <p className="text-[11px] text-[#91B9C8] tabular-nums">
-                                        حتى {capSpec.maxPassengers} ركاب · حتى {capSpec.maxLuggage} حقائب
+                                        {capSpec.capacitySummaryAr}
                                       </p>
                                     )}
                                   </div>
@@ -1804,6 +1849,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               );
                             })}
                           </div>
+                          {errors.serviceCategory && (
+                            <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-xl px-3.5 py-2">
+                              {errors.serviceCategory}
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -1854,7 +1904,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <span className="font-bold text-white tabular-nums">
                             {pricingSummary.outboundPriceEgp !== null
                               ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
-                              : QUOTE_REVIEW_MESSAGE_AR}
+                              : pricingSummary.outboundQuote?.quoteReason === 'capacity_review'
+                                ? CAPACITY_REVIEW_QUOTE_MESSAGE_AR
+                                : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </div>
                         {formData.hasReturnTrip && (
@@ -1863,7 +1915,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="font-bold text-white tabular-nums">
                               {pricingSummary.returnPriceEgp !== null
                                 ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
-                                : QUOTE_REVIEW_MESSAGE_AR}
+                                : pricingSummary.returnQuote?.quoteReason === 'capacity_review'
+                                  ? CAPACITY_REVIEW_QUOTE_MESSAGE_AR
+                                  : QUOTE_REVIEW_MESSAGE_AR}
                             </span>
                           </div>
                         )}
@@ -1872,7 +1926,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <span className="text-base sm:text-lg font-bold text-[#C9A96B] tabular-nums">
                             {pricingSummary.totalPriceEgp !== null
                               ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
-                              : QUOTE_REVIEW_MESSAGE_AR}
+                              : pricingSummary.outboundQuote?.quoteReason === 'capacity_review'
+                                ? CAPACITY_REVIEW_QUOTE_MESSAGE_AR
+                                : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </div>
                       </div>

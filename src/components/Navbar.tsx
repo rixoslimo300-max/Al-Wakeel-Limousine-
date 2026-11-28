@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Car, User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft } from 'lucide-react';
-import { auth, googleProvider, signInWithPopup, signOut } from '../lib/firebase';
+import { Car, User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle } from 'lucide-react';
+import { auth, googleProvider, linkWithPopup, signInWithPopup, signOut } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -25,6 +25,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [user, setUser] = useState<User | null>(null);
   const [avatarError, setAvatarError] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authConflictOpen, setAuthConflictOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -36,7 +38,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        setAuthConflictOpen(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -54,15 +59,46 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   }, [mobileMenuOpen]);
 
   const handleLogin = async () => {
+    setAuthNotice(null);
+    try {
+      if (auth.currentUser?.isAnonymous) {
+        await linkWithPopup(auth.currentUser, googleProvider);
+      } else {
+        await signInWithPopup(auth, googleProvider);
+      }
+      setMobileMenuOpen(false);
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+        setAuthConflictOpen(true);
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        console.error('Login error:', error);
+        setAuthNotice('تعذر إتمام تسجيل الدخول بحساب جوجل حالياً.');
+        setTimeout(() => setAuthNotice(null), 5000);
+      }
+    }
+  };
+
+  const handleSwitchToExistingGoogle = async () => {
+    setAuthConflictOpen(false);
+    setAuthNotice(null);
     try {
       await signInWithPopup(auth, googleProvider);
       setMobileMenuOpen(false);
-    } catch (error) {
-      console.error('Login error:', error);
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        console.error('Switch login error:', error);
+        setAuthNotice('تعذر التبديل إلى حساب جوجل المسجل.');
+        setTimeout(() => setAuthNotice(null), 5000);
+      }
     }
   };
 
   const handleLogout = async () => {
+    if (auth.currentUser?.isAnonymous) {
+      return;
+    }
     try {
       await signOut(auth);
       setMobileMenuOpen(false);
@@ -87,7 +123,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     onNavigateSection(target);
   };
 
-  const isAdmin = user?.email === 'eyad.marine30@gmail.com';
+  const isAdmin =
+    user?.email === 'eyad.marine30@gmail.com' &&
+    user.emailVerified === true;
+  const isGoogleUser = Boolean(user && !user.isAnonymous);
 
   const navItems: Array<{
     id: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin';
@@ -183,7 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
             {/* Desktop Auth */}
             <div className="hidden lg:flex items-center">
-              {user ? (
+              {isGoogleUser && user ? (
                 <div className="flex items-center gap-2 bg-[#152438] border border-[#C9A96B]/25 px-2.5 py-1.5 rounded-xl">
                   {user.photoURL && !avatarError ? (
                     <img
@@ -212,11 +251,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <button
                   type="button"
                   onClick={handleLogin}
-                  aria-label="تسجيل الدخول"
+                  aria-label={user?.isAnonymous ? 'ربط بحساب جوجل' : 'تسجيل الدخول'}
                   className="flex items-center gap-1.5 bg-[#152438] hover:bg-[#1c2f48] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
                 >
-                  <UserIcon className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                  <span>دخول</span>
+                  {user?.isAnonymous ? (
+                    <Link2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                  ) : (
+                    <UserIcon className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                  )}
+                  <span>{user?.isAnonymous ? 'ربط بحساب جوجل' : 'دخول'}</span>
                 </button>
               )}
             </div>
@@ -234,6 +277,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           </div>
 
         </div>
+        {authNotice && (
+          <div className="bg-red-500/15 border-t border-red-500/30 px-4 py-2 text-center text-xs text-red-200">
+            {authNotice}
+          </div>
+        )}
       </header>
 
       {/* Mobile Slide-Over Drawer */}
@@ -324,7 +372,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
             {/* Drawer Account Footer */}
             <div className="p-5 border-t border-[#C9A96B]/20 bg-[#152438]/40">
-              {user ? (
+              {isGoogleUser && user ? (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     {user.photoURL && !avatarError ? (
@@ -360,12 +408,47 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   onClick={handleLogin}
                   className="w-full min-h-[46px] rounded-xl bg-[#152438] border border-[#C9A96B]/30 text-sm font-medium text-white flex items-center justify-center gap-2"
                 >
-                  <UserIcon className="w-4 h-4 text-[#C9A96B]" />
-                  <span>تسجيل الدخول بحساب جوجل</span>
+                  {user?.isAnonymous ? (
+                    <Link2 className="w-4 h-4 text-[#C9A96B]" />
+                  ) : (
+                    <UserIcon className="w-4 h-4 text-[#C9A96B]" />
+                  )}
+                  <span>{user?.isAnonymous ? 'ربط جلسة الحجز بحساب جوجل' : 'تسجيل الدخول بحساب جوجل'}</span>
                 </button>
               )}
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Credential Already In Use Conflict Dialog */}
+      {authConflictOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/85 backdrop-blur-md" role="dialog" aria-modal="true">
+          <div className="bg-[#152438] border border-[#C9A96B]/35 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 text-right shadow-2xl text-[#F6F5F1]">
+            <div className="flex items-center gap-2.5 text-[#C9A96B]">
+              <AlertTriangle className="w-5 h-5 shrink-0" />
+              <h3 className="font-card-heading text-white">حساب جوجل مسجل مسبقاً</h3>
+            </div>
+            <p className="font-sub text-[#F6F5F1]/90 leading-relaxed">
+              حساب جوجل الذي اخترته مرتبط بحساب عميل سابق ولا يمكن دمجه تلقائياً مع جلسة الضيف الحالية. يمكنك التبديل إلى حسابك المسجل (وستبقى حجوزات جلسة الضيف محفوظة على متصفحك الحالي فقط ما لم تنشئ حجزاً من داخل الحساب المسجل) أو البقاء في جلسة الضيف الحالية.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={handleSwitchToExistingGoogle}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm px-4"
+              >
+                التبديل لحساب جوجل المسجل
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthConflictOpen(false)}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#101D2D] border border-[#C9A96B]/25 text-[#9A9A96] hover:text-white text-sm px-4"
+              >
+                البقاء في الجلسة الحالية
+              </button>
+            </div>
           </div>
         </div>
       )}

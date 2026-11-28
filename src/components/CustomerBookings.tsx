@@ -1,28 +1,58 @@
 import React, { useEffect, useState } from 'react';
-import { Booking } from '../types';
+import { Booking, BookingStatus } from '../types';
 import {
   db,
   auth,
+  googleProvider,
+  linkWithPopup,
+  signInWithPopup,
   collection,
   query,
   where,
+  updateDoc,
+  doc,
   onSnapshot,
   OperationType,
   handleFirestoreError,
   isOfflineOrNetworkError
 } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
-import { Calendar, MapPin, Phone, Clock, CheckCircle, AlertCircle, RefreshCw, DollarSign, User as UserIcon, WifiOff } from 'lucide-react';
+import {
+  Calendar,
+  MapPin,
+  Phone,
+  Clock,
+  CheckCircle,
+  AlertCircle,
+  RefreshCw,
+  DollarSign,
+  User as UserIcon,
+  WifiOff,
+  Link2,
+  XCircle,
+  ArrowLeftRight
+} from 'lucide-react';
 
 interface CustomerBookingsProps {
   onOpenBooking: () => void;
 }
+
+const CANCELLABLE_STATUSES: BookingStatus[] = [
+  'pending_review',
+  'quote_provided',
+  'pending_customer_approval',
+];
 
 export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBooking }) => {
   const [user, setUser] = useState<User | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNotice, setOfflineNotice] = useState(false);
+  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [accountConflict, setAccountConflict] = useState(false);
+  const [linkingAccount, setLinkingAccount] = useState(false);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
@@ -92,6 +122,83 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     }
   }, [user]);
 
+  const showNotice = (type: 'success' | 'error', message: string) => {
+    setFeedback({ type, message });
+    setTimeout(() => setFeedback(null), 5000);
+  };
+
+  const handleGoogleSignIn = async () => {
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        showNotice('error', 'تعذر تسجيل الدخول بحساب جوجل حالياً.');
+      }
+    }
+  };
+
+  const handleLinkGoogleAccount = async () => {
+    if (!auth.currentUser || !auth.currentUser.isAnonymous || linkingAccount) return;
+    setLinkingAccount(true);
+    setAccountConflict(false);
+    try {
+      await linkWithPopup(auth.currentUser, googleProvider);
+      showNotice('success', 'تم ربط حجوزاتك بحساب جوجل بنجاح لتتمكن من متابعتها من أي جهاز.');
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+        setAccountConflict(true);
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        showNotice('error', 'تعذر ربط الحساب بحساب جوجل حالياً.');
+      }
+    } finally {
+      setLinkingAccount(false);
+    }
+  };
+
+  const handleSwitchToExistingGoogle = async () => {
+    setAccountConflict(false);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        showNotice('error', 'تعذر تسجيل الدخول بحساب جوجل المسجل.');
+      }
+    }
+  };
+
+  const handleCancelBooking = async (booking: Booking) => {
+    if (!CANCELLABLE_STATUSES.includes(booking.status)) {
+      showNotice('error', 'لا يمكن إلغاء الحجز بعد تأكيده أو بدء تنفيذه. يرجى التواصل مع مكتب الحجز.');
+      setConfirmCancelId(null);
+      return;
+    }
+
+    setCancellingId(booking.id);
+    try {
+      await updateDoc(doc(db, 'bookings', booking.id), {
+        status: 'cancelled',
+      });
+      setConfirmCancelId(null);
+      showNotice('success', 'تم إلغاء طلب الحجز بنجاح.');
+    } catch (error) {
+      if (isOfflineOrNetworkError(error)) {
+        showNotice('error', 'تعذر إلغاء الحجز في وضع عدم الاتصال.');
+      } else {
+        showNotice('error', 'تعذر إلغاء هذا الطلب. تأكد من أن حالته ما زالت قابلة للإلغاء.');
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, `bookings/${booking.id}`);
+        } catch {
+          // Logged via handleFirestoreError
+        }
+      }
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
   const getStatusBadge = (status: Booking['status']) => {
     switch (status) {
       case 'pending_review':
@@ -116,12 +223,28 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   if (!user) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-5 py-6 bg-[#101B2A] text-[#F5F1E9]">
-        <div className="bg-[#17283D] border border-[#C6A66B]/30 p-8 sm:p-10 rounded-3xl max-w-md text-center space-y-4 shadow-2xl">
+        <div className="bg-[#17283D] border border-[#C6A66B]/30 p-8 sm:p-10 rounded-3xl max-w-md text-center space-y-5 shadow-2xl">
           <UserIcon className="w-12 h-12 text-[#C6A66B] mx-auto" />
           <h2 className="font-section-heading text-white">يرجى تسجيل الدخول لعرض حجوزاتك</h2>
           <p className="font-body text-[#9A9A96]">
-            يمكنك تسجيل الدخول باستخدام حساب جوجل الخاص بك لمتابعة حالة طلبات الحجز وعروض الأسعار بدقة.
+            يمكنك تسجيل الدخول باستخدام حساب جوجل الخاص بك لمتابعة حالة طلبات الحجز وعروض الأسعار بدقة، أو إنشاء حجز جديد مباشرة.
           </p>
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              className="flex-1 min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#101B2A] font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
+            >
+              تسجيل الدخول بحساب جوجل
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBooking}
+              className="flex-1 min-h-[44px] bg-[#101B2A] border border-[#C6A66B]/30 text-white hover:border-[#C6A66B] px-5 py-2.5 rounded-xl text-sm transition-colors"
+            >
+              طلب حجز جديد
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -144,6 +267,66 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
             + طلب حجز جديد
           </button>
         </div>
+
+        {user.isAnonymous && (
+          <div className="bg-[#17283D] border border-[#C6A66B]/35 rounded-2xl p-4 sm:p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <Link2 className="w-5 h-5 text-[#C6A66B] shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-bold text-white">أنت تتصفح حجوزات جلسة الضيف الحالية</p>
+                  <p className="font-sub text-[#9A9A96] mt-0.5">
+                    اربط هذه الجلسة بحساب جوجل للاحتفاظ بحجوزاتك الحالية ومتابعتها لاحقاً من أي جهاز.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={linkingAccount}
+                onClick={handleLinkGoogleAccount}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#C6A66B] hover:bg-[#d2b376] text-[#101D2D] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                {linkingAccount ? 'جاري الربط...' : 'ربط الحجوزات بحساب جوجل'}
+              </button>
+            </div>
+
+            {accountConflict && (
+              <div className="bg-[#101B2A] border border-amber-500/40 rounded-xl p-3.5 text-xs space-y-2.5">
+                <p className="text-amber-200 leading-relaxed">
+                  حساب جوجل المختار مسجل مسبقاً كحساب مستقل، ولا يمكن دمجه مع جلسة الضيف الحالية. يمكنك الانتقال إلى حسابك المسجل أو الاستمرار في جلسة الضيف الحالية للحفاظ على عرض هذه الطلبات.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSwitchToExistingGoogle}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#C6A66B] text-[#101D2D] font-bold"
+                  >
+                    الانتقال لحساب جوجل المسجل
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAccountConflict(false)}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#17283D] border border-[#C6A66B]/25 text-[#9A9A96]"
+                  >
+                    البقاء في الجلسة الحالية
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {feedback && (
+          <div
+            className={`rounded-2xl p-4 font-sub border ${
+              feedback.type === 'success'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                : 'bg-red-500/10 border-red-500/30 text-red-300'
+            }`}
+          >
+            {feedback.message}
+          </div>
+        )}
 
         {offlineNotice && (
           <div className="bg-[#17283D] border border-[#C6A66B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C6A66B]">
@@ -170,94 +353,190 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
           </div>
         ) : (
           <div className="space-y-6">
-            {bookings.map((booking) => (
-              <div
-                key={booking.id}
-                className="bg-[#17283D] border border-[#C6A66B]/20 hover:border-[#C6A66B]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 transition-colors"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#C6A66B]/20 pb-4">
-                  <div>
-                    <span className="font-label text-[#9A9A96] block mb-1 font-mono">رقم الطلب: #{booking.id.slice(0, 8)}</span>
-                    <h3 className="font-card-heading text-white">{booking.serviceCategoryLabel || booking.serviceName}</h3>
-                  </div>
-                  <div>{getStatusBadge(booking.status)}</div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
-                      <MapPin className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
-                      <div>
-                        <span className="font-label text-[#9A9A96] block">نقطة الانطلاق:</span>
-                        <span className="font-medium text-white">{booking.pickupLocation}</span>
+            {bookings.map((booking) => {
+              const canCancel = CANCELLABLE_STATUSES.includes(booking.status);
+              return (
+                <div
+                  key={booking.id}
+                  className="bg-[#17283D] border border-[#C6A66B]/20 hover:border-[#C6A66B]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 transition-colors"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#C6A66B]/20 pb-4">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-label text-[#9A9A96] font-mono">رقم الطلب: #{booking.id.slice(0, 8)}</span>
+                        {booking.hasReturnTrip && (
+                          <span className="text-[11px] bg-[#C9A96B]/15 text-[#C9A96B] border border-[#C9A96B]/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                            <ArrowLeftRight className="w-3 h-3" />
+                            ذهاب وعودة (تسعير منفصل)
+                          </span>
+                        )}
+                        {booking.requiresCapacityReview && (
+                          <span className="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md">
+                            يتطلب مراجعة السعة وتأكيد المركبة
+                          </span>
+                        )}
                       </div>
+                      <h3 className="font-card-heading text-white">{booking.serviceCategoryLabel || booking.serviceName}</h3>
                     </div>
-
-                    <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
-                      <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
-                      <div>
-                        <span className="font-label text-[#9A9A96] block">وجهة الوصول:</span>
-                        <span className="font-medium text-white">{booking.dropoffLocation}</span>
-                      </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {getStatusBadge(booking.status)}
                     </div>
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
-                      <Calendar className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
-                      <div>
-                        <span className="font-label text-[#9A9A96] block">موعد الرحلة وتوقيتها:</span>
-                        <span className="font-medium text-white" dir="ltr">{booking.pickupDateTime.replace('T', ' ')}</span>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
+                        <MapPin className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
+                        <div>
+                          <span className="font-label text-[#9A9A96] block">نقطة الانطلاق (الذهاب):</span>
+                          <span className="font-medium text-white">{booking.pickupLocation}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
+                        <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
+                        <div>
+                          <span className="font-label text-[#9A9A96] block">وجهة الوصول (الذهاب):</span>
+                          <span className="font-medium text-white">{booking.dropoffLocation}</span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
-                      <Phone className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
-                      <div>
-                        <span className="font-label text-[#9A9A96] block">رقم الهاتف المحمول:</span>
-                        <span className="font-medium text-white" dir="ltr">{booking.customerPhone}</span>
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
+                        <Calendar className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
+                        <div>
+                          <span className="font-label text-[#9A9A96] block">موعد رحلة الذهاب:</span>
+                          <span className="font-medium text-white" dir="ltr">{booking.pickupDateTime.replace('T', ' ')}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-start gap-2.5 text-[#F5F1E9]/90">
+                        <Phone className="w-4 h-4 text-[#C6A66B] shrink-0 mt-1" />
+                        <div>
+                          <span className="font-label text-[#9A9A96] block">رقم الهاتف المحمول:</span>
+                          <span className="font-medium text-white" dir="ltr">{booking.customerPhone}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-[#101B2A] p-4 sm:p-5 rounded-xl border border-[#C6A66B]/20 space-y-2.5 flex flex-col justify-center">
+                      {booking.hasReturnTrip && (
+                        <>
+                          <div className="flex justify-between font-sub text-xs">
+                            <span className="text-[#9A9A96]">سعر الذهاب:</span>
+                            <span className="text-slate-200 font-semibold tabular-nums">
+                              {booking.outboundPricingType === 'fixed' && typeof booking.outboundPrice === 'number' && booking.outboundPrice > 0
+                                ? `${booking.outboundPrice} ج.م`
+                                : 'عرض سعر خاص'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between font-sub text-xs">
+                            <span className="text-[#9A9A96]">سعر العودة:</span>
+                            <span className="text-slate-200 font-semibold tabular-nums">
+                              {booking.returnPricingType === 'fixed' && typeof booking.returnPrice === 'number' && booking.returnPrice > 0
+                                ? `${booking.returnPrice} ج.م`
+                                : 'عرض سعر خاص'}
+                            </span>
+                          </div>
+                        </>
+                      )}
+
+                      <div className="flex justify-between font-sub">
+                        <span className="text-[#9A9A96]">{booking.hasReturnTrip ? 'إجمالي المبدئي:' : 'قيمة الرحلة:'}</span>
+                        {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0 ? (
+                          <span className="font-semibold text-[#C6A66B]">عرض سعر خاص</span>
+                        ) : (
+                          <span className="font-bold text-slate-200 tabular-nums">{booking.estimatedPrice} ج.م</span>
+                        )}
+                      </div>
+                      {booking.finalAgreedPrice !== undefined && (
+                        <div className="flex justify-between text-sm pt-2.5 border-t border-[#C6A66B]/20">
+                          <span className="text-[#C6A66B] font-bold">السعر النهائي المؤكد:</span>
+                          <span className="font-bold text-[#C6A66B] tabular-nums">{booking.finalAgreedPrice} ج.م</span>
+                        </div>
+                      )}
+                      {booking.assignmentStatus === 'assigned' && booking.status === 'confirmed' && booking.assignedVehicleModel && (
+                        <div className="flex justify-between font-sub pt-2 border-t border-[#C6A66B]/15">
+                          <span className="text-[#9A9A96]">المركبة المعتمدة:</span>
+                          <span className="text-white font-medium" dir="ltr">{booking.assignedVehicleModel}</span>
+                        </div>
+                      )}
+                      <div className="flex justify-between font-sub pt-1">
+                        <span className="text-[#9A9A96]">حالة الدفع:</span>
+                        <span className="text-[#C6A66B] font-medium">
+                          {booking.paymentStatus === 'cash_collected' ? 'تم الدفع' : 'نقداً عند الركوب'}
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-[#101B2A] p-4 sm:p-5 rounded-xl border border-[#C6A66B]/20 space-y-2.5 flex flex-col justify-center">
-                    <div className="flex justify-between font-sub">
-                      <span className="text-[#9A9A96]">قيمة الرحلة:</span>
-                      {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0 ? (
-                        <span className="font-semibold text-[#C6A66B]">عرض سعر خاص</span>
+                  {booking.hasReturnTrip && (
+                    <div className="bg-[#101B2A]/80 border border-[#C6A66B]/20 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div>
+                        <span className="text-[#9A9A96] block mb-0.5">انطلاق العودة:</span>
+                        <span className="text-white font-medium">{booking.returnPickupLocation || booking.dropoffLocation}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#9A9A96] block mb-0.5">وجهة العودة:</span>
+                        <span className="text-white font-medium">{booking.returnDropoffLocation || booking.pickupLocation}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#9A9A96] block mb-0.5">موعد العودة / الفئة:</span>
+                        <span className="text-[#C9A96B] font-medium" dir="ltr">
+                          {booking.returnPickupDateTime ? booking.returnPickupDateTime.replace('T', ' ') : 'غير محدد'}
+                        </span>
+                        {booking.returnServiceCategoryLabel && (
+                          <span className="block text-[#91B9C8] mt-0.5">{booking.returnServiceCategoryLabel}</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {booking.priceNotes && (
+                    <div className="bg-[#C6A66B]/10 border border-[#C6A66B]/30 p-4 rounded-2xl font-sub text-[#C6A66B]">
+                      <span className="font-bold block mb-1">ملاحظات الإدارة / السعر:</span>
+                      <p>{booking.priceNotes}</p>
+                    </div>
+                  )}
+
+                  {canCancel && (
+                    <div className="pt-2 border-t border-[#C6A66B]/15 flex flex-wrap items-center justify-end gap-2.5">
+                      {confirmCancelId === booking.id ? (
+                        <>
+                          <span className="text-xs text-amber-300">هل تؤكد رغبتك في إلغاء هذا الطلب؟</span>
+                          <button
+                            type="button"
+                            disabled={cancellingId === booking.id}
+                            onClick={() => handleCancelBooking(booking)}
+                            className="px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-200 text-xs font-bold disabled:opacity-60"
+                          >
+                            {cancellingId === booking.id ? 'جاري الإلغاء...' : 'تأكيد إلغاء الحجز'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={cancellingId === booking.id}
+                            onClick={() => setConfirmCancelId(null)}
+                            className="px-4 py-2 rounded-xl bg-[#101B2A] border border-[#C6A66B]/25 text-[#9A9A96] text-xs"
+                          >
+                            تراجع
+                          </button>
+                        </>
                       ) : (
-                        <span className="font-bold text-slate-200 tabular-nums">{booking.estimatedPrice} ج.م</span>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelId(booking.id)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101B2A] hover:bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold transition-colors"
+                        >
+                          <XCircle className="w-4 h-4" />
+                          <span>إلغاء الحجز</span>
+                        </button>
                       )}
                     </div>
-                    {booking.finalAgreedPrice !== undefined && (
-                      <div className="flex justify-between text-sm pt-2.5 border-t border-[#C6A66B]/20">
-                        <span className="text-[#C6A66B] font-bold">السعر النهائي المؤكد:</span>
-                        <span className="font-bold text-[#C6A66B] tabular-nums">{booking.finalAgreedPrice} ج.م</span>
-                      </div>
-                    )}
-                    {booking.assignmentStatus === 'assigned' && booking.status === 'confirmed' && booking.assignedVehicleModel && (
-                      <div className="flex justify-between font-sub pt-2 border-t border-[#C6A66B]/15">
-                        <span className="text-[#9A9A96]">المركبة المعتمدة:</span>
-                        <span className="text-white font-medium" dir="ltr">{booking.assignedVehicleModel}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between font-sub pt-1">
-                      <span className="text-[#9A9A96]">حالة الدفع:</span>
-                      <span className="text-[#C6A66B] font-medium">
-                        {booking.paymentStatus === 'cash_collected' ? 'تم الدفع' : 'نقداً عند الركوب'}
-                      </span>
-                    </div>
-                  </div>
+                  )}
                 </div>
-
-                {booking.priceNotes && (
-                  <div className="bg-[#C6A66B]/10 border border-[#C6A66B]/30 p-4 rounded-2xl font-sub text-[#C6A66B]">
-                    <span className="font-bold block mb-1">ملاحظات الإدارة / السعر:</span>
-                    <p>{booking.priceNotes}</p>
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

@@ -5,6 +5,14 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Verified admin email check (UID allowlist not added until real Admin UID is supplied by owner).
     function isAdmin() {
       return isAuthenticated() &&
         request.auth.token.email == 'eyad.marine30@gmail.com' &&
@@ -14,6 +22,10 @@ service cloud.firestore {
     function isBookingOwner(resData) {
       return isAuthenticated() &&
         resData.customerId == request.auth.uid;
+    }
+
+    function isCancellableByOwner(status) {
+      return status in ['pending_review', 'quote_provided', 'pending_customer_approval'];
     }
 
     function isValidBookingPayload() {
@@ -31,7 +43,12 @@ service cloud.firestore {
           'serviceId', 'serviceName', 'vehicleCategoryId', 'pickupLocation',
           'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
-          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus'
+          'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus',
+          'hasReturnTrip', 'outboundPrice', 'outboundPricingType',
+          'returnPrice', 'returnPricingType', 'returnPickupLocation',
+          'returnDropoffLocation', 'returnPickupDateTime',
+          'returnServiceCategory', 'returnServiceCategoryLabel',
+          'requiresCapacityReview'
         ]) &&
         data.customerId == request.auth.uid &&
         data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 120 &&
@@ -53,43 +70,107 @@ service cloud.firestore {
         data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium'] &&
         data.serviceCategoryLabel is string && data.serviceCategoryLabel.size() > 0 && data.serviceCategoryLabel.size() <= 120 &&
         data.pricingType in ['fixed', 'quote_required'] &&
-        data.assignmentStatus == 'unassigned';
+        data.assignmentStatus == 'unassigned' &&
+        (!('hasReturnTrip' in data) || data.hasReturnTrip is bool) &&
+        (!('outboundPrice' in data) || data.outboundPrice == null || (data.outboundPrice is number && data.outboundPrice >= 0 && data.outboundPrice <= 1000000)) &&
+        (!('outboundPricingType' in data) || data.outboundPricingType in ['fixed', 'quote_required']) &&
+        (!('returnPrice' in data) || data.returnPrice == null || (data.returnPrice is number && data.returnPrice >= 0 && data.returnPrice <= 1000000)) &&
+        (!('returnPricingType' in data) || data.returnPricingType == null || data.returnPricingType in ['fixed', 'quote_required']) &&
+        (!('returnPickupLocation' in data) || (data.returnPickupLocation is string && data.returnPickupLocation.size() <= 250)) &&
+        (!('returnDropoffLocation' in data) || (data.returnDropoffLocation is string && data.returnDropoffLocation.size() <= 250)) &&
+        (!('returnPickupDateTime' in data) || (data.returnPickupDateTime is string && data.returnPickupDateTime.size() <= 40)) &&
+        (!('returnServiceCategory' in data) || data.returnServiceCategory == null || data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium']) &&
+        (!('returnServiceCategoryLabel' in data) || (data.returnServiceCategoryLabel is string && data.returnServiceCategoryLabel.size() <= 120)) &&
+        (!('requiresCapacityReview' in data) || data.requiresCapacityReview is bool);
+    }
+
+    function isValidBookingAdminUpdate() {
+      let data = request.resource.data;
+      return data.status in [
+          'pending_review', 'quote_provided', 'pending_customer_approval',
+          'confirmed', 'in_progress', 'completed', 'cancelled'
+        ] &&
+        data.paymentStatus in ['unpaid', 'cash_collected'] &&
+        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'assigned']) &&
+        data.customerId == resource.data.customerId &&
+        data.createdAt == resource.data.createdAt;
+    }
+
+    function isValidAuditLogPayload() {
+      let data = request.resource.data;
+      return isAdmin() &&
+        data.keys().hasAll([
+          'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'details', 'createdAt'
+        ]) &&
+        data.action is string && data.action.size() > 0 && data.action.size() <= 80 &&
+        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle'] &&
+        data.entityId is string && data.entityId.size() > 0 && data.entityId.size() <= 128 &&
+        data.adminUid == request.auth.uid &&
+        data.adminEmail == request.auth.token.email &&
+        data.summary is string && data.summary.size() > 0 && data.summary.size() <= 500 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 2000)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
     }
 
     match /services/{serviceId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(serviceId) && isAdmin();
     }
 
     match /vehicles/{vehicleId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(vehicleId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(vehicleId) && isAdmin();
     }
 
     match /pricingRules/{ruleId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(ruleId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(ruleId) && isAdmin();
     }
 
     match /drivers/{driverId} {
-      allow read, write: if isAdmin();
+      allow get, create, update, delete: if isValidId(driverId) && isAdmin();
+      allow list: if isAdmin();
     }
 
     match /test/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(docId) && isAdmin();
     }
 
     match /bookings/{bookingId} {
-      allow create: if isValidBookingPayload();
-      allow read: if isAdmin() || isBookingOwner(resource.data);
-      allow update: if isAdmin() || (
-        isBookingOwner(resource.data) &&
-        resource.data.status != 'cancelled' &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
-        request.resource.data.status == 'cancelled'
+      allow create: if isValidId(bookingId) && isValidBookingPayload();
+      allow get: if isValidId(bookingId) && (isAdmin() || isBookingOwner(resource.data));
+      allow list: if isAdmin() || isBookingOwner(resource.data);
+      allow update: if isValidId(bookingId) && (
+        (isAdmin() && isValidBookingAdminUpdate()) ||
+        (
+          isBookingOwner(resource.data) &&
+          isCancellableByOwner(resource.data.status) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          request.resource.data.status == 'cancelled' &&
+          request.resource.data.customerId == resource.data.customerId &&
+          request.resource.data.createdAt == resource.data.createdAt
+        )
       );
-      allow delete: if isAdmin();
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidAuditLogPayload();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateVehicleForTrip, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
+import {
+  allocateVehicleForTrip,
+  calculateTripQuote,
+  getLocalDateInputValue,
+  OFFICIAL_ROUTE_PRICING,
+} from '../src/lib/bookingEngine.ts';
 
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
@@ -12,42 +17,103 @@ test('pads single-digit months and days for date inputs', () => {
   assert.equal(getLocalDateInputValue(localDate), '2026-01-05');
 });
 
-test('vehicle allocation follows passenger and luggage capacity together', () => {
-  const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
-  assert.equal(fourPassengersFourBags.effectiveCategory, 'suv_premium');
+test('sedan comfort is auto-eligible up to 3 passengers and 2 bags, and enters capacity review at 3 bags without auto-converting', () => {
+  const autoEligible = allocateVehicleForTrip({
+    passengersCount: 3,
+    luggageCount: 2,
+    preferredCategory: 'sedan_comfort',
+  });
+  assert.equal(autoEligible.effectiveCategory, 'sedan_comfort');
+  assert.equal(autoEligible.selectedCategoryEligible, true);
+  assert.equal(autoEligible.sedanEligible, true);
+  assert.equal(autoEligible.requiresCapacityReview, false);
 
-  const fourPassengersFiveBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 5 });
-  assert.equal(fourPassengersFiveBags.effectiveCategory, 'mini_van');
-  assert.equal(fourPassengersFiveBags.matrixVehicleId, 'mitsubishi-xpander');
+  const threeBagsReview = allocateVehicleForTrip({
+    passengersCount: 3,
+    luggageCount: 3,
+    preferredCategory: 'sedan_comfort',
+  });
+  assert.equal(threeBagsReview.effectiveCategory, 'sedan_comfort');
+  assert.equal(threeBagsReview.selectedCategoryEligible, true);
+  assert.equal(threeBagsReview.sedanNeedsCapacityReview, true);
+  assert.equal(threeBagsReview.requiresCapacityReview, true);
 
-  const fourPassengersSixBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 6 });
-  assert.equal(fourPassengersSixBags.effectiveCategory, 'mini_van');
-  assert.equal(fourPassengersSixBags.matrixVehicleId, 'toyota-hiace-m55');
-
-  const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
-  assert.equal(fivePassengersOneBag.effectiveCategory, 'mini_van');
-  assert.equal(fivePassengersOneBag.matrixVehicleId, 'toyota-hiace-m55');
+  const quoteThreeBags = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 3,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+  assert.equal(quoteThreeBags.valid, true);
+  assert.equal(quoteThreeBags.requiresCustomQuote, true);
+  assert.equal(quoteThreeBags.quoteReason, 'capacity_review');
+  assert.equal(quoteThreeBags.fixedPrice, null);
 });
 
-test('premium mini van is available only within its stated capacity', () => {
+test('sedan exceeding 3 passengers or 3 bags is marked ineligible without silent conversion', () => {
+  const fourPassengers = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+  });
+  assert.equal(fourPassengers.effectiveCategory, 'sedan_comfort');
+  assert.equal(fourPassengers.selectedCategoryEligible, false);
+  assert.ok(fourPassengers.capacityExceededErrorAr);
+
+  const fourBags = allocateVehicleForTrip({
+    passengersCount: 2,
+    luggageCount: 4,
+    preferredCategory: 'sedan_comfort',
+  });
+  assert.equal(fourBags.effectiveCategory, 'sedan_comfort');
+  assert.equal(fourBags.selectedCategoryEligible, false);
+  assert.ok(fourBags.capacityExceededErrorAr);
+});
+
+test('more than 3 bags opens mini_van evaluation while preserving explicit category selection', () => {
+  const fourBagsUnset = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 4,
+  });
+  assert.equal(fourBagsUnset.allowedCategories.includes('mini_van'), true);
+  assert.equal(fourBagsUnset.forcedMiniVan, false);
+
+  const fourBagsPremium = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 4,
+    preferredCategory: 'suv_premium',
+  });
+  assert.equal(fourBagsPremium.effectiveCategory, 'suv_premium');
+  assert.equal(fourBagsPremium.requiresCapacityReview, true);
+  assert.equal(fourBagsPremium.forcedMiniVan, false);
+});
+
+test('premium mini van is strictly limited to 4 passengers and 5 bags with no auto-conversion', () => {
   const eligible = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 5,
     preferredCategory: 'mini_van_premium',
   });
   assert.equal(eligible.effectiveCategory, 'mini_van_premium');
+  assert.equal(eligible.selectedCategoryEligible, true);
 
   const tooManyPassengers = allocateVehicleForTrip({
     passengersCount: 5,
     luggageCount: 2,
     preferredCategory: 'mini_van_premium',
   });
-  assert.notEqual(tooManyPassengers.effectiveCategory, 'mini_van_premium');
+  assert.equal(tooManyPassengers.effectiveCategory, 'mini_van_premium');
+  assert.equal(tooManyPassengers.selectedCategoryEligible, false);
+  assert.ok(tooManyPassengers.capacityExceededErrorAr);
 
   const tooManyBags = allocateVehicleForTrip({
     passengersCount: 3,
     luggageCount: 6,
     preferredCategory: 'mini_van_premium',
   });
-  assert.notEqual(tooManyBags.effectiveCategory, 'mini_van_premium');
+  assert.equal(tooManyBags.effectiveCategory, 'mini_van_premium');
+  assert.equal(tooManyBags.selectedCategoryEligible, false);
+  assert.ok(tooManyBags.capacityExceededErrorAr);
 });

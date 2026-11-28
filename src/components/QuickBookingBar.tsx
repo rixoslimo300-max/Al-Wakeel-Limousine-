@@ -44,7 +44,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   const livePreview = useMemo(() => {
     if (!effectiveOrigin || !effectiveDestination) return null;
 
-    if (passengersCount >= 7) {
+    if (passengersCount >= 5) {
       const vanQuote = calculateTripQuote({
         origin: effectiveOrigin,
         destination: effectiveDestination,
@@ -61,7 +61,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
         text:
           vanQuote.fixedPrice !== null
             ? `${SERVICE_CATEGORIES.mini_van.fullLabelAr}: ${vanQuote.fixedPrice.toLocaleString('en-US')} جنيه`
-            : `${SERVICE_CATEGORIES.mini_van.fullLabelAr} (${passengersCount} ركاب) — السعر بعد مراجعة تفاصيل الرحلة`,
+            : `${SERVICE_CATEGORIES.mini_van.fullLabelAr} (${passengersCount} ركاب) — السعر والسعة بعد مراجعة تفاصيل الرحلة`,
       };
     }
 
@@ -90,7 +90,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
       if (sedanQuote.fixedPrice !== null && suvQuote.fixedPrice !== null) {
         return {
           type: 'fixed' as const,
-          text: `سعر الرحلة (اتجاه واحد): ${SERVICE_CATEGORIES.sedan_comfort.titleAr} ${sedanQuote.fixedPrice.toLocaleString('en-US')} جنيه · ${SERVICE_CATEGORIES.suv_premium.titleAr} ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه`,
+          text: `سعر الرحلة (اتجاه واحد): ${SERVICE_CATEGORIES.sedan_comfort.titleAr} (حتى حقيبتين) ${sedanQuote.fixedPrice.toLocaleString('en-US')} جنيه · ${SERVICE_CATEGORIES.suv_premium.titleAr} ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه`,
         };
       }
     } else if (passengersCount === 4) {
@@ -98,15 +98,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
         type: suvQuote.fixedPrice !== null ? ('fixed' as const) : ('quote' as const),
         text:
           suvQuote.fixedPrice !== null
-            ? `${SERVICE_CATEGORIES.suv_premium.titleAr} (حتى 4 حقائب): ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه · ميني فان بريميوم (حتى 5 حقائب) / ميني فان عند التحديد`
-            : UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
-      };
-    } else if (passengersCount === 5 || passengersCount === 6) {
-      return {
-        type: suvQuote.fixedPrice !== null ? ('fixed' as const) : ('quote' as const),
-        text:
-          suvQuote.fixedPrice !== null
-            ? `${SERVICE_CATEGORIES.suv_premium.titleAr} (بدون حقائب): ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه · ميني فان تلقائيًا مع الأمتعة`
+            ? `${SERVICE_CATEGORIES.suv_premium.titleAr}: ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه · أو ميني فان بريميوم (حتى 4 ركاب و5 حقائب) / ميني فان حسب المراجعة`
             : UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
       };
     }

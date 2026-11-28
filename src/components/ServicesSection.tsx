@@ -110,7 +110,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       key: 'suv_premium',
       image: soueastSuvImg,
       alt: 'فئة بريميوم لانتقالات المطارات الخاصة',
-      capacityBadge: 'حتى 4 ركاب بالأمتعة · أو 5–6 بدون حقائب',
+      capacityBadge: 'مساحة أوسع · تخضع لمراجعة السعة',
     },
   ];
 
@@ -203,7 +203,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       </div>
 
                       <p className="font-body text-[#9A9A96] leading-relaxed">
-                        {item.key === 'sedan_comfort' ? 'لرحلة فردية أو مع مرافقين: سيارة خاصة حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الحجز.' : 'لما تحتاج مساحة أوسع: فئة بريميوم حتى 4 ركاب و4 حقائب، أو 5–6 ركاب دون حقائب، وفق حدود السعة المعتمدة.'}
+                        {item.key === 'sedan_comfort' ? 'لرحلة فردية أو مع مرافقين: سيارة خاصة حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الحجز.' : 'لما تحتاج مساحة أوسع من السيدان: فئة بريميوم لانتقالات المطارات مع مراجعة السعة حسب تفاصيل الركاب والحقائب.'}
                       </p>
 
                       {/* Official Airport Routes & Fixed Prices */}

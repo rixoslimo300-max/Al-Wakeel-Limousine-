@@ -87,6 +87,18 @@ export interface Booking {
   assignedVehicleModel?: string;
   assignedDriverName?: string;
   assignmentStatus?: 'unassigned' | 'assigned';
+  // Split Outbound / Return & Capacity Review fields
+  hasReturnTrip?: boolean;
+  outboundPrice?: number | null;
+  outboundPricingType?: 'fixed' | 'quote_required';
+  returnPrice?: number | null;
+  returnPricingType?: 'fixed' | 'quote_required' | null;
+  returnPickupLocation?: string;
+  returnDropoffLocation?: string;
+  returnPickupDateTime?: string;
+  returnServiceCategory?: ServiceCategoryKey | null;
+  returnServiceCategoryLabel?: string;
+  requiresCapacityReview?: boolean;
 }
 
 export interface Driver {
@@ -96,3 +108,18 @@ export interface Driver {
   vehicleAssigned: string;
   status: 'available' | 'on_trip' | 'offline';
 }
+
+export type AuditEntityType = 'booking' | 'pricingRule' | 'driver' | 'vehicle';
+
+export interface AuditLog {
+  id: string;
+  action: string;
+  entityType: AuditEntityType;
+  entityId: string;
+  adminUid: string;
+  adminEmail: string;
+  summary: string;
+  details?: string;
+  createdAt: string;
+}
+

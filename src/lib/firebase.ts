@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithPopup, signOut } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
@@ -148,6 +148,7 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export {
+  linkWithPopup,
   signInAnonymously,
   signInWithPopup,
   signOut,

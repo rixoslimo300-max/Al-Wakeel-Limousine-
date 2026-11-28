@@ -44,7 +44,6 @@ const LazyBookingModal = React.lazy(() =>
 );
 
 const CATALOG_CACHE_KEY = 'alwakeel_catalog_cache_v3';
-const CACHE_TTL_MS = 15 * 60 * 1000;
 
 interface CatalogCache {
   services: Service[];
@@ -58,7 +57,6 @@ function readCatalogCache(): CatalogCache | null {
     const raw = localStorage.getItem(CATALOG_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CatalogCache;
-    if (Date.now() - parsed.timestamp > CACHE_TTL_MS) return null;
     if (!parsed.services?.length || !parsed.pricingRules?.length) return null;
     return parsed;
   } catch {
@@ -140,98 +138,114 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    const unsubscribers: Array<() => void> = [];
+    const latestCatalog = {
+      services: cached?.services || initialServices,
+      vehicles: cached?.vehicles || initialVehicles,
+      pricingRules: extractStructuredRouteRules(cached?.pricingRules || initialPricingRules),
+    };
 
-    const loadCatalog = async () => {
-      if (readCatalogCache()) {
-        return;
-      }
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        return;
-      }
-
+    const startLiveCatalogSync = async () => {
       try {
         const {
           db,
           collection,
-          getDocs,
-          testConnection,
+          onSnapshot,
+          isOfflineOrNetworkError,
         } = await import('./lib/firebase');
-        const connected = await testConnection();
-        if (!connected || cancelled) return;
-
-        const [servicesSnapshot, vehiclesSnapshot, rulesSnapshot] = await Promise.all([
-          getDocs(collection(db, 'services')),
-          getDocs(collection(db, 'vehicles')),
-          getDocs(collection(db, 'pricingRules')),
-        ]);
-
         if (cancelled) return;
 
-        let nextServices = initialServices;
-        if (servicesSnapshot.empty) {
-          // Public catalog loading is read-only; seed data remains local until an
-          // authenticated administrative setup process writes it.
-          nextServices = initialServices;
-        } else {
-          const loaded: Service[] = [];
-          servicesSnapshot.forEach((d) => loaded.push(d.data() as Service));
-          if (loaded.length > 0) {
-            nextServices = initialServices.map((def) => {
-              const existing = loaded.find((l) => l.id === def.id);
-              return existing
-                ? {
-                    ...existing,
-                    basePrice: def.basePrice,
-                    titleAr: def.titleAr,
-                    titleEn: def.titleEn,
-                    descriptionAr: def.descriptionAr,
-                  }
-                : def;
-            });
+        const handleSyncError = (error: unknown) => {
+          if (isOfflineOrNetworkError(error)) {
+            console.warn('Operating with cached/local catalog data because Firestore is unreachable.');
+          } else {
+            console.warn('Fallback to local catalog data:', error);
           }
-        }
+        };
 
-        let nextVehicles = initialVehicles;
-        if (vehiclesSnapshot.empty) {
-          nextVehicles = initialVehicles;
-        } else {
-          const loaded: Vehicle[] = [];
-          vehiclesSnapshot.forEach((d) => loaded.push(d.data() as Vehicle));
-          if (loaded.length > 0) nextVehicles = loaded;
-        }
+        unsubscribers.push(
+          onSnapshot(
+            collection(db, 'services'),
+            (servicesSnapshot) => {
+              if (cancelled) return;
+              let nextServices = initialServices;
+              if (!servicesSnapshot.empty) {
+                const loaded: Service[] = [];
+                servicesSnapshot.forEach((d) => loaded.push({ id: d.id, ...(d.data() as Omit<Service, 'id'>) }));
+                const mergedDefaults = initialServices.map((def) => {
+                  const existing = loaded.find((l) => l.id === def.id);
+                  return existing ? { ...def, ...existing } : def;
+                });
+                const extraFirestore = loaded.filter(
+                  (item) => !initialServices.some((def) => def.id === item.id)
+                );
+                nextServices = [...mergedDefaults, ...extraFirestore];
+              }
+              latestCatalog.services = nextServices;
+              setServices(nextServices);
+              writeCatalogCache(
+                latestCatalog.services,
+                latestCatalog.vehicles,
+                latestCatalog.pricingRules
+              );
+            },
+            handleSyncError
+          )
+        );
 
-        let nextRules = initialPricingRules;
-        const loadedRules: PricingRule[] = [];
-        rulesSnapshot.forEach((d) => loadedRules.push(d.data() as PricingRule));
-        const structuredLoaded = loadedRules.filter((r) => Boolean(r.origin && r.destination));
+        unsubscribers.push(
+          onSnapshot(
+            collection(db, 'vehicles'),
+            (vehiclesSnapshot) => {
+              if (cancelled) return;
+              let nextVehicles = initialVehicles;
+              if (!vehiclesSnapshot.empty) {
+                const loaded: Vehicle[] = [];
+                vehiclesSnapshot.forEach((d) => loaded.push({ id: d.id, ...(d.data() as Omit<Vehicle, 'id'>) }));
+                if (loaded.length > 0) nextVehicles = loaded;
+              }
+              latestCatalog.vehicles = nextVehicles;
+              setVehicles(nextVehicles);
+              writeCatalogCache(
+                latestCatalog.services,
+                latestCatalog.vehicles,
+                latestCatalog.pricingRules
+              );
+            },
+            handleSyncError
+          )
+        );
 
-        if (structuredLoaded.length === 0) {
-          nextRules = initialPricingRules;
-        } else {
-          nextRules = structuredLoaded;
-        }
-
-        if (!cancelled) {
-          setServices(nextServices);
-          setVehicles(nextVehicles);
-          setPricingRules(nextRules);
-          writeCatalogCache(nextServices, nextVehicles, nextRules);
-        }
+        unsubscribers.push(
+          onSnapshot(
+            collection(db, 'pricingRules'),
+            (rulesSnapshot) => {
+              if (cancelled) return;
+              const loadedRules: PricingRule[] = [];
+              rulesSnapshot.forEach((d) => loadedRules.push({ id: d.id, ...(d.data() as Omit<PricingRule, 'id'>) }));
+              const structuredLoaded = loadedRules.filter((r) => Boolean(r.origin && r.destination));
+              const nextRules =
+                structuredLoaded.length === 0 ? initialPricingRules : structuredLoaded;
+              latestCatalog.pricingRules = nextRules;
+              setPricingRules(nextRules);
+              writeCatalogCache(
+                latestCatalog.services,
+                latestCatalog.vehicles,
+                latestCatalog.pricingRules
+              );
+            },
+            handleSyncError
+          )
+        );
       } catch (error) {
-        const isOffline = await import('./lib/firebase')
-          .then(({ isOfflineOrNetworkError }) => isOfflineOrNetworkError(error))
-          .catch(() => false);
-        if (isOffline) {
-          console.warn('Operating with cached/local catalog data because Firestore is unreachable.');
-        } else {
-          console.warn('Fallback to local catalog data:', error);
-        }
+        console.warn('Fallback to local catalog data:', error);
       }
     };
 
-    loadCatalog();
+    startLiveCatalogSync();
     return () => {
       cancelled = true;
+      unsubscribers.forEach((unsub) => unsub());
     };
   }, []);
 

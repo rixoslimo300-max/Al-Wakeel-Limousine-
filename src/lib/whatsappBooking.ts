@@ -392,12 +392,9 @@ export function validateSectionC(data: WhatsAppBookingFormData): BookingValidati
       preferredCategory: data.serviceCategory,
     });
 
-    if (
-      data.serviceCategory &&
-      !alloc.allowedCategories.includes(data.serviceCategory)
-    ) {
+    if (data.serviceCategory && !alloc.selectedCategoryEligible) {
       errors.serviceCategory =
-        alloc.noticeAr || 'اختر فئة سيارة مناسبة لعدد الركاب والحقائب.';
+        alloc.capacityExceededErrorAr || 'اختر فئة سيارة مناسبة لعدد الركاب والحقائب.';
     }
   }
 
