@@ -7,11 +7,11 @@ This change introduces a standalone, read-only place-search service. It does not
 ## Request flow
 
 1. Normalize Arabic/English query text and common Four Seasons aliases.
-2. Include city and language in the cache identity so same-named places are not mixed.
+2. Include canonical city and normalized destination in the cache identity so same-named places are not mixed; equivalent Arabic and English spellings share one identity.
 3. Apply a per-IP request limit.
 4. Route identical cache identities to the same Durable Object instance.
 5. Coalesce simultaneous requests in that object so one provider request is in flight per identity.
-6. Read/write persistent results in Durable Object SQLite storage and Cloudflare KV (not used in the final design).
+6. Read and write persistent results in one shared Durable Object SQLite store; no KV namespace or per-search KV writes are required.
 7. Cache positive results for 30 days and empty results for 3 minutes. Provider errors are not cached.
 
 ## Provider and attribution
