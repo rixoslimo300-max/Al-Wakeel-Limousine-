@@ -177,7 +177,15 @@ test('stores return trip as structured booking fields and retains a readable leg
 test('does not emit return-leg fields for a one-way booking', () => {
   const form = baseTransferForm();
   form.hasReturnTrip = false;
-  const summary = computeBookingPricingSummary(form, []);
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: { effectiveCategory: 'sedan_comfort' },
+    returnAllocation: { effectiveCategory: 'sedan_comfort' },
+    outboundPriceEgp: 500,
+    returnPriceEgp: null,
+    totalPriceEgp: 500,
+  } as unknown as ComputedBookingPricingSummary;
   const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
   assert.equal(record.hasReturnTrip, false);
   assert.equal('returnPickupLocation' in record, false);
