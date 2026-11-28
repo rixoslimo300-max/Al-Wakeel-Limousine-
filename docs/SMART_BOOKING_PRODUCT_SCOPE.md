@@ -20,6 +20,8 @@ Collect and normalize:
 - One-way or return journey. A return is a separate leg with its own date, time, route, service category and price/quote result.
 - Passenger count and luggage count.
 - Customer contact details and optional notes.
+- Support browser-native autofill for customer identity/contact fields and saved-address autofill where available; retain a clear manual-entry path.
+- Restore a customer's locally saved, incomplete booking draft so previously entered trip details (route, dates, return leg, passengers and luggage) can be reused without re-entry. Never treat restored values as verified; revalidate capacity, route pricing, availability and time constraints before submission.
 
 ### B. Recommend a suitable service category
 Use passenger and luggage capacity rules to determine eligible service categories, explain any restriction, and request operational review when the request falls outside configured capacity.
@@ -86,6 +88,8 @@ The implementation should keep these concerns separated so each can be tested:
 - Make the form conditional on service type, trip direction, airport pickup details, return trip, passenger/luggage counts and special requirements.
 - Prevent stale pricing/recommendations after any dependent input changes.
 - Make correction and review steps predictable on mobile.
+- Provide consistent browser autofill hints for name, telephone, organization and address fields across transfer and daily-rental forms; verify that browser autofill updates controlled React state.
+- Ensure restored draft data is user-editable, clearly reviewable and recalculated before submission.
 
 ### Phase 4 — Admin-managed business rules
 - Add manager-controlled route/place catalog, service-category eligibility, pricing rules and quote-required settings.
@@ -109,6 +113,8 @@ The full experience is not complete until tests and a mobile end-to-end walkthro
 - Final review matching the structured submission payload.
 - Submission status accurately distinguishing prepared/sent request from accepted booking.
 - Place-search provider failure allowing safe manual entry without falsely treating the text as a priced route.
+- Browser autofill populates customer name, phone and organization where the browser has saved data; address autofill remains compatible with explicit place selection and manual correction.
+- A previously saved incomplete draft restores trip details without bypassing current validation or pricing checks.
 
 Passing unit tests or CI for place search alone is not evidence that the complete Smart Booking experience is finished.
 
