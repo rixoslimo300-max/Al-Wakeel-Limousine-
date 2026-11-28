@@ -78,6 +78,17 @@ function sanitizeText(value: string | undefined | null): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function isValidTimeInput(value: string): boolean {
+  return /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+}
+
+function isTimeAlreadyPassed(dateValue: string, timeValue: string): boolean {
+  if (dateValue !== getLocalDateInputValue()) return false;
+  const now = new Date();
+  const currentLocalTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return timeValue <= currentLocalTime;
+}
+
 export function normalizeTripType(raw: string | undefined | null): TripTypeOption {
   const cleaned = sanitizeText(raw);
   if ((TRIP_TYPE_OPTIONS as readonly string[]).includes(cleaned)) {
@@ -307,8 +318,13 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     errors.tripDate = 'تاريخ الرحلة لا يمكن أن يكون في الماضي.';
   }
 
-  if (!sanitizeText(data.tripTime)) {
+  const tripTimeVal = sanitizeText(data.tripTime);
+  if (!tripTimeVal) {
     errors.tripTime = 'حدد وقت الرحلة.';
+  } else if (!isValidTimeInput(tripTimeVal)) {
+    errors.tripTime = 'أدخل وقتًا صحيحًا.';
+  } else if (tripDateVal === today && isTimeAlreadyPassed(tripDateVal, tripTimeVal)) {
+    errors.tripTime = 'وقت الرحلة يجب أن يكون في المستقبل.';
   }
 
   if (data.hasReturnTrip) {
@@ -337,6 +353,10 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
 
   if (!retTime) {
     errors.returnTime = 'حدد وقت العودة.';
+  } else if (!isValidTimeInput(retTime)) {
+    errors.returnTime = 'أدخل وقت عودة صحيحًا.';
+  } else if (retDate === today && isTimeAlreadyPassed(retDate, retTime)) {
+    errors.returnTime = 'وقت العودة يجب أن يكون في المستقبل.';
   }
 
   if (!retPickup) {
