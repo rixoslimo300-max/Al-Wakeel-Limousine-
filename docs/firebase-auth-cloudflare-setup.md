@@ -4,6 +4,7 @@ The application now uses a same-origin Firebase Auth helper proxy and redirect-b
 
 - Production: `al-wakeel-limousine.pages.dev`
 - Development: `ai-development.al-wakeel-limousine.pages.dev`
+- Dedicated PR test host: `fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev`
 
 ## Required one-time console configuration
 
@@ -12,9 +13,11 @@ These settings are external to this repository and must be completed before test
 1. In Firebase Console → Authentication → Settings → Authorized domains, add:
    - `al-wakeel-limousine.pages.dev`
    - `ai-development.al-wakeel-limousine.pages.dev`
+   - `fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev`
 2. In the Google OAuth 2.0 Web client used by this Firebase project, preserve the existing Firebase callback URI and add both:
    - `https://al-wakeel-limousine.pages.dev/__/auth/handler`
    - `https://ai-development.al-wakeel-limousine.pages.dev/__/auth/handler`
+   - `https://fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev/__/auth/handler`
 3. Do not remove the existing `https://gen-lang-client-0549936851.firebaseapp.com/__/auth/handler` URI.
 
 ## Why the Pages Function is required
@@ -29,7 +32,7 @@ Firebase redirect authentication on a non-Firebase host can fail in browsers tha
 
 ## Validation
 
-After the console configuration is complete, test on the stable development hostname first:
+After the console configuration is complete, test the PR preview hostname first. It uses the same production Firebase project, so do not create a dummy booking; verify the redirect and UID continuity with a guest session that has no production bookings. Then test the stable development hostname after its code branch has received the reviewed change:
 1. Create a guest booking.
 2. Choose Google account linking.
 3. Complete the Google flow and return to the same hostname.
