@@ -144,3 +144,29 @@ test('enforces per-IP rate limits without affecting other users', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('scheduled cleanup removes expired cache records and preserves active records', async () => {
+  const storage = createStorage();
+  const coordinator = new SearchCoordinator({
+    storage,
+    blockConcurrencyWhile: (callback) => callback(),
+  });
+
+  const now = Date.now();
+  const expiredAt = now - 1000;
+  const activeAt = now + 60_000;
+  const expiredIndex = `place-expiry:${String(expiredAt).padStart(13, '0')}:expired`;
+  const activeIndex = `place-expiry:${String(activeAt).padStart(13, '0')}:active`;
+
+  await storage.put('place-result:expired', { expiresAt: expiredAt });
+  await storage.put(expiredIndex, 'place-result:expired');
+  await storage.put('place-result:active', { expiresAt: activeAt });
+  await storage.put(activeIndex, 'place-result:active');
+
+  await coordinator.alarm();
+
+  assert.equal(await storage.get('place-result:expired'), undefined);
+  assert.equal(await storage.get(expiredIndex), undefined);
+  assert.ok(await storage.get('place-result:active'));
+  assert.ok(await storage.get(activeIndex));
+});
