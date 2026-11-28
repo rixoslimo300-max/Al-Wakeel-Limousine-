@@ -52,41 +52,50 @@ test('sedan comfort is auto-eligible up to 3 passengers and 2 bags, and enters c
   assert.equal(quoteThreeBags.fixedPrice, null);
 });
 
-test('sedan exceeding 3 passengers or 3 bags is marked ineligible without silent conversion', () => {
+test('capacity changes replace stale Sedan selections with a suitable service category', () => {
   const fourPassengers = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 1,
     preferredCategory: 'sedan_comfort',
   });
-  assert.equal(fourPassengers.effectiveCategory, 'sedan_comfort');
-  assert.equal(fourPassengers.selectedCategoryEligible, false);
-  assert.ok(fourPassengers.capacityExceededErrorAr);
+  assert.equal(fourPassengers.effectiveCategory, 'suv_premium');
+  assert.equal(fourPassengers.selectedCategoryEligible, true);
 
   const fourBags = allocateVehicleForTrip({
     passengersCount: 2,
     luggageCount: 4,
     preferredCategory: 'sedan_comfort',
   });
-  assert.equal(fourBags.effectiveCategory, 'sedan_comfort');
-  assert.equal(fourBags.selectedCategoryEligible, false);
-  assert.ok(fourBags.capacityExceededErrorAr);
+  assert.equal(fourBags.effectiveCategory, 'mini_van');
+  assert.equal(fourBags.selectedCategoryEligible, true);
+  assert.equal(fourBags.forcedMiniVanByLuggage, true);
+  assert.equal(fourBags.requiresCapacityReview, true);
 });
 
-test('more than 3 bags opens mini_van evaluation while preserving explicit category selection', () => {
+test('more than 3 bags automatically recommends Mini Van and preserves eligible Premium Mini Van', () => {
   const fourBagsUnset = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 4,
   });
   assert.equal(fourBagsUnset.allowedCategories.includes('mini_van'), true);
-  assert.equal(fourBagsUnset.forcedMiniVan, false);
+  assert.equal(fourBagsUnset.effectiveCategory, 'mini_van');
 
-  const fourBagsPremium = allocateVehicleForTrip({
+  const fourBagsSuv = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 4,
     preferredCategory: 'suv_premium',
   });
-  assert.equal(fourBagsPremium.effectiveCategory, 'suv_premium');
-  assert.equal(fourBagsPremium.requiresCapacityReview, true);
+  assert.equal(fourBagsSuv.effectiveCategory, 'mini_van');
+  assert.equal(fourBagsSuv.forcedMiniVanByLuggage, true);
+  assert.equal(fourBagsSuv.requiresCapacityReview, true);
+
+  const fourBagsPremium = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 4,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(fourBagsPremium.effectiveCategory, 'mini_van_premium');
+  assert.equal(fourBagsPremium.selectedCategoryEligible, true);
   assert.equal(fourBagsPremium.forcedMiniVan, false);
 });
 
