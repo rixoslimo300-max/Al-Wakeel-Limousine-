@@ -1,0 +1,62 @@
+import { SERVICE_CATEGORIES } from './bookingEngine';
+import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from './whatsappBooking';
+
+/**
+ * Build the canonical Firestore booking payload. Return-trip details are stored
+ * as first-class fields so operations can filter and schedule each leg separately.
+ */
+export function buildTransferBookingRecord(
+  data: WhatsAppBookingFormData,
+  pricingSummary: ComputedBookingPricingSummary,
+  customerId: string,
+  customerEmail: string,
+  createdAt: string
+) {
+  const vehicleCategory = pricingSummary.outboundAllocation?.effectiveCategory || 'sedan_comfort';
+  const categoryMeta = SERVICE_CATEGORIES[vehicleCategory];
+  const returnCategory = pricingSummary.returnAllocation?.effectiveCategory || vehicleCategory;
+  const returnCategoryMeta = SERVICE_CATEGORIES[returnCategory];
+  const notesCombined = [
+    data.notes?.trim(),
+    data.airline ? `شركة الطيران: ${data.airline}` : '',
+    data.flightNumber ? `رقم الرحلة: ${data.flightNumber}` : '',
+    data.actualArrivalTime ? `موعد الوصول الفعلي: ${data.actualArrivalTime}` : '',
+    data.hasReturnTrip ? `رحلة عودة: ${data.returnDate} ${data.returnTime} (من ${data.returnPickupLocation} إلى ${data.returnDropoffLocation})` : '',
+    data.companyName ? `الجهة/الشركة: ${data.companyName}` : '',
+  ].filter(Boolean).join(' | ');
+
+  return {
+    customerId,
+    customerName: data.fullName.trim(),
+    customerPhone: data.phone.trim(),
+    customerEmail,
+    serviceId: 'transfer-booking',
+    serviceName: `${data.tripType}: ${data.pickupLocation} إلى ${data.dropoffLocation}`,
+    vehicleCategoryId: vehicleCategory,
+    pickupLocation: data.pickupLocation.trim(),
+    dropoffLocation: data.dropoffLocation.trim(),
+    pickupDateTime: `${data.tripDate}T${data.tripTime || '00:00'}`,
+    passengersCount: pricingSummary.passengersCount || 1,
+    luggageCount: pricingSummary.luggageCount || 0,
+    notes: notesCombined,
+    status: 'pending_review' as const,
+    estimatedPrice: pricingSummary.totalPriceEgp ?? (pricingSummary.outboundPriceEgp ?? 0),
+    paymentStatus: 'unpaid' as const,
+    createdAt,
+    serviceCategory: vehicleCategory,
+    serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
+    pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
+    assignmentStatus: 'unassigned' as const,
+    hasReturnTrip: data.hasReturnTrip,
+    ...(data.hasReturnTrip ? {
+      returnPickupLocation: data.returnPickupLocation.trim(),
+      returnDropoffLocation: data.returnDropoffLocation.trim(),
+      returnPickupDateTime: `${data.returnDate}T${data.returnTime || '00:00'}`,
+      returnServiceCategory: returnCategory,
+      returnServiceCategoryLabel: returnCategoryMeta?.fullLabelAr || 'فئة الخدمة',
+      returnEstimatedPrice: pricingSummary.returnPriceEgp,
+      returnPricingType: pricingSummary.returnPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
+    } : {}),
+  };
+}
+
