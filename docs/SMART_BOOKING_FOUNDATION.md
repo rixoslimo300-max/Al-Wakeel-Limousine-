@@ -43,7 +43,7 @@ Only public place-search results are stored. Customer names, phone numbers, book
 - Arabic/English alias convergence for Four Seasons.
 - City-specific cache separation.
 - Malformed geospatial result rejection.
-- Simultaneous request coalescing and cache hit behavior must be verified in the Cloudflare preview before UI integration.
+- Simultaneous request coalescing and cache-hit behavior must be rechecked against the Cloudflare preview before production use.
 
 
 ## Client validation
