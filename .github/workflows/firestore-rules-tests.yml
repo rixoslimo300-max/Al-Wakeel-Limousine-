@@ -4,8 +4,11 @@ on:
   push:
     branches:
       - ai-development
+      - main
+      - integration/main-validation
   pull_request:
     branches:
+      - main
       - ai-development
 
 permissions:
