@@ -24,16 +24,18 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const FIRST_PARTY_AUTH_HOSTS = new Set([
+export const FIRST_PARTY_AUTH_HOSTS = new Set([
   'al-wakeel-limousine.pages.dev',
   'ai-development.al-wakeel-limousine.pages.dev'
 ]);
 
+export function isFirstPartyAuthHost(): boolean {
+  return typeof window !== 'undefined' && FIRST_PARTY_AUTH_HOSTS.has(window.location.hostname);
+}
+
 const runtimeFirebaseConfig = {
   ...firebaseConfig,
-  ...(typeof window !== 'undefined' && FIRST_PARTY_AUTH_HOSTS.has(window.location.hostname)
-    ? { authDomain: window.location.hostname }
-    : {})
+  ...(isFirstPartyAuthHost() ? { authDomain: window.location.hostname } : {})
 };
 
 const app = initializeApp(runtimeFirebaseConfig);
