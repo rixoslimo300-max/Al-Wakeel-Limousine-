@@ -51,6 +51,7 @@ import {
   BookingValidationErrors,
   TripTypeOption,
   computeBookingPricingSummary,
+  buildTransferBookingRecord,
   hasConfirmedPaxAndLuggage,
   isCoreOutboundTripReady,
   normalizeTripType,
@@ -231,6 +232,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     waUrl: string;
     waWebUrl: string;
     openedProgrammatically: boolean;
+    persistenceWarning?: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -567,78 +569,39 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     setIsSubmitting(true);
 
-    // Persist booking record to Firestore for Admin & Customer visibility
+    // Save to Firestore when possible, but never let a temporary Firebase/Auth
+    // failure prevent the customer from sending the prepared request through WhatsApp.
+    let persistenceWarning: string | null = null;
+    let persisted = false;
     try {
       let customerId = auth.currentUser?.uid;
       if (!customerId) {
-        try {
-          const credential = await signInAnonymously(auth);
-          customerId = credential.user.uid;
-        } catch (authErr) {
-          console.error('Anonymous auth failed during transfer submit:', authErr);
-          setConsentError('تعذر إنشاء الهوية الآمنة للحجز. يرجى التحقق من اتصال الإنترنت والمحاولة مرة أخرى.');
-          setIsSubmitting(false);
-          return;
-        }
+        const credential = await signInAnonymously(auth);
+        customerId = credential.user.uid;
       }
+      if (!customerId) throw new Error('Booking session did not provide a customer UID.');
 
-      if (!customerId) {
-        setConsentError('تعذر توثيق جلسة الحجز. يرجى المحاولة مرة أخرى.');
-        setIsSubmitting(false);
-        return;
-      }
-
-      const customerEmail = auth.currentUser?.email || '';
-      const estimatedPrice = pricingSummary.totalPriceEgp ?? (pricingSummary.outboundPriceEgp ?? 0);
-      const vehicleCategory = pricingSummary.outboundAllocation?.effectiveCategory || 'sedan_comfort';
-      const categoryMeta = SERVICE_CATEGORIES[vehicleCategory];
-
-      const notesCombined = [
-        formData.notes?.trim(),
-        formData.airline ? `شركة الطيران: ${formData.airline}` : '',
-        formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
-        formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
-        formData.hasReturnTrip
-          ? `رحلة عودة: ${formData.returnDate} ${formData.returnTime} (من ${formData.returnPickupLocation} إلى ${formData.returnDropoffLocation})`
-          : '',
-        formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
-      ]
-        .filter(Boolean)
-        .join(' | ');
-
-      const bookingRecord = {
+      const bookingRecord = buildTransferBookingRecord(
+        formData,
+        pricingSummary,
         customerId,
-        customerName: formData.fullName.trim(),
-        customerPhone: formData.phone.trim(),
-        customerEmail,
-        serviceId: 'transfer-booking',
-        serviceName: `${formData.tripType}: ${formData.pickupLocation} إلى ${formData.dropoffLocation}`,
-        vehicleCategoryId: vehicleCategory,
-        pickupLocation: formData.pickupLocation.trim(),
-        dropoffLocation: formData.dropoffLocation.trim(),
-        pickupDateTime: `${formData.tripDate}T${formData.tripTime || '00:00'}`,
-        passengersCount: pricingSummary.passengersCount || 1,
-        luggageCount: pricingSummary.luggageCount || 0,
-        notes: notesCombined,
-        status: 'pending_review' as const,
-        estimatedPrice,
-        paymentStatus: 'unpaid' as const,
-        createdAt: new Date().toISOString(),
-        serviceCategory: vehicleCategory,
-        serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
-        pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
-        assignmentStatus: 'unassigned' as const,
-      };
-
-      await addDoc(collection(db, 'bookings'), bookingRecord);
-      onBookingSubmitted?.();
-    } catch (saveErr) {
-      console.error('Booking persistence failed; WhatsApp dispatch was blocked:', saveErr);
-      setConsentError(
-        'تعذر حفظ طلب الحجز حاليًا. لم يتم إرسال الطلب. يرجى المحاولة مرة أخرى بعد التحقق من اتصال الإنترنت.'
+        auth.currentUser?.email || '',
+        new Date().toISOString()
       );
-      setIsSubmitting(false);
-      return;
+      await addDoc(collection(db, 'bookings'), bookingRecord);
+      persisted = true;
+    } catch (saveErr) {
+      console.error('Booking persistence failed; continuing with WhatsApp handoff:', saveErr);
+      persistenceWarning =
+        'لم نتمكن من تسجيل الطلب داخل النظام الإداري الآن. يمكنك مع ذلك استكمال إرساله عبر واتساب؛ ولن يُعتبر مسجلًا لدينا إلا بعد استلامه ومراجعته.';
+    }
+
+    if (persisted) {
+      try {
+        onBookingSubmitted?.();
+      } catch (callbackErr) {
+        console.warn('Post-booking UI callback failed after successful persistence:', callbackErr);
+      }
     }
 
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
@@ -651,6 +614,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       waUrl,
       waWebUrl,
       openedProgrammatically,
+      persistenceWarning,
     });
 
     setTimeout(() => {
@@ -873,27 +837,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               role="status"
               aria-live="polite"
               className={`bg-[#101D2D] border rounded-2xl p-4 sm:p-5 space-y-4 ${
-                preparedSubmission.openedProgrammatically
+                preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning
                   ? 'border-[#C9A96B]/60'
                   : 'border-amber-400/70'
               }`}
             >
               <div className="flex items-start gap-3">
-                {preparedSubmission.openedProgrammatically ? (
+                {preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning ? (
                   <CheckCircle2 className="w-5 h-5 text-[#C9A96B] shrink-0 mt-0.5" />
                 ) : (
                   <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
                 )}
                 <div className="space-y-1">
                   <h3 className="font-subheading text-[#DFC89B]">
-                    {preparedSubmission.openedProgrammatically
-                      ? 'الخطوة الأخيرة: استكمال إرسال الطلب'
-                      : 'تعذر فتح رابط الإرسال'}
+                    {preparedSubmission.persistenceWarning
+                      ? 'تعذر تسجيل الطلب داخل النظام'
+                      : preparedSubmission.openedProgrammatically
+                        ? 'الخطوة الأخيرة: استكمال إرسال الطلب'
+                        : 'تعذر فتح رابط الإرسال'}
                   </h3>
                   <p className="font-body text-[#F6F5F1] leading-relaxed">
-                    {preparedSubmission.openedProgrammatically
+                    {preparedSubmission.persistenceWarning || (preparedSubmission.openedProgrammatically
                       ? BOOKING_PREPARED_INSTRUCTION_AR
-                      : BOOKING_OPEN_FAILED_INSTRUCTION_AR}
+                      : BOOKING_OPEN_FAILED_INSTRUCTION_AR)}
                   </p>
                 </div>
               </div>
