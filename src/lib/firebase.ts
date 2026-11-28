@@ -24,7 +24,19 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+const FIRST_PARTY_AUTH_HOSTS = new Set([
+  'al-wakeel-limousine.pages.dev',
+  'ai-development.al-wakeel-limousine.pages.dev'
+]);
+
+const runtimeFirebaseConfig = {
+  ...firebaseConfig,
+  ...(typeof window !== 'undefined' && FIRST_PARTY_AUTH_HOSTS.has(window.location.hostname)
+    ? { authDomain: window.location.hostname }
+    : {})
+};
+
+const app = initializeApp(runtimeFirebaseConfig);
 
 // Prevent @firebase/firestore internal SDK retry/WebChannel transport logs from
 // surfacing as uncaught console errors; application-level errors are still
