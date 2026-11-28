@@ -3,9 +3,6 @@ import { Booking, BookingStatus } from '../types';
 import {
   db,
   auth,
-  googleProvider,
-  linkWithPopup,
-  signInWithPopup,
   collection,
   query,
   where,
@@ -17,6 +14,7 @@ import {
   isOfflineOrNetworkError
 } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import { startGoogleLogin, startGoogleAccountLink, switchToExistingGoogleAccount } from '../lib/googleAuth';
 import {
   Calendar,
   MapPin,
@@ -129,7 +127,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
 
   const handleGoogleSignIn = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
+      await startGoogleLogin(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
@@ -143,8 +141,8 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     setLinkingAccount(true);
     setAccountConflict(false);
     try {
-      await linkWithPopup(auth.currentUser, googleProvider);
-      showNotice('success', 'تم ربط حجوزاتك بحساب جوجل بنجاح لتتمكن من متابعتها من أي جهاز.');
+      await startGoogleAccountLink();
+      // Redirect navigation completes the operation; success is reflected by the returned auth state.
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
       if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
@@ -160,7 +158,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   const handleSwitchToExistingGoogle = async () => {
     setAccountConflict(false);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await switchToExistingGoogleAccount();
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
       if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
