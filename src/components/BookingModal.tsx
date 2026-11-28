@@ -2273,6 +2273,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
+                  <div className="rounded-xl border border-[#C9A96B]/20 bg-[#C9A96B]/[0.06] px-3.5 py-3 space-y-1.5">
+                    {effectiveCategory === 'suv_premium' ? (
+                      <p className="text-xs font-semibold text-[#DFC89B]">
+                        اختيار Premium يمنح رحلتك مساحة أوسع — اختيارك أصبح ضمن ملخص الحجز.
+                      </p>
+                    ) : (
+                      <p className="text-xs font-semibold text-[#DFC89B]">
+                        طلبك جاهز للمراجعة والإرسال.
+                      </p>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
+                      {pricingSummary.totalPriceEgp !== null
+                        ? 'راجع السعر والتفاصيل، ثم أرسل طلبك. لا يلزم دفع إلكتروني مقدمًا.'
+                        : 'إذا كانت الرحلة تحتاج مراجعة سعر، سنتواصل معك لتحديد السعر قبل تأكيد الحجز. لا يلزم دفع إلكتروني مقدمًا.'}
+                    </p>
+                  </div>
+
                   {/* Privacy & Booking Data Consent */}
                   <div className="pt-1">
                     <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
