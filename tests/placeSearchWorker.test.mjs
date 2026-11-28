@@ -1,0 +1,135 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { SearchCoordinator } from '../workers/place-search/worker.js';
+
+function createStorage() {
+  const values = new Map();
+  return {
+    async get(key) { return values.get(key); },
+    async put(key, value) { values.set(key, structuredClone(value)); },
+    async delete(key) { values.delete(key); },
+    async transaction(callback) {
+      return callback({
+        get: async (key) => values.get(key),
+        put: async (key, value) => values.set(key, structuredClone(value)),
+      });
+    },
+  };
+}
+
+function createEnvironment() {
+  const objects = new Map();
+  const cache = new Map();
+
+  const env = {
+    PLACE_CACHE: {
+      async get(key, type) {
+        const value = cache.get(key);
+        return value && type === 'json' ? structuredClone(value) : value ?? null;
+      },
+      async put(key, value) {
+        cache.set(key, JSON.parse(value));
+      },
+    },
+    SEARCH_COORDINATOR: {
+      idFromName(name) { return name; },
+      get(id) {
+        if (!objects.has(id)) {
+          const coordinator = new SearchCoordinator({ storage: createStorage() }, env);
+          objects.set(id, coordinator);
+        }
+        const coordinator = objects.get(id);
+        return {
+          fetch: (request) => coordinator.fetch(request),
+        };
+      },
+    },
+  };
+
+  return env;
+}
+
+function makeRequest(ip, query = 'Four Seasons Alexandria') {
+  return new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://al-wakeel-limousine.pages.dev',
+      'content-type': 'application/json',
+      'cf-connecting-ip': ip,
+    },
+    body: JSON.stringify({ query, lang: 'en' }),
+  });
+}
+
+test('100 simultaneous users share exactly one provider request for the same destination', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return new Response(JSON.stringify({
+      features: [{
+        properties: {
+          osm_type: 'R',
+          osm_id: 123,
+          name: 'Four Seasons Hotel',
+          city: 'Alexandria',
+          country: 'Egypt',
+        },
+        geometry: { coordinates: [29.9, 31.2] },
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const responses = await Promise.all(
+      Array.from({ length: 100 }, (_, index) => worker.fetch(
+        makeRequest(`192.0.2.${index + 1}`),
+        env,
+      )),
+    );
+
+    assert.equal(responses.every((response) => response.status === 200), true);
+    assert.equal(providerCalls, 1);
+
+    const cachedResponse = await worker.fetch(makeRequest('198.51.100.1'), env);
+    const cachedBody = await cachedResponse.json();
+    assert.equal(cachedBody.cacheHit, true);
+    assert.equal(cachedBody.providerCalls, 0);
+    assert.equal(providerCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('rejects origins outside the approved application domains', async () => {
+  const env = createEnvironment();
+  const request = new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://untrusted.example',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ query: 'Four Seasons' }),
+  });
+
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 403);
+});
+
+test('enforces per-IP rate limits without affecting other users', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
+
+  try {
+    const responses = await Promise.all(
+      Array.from({ length: 41 }, () => worker.fetch(makeRequest('203.0.113.77'), env)),
+    );
+    assert.equal(responses.filter((response) => response.status === 429).length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
