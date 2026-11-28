@@ -212,6 +212,24 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("allows quote-required bookings with a null estimated fare and validated quote metadata", async () => {
+    await assertSucceeds(
+      setDoc(doc(ownerDb(), "bookings/booking-quote-required"), {
+        ...validBooking(),
+        estimatedPrice: null,
+        pricingType: "quote_required",
+        outboundPrice: null,
+        outboundPricingType: "quote_required",
+        requiresPriceReview: true,
+        outboundQuoteReason: "unlisted_route",
+        tripType: "استقبال من المطار",
+        airline: "مصر للطيران",
+        flightNumber: "MS612",
+        actualArrivalTime: "13:30",
+      }),
+    );
+  });
+
   it("allows split outbound/return booking fields on creation", async () => {
     await assertSucceeds(
       setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
