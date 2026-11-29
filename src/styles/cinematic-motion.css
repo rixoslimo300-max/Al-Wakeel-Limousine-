@@ -1,0 +1,10 @@
+/* Static premium surface system. Motion effects intentionally removed for speed. */
+.aw-cinematic-hero { background: #171717; }
+.aw-site-header { background: rgba(20,20,20,.97); }
+.aw-site-header[data-scrolled="true"] { background: rgba(12,12,12,.99); border-bottom-color: rgba(201,169,107,.28); }
+.aw-premium-cta { color: #171717; background: linear-gradient(135deg,#c9a96b 0%,#ead3a2 48%,#b99454 100%); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+.aw-premium-cta::after,.luxury-card-surface::after,.aw-hero-media::after { content: none !important; }
+.aw-section-intro,.aw-booking-panel,.aw-hero-image-enter,.aw-hero-kicker,.aw-hero-title,.aw-hero-description,.aw-hero-actions,.reveal-item { opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important; }
+.luxury-card-surface { transform: none !important; transition: none !important; }
+.aw-booking-panel { box-shadow: 0 12px 28px rgba(0,0,0,.22); }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

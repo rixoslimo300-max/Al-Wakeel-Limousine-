@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserCheck, Clock, ShieldCheck, Route, ClipboardCheck } from 'lucide-react';
-import { RevealBlock } from './MotionCard';
+import { RevealBlock, CinematicSectionIntro } from './MotionCard';
 
 const PILLARS = [
   {
@@ -39,13 +39,13 @@ export const WhyAlWakeelSection: React.FC = () => {
   return (
     <section
       id="why-al-wakeel"
-      className="section-shell bg-[#101D2D] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
+      className="section-shell bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           
           {/* Editorial Intro Column */}
-          <div className="lg:col-span-4 space-y-3 text-right">
+          <CinematicSectionIntro className="lg:col-span-4 space-y-3 text-right">
             <div className="flex items-center gap-2 text-[#C9A96B] font-label">
               <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
               <span>لماذا الوكيل لخدمات الليموزين</span>
@@ -56,7 +56,7 @@ export const WhyAlWakeelSection: React.FC = () => {
             <p className="font-body text-[#9A9A96] leading-relaxed">
               اختيارك يبدأ من طبيعة الرحلة: عدد الركاب، والحقائب، والوجهة. حدّد فئة الليموزين الأقرب لاحتياجك، ثم راجع السعر المعروض أو اطلب عرض سعر إذا لم يكن المسار مدرجًا. السيارة الفعلية تُحدد وفق الفئة والتوافر، دون وعد بموديل بعينه.
             </p>
-          </div>
+          </CinematicSectionIntro>
 
           {/* Minimal Line-Icon Pillars Grid */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -68,8 +68,8 @@ export const WhyAlWakeelSection: React.FC = () => {
                   delayMs={idx * 55}
                   className={idx === PILLARS.length - 1 ? 'sm:col-span-2' : ''}
                 >
-                  <div className="h-full bg-[#152438]/80 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex items-start gap-4 text-right hover:border-[#C9A96B]/45 transition-colors">
-                    <div className="w-10 h-10 rounded-xl bg-[#101D2D] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0 mt-0.5">
+                  <div className="h-full bg-[#252525]/80 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex items-start gap-4 text-right hover:border-[#C9A96B]/45 transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-[#171717] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0 mt-0.5">
                       <Icon className="w-5 h-5 stroke-[1.75]" />
                     </div>
                     <div className="space-y-1.5">

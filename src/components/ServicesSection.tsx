@@ -10,7 +10,7 @@ import {
   PlaneLanding,
   ArrowLeftRight,
 } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 import {
   AIRPORT_TRANSFER_ADVANTAGES,
   OFFICIAL_ROUTE_PRICING,
@@ -133,13 +133,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
   return (
     <section
-      className="section-shell bg-[#152438] text-[#F6F5F1] border-t border-[#C9A96B]/15"
+      className="section-shell bg-[#252525] text-[#F6F5F1] border-t border-[#C9A96B]/15"
       id="services"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
 
         {/* Section 1 Heading: Airport Transfers */}
-        <div className="max-w-3xl space-y-2.5 text-right">
+        <CinematicSectionIntro className="max-w-3xl space-y-2.5 text-right">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[#C9A96B] font-label">
               <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
@@ -158,7 +158,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           <p className="font-body text-[#9A9A96] leading-relaxed">
             من الإسكندرية إلى برج العرب أو القاهرة أو سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. ستجد سعر المسار المعتمد قبل إرسال الطلب، ويمكنك طلب عرض سعر إذا كانت وجهتك أو فئتك غير مدرجة.
           </p>
-        </div>
+        </CinematicSectionIntro>
 
         {/* Two Approved Airport Transfer Categories: Comfort Sedan & Premium SUV */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
@@ -170,10 +170,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               <RevealBlock key={item.key} delayMs={idx * 70} className="h-full">
                 <LuxuryTiltCard
                   enableTilt={false}
-                  className="relative cursor-pointer h-full bg-[#101D2D] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
+                  className="relative cursor-pointer h-full bg-[#171717] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
                 >
                   {/* Clean 16:9 Category Visual — Covered by the card's accessible stretched link */}
-                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
+                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#101010]">
                     <img
                       src={item.image}
                       alt={item.alt}
@@ -184,7 +184,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center opacity-95 group-hover:scale-[1.02] transition-transform duration-500"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#101D2D] to-transparent pointer-events-none" />
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#171717] to-transparent pointer-events-none" />
                   </div>
 
                   {/* Card Body */}
@@ -198,7 +198,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           >
                             {meta.titleEn}
                           </span>
-                          <span className="font-label text-[#91B9C8]">
+                          <span className="font-label text-[#B7B7B7]">
                             {item.capacityBadge}
                           </span>
                         </div>
@@ -222,7 +222,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
                       {/* Official Airport Routes & Fixed Prices */}
                       <div className="relative z-20 pt-2 space-y-2" aria-busy={isPricingSyncBusy}>
-                        <div className="flex items-center justify-between text-xs text-[#91B9C8] pb-1.5 border-b border-[#C9A96B]/15">
+                        <div className="flex items-center justify-between text-xs text-[#B7B7B7] pb-1.5 border-b border-[#C9A96B]/15">
                           <span className="flex items-center gap-1.5 font-medium">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B]" />
                             <span>المسار المعتمد (ذهاب أو عودة)</span>
@@ -246,7 +246,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                     category: item.key,
                                   });
                                 }}
-                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#152438]/90 transition-colors flex items-center justify-between gap-3 text-right"
+                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#252525]/90 transition-colors flex items-center justify-between gap-3 text-right"
                               >
                                 <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium">
                                   {route.routeTitleAr}
@@ -276,7 +276,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                             category: item.key,
                           });
                         }}
-                        className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
+                        className="aw-premium-cta w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
                       >
                         <span>احجز انتقال مطار ({meta.titleAr})</span>
                         <ArrowUpLeft className="w-4 h-4 shrink-0" />
@@ -290,7 +290,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         </div>
 
         {/* Unlisted Route Clear Handling Banner */}
-        <div className="bg-[#101D2D] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
+        <div className="bg-[#171717] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <div className="space-y-1">
             <h3 className="font-subheading text-white">وجهتك مختلفة عن المسارات المعروضة؟</h3>
             <p className="font-sub text-[#9A9A96]">
@@ -307,7 +307,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   category: 'sedan_comfort',
                 })
               }
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#152438] hover:bg-[#1c2f48] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#252525] hover:bg-[#303030] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
             >
               طلب عرض سعر لمسار آخر
             </button>
@@ -315,7 +315,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               href={OFFICIAL_WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#152438] hover:bg-[#C9A96B] hover:text-[#101D2D] border border-[#C9A96B]/30 text-[#C9A96B] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#252525] hover:bg-[#C9A96B] hover:text-[#171717] border border-[#C9A96B]/30 text-[#C9A96B] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <WhatsAppGlyph className="w-4 h-4 shrink-0" />
               <span>تواصل عبر واتساب</span>
@@ -327,7 +327,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         <div className="pt-4 border-t border-[#C9A96B]/20 space-y-6">
           <div className="space-y-1.5 text-right">
             <h3 className="font-subheading text-white">تفاصيل خدمة انتقالات المطارات</h3>
-            <p className="font-sub text-[#91B9C8]">
+            <p className="font-sub text-[#B7B7B7]">
               تعرّف على تفاصيل الخدمة وسياسة الانتظار والتسعير قبل اختيار المسار وإرسال الطلب.
             </p>
           </div>
@@ -339,11 +339,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               return (
                 <div
                   key={index}
-                  className={`bg-[#101D2D]/85 border border-[#C9A96B]/20 rounded-xl p-4 flex items-start gap-3 text-right ${
+                  className={`bg-[#171717]/85 border border-[#C9A96B]/20 rounded-xl p-4 flex items-start gap-3 text-right ${
                     isSeventh ? 'sm:col-span-2 lg:col-span-3' : ''
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#152438] border border-[#C9A96B]/25 flex items-center justify-center text-[#C9A96B] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-center text-[#C9A96B] shrink-0">
                     {index === AIRPORT_TRANSFER_ADVANTAGES.length - 1 ? (
                       <WhatsAppGlyph className="w-4 h-4" />
                     ) : (
