@@ -16,6 +16,18 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const previousTitle = document.title;
+    const robots = document.querySelector('meta[name="robots"]');
+    const previousRobots = robots?.getAttribute('content') || '';
+    document.title = 'بروفايل العميل | Al Wakeel Limousine';
+    robots?.setAttribute('content', 'noindex, nofollow');
+    return () => {
+      document.title = previousTitle;
+      if (robots && previousRobots) robots.setAttribute('content', previousRobots);
+    };
+  }, []);
+
   useEffect(() => onAuthStateChanged(auth, (current) => {
     setUser(current);
     setName(current?.displayName || '');
