@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
 import { db, auth, signInAnonymously, collection, addDoc } from '../lib/firebase';
 import {
@@ -210,6 +210,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
   const [errors, setErrors] = useState<BookingValidationErrors>({});
+  const fullNameInputRef = useRef<HTMLInputElement | null>(null);
 
   // Daily Rental State (Sedan Comfort strictly capped at 1..3 passengers)
   const [dailyPackageId, setDailyPackageId] = useState<DailyRentalPackageId>('daily-rental-8h');
@@ -347,6 +348,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     () => computeBookingPricingSummary(formData, pricingRules),
     [formData, pricingRules]
   );
+
+  // When customer details become visible, move focus to the first actionable field.
+  // The browser may decide whether to open the mobile keyboard for programmatic focus.
+  useEffect(() => {
+    if (!isOpen || bookingMode !== 'transfer' || step !== 3) return;
+    const focusTimer = window.setTimeout(() => {
+      const nameField = fullNameInputRef.current;
+      if (!nameField) return;
+      nameField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      nameField.focus({ preventScroll: true });
+    }, 80);
+    return () => window.clearTimeout(focusTimer);
+  }, [isOpen, bookingMode, step]);
 
   // Suggest an initial default category ONLY when the customer hasn't picked one yet.
   // Never forcibly override an explicit customer category selection.
@@ -1860,13 +1874,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     )}
                                     {isPremiumUpgrade && premiumDifference !== null && premiumDifference > 0 && (
                                       <p className="inline-flex rounded-lg bg-[#C9A96B]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#DFC89B]">
-                                        فرق السعر للانتقال إلى Premium: +{premiumDifference.toLocaleString('en-US')} جنيه
+                                        فرق السعر عن الفئة الأساسية: +{premiumDifference.toLocaleString('en-US')} جنيه
                                       </p>
                                     )}
                                     {isPremiumUpgrade && (
-                                      <p className="text-[11px] font-semibold text-[#DFC89B]">
-                                        اكتشف تجربة Premium
-                                      </p>
+                                      <div className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.07] px-3 py-2.5 space-y-1">
+                                        <p className="text-[11px] font-bold text-[#DFC89B]">
+                                          قبل ما تحسم اختيارك، قارن القيمة مش السعر وحده.
+                                        </p>
+                                        <p className="text-[11px] leading-relaxed text-[#C8D2DA]">
+                                          قد يكون الاكتفاء بالفئة الأقل سعرًا تفويتًا لمستوى Premium إذا كانت المساحة وطبيعة الفئة الأعلى أقرب لتوقعاتك. القرار لك، ويمكنك الاحتفاظ باختيارك الحالي.
+                                        </p>
+                                      </div>
                                     )}
                                   </div>
 
@@ -2012,6 +2031,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <UserIcon className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-fullname"
+                          ref={fullNameInputRef}
                           type="text"
                           required
                           autoComplete="name"
