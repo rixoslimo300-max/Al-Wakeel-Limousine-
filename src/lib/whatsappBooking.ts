@@ -12,6 +12,7 @@ import {
   evaluateVehicleCapacity,
   getLocalDateInputValue,
   normalizeLocationKey,
+  shouldShowAirportFlightFields,
 } from './bookingEngine';
 
 export const WHATSAPP_COMPANY_PHONE_DISPLAY = '+201000053774';
