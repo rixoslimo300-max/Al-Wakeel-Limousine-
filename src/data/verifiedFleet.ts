@@ -6,7 +6,7 @@ import hiaceM55WhiteImg from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
 
-export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'sedan';
+export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'van' | 'luxury' | 'sedan';
 
 export interface VerifiedFleetModel {
   id:
@@ -17,14 +17,15 @@ export interface VerifiedFleetModel {
     | 'toyota-hiace-m55'
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
-    | 'kia-grand-cerato';
+    | 'kia-grand-cerato'
+    | 'mercedes-s-class';
   modelYear: 2027;
-  bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'sedan-luxury';
+  bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'tourism-van' | 'luxury-sedan' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
   nameEn: string;
-  passengers: number;
-  luggage: number;
+  passengers: number | null;
+  luggage: number | null;
   colorConfirmed: boolean;
   colorLabelAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)';
   colorLabelEn: 'Black' | 'Pearl White' | 'Metallic Grey';
@@ -36,7 +37,7 @@ export interface VerifiedFleetModel {
 }
 
 export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
-  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla',
+  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla' | 'mercedes-s-class',
   string
 > = {
   'soueast-s07': soueastS07Img,
@@ -46,6 +47,7 @@ export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
   'toyota-hiace-m55': hiaceM55WhiteImg,
   'hyundai-elantra-cn7': elantraGrey2027Img,
   'toyota-corolla': corollaGrey2027Img,
+  'mercedes-s-class': '',
 } as const;
 
 export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
@@ -194,6 +196,14 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     imageUrl: '',
     imageUnavailableReasonAr:
       'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
+  },
+  {
+    id: 'mercedes-s-class', modelYear: 2027, bookingVehicleCategoryId: 'luxury-sedan', group: 'luxury',
+    nameAr: 'مرسيدس S-Class 2026', nameEn: 'Mercedes-Benz S-Class 2026',
+    passengers: null, luggage: null, colorConfirmed: true, colorLabelAr: 'أسود', colorLabelEn: 'Black', colorSwatchHex: '#111317',
+    descriptionAr: 'السيارة المرتبطة بفئة لاكجيري؛ يتم تأكيد سعة الركاب والحقائب وفق بيانات التشغيل قبل قبول الطلب.',
+    features: ['فئة تنفيذية مستقلة', 'اللون الأسود المعتمد', 'السعة والسعر بعد مراجعة الإدارة'],
+    imageUrl: '', imageUnavailableReasonAr: 'لا توجد صورة مستقلة موثقة لمرسيدس S-Class ضمن مكتبة الصور الحالية؛ لم تُستخدم صورة موديل آخر بدلًا منها.',
   },
 ];
 
