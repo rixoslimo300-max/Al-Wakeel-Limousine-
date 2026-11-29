@@ -42,6 +42,7 @@ import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import { initialVehicles } from '../data/mockData';
 import {
   SERVICE_CATEGORIES,
+  getInternalAssignmentOptions,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 
