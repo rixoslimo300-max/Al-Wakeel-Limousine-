@@ -6,6 +6,7 @@ import {
   getLocalDateInputValue,
   OFFICIAL_ROUTE_PRICING,
   shouldShowAirportFlightFields,
+  shouldShowAirportFlightFieldsForRoute,
 } from '../src/lib/bookingEngine.ts';
 
 test('airport flight fields are shown only for airport pickup bookings', () => {
@@ -15,6 +16,11 @@ test('airport flight fields are shown only for airport pickup bookings', () => {
   assert.equal(shouldShowAirportFlightFields('رحلة خاصة أو سياحية'), false);
 });
 
+test('return flight fields are shown only when the return pickup is an airport', () => {
+  assert.equal(shouldShowAirportFlightFieldsForRoute('مطار برج العرب الدولي'), true);
+  assert.equal(shouldShowAirportFlightFieldsForRoute('الإسكندرية'), false);
+  assert.equal(shouldShowAirportFlightFieldsForRoute('مطار القاهرة الدولي'), true);
+});
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
   assert.equal(getLocalDateInputValue(localDate), '2026-11-28');

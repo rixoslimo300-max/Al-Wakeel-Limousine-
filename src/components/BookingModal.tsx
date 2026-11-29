@@ -42,6 +42,7 @@ import {
   evaluateVehicleCapacity,
   getLocalDateInputValue,
   shouldShowAirportFlightFields,
+  shouldShowAirportFlightFieldsForRoute,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
@@ -121,6 +122,9 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnTime: '',
   returnPickupLocation: '',
   returnDropoffLocation: '',
+  returnAirline: '',
+  returnFlightNumber: '',
+  returnActualArrivalTime: '',
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
   passengersCount: '',
@@ -129,6 +133,7 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   serviceCategory: null,
   fullName: '',
   phone: '',
+  isCompanyBooking: false,
   companyName: '',
   notes: '',
 };
@@ -388,6 +393,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         next.actualArrivalTime = '';
       }
 
+      if ((field === 'returnPickupLocation' || field === 'returnDropoffLocation') && !shouldShowAirportFlightFieldsForRoute(field === 'returnPickupLocation' ? String(value) : next.returnPickupLocation)) {
+        next.returnAirline = '';
+        next.returnFlightNumber = '';
+        next.returnActualArrivalTime = '';
+      }
+
       if (field === 'hasReturnTrip' && value === true) {
         if (!next.returnPickupLocation.trim() && next.dropoffLocation.trim()) {
           next.returnPickupLocation = next.dropoffLocation.trim();
@@ -482,11 +493,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleAutoFillReturnFromOutbound = () => {
-    setFormData((prev) => ({
-      ...prev,
-      returnPickupLocation: prev.dropoffLocation,
-      returnDropoffLocation: prev.pickupLocation,
-    }));
+    setFormData((prev) => {
+      const returnPickupLocation = prev.dropoffLocation;
+      const returnDropoffLocation = prev.pickupLocation;
+      const isAirportPickup = shouldShowAirportFlightFieldsForRoute(returnPickupLocation);
+      return {
+        ...prev,
+        returnPickupLocation,
+        returnDropoffLocation,
+        returnAirline: isAirportPickup ? prev.returnAirline : '',
+        returnFlightNumber: isAirportPickup ? prev.returnFlightNumber : '',
+        returnActualArrivalTime: isAirportPickup ? prev.returnActualArrivalTime : '',
+      };
+    });
     setErrors((prev) => {
       const next = { ...prev };
       delete next.returnPickupLocation;
@@ -603,10 +622,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       const notesCombined = [
         formData.notes?.trim(),
-        formData.airline ? `شركة الطيران: ${formData.airline}` : '',
-        formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
-        formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
-        formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
+        formData.tripType === 'استقبال من المطار' && formData.airline ? `شركة الطيران: ${formData.airline}` : '',
+        formData.tripType === 'استقبال من المطار' && formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
+        formData.tripType === 'استقبال من المطار' && formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
+        formData.isCompanyBooking && formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
+        shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) && formData.returnAirline ? `شركة طيران العودة: ${formData.returnAirline}` : '',
+        shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) && formData.returnFlightNumber ? `رقم رحلة العودة: ${formData.returnFlightNumber}` : '',
+        shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) && formData.returnActualArrivalTime ? `موعد وصول العودة: ${formData.returnActualArrivalTime}` : '',
       ]
         .filter(Boolean)
         .join(' | ');
@@ -652,6 +674,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               returnPickupLocation: formData.returnPickupLocation.trim(),
               returnDropoffLocation: formData.returnDropoffLocation.trim(),
               returnPickupDateTime: `${formData.returnDate}T${formData.returnTime || '00:00'}`,
+              returnAirline: shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) ? formData.returnAirline.trim() : '',
+              returnFlightNumber: shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) ? formData.returnFlightNumber.trim() : '',
+              returnActualArrivalTime: shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) ? formData.returnActualArrivalTime : '',
               returnServiceCategory: returnCategory,
               returnServiceCategoryLabel: returnCategoryMeta?.fullLabelAr || 'فئة الخدمة',
             }
@@ -1605,6 +1630,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               )}
                             </div>
                           </div>
+
+                          {shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) && (
+                            <div className="rounded-xl border border-[#C9A96B]/20 bg-[#152438]/70 p-3.5 space-y-3">
+                              <div className="flex items-center gap-2 text-sm font-semibold text-[#DFC89B]">
+                                <Plane className="w-4 h-4" />
+                                <span>بيانات رحلة الوصول للعودة (اختياري)</span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                  <label htmlFor="bk-return-airline" className="block text-xs text-[#9A9A96] mb-1">شركة الطيران</label>
+                                  <input id="bk-return-airline" type="text" value={formData.returnAirline} onChange={(e) => updateField('returnAirline', e.target.value)} placeholder="مثال: مصر للطيران" className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                                <div>
+                                  <label htmlFor="bk-return-flight" className="block text-xs text-[#9A9A96] mb-1">رقم الرحلة</label>
+                                  <input id="bk-return-flight" type="text" dir="ltr" value={formData.returnFlightNumber} onChange={(e) => updateField('returnFlightNumber', e.target.value)} placeholder="MS 612" className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white text-left focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                                <div>
+                                  <label htmlFor="bk-return-arrival" className="block text-xs text-[#9A9A96] mb-1">موعد الوصول الفعلي</label>
+                                  <input id="bk-return-arrival" type="time" value={formData.returnActualArrivalTime} onChange={(e) => updateField('returnActualArrivalTime', e.target.value)} className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -2082,22 +2130,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label htmlFor="bk-company" className="block font-label text-[#91B9C8] mb-1.5">
-                        جهة العمل أو الشركة (اختياري)
+                    <div className="sm:col-span-2 rounded-xl border border-[#C9A96B]/20 bg-[#101D2D]/70 p-3">
+                      <label className="flex items-center gap-2.5 text-sm text-[#E8E3D8] cursor-pointer">
+                        <input type="checkbox" checked={formData.isCompanyBooking}
+                          onChange={(e) => {
+                            updateField('isCompanyBooking', e.target.checked);
+                            if (!e.target.checked) updateField('companyName', '');
+                          }} className="h-4 w-4 accent-[#C9A96B]" />
+                        <span>الحجز لصالح شركة أو جهة عمل</span>
                       </label>
-                      <div className="relative">
-                        <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#9A9A96] pointer-events-none" />
-                        <input
-                          id="bk-company"
-                          type="text"
-                          autoComplete="organization"
-                          placeholder="في حال كان الحجز لشركة أو جهة عمل"
-                          value={formData.companyName}
-                          onChange={(e) => updateField('companyName', e.target.value)}
-                          className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                        />
-                      </div>
+                      {formData.isCompanyBooking && (
+                        <div className="relative mt-3">
+                          <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                          <input id="bk-company" type="text" autoComplete="organization" placeholder="اسم الشركة أو جهة العمل" value={formData.companyName} onChange={(e) => updateField('companyName', e.target.value)} className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none" />
+                        </div>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
@@ -2176,6 +2223,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[#C9A96B] mx-1">←</span>{' '}
                             {formData.returnDropoffLocation}
                           </p>
+                          {shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) &&
+                            (formData.returnAirline.trim() || formData.returnFlightNumber.trim() || formData.returnActualArrivalTime.trim()) && (
+                              <p className="text-xs text-[#91B9C8]">
+                                {[
+                                  formData.returnAirline.trim() ? `الطيران: ${formData.returnAirline.trim()}` : '',
+                                  formData.returnFlightNumber.trim() ? `الرحلة: ${formData.returnFlightNumber.trim()}` : '',
+                                  formData.returnActualArrivalTime.trim() ? `الوصول الفعلي: ${formatReadableTime(formData.returnActualArrivalTime)}` : '',
+                                ].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
                         </div>
                       )}
                     </div>
