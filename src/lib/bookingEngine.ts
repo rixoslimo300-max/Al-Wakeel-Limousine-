@@ -40,12 +40,12 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Comfort Sedan',
     fullLabelAr: 'Comfort Sedan — سيدان مريحة',
     descriptionAr:
-      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 ركاب وحقيبتين؛ وعند 3 حقائب يدخل الطلب مراجعة السعة دون تحويل تلقائي لفئة أخرى.',
+      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 أفراد و3 حقائب.',
     legacyVehicleCategoryId: 'sedan-luxury',
     minPassengers: 1,
     maxPassengers: 3,
-    maxLuggage: 2,
-    capacitySummaryAr: 'حتى 3 ركاب · حتى حقيبتين (3 حقائب بمراجعة سعة)',
+    maxLuggage: 3,
+    capacitySummaryAr: 'حتى 3 أفراد · حتى 3 حقائب',
   },
   suv_premium: {
     key: 'suv_premium',
@@ -84,12 +84,12 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium Mini Van',
     fullLabelAr: 'Premium Mini Van — ميني فان بريميوم',
     descriptionAr:
-      'فئة ضيافة مستقلة بمقصورة أوسع، متاحة حتى 4 ركاب و5 حقائب كحد أقصى؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
+      'فئة ضيافة مستقلة بسعة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب؛ السعر بعد مراجعة تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'premium-minivan',
     minPassengers: 1,
-    maxPassengers: 4,
-    maxLuggage: 5,
-    capacitySummaryAr: 'حتى 4 ركاب · حتى 5 حقائب كحد أقصى',
+    maxPassengers: null,
+    maxLuggage: null,
+    capacitySummaryAr: '3 أفراد و5 حقائب أو 5 أفراد بحمولة خفيفة',
   },
 };
 
@@ -164,13 +164,15 @@ export function getDailyRentalPackage(packageId?: string | null): DailyRentalPac
  */
 export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   sedan_comfort: [
-    'Hyundai Elantra CN7 2027',
-    'Toyota Corolla 2027',
-    'Kia Grand Cerato 2027',
+    'Hyundai Elantra CN7 2026',
+    'Toyota Corolla 2026',
+    'Kia K4 2026',
   ],
   suv_premium: [
     'Soueast S07 2027',
-    'Kia Sportage 2027',
+    'Jetour X70',
+    'Hyundai Tucson 2026',
+    'Kia Sportage 2026',
   ],
   mini_van: [
     'Mitsubishi Xpander 2026',
@@ -333,24 +335,24 @@ const MATRIX_VEHICLE_META: Record<
   'soueast-s07': { nameAr: 'فئة بريميوم', nameEn: 'Premium', colorAr: 'حسب السيارة المتاحة' },
   'mitsubishi-xpander': {
     nameAr: 'ميتسوبيشي إكسباندر 2027',
-    nameEn: 'Mitsubishi Xpander 2027',
+    nameEn: 'Mitsubishi Xpander 2026',
     colorAr: 'فيراني (رمادي معدني)',
   },
   'toyota-hiace-m55': {
-    nameAr: 'تويوتا هاي إيس M55 2027',
-    nameEn: 'Toyota Hiace M55 2027',
-    colorAr: 'أبيض لؤلؤي',
+    nameAr: 'فئة فان',
+    nameEn: 'Van',
+    colorAr: 'غير محدد',
   },
   'hyundai-elantra-cn7': {
-    nameAr: 'سيدان مريحة 2027',
-    nameEn: 'Comfort Sedan 2027',
-    colorAr: 'فيراني (رمادي معدني)',
+    nameAr: 'فئة سيدان مريحة',
+    nameEn: 'Comfort Sedan',
+    colorAr: 'غير محدد',
   },
   'mercedes-s-class': { nameAr: 'مرسيدس S-Class 2026', nameEn: 'Mercedes-Benz S-Class 2026', colorAr: 'أسود' },
   'kia-carnival': {
-    nameAr: 'كيا كارنيفال 2027',
-    nameEn: 'Kia Carnival 2027',
-    colorAr: 'أسود',
+    nameAr: 'فئة ميني فان بريميوم',
+    nameEn: 'Premium Mini Van',
+    colorAr: 'غير محدد',
   },
 };
 
@@ -583,11 +585,9 @@ export function evaluateVehicleCapacity(params: {
 
   const sedanDisabledReason =
     pax > 3
-      ? 'سعة السيدان المريحة لا تتجاوز 3 ركاب.'
+      ? 'سعة السيدان المريحة لا تتجاوز 3 أفراد.'
       : bags > 3
-        ? 'سعة السيدان المريحة لا تتجاوز حقيبتين تلقائيًا (أو 3 حقائب بمراجعة السعة).'
-        : bags === 3
-          ? '3 حقائب تدخل مراجعة السعة ولا تُقبل تلقائيًا.'
+        ? 'سعة السيدان المريحة لا تتجاوز 3 حقائب.'
           : null;
 
   const miniVanDisabledReason =
@@ -617,7 +617,7 @@ export function evaluateVehicleCapacity(params: {
         allowed: allocation.allowedCategories.includes('sedan_comfort'),
         disabledReasonAr: sedanDisabledReason,
         maxPassengers: 3,
-        maxLuggage: 2,
+        maxLuggage: 3,
         capacitySummaryAr: SERVICE_CATEGORIES.sedan_comfort.capacitySummaryAr,
       },
       suv_premium: {
@@ -639,8 +639,8 @@ export function evaluateVehicleCapacity(params: {
       mini_van_premium: {
         allowed: allocation.allowedCategories.includes('mini_van_premium'),
         disabledReasonAr: miniVanPremiumDisabledReason,
-        maxPassengers: 4,
-        maxLuggage: 5,
+        maxPassengers: null,
+        maxLuggage: null,
         capacitySummaryAr: SERVICE_CATEGORIES.mini_van_premium.capacitySummaryAr,
       },
     },
