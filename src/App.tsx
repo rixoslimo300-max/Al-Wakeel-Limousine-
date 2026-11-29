@@ -72,7 +72,7 @@ const ROUTE_PATHS: Record<string, string> = {
 
 function getInitialTab(): string {
   if (typeof window === 'undefined') return 'home';
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
   if (path === '/profile') return 'profile';
   if (path === '/my-bookings') return 'my-bookings';
