@@ -196,7 +196,8 @@ export function getInternalAssignmentOptions(
   const bags = Number.isInteger(luggageCount) && luggageCount >= 0 ? luggageCount : 0;
   const pool = INTERNAL_ASSIGNMENT_POOLS[category] || [];
 
-  if (category === 'luxury') return [...pool];
+  // Luxury capacity is not approved yet; never suggest an assignment until operations verifies it.
+  if (category === 'luxury') return [];
   if (category === 'sedan_comfort') return pax <= 3 && bags <= 3 ? [...pool] : [];
   if (category === 'suv_premium') {
     if (pax <= 3 && bags <= 3) return [...pool];
