@@ -8,6 +8,7 @@ import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
 import { FleetSection } from './components/FleetSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { BookingShareButton } from './components/BookingShareButton';
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -88,8 +89,9 @@ export default function App() {
       window.location.hash
     );
   });
-  const [isBookingOpen, setIsBookingOpen] = useState<boolean>(false);
-  const [hasMountedBooking, setHasMountedBooking] = useState(false);
+  const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\\/+$/, '') === '/book';
+  const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
+  const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>('transfer');
   const [preselectedDailyPackageId, setPreselectedDailyPackageId] = useState<DailyRentalPackageId | null>(null);
@@ -129,8 +131,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (isStandaloneBookingPage) return;
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
-  }, [activeTab, activeCategorySlug]);
+  }, [activeTab, activeCategorySlug, isStandaloneBookingPage]);
 
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);
@@ -429,11 +432,19 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#101D2D] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#101D2D]" dir="rtl">
 
-      <Navbar
-        activeTab={activeTab}
-        onNavigateSection={handleNavigateSection}
-        onOpenBooking={handleOpenBooking}
-      />
+      {!isStandaloneBookingPage && (
+        <Navbar
+          activeTab={activeTab}
+          onNavigateSection={handleNavigateSection}
+          onOpenBooking={handleOpenBooking}
+        />
+      )}
+
+      {!isStandaloneBookingPage && activeTab === 'home' && (
+        <div className="relative z-10 flex justify-end px-4 pt-3 sm:px-6 lg:px-8">
+          <BookingShareButton />
+        </div>
+      )}
 
       {activeTab === 'home' && activeCategorySlug && (
         <Suspense
@@ -516,11 +527,13 @@ export default function App() {
         </Suspense>
       )}
 
-      <Footer
-        onNavigate={handleNavigateSection}
-        onOpenBooking={handleOpenBooking}
-        onOpenCategoryPage={handleOpenCategoryPage}
-      />
+      {!isStandaloneBookingPage && (
+        <Footer
+          onNavigate={handleNavigateSection}
+          onOpenBooking={handleOpenBooking}
+          onOpenCategoryPage={handleOpenCategoryPage}
+        />
+      )}
 
       {hasMountedBooking && (
         <Suspense
@@ -538,7 +551,10 @@ export default function App() {
         >
           <LazyBookingModal
         isOpen={isBookingOpen}
-        onClose={() => setIsBookingOpen(false)}
+        onClose={() => {
+          setIsBookingOpen(false);
+          if (isStandaloneBookingPage) window.location.assign('/');
+        }}
         services={services}
         pricingRules={pricingRules}
         initialBookingMode={bookingMode}
@@ -563,7 +579,7 @@ export default function App() {
         </Suspense>
       )}
 
-      <WhatsAppFab />
+      {!isStandaloneBookingPage && <WhatsAppFab />}
       <OfflineIndicator />
 
     </div>
