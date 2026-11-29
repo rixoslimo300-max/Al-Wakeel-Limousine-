@@ -107,12 +107,12 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Comfort Sedan',
     fullLabelAr: 'Comfort Sedan — سيدان مريحة',
     descriptionAr:
-      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 ركاب وحقيبتين؛ وعند 3 حقائب يدخل الطلب مراجعة السعة دون تحويل تلقائي لفئة أخرى.',
+      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 أفراد و3 حقائب.',
     legacyVehicleCategoryId: 'sedan-luxury',
     minPassengers: 1,
     maxPassengers: 3,
-    maxLuggage: 2,
-    capacitySummaryAr: 'حتى 3 ركاب · حتى حقيبتين (3 حقائب بمراجعة سعة)',
+    maxLuggage: 3,
+    capacitySummaryAr: 'حتى 3 أفراد · حتى 3 حقائب',
   },
   suv_premium: {
     key: 'suv_premium',
@@ -421,8 +421,7 @@ const MATRIX_VEHICLE_META: Record<
 
 /**
  * Capacity-led service recommendation:
- * - Sedan Comfort is automatically eligible for 1..3 passengers and 0..2 bags.
- * - 3 bags with up to 3 passengers triggers capacity review; it does not silently become a fixed-price booking.
+ * - Sedan Comfort is automatically eligible for 1..3 passengers and 0..3 bags.
  * - Premium SUV supports up to 4 passengers and 4 bags; 4 bags do not force a Mini Van.
  * - More than 4 bags or 4 passengers requires a Mini Van recommendation, unless Premium Mini Van is explicitly selected within capacity.
  * - 5+ passengers require Mini Van. Four passengers move away from Sedan to Premium.
@@ -441,8 +440,8 @@ export function allocateVehicleForTrip(params: {
   const bags =
     Number.isInteger(params.luggageCount) && params.luggageCount >= 0 ? params.luggageCount : 0;
 
-  const sedanEligible = pax <= 3 && bags <= 2;
-  const sedanNeedsCapacityReview = pax <= 3 && bags === 3;
+  const sedanEligible = pax <= 3 && bags <= 3;
+  const sedanNeedsCapacityReview = false;
   const suvPremiumEligible = pax >= 1 && pax <= 4 && bags >= 0 && bags <= 4;
   const premiumMiniVanEligible = pax >= 1 && pax <= 4 && bags >= 0 && bags <= 5;
   const opensMiniVanEvaluation = bags > 4 || pax > 4;
@@ -706,12 +705,10 @@ export function evaluateVehicleCapacity(params: {
 
   const sedanDisabledReason =
     pax > 3
-      ? 'سعة السيدان المريحة لا تتجاوز 3 ركاب.'
+      ? 'سعة السيدان المريحة لا تتجاوز 3 أفراد.'
       : bags > 3
-        ? 'سعة السيدان المريحة لا تتجاوز حقيبتين تلقائيًا (أو 3 حقائب بمراجعة السعة).'
-        : bags === 3
-          ? '3 حقائب تدخل مراجعة السعة ولا تُقبل تلقائيًا.'
-          : null;
+        ? 'سعة السيدان المريحة لا تتجاوز 3 حقائب.'
+        : null;
 
   const miniVanDisabledReason =
     allocation.allowedCategories.includes('mini_van')
@@ -740,7 +737,7 @@ export function evaluateVehicleCapacity(params: {
         allowed: allocation.allowedCategories.includes('sedan_comfort'),
         disabledReasonAr: sedanDisabledReason,
         maxPassengers: 3,
-        maxLuggage: 2,
+        maxLuggage: 3,
         capacitySummaryAr: SERVICE_CATEGORIES.sedan_comfort.capacitySummaryAr,
       },
       suv_premium: {
