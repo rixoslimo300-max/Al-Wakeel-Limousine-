@@ -47,20 +47,32 @@ const LazyBookingModal = React.lazy(() =>
 );
 
 const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
-  '/about': 'about',
-  '/vision': 'vision',
-  '/privacy-policy': 'privacy-policy',
-  '/company-policy': 'company-policy',
+  '/about': 'about', '/vision': 'vision', '/privacy-policy': 'privacy-policy', '/company-policy': 'company-policy',
+  '/booking-confirmation': 'booking-confirmation', '/pricing-quotes': 'pricing-quotes',
+  '/service-category': 'service-category', '/passengers-luggage': 'passengers-luggage',
+  '/schedule-pickup': 'schedule-pickup', '/changes-cancellation': 'changes-cancellation',
+  '/waiting-emergencies': 'waiting-emergencies', '/payment': 'payment',
+  '/customer-responsibilities': 'customer-responsibilities',
+  '/communication-complaints': 'communication-complaints', '/terms-updates': 'terms-updates',
 };
-const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy']);
+const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy',
+  'booking-confirmation', 'pricing-quotes', 'service-category', 'passengers-luggage',
+  'schedule-pickup', 'changes-cancellation', 'waiting-emergencies', 'payment',
+  'customer-responsibilities', 'communication-complaints', 'terms-updates']);
 const ROUTE_PATHS: Record<string, string> = {
   about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy',
-  'company-policy': '/company-policy', profile: '/profile', 'my-bookings': '/my-bookings', admin: '/admin'
+  'company-policy': '/company-policy', 'booking-confirmation': '/booking-confirmation',
+  'pricing-quotes': '/pricing-quotes', 'service-category': '/service-category',
+  'passengers-luggage': '/passengers-luggage', 'schedule-pickup': '/schedule-pickup',
+  'changes-cancellation': '/changes-cancellation', 'waiting-emergencies': '/waiting-emergencies',
+  payment: '/payment', 'customer-responsibilities': '/customer-responsibilities',
+  'communication-complaints': '/communication-complaints', 'terms-updates': '/terms-updates',
+  profile: '/profile', 'my-bookings': '/my-bookings', admin: '/admin'
 };
 
 function getInitialTab(): string {
   if (typeof window === 'undefined') return 'home';
-  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
   if (path === '/profile') return 'profile';
   if (path === '/my-bookings') return 'my-bookings';
@@ -148,7 +160,10 @@ export default function App() {
         window.location.hash
       );
       setActiveCategorySlug(slug);
-      setActiveTab('home');
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (COMPANY_PAGE_PATHS[path]) setActiveTab(COMPANY_PAGE_PATHS[path]);
+      else if (path === '/profile' || path === '/my-bookings' || path === '/admin') setActiveTab(path.slice(1));
+      else setActiveTab('home');
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', handlePopState);
