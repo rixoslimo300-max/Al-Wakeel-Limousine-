@@ -480,7 +480,9 @@ export function allocateVehicleForTrip(params: {
     suggestedCategory = 'sedan_comfort';
   } else if (sedanNeedsCapacityReview) {
     suggestedCategory = 'sedan_comfort';
-  } else if (bags > 4 || pax > 4) {
+  } else if (vanEligible) {
+    suggestedCategory = 'van';
+  } else if (opensMiniVanEvaluation) {
     suggestedCategory = 'mini_van';
   } else {
     suggestedCategory = 'suv_premium';
@@ -490,9 +492,9 @@ export function allocateVehicleForTrip(params: {
   const validPreferredPremiumMiniVan =
     preferredCategory === 'mini_van_premium' && premiumMiniVanEligible;
   const forcedMiniVanByLuggage =
-    bags > 5 && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
+    bags > 5 && !vanEligible && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
   const forcedMiniVanByPassengers =
-    pax > 5 && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
+    pax > 5 && !vanEligible && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
   const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
 
   // A previously selected narrow category must not survive a capacity change.
@@ -740,14 +742,14 @@ export function evaluateVehicleCapacity(params: {
   const miniVanDisabledReason =
     allocation.allowedCategories.includes('mini_van')
       ? null
-      : 'تظهر عند تجاوز 4 حقائب أو زيادة عدد الركاب عن 4.';
+      : 'تُتاح عند توافق الحمولة مع سعة Xpander: حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
 
   const miniVanPremiumDisabledReason =
     allocation.allowedCategories.includes('mini_van_premium')
       ? null
       : pax > 4
-        ? 'الحد الأقصى لفئة ميني فان بريميوم هو 4 ركاب فقط.'
-        : 'الحد الأقصى لفئة ميني فان بريميوم هو 5 حقائب فقط.';
+        ? 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.'
+        : 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
 
   return {
     allowedCategories: allocation.allowedCategories,
@@ -769,9 +771,9 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allocation.allowedCategories.includes('suv_premium'),
-        disabledReasonAr: allocation.allowedCategories.includes('suv_premium') ? null : 'الحد الأقصى لفئة Premium هو 4 ركاب و4 حقائب.',
-        maxPassengers: 4,
-        maxLuggage: 4,
+        disabledReasonAr: allocation.allowedCategories.includes('suv_premium') ? null : 'تُراجع ملاءمة السعة وفق السيارة المتاحة وعدد الركاب والحقائب.',
+        maxPassengers: null,
+        maxLuggage: null,
         capacitySummaryAr: SERVICE_CATEGORIES.suv_premium.capacitySummaryAr,
       },
       mini_van: {
