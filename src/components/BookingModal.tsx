@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, addDoc } from '../lib/firebase';
+import { db, auth, signInAnonymously, collection, addDoc, onSnapshot } from '../lib/firebase';
 import {
   X,
   Calendar,
@@ -222,6 +222,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
+  const [savedAddresses, setSavedAddresses] = useState<Array<{ id: string; label: string; formattedAddress: string }>>([]);
+  const [showSavedAddresses, setShowSavedAddresses] = useState(false);
   const [errors, setErrors] = useState<BookingValidationErrors>({});
   const fullNameInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -254,6 +256,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       // Ignore storage quota errors
     }
   }, [formData, step]);
+
+  useEffect(() => {
+    if (!isOpen || !auth.currentUser || auth.currentUser.isAnonymous) {
+      setSavedAddresses([]);
+      return;
+    }
+    const stop = onSnapshot(collection(db, 'customers', auth.currentUser.uid, 'addresses'), snapshot => {
+      setSavedAddresses(snapshot.docs.map(item => ({ id: item.id, ...(item.data() as { label: string; formattedAddress: string }) })));
+    }, () => setSavedAddresses([]));
+    return () => stop();
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1363,6 +1376,27 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   )}
 
+                  {savedAddresses.length > 0 && (
+                    <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#C9A96B]/[.045] p-3.5">
+                      <button type="button" onClick={() => setShowSavedAddresses(value => !value)} className="flex w-full items-center justify-between text-right text-xs font-semibold text-[#DFC89B]">
+                        <span className="flex items-center gap-2"><MapPin className="h-4 w-4" /> عناوينك المحفوظة</span>
+                        <span>{showSavedAddresses ? 'إخفاء' : 'اختيار عنوان'}</span>
+                      </button>
+                      {showSavedAddresses && (
+                        <div className="mt-3 space-y-2">
+                          {savedAddresses.map(address => (
+                            <div key={address.id} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#101D2D]/80 p-3 sm:flex-row sm:items-center">
+                              <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white">{address.label}</p><p className="mt-1 text-[11px] leading-5 text-[#AEBBC6]">{address.formattedAddress}</p></div>
+                              <div className="flex shrink-0 gap-2">
+                                <button type="button" onClick={() => { updateField('pickupLocation', address.formattedAddress); setShowSavedAddresses(false); }} className="rounded-lg border border-[#C9A96B]/35 px-3 py-2 text-[10px] text-[#DFC89B] hover:bg-[#C9A96B]/10">نقطة التحرك</button>
+                                <button type="button" onClick={() => { updateField('dropoffLocation', address.formattedAddress); setShowSavedAddresses(false); }} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] text-slate-200 hover:bg-white/5">الوجهة</button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {/* Origin & Destination */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
