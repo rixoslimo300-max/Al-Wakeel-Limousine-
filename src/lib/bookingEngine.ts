@@ -484,7 +484,7 @@ export function allocateVehicleForTrip(params: {
   if (premiumMiniVanEligible) {
     allowedCategories.push('mini_van_premium');
   }
-  if (vanEligible) allowedCategories.push('van');
+  if (vanEligible || (params.preferredCategory === 'van' && pax <= 10 && bags <= 10)) allowedCategories.push('van');
   allowedCategories.push('luxury');
 
   // Default suggested category ONLY when no preferredCategory was chosen by the user.
