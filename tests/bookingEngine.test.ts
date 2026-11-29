@@ -152,6 +152,31 @@ test('outbound and return routes are evaluated independently when the return nee
   assert.equal(returnLeg.quoteReason, 'unlisted_route');
 });
 
+test('Luxury is a distinct selectable category and always requires capacity and price review', () => {
+  const allocation = allocateVehicleForTrip({ passengersCount: 2, luggageCount: 1, preferredCategory: 'luxury' });
+  assert.equal(allocation.effectiveCategory, 'luxury');
+  assert.equal(allocation.representativeVehicleId, 'mercedes-s-class');
+  assert.equal(allocation.representativeColorAr, 'أسود');
+  assert.equal(allocation.requiresCapacityReview, true);
+  assert.equal(allocation.requiresAdminVehicleReview, true);
+  const quote = calculateTripQuote({ origin: 'الإسكندرية', destination: 'مطار برج العرب الدولي', passengersCount: 2, luggageCount: 1, serviceCategory: 'luxury', pricingRules: OFFICIAL_ROUTE_PRICING });
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.quoteReason, 'capacity_review');
+  assert.equal(quote.fixedPrice, null);
+});
+
+test('Van is a separate category and uses Hiace only at its configured 10-person capacity', () => {
+  const allocation = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10, preferredCategory: 'van' });
+  assert.equal(allocation.effectiveCategory, 'van');
+  assert.equal(allocation.representativeVehicleId, 'toyota-hiace-m55');
+  assert.equal(allocation.requiresCapacityReview, true);
+  const quote = calculateTripQuote({ origin: 'الإسكندرية', destination: 'مطار برج العرب الدولي', passengersCount: 10, luggageCount: 10, serviceCategory: 'van', pricingRules: OFFICIAL_ROUTE_PRICING });
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.fixedPrice, null);
+});
+
 test('a missing route/category price is a quote state and never a zero fare', () => {
   const quote = calculateTripQuote({
     origin: 'الإسكندرية',
