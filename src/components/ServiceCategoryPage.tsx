@@ -29,8 +29,6 @@ import {
 import {
   ORDERED_SERVICE_CATEGORY_SPECS,
   SERVICE_CATEGORIES_CONTENT,
-  SERVICE_CATEGORY_ALLOCATION_NOTICE_AR,
-  SERVICE_CATEGORY_CARD_DISCLAIMER_AR,
 } from '../data/serviceCategoriesContent';
 import {
   ServiceCategorySlug,
@@ -201,9 +199,6 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B1522]/70 to-transparent pointer-events-none"
                 />
               </div>
-              <p className="mt-2.5 text-[11px] sm:text-xs text-[#9A9A96] leading-relaxed text-right">
-                {SERVICE_CATEGORY_CARD_DISCLAIMER_AR}
-              </p>
             </div>
 
             <div className="lg:col-span-6 lg:order-1 space-y-5 text-right">
@@ -484,13 +479,6 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                     </p>
                   </div>
                 )}
-              </div>
-
-              {/* Mandatory Vehicle Allocation Disclosure */}
-              <div className="bg-[#0B1522]/85 border border-[#C9A96B]/20 rounded-xl p-4">
-                <p className="font-sub text-[#91B9C8] leading-relaxed">
-                  {SERVICE_CATEGORY_ALLOCATION_NOTICE_AR}
-                </p>
               </div>
 
               <button
