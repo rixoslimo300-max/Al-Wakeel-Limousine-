@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowRight, ShieldCheck, Eye, Compass, Building2, FileText, Phone } from 'lucide-react';
 
 export type CompanyPageSlug = 'about' | 'vision' | 'privacy-policy' | 'company-policy';
@@ -68,6 +68,17 @@ interface CompanyPageProps {
 
 export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   const page = pageContent[slug];
+  useEffect(() => {
+    const previousTitle = document.title;
+    const description = document.querySelector('meta[name="description"]');
+    const previousDescription = description?.getAttribute('content') || '';
+    document.title = `${page.title} | Al Wakeel Limousine`;
+    description?.setAttribute('content', page.intro);
+    return () => {
+      document.title = previousTitle;
+      if (description && previousDescription) description.setAttribute('content', previousDescription);
+    };
+  }, [page]);
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : FileText;
   return (
     <main className="min-h-[70vh] bg-[#101D2D] text-[#F6F5F1]">
