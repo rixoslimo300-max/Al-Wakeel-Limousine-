@@ -43,6 +43,7 @@ import {
   getLocalDateInputValue,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
+  shouldShowOccasionContext,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
@@ -114,6 +115,9 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   dropoffLocation: 'مطار برج العرب الدولي',
   tripDate: '',
   tripTime: '',
+  isSpecialOccasionBooking: false,
+  occasionType: '',
+  occasionDetails: '',
   airline: '',
   flightNumber: '',
   actualArrivalTime: '',
@@ -386,6 +390,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   ) => {
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
+
+      if (field === 'tripType' && !shouldShowOccasionContext(String(value))) {
+        next.isSpecialOccasionBooking = false;
+        next.occasionType = '';
+        next.occasionDetails = '';
+      }
 
       if (field === 'tripType' && value !== 'استقبال من المطار') {
         next.airline = '';
