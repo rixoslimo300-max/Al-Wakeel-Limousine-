@@ -111,6 +111,15 @@ test('Van is a separate Hiace category for larger loads up to 10 passengers and 
   assert.equal(overCapacity.selectedCategoryEligible, false);
 });
 
+test('Van remains selectable when explicitly requested for a smaller group within Hiace limits', () => {
+  const van = allocateVehicleForTrip({
+    passengersCount: 2, luggageCount: 1, preferredCategory: 'van',
+  });
+  assert.equal(van.effectiveCategory, 'van');
+  assert.equal(van.selectedCategoryEligible, true);
+  assert.equal(van.allowedCategories.includes('van'), true);
+});
+
 test('Luxury is selectable but requires manual capacity and price review', () => {
   const luxury = allocateVehicleForTrip({
     passengersCount: 2, luggageCount: 1, preferredCategory: 'luxury',
