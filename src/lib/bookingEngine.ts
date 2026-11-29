@@ -431,7 +431,7 @@ const MATRIX_VEHICLE_META: Record<
   'kia-carnival': {
     nameAr: 'كيا كارنيفال 2026',
     nameEn: 'Kia Carnival 2026',
-    colorAr: 'أسود',
+    colorAr: 'غير محدد',
   },
   'mercedes-s-class': {
     nameAr: 'مرسيدس-بنز S-Class 2026',
