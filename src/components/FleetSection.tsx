@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Users, Briefcase, Share2, Check } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 import { ServiceCategoryKey } from '../types';
 import {
   ORDERED_SERVICE_CATEGORY_SPECS,
@@ -126,7 +126,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                   e.stopPropagation();
                   onSelectCategory(spec.categoryKey);
                 }}
-                className="flex-1 min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] text-sm sm:text-base whitespace-nowrap"
+                className="aw-premium-cta flex-1 min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] text-sm sm:text-base whitespace-nowrap"
               >
                 احجز هذه الفئة
               </button>
@@ -163,7 +163,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          <div className="max-w-3xl space-y-2.5 text-right">
+          <CinematicSectionIntro className="max-w-3xl space-y-2.5 text-right">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-[#C9A96B] font-label">
                 <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
@@ -182,7 +182,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             <p className="font-body text-[#9A9A96] leading-relaxed">
               من السيدان للرحلات الفردية والصغيرة إلى فئات بريميوم وميني فان للعائلات والمجموعات، اختر مستوى الخدمة وفق عدد الركاب والحقائب. يعرض التطبيق السعر المعتمد للمسارات المسعّرة، ويتيح طلب عرض سعر للمسارات والفئات الأخرى.
             </p>
-          </div>
+          </CinematicSectionIntro>
         </div>
 
         <CatalogRefreshBar active={isVehiclesSyncBusy} />
