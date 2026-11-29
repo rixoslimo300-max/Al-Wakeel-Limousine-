@@ -95,6 +95,7 @@ test('Van is separate and Luxury is always an administrative quote', () => {
   assert.equal(luxury.representativeVehicleId, 'mercedes-s-class');
   assert.equal(luxury.representativeColorAr, 'أسود');
   assert.equal(luxury.requiresCapacityReview, true);
+  assert.deepEqual(getInternalAssignmentOptions('luxury', 2, 1), []);
   const quote = calculateTripQuote({ origin: 'الإسكندرية', destination: 'مطار برج العرب الدولي', passengersCount: 2, luggageCount: 1, serviceCategory: 'luxury', pricingRules: OFFICIAL_ROUTE_PRICING });
   assert.equal(quote.requiresCustomQuote, true);
   assert.equal(quote.quoteReason, 'capacity_review');
