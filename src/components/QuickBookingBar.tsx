@@ -233,7 +233,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             <div className="lg:col-span-2">
               <button
                 type="submit"
-                className="w-full min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm whitespace-nowrap animate-pulse-gold"
+                className="aw-premium-cta w-full min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm whitespace-nowrap"
               >
                 <span>احجز رحلتك الآن</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
