@@ -60,6 +60,12 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
   if (booking.vehicleCategoryId === 'premium-minivan') {
     return 'mini_van_premium';
   }
+  if (booking.vehicleCategoryId === 'tourism-van') {
+    return 'van';
+  }
+  if (booking.vehicleCategoryId === 'luxury-sedan') {
+    return 'luxury';
+  }
   if (booking.passengersCount > 6 || booking.vehicleCategoryId === 'family-van') {
     return 'mini_van';
   }
