@@ -27,6 +27,8 @@ import carnivalFront from '../assets/images/details/carnival_front.webp';
 import carnivalInterior from '../assets/images/details/carnival_interior.webp';
 import carnivalVipSeating from '../assets/images/details/carnival_seating.webp';
 import carnivalFinish from '../assets/images/details/carnival_wheel.webp';
+import luxuryExecutiveHero from '../../assets_originals/fleet_executive_sedan_1795701996525.jpg';
+import vanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
 
 export interface CategoryVisualShot {
   id: string;
@@ -585,6 +587,36 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       },
     ],
   },
+  'van': {
+    slug: 'van', categoryKey: 'van', titleAr: 'فان', titleEn: 'Van',
+    cardHeadlineAr: 'للمجموعات الكبيرة… انتقال واحد بمساحة محسوبة',
+    cardSummaryAr: 'فئة فان مستقلة بسيارة تويوتا هاي إيس M55 بسعة معتمدة تصل إلى 10 أفراد و10 حقائب. السعر بعد مراجعة تفاصيل الرحلة.',
+    heroEyebrowAr: 'نقل خاص للمجموعات · VAN', heroTitleAr: 'مساحة أوسع لمجموعتك في رحلة واحدة',
+    heroSubtitleAr: 'فئة فان مخصصة للمجموعات الكبيرة باستخدام تويوتا هاي إيس M55، بسعة تشغيلية تصل إلى 10 أفراد و10 حقائب. يتم تأكيد تفاصيل الرحلة والسعر قبل الحجز.',
+    heroImageUrl: vanHero, heroImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
+    capacitySummaryAr: 'حتى 10 أفراد', luggageSummaryAr: 'حتى 10 حقائب',
+    capacityRuleSummaryAr: 'السعة المعتمدة تصل إلى 10 أفراد و10 حقائب؛ الحالات المختلفة تحتاج مراجعة الإدارة.',
+    allocationModeLabelAr: 'تخصيص بعد مراجعة تفاصيل الرحلة', pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة', supportsAirportFixedPricing: false,
+    editorialIntro: { natureAr: 'فئة انتقال خاصة للمجموعات الكبيرة عندما لا تكون السيارة الفردية أو الميني فان مناسبة.', audienceAr: 'تناسب المجموعات والوفود والرحلات السياحية حتى 10 أفراد و10 حقائب.', tripTypesAr: 'لانتقالات المطارات والرحلات بين المدن والوجهات السياحية وفق مراجعة المسار.', customerValueAr: 'تجمع المجموعة في سيارة واحدة مع مراجعة السعة والسعر قبل اعتماد الحجز.' },
+    experienceBenefits: [{ titleAr: 'مساحة للمجموعات', detailAr: 'حل مخصص للمجموعات الكبيرة حتى السعة المعتمدة.' }, { titleAr: 'سيارة فان مستقلة', detailAr: 'تعتمد الفئة على تويوتا هاي إيس M55.' }, { titleAr: 'مراجعة قبل التأكيد', detailAr: 'يتم تأكيد الحمولة والسعر قبل اعتماد الطلب.' }],
+    galleryShots: [{ id: 'van-hero', titleAr: 'تويوتا هاي إيس M55', captionAr: 'فئة فان للانتقالات الخاصة بالمجموعات.', altAr: 'تويوتا هاي إيس M55 ضمن فئة فان', imageUrl: vanHero, aspect: '16:9', width: 960, height: 540 }],
+    geoFaqItems: [{ questionAr: 'ما سعة فئة الفان؟', answerAr: 'السعة المعتمدة تصل إلى 10 أفراد و10 حقائب. أي تركيبة مختلفة تخضع لمراجعة الإدارة.' }, { questionAr: 'هل يظهر سعر ثابت لفئة الفان؟', answerAr: 'يتم تحديد السعر بعد مراجعة المسار والموعد وتفاصيل الرحلة.' }],
+  },
+  'luxury': {
+    slug: 'luxury', categoryKey: 'luxury', titleAr: 'لاكجيري', titleEn: 'Luxury',
+    cardHeadlineAr: 'حضور تنفيذي استثنائي… لفئة لاكجيري مستقلة',
+    cardSummaryAr: 'تجربة انتقال تنفيذية خاصة بمرسيدس S-Class 2026 السوداء. يتم تأكيد السعة والسعر وفق تفاصيل الرحلة قبل اعتماد الحجز.',
+    heroEyebrowAr: 'خدمة تنفيذية فائقة التميز · LUXURY', heroTitleAr: 'حين تكون الرحلة جزءًا من حضورك',
+    heroSubtitleAr: 'فئة لاكجيري مستقلة للانتقالات التنفيذية والاستقبالات الخاصة، مع مرسيدس S-Class 2026 باللون الأسود. السعة والسعر يخضعان لمراجعة تفاصيل الرحلة.',
+    heroImageUrl: luxuryExecutiveHero, heroImageAltAr: 'صورة تمثيلية لفئة لاكجيري التنفيذية',
+    capacitySummaryAr: 'تُحدد بعد مراجعة الرحلة', luggageSummaryAr: 'تُراجع وفق الحمولة',
+    capacityRuleSummaryAr: 'لا يعرض التطبيق حدًا افتراضيًا للركاب أو الحقائب قبل مراجعة السعة التشغيلية.',
+    allocationModeLabelAr: 'طلب خاص بمراجعة إدارية', pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة', supportsAirportFixedPricing: false,
+    editorialIntro: { natureAr: 'فئة مستقلة للانتقالات التنفيذية التي تتطلب مستوى أعلى من الحضور والخصوصية، وليست ترقية شكلية لفئة بريميوم.', audienceAr: 'مناسبة لرجال الأعمال والضيوف والاستقبالات الرسمية والانتقالات التنفيذية الخاصة.', tripTypesAr: 'للمطارات والاجتماعات والانتقالات الخاصة بعد مراجعة التوافر والسعة والمسار.', customerValueAr: 'تحدد طلبك على فئة لاكجيري بوضوح، ثم تتولى الشركة تأكيد ملاءمة السيارة والسعر قبل اعتماد الحجز.' },
+    experienceBenefits: [{ titleAr: 'فئة مستقلة', detailAr: 'تظهر لاكجيري كاختيار منفصل عن بريميوم وميني فان بريميوم.' }, { titleAr: 'حضور تنفيذي', detailAr: 'تعتمد الفئة تشغيليًا على مرسيدس S-Class 2026 السوداء.' }, { titleAr: 'تأكيد قبل الالتزام', detailAr: 'لا يفترض التطبيق سعة أو سعرًا؛ تتم مراجعة تفاصيل الرحلة أولًا.' }],
+    galleryShots: [{ id: 'luxury-hero', titleAr: 'فئة لاكجيري', captionAr: 'صورة تمثيلية لطبيعة الخدمة التنفيذية؛ السيارة الفعلية يحددها المكتب عند التأكيد.', altAr: 'صورة تمثيلية لفئة لاكجيري', imageUrl: luxuryExecutiveHero, aspect: '16:9', width: 1200, height: 675 }],
+    geoFaqItems: [{ questionAr: 'ما السيارة المرتبطة بفئة لاكجيري؟', answerAr: 'تعتمد الفئة تشغيليًا على مرسيدس S-Class 2026 باللون الأسود، ويظل تخصيص السيارة الفعلية خاضعًا للتوافر.' }, { questionAr: 'هل توجد سعة أو أسعار ثابتة لفئة لاكجيري؟', answerAr: 'يتم تأكيد السعة والسعر بعد مراجعة عدد الركاب والحقائب والمسار والموعد.' }],
+  },
 };
 
 export const ORDERED_SERVICE_CATEGORY_SPECS: ServiceCategoryMarketingSpec[] = [
@@ -592,4 +624,6 @@ export const ORDERED_SERVICE_CATEGORY_SPECS: ServiceCategoryMarketingSpec[] = [
   SERVICE_CATEGORIES_CONTENT.premium,
   SERVICE_CATEGORIES_CONTENT['mini-van'],
   SERVICE_CATEGORIES_CONTENT['mini-van-premium'],
+  SERVICE_CATEGORIES_CONTENT.van,
+  SERVICE_CATEGORIES_CONTENT.luxury,
 ];
