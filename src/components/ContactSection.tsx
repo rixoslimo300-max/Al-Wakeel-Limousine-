@@ -92,7 +92,7 @@ export const ContactSection: React.FC = () => {
                   href={OFFICIAL_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+                  className="aw-premium-cta w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
                   <WhatsAppGlyph className="w-4 h-4 shrink-0" />
                   <span>تواصل لترتيب تفاصيل رحلتك عبر واتساب</span>
