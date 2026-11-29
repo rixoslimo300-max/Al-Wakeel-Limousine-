@@ -4,7 +4,9 @@ export type ServiceCategorySlug =
   | 'sedan-comfort'
   | 'premium'
   | 'mini-van'
-  | 'mini-van-premium';
+  | 'mini-van-premium'
+  | 'van'
+  | 'luxury';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -102,6 +104,22 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogImagePath: '/og/mini-van-premium.jpg',
     ogImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
   },
+  van: {
+    key: 'van', slug: 'van', path: '/services/van', nameAr: 'فان', nameEn: 'Van',
+    seoTitle: 'ليموزين فان تويوتا هاي إيس من الإسكندرية | الوكيل',
+    metaDescription: 'خدمة فان خاصة من الإسكندرية للمجموعات الكبيرة باستخدام فئة Toyota Hiace M55 2026، حتى 10 أفراد و10 حقائب كحد أقصى. السعر بعد مراجعة تفاصيل الرحلة.',
+    ogTitle: 'فان للمجموعات حتى 10 أفراد و10 حقائب | Al Wakeel Limousine',
+    ogDescription: 'فئة فان للمجموعات الكبيرة والانتقالات الخاصة، مع مراجعة السعر وفق الوجهة وتفاصيل الرحلة.',
+    ogImagePath: '/og/van.jpg', ogImageAltAr: 'فئة فان للمجموعات الكبيرة من الوكيل لخدمات الليموزين',
+  },
+  luxury: {
+    key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجري', nameEn: 'Luxury',
+    seoTitle: 'ليموزين لاكجري مرسيدس S-Class من الإسكندرية | الوكيل',
+    metaDescription: 'خدمة ليموزين Luxury بسيارة Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة وتفاصيل الرحلة والسعر قبل تأكيد الحجز.',
+    ogTitle: 'ليموزين Luxury مرسيدس S-Class | Al Wakeel Limousine',
+    ogDescription: 'فئة Luxury للانتقالات الخاصة بسيارة Mercedes-Benz S-Class 2026 السوداء، بعرض سعر وفق تفاصيل الطلب.',
+    ogImagePath: '/og/luxury.jpg', ogImageAltAr: 'فئة لاكجري من الوكيل لخدمات الليموزين',
+  },
 };
 
 export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = {
@@ -109,6 +127,8 @@ export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlu
   suv_premium: 'premium',
   mini_van: 'mini-van',
   mini_van_premium: 'mini-van-premium',
+  van: 'van',
+  luxury: 'luxury',
 };
 
 export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
@@ -116,7 +136,8 @@ export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
   'premium',
   'mini-van',
   'mini-van-premium',
-];
+  'van',
+  'luxury',
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
   if (!value) return false;
