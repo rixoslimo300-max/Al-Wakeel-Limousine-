@@ -86,9 +86,19 @@
         "returnPickupLocation": { "type": "string", "maxLength": 250 },
         "returnDropoffLocation": { "type": "string", "maxLength": 250 },
         "returnPickupDateTime": { "type": "string", "maxLength": 40 },
+        "returnAirline": { "type": "string", "maxLength": 120 },
+        "returnFlightNumber": { "type": "string", "maxLength": 40 },
+        "returnActualArrivalTime": { "type": "string", "maxLength": 10 },
         "returnServiceCategory": { "type": "string" },
         "returnServiceCategoryLabel": { "type": "string", "maxLength": 120 },
-        "requiresCapacityReview": { "type": "boolean" }
+        "requiresCapacityReview": { "type": "boolean" },
+        "requiresPriceReview": { "type": "boolean" },
+        "outboundQuoteReason": { "type": "string", "maxLength": 80 },
+        "returnQuoteReason": { "type": "string", "maxLength": 80 },
+        "tripType": { "type": "string", "maxLength": 80 },
+        "airline": { "type": "string", "maxLength": 120 },
+        "flightNumber": { "type": "string", "maxLength": 40 },
+        "actualArrivalTime": { "type": "string", "maxLength": 10 }
       }
     },
     "Driver": {
@@ -114,6 +124,29 @@
         "details": { "type": "string", "maxLength": 2000 },
         "createdAt": { "type": "string", "maxLength": 40 }
       }
+    },
+    "CustomerProfile": {
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 35 },
+        "preferences": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "CustomerAddress": {
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "maxLength": 80 },
+        "formattedAddress": { "type": "string", "maxLength": 500 },
+        "city": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "street": { "type": "string", "maxLength": 160 },
+        "landmark": { "type": "string", "maxLength": 160 },
+        "mapsUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      }
     }
   },
   "firestore": {
@@ -123,7 +156,9 @@
       "pricingRules": { "entity": "PricingRule" },
       "bookings": { "entity": "Booking" },
       "drivers": { "entity": "Driver" },
-      "auditLogs": { "entity": "AuditLog" }
+      "auditLogs": { "entity": "AuditLog" },
+      "customers": { "entity": "CustomerProfile" },
+      "customers/{customerId}/addresses": { "entity": "CustomerAddress" }
     }
   }
 }
