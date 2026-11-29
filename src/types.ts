@@ -2,7 +2,9 @@ export type ServiceCategoryKey =
   | 'sedan_comfort'
   | 'suv_premium'
   | 'mini_van'
-  | 'mini_van_premium';
+  | 'mini_van_premium'
+  | 'van'
+  | 'luxury';
 
 export interface Service {
   id: string;

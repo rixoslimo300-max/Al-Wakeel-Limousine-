@@ -41,8 +41,8 @@ import { SafeImage } from './SafeImage';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import { initialVehicles } from '../data/mockData';
 import {
-  INTERNAL_ASSIGNMENT_POOLS,
   SERVICE_CATEGORIES,
+  getInternalAssignmentOptions,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 
@@ -59,6 +59,12 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
   }
   if (booking.vehicleCategoryId === 'premium-minivan') {
     return 'mini_van_premium';
+  }
+  if (booking.vehicleCategoryId === 'tourism-van') {
+    return 'van';
+  }
+  if (booking.vehicleCategoryId === 'luxury-sedan') {
+    return 'luxury';
   }
   if (booking.passengersCount > 6 || booking.vehicleCategoryId === 'family-van') {
     return 'mini_van';
@@ -672,12 +678,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     .reduce((acc, b) => acc + (b.finalAgreedPrice || b.estimatedPrice || 0), 0);
 
   const selectedBookingCategoryKey = selectedBooking ? resolveBookingCategoryKey(selectedBooking) : 'sedan_comfort';
-  const selectedBookingPool = Array.from(
-    new Set([
-      ...(INTERNAL_ASSIGNMENT_POOLS[selectedBookingCategoryKey] || []),
-      ...firestoreVehicles.map((v) => v.nameEn || v.nameAr),
-    ])
-  );
+  const selectedBookingPool = selectedBooking
+    ? getInternalAssignmentOptions(
+        selectedBookingCategoryKey,
+        selectedBooking.passengersCount,
+        selectedBooking.luggageCount
+      )
+    : [];
 
   return (
     <div className="min-h-screen bg-[#101D2D] text-[#F6F5F1] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
@@ -1650,6 +1657,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </option>
                   ))}
                 </select>
+                {selectedBookingPool.length === 0 && (
+                  <p className="mt-2 text-xs leading-relaxed text-amber-300">
+                    لا توجد مركبة معتمدة تلقائيًا لهذه التركيبة من الركاب والحقائب. يلزم اعتماد السعة يدويًا قبل تسجيل التخصيص؛ ويمكن إدخال المركبة بعد التحقق التشغيلي.
+                  </p>
+                )}
                 <input
                   type="text"
                   placeholder="أو أدخل اسم المركبة / رقم اللوحة يدوياً..."

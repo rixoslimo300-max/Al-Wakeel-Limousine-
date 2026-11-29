@@ -4,7 +4,9 @@ export type ServiceCategorySlug =
   | 'sedan-comfort'
   | 'premium'
   | 'mini-van'
-  | 'mini-van-premium';
+  | 'mini-van-premium'
+  | 'van'
+  | 'luxury';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -16,7 +18,7 @@ export interface ServiceSeoEntry {
   metaDescription: string;
   ogTitle: string;
   ogDescription: string;
-  ogImagePath: `/og/${ServiceCategorySlug}.jpg`;
+  ogImagePath: string;
   ogImageAltAr: string;
 }
 
@@ -50,7 +52,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Comfort Sedan',
     seoTitle: 'ليموزين سيدان من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 ركاب وحقيبتين. راجع سعر المسار المعتمد قبل إرسال الحجز.',
+      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 أفراد و3 حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
     ogTitle: 'سيدان خاصة للمطار حتى 3 ركاب | Al Wakeel Limousine',
     ogDescription:
       'رحلة خاصة للأفراد والمجموعات الصغيرة من الإسكندرية إلى المطارات، مع سعة واضحة وسعر للمسارات المعتمدة قبل تأكيد الطلب.',
@@ -65,7 +67,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Premium',
     seoTitle: 'ليموزين بريميوم من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'اختر ليموزين بريميوم من الإسكندرية إلى المطارات لمساحة تناسب حتى 4 ركاب و4 حقائب، أو 5–6 ركاب دون حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
+      'اختر ليموزين بريميوم من الإسكندرية إلى المطارات لمساحة تناسب حتى 3 أفراد و4 حقائب أو أقل، أو 5 أفراد بحقيبة واحدة أو دون حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
     ogTitle: 'فئة بريميوم بمساحة أوسع للركاب والحقائب | Al Wakeel Limousine',
     ogDescription:
       'اختر فئة بريميوم لرحلتك الخاصة من الإسكندرية إلى المطارات أو بين المدن، وفق حدود السعة المعتمدة وسعر المسار الظاهر بالتطبيق.',
@@ -93,14 +95,30 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     path: '/services/mini-van-premium',
     nameAr: 'ميني فان بريميوم',
     nameEn: 'Premium Mini Van',
-    seoTitle: 'ليموزين ميني فان بريميوم حتى 4 ركاب | الوكيل',
+    seoTitle: 'ليموزين ميني فان بريميوم بسعة معتمدة | الوكيل',
     metaDescription:
-      'ليموزين ميني فان بريميوم من الإسكندرية للرحلات الخاصة حتى 4 ركاب و5 حقائب. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
+      'ليموزين ميني فان بريميوم من الإسكندرية للرحلات الخاصة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
     ogTitle: 'ميني فان بريميوم لضيافة خاصة | Al Wakeel Limousine',
     ogDescription:
-      'مقصورة ضيافة مستقلة بمساحة أوسع حتى 4 ركاب و5 حقائب كحد أقصى، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
+      'مقصورة ضيافة مستقلة بسعة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
     ogImagePath: '/og/mini-van-premium.jpg',
     ogImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
+  },
+  'van': {
+    key: 'van', slug: 'van', path: '/services/van', nameAr: 'فان', nameEn: 'Van',
+    seoTitle: 'ليموزين فان للمجموعات حتى 10 أفراد | الوكيل',
+    metaDescription: 'خدمة فان خاصة للمجموعات بسيارة تويوتا هاي إيس M55 بسعة تشغيلية معتمدة تصل إلى 10 أفراد و10 حقائب. السعر بعد مراجعة تفاصيل الرحلة.',
+    ogTitle: 'فئة فان للمجموعات | Al Wakeel Limousine',
+    ogDescription: 'انتقال خاص للمجموعات الكبيرة مع مراجعة تفاصيل الرحلة والسعر قبل تأكيد الحجز.',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
+  },
+  'luxury': {
+    key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجيري', nameEn: 'Luxury',
+    seoTitle: 'ليموزين لاكجيري ومرسيدس S-Class 2026 | الوكيل',
+    metaDescription: 'فئة لاكجيري للانتقالات التنفيذية الخاصة، ترتبط تشغيليًا بمرسيدس S-Class 2026 السوداء، مع خضوع السيارة الفعلية للتوافر ومراجعة السعة والسعر.',
+    ogTitle: 'فئة لاكجيري | Al Wakeel Limousine',
+    ogDescription: 'حضور تنفيذي راقٍ وتجربة انتقال خاصة؛ السعة والسعر يخضعان لمراجعة تفاصيل الرحلة.',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة لاكجيري للانتقالات التنفيذية الخاصة',
   },
 };
 
@@ -109,6 +127,8 @@ export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlu
   suv_premium: 'premium',
   mini_van: 'mini-van',
   mini_van_premium: 'mini-van-premium',
+  van: 'van',
+  luxury: 'luxury',
 };
 
 export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
@@ -116,6 +136,8 @@ export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
   'premium',
   'mini-van',
   'mini-van-premium',
+  'van',
+  'luxury',
 ];
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {

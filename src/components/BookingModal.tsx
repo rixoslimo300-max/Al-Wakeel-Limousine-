@@ -1905,20 +1905,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="bg-[#101D2D] border border-[#C9A96B]/30 rounded-2xl overflow-hidden">
                           <div className="grid grid-cols-1 sm:grid-cols-12 items-center">
                             <div className="sm:col-span-5 relative aspect-video w-full overflow-hidden bg-[#0B1522]">
-                              <img
-                                key={pricingSummary.outboundAllocation.representativeVehicleId}
-                                src={
-                                  REPRESENTATIVE_IMAGES_BY_MODEL_ID[
-                                    pricingSummary.outboundAllocation.representativeVehicleId
-                                  ]
-                                }
-                                alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
-                                width={1000}
-                                height={558}
-                                loading="eager"
-                                decoding="async"
-                                className="w-full h-full object-cover object-center"
-                              />
+                              {REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId] ? (
+                                <img
+                                  key={pricingSummary.outboundAllocation.representativeVehicleId}
+                                  src={REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId]}
+                                  alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                                  width={1000}
+                                  height={558}
+                                  loading="eager"
+                                  decoding="async"
+                                  className="w-full h-full object-cover object-center"
+                                />
+                              ) : (
+                                <div className="w-full h-full min-h-36 flex flex-col items-center justify-center gap-2 px-4 text-center bg-gradient-to-br from-[#152438] to-[#080F19] text-[#DFC89B]">
+                                  <span className="text-[10px] tracking-[0.24em]">AL WAKEEL LIMOUSINE</span>
+                                  <span className="font-semibold">{pricingSummary.outboundAllocation.representativeModelNameEn}</span>
+                                  <span className="text-xs text-[#91B9C8]">صورة السيارة غير متاحة حاليًا</span>
+                                </div>
+                              )}
                             </div>
                             <div className="sm:col-span-7 p-4 space-y-2 text-right">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2221,20 +2225,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {pricingSummary.outboundAllocation && (
                         <div className="flex items-center gap-3 pt-1">
                           <div className="w-24 aspect-video rounded-lg overflow-hidden bg-[#0B1522] shrink-0 border border-[#C9A96B]/25">
-                            <img
-                              key={pricingSummary.outboundAllocation.representativeVehicleId}
-                              src={
-                                REPRESENTATIVE_IMAGES_BY_MODEL_ID[
-                                  pricingSummary.outboundAllocation.representativeVehicleId
-                                ]
-                              }
-                              alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
-                              width={1000}
-                              height={558}
-                              loading="eager"
-                              decoding="async"
-                              className="w-full h-full object-cover object-center"
-                            />
+                            {REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId] ? (
+                              <img
+                                key={pricingSummary.outboundAllocation.representativeVehicleId}
+                                src={REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId]}
+                                alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                                width={1000}
+                                height={558}
+                                loading="eager"
+                                decoding="async"
+                                className="w-full h-full object-cover object-center"
+                              />
+                            ) : (
+                              <div className="w-full h-full min-h-16 flex flex-col items-center justify-center px-2 text-center text-[9px] text-[#DFC89B]">
+                                <span>AL WAKEEL</span>
+                                <span>صورة السيارة غير متاحة</span>
+                              </div>
+                            )}
                           </div>
                           <p className="text-xs text-[#91B9C8] leading-relaxed">
                             {VEHICLE_ALLOCATION_DISCLAIMER_AR}
