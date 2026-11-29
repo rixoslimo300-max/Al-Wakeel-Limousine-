@@ -43,6 +43,7 @@ import {
   getLocalDateInputValue,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
+  shouldShowOccasionContext,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
@@ -114,6 +115,9 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   dropoffLocation: 'مطار برج العرب الدولي',
   tripDate: '',
   tripTime: '',
+  isSpecialOccasionBooking: false,
+  occasionType: '',
+  occasionDetails: '',
   airline: '',
   flightNumber: '',
   actualArrivalTime: '',
@@ -387,6 +391,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
+      if (field === 'tripType' && !shouldShowOccasionContext(String(value))) {
+        next.isSpecialOccasionBooking = false;
+        next.occasionType = '';
+        next.occasionDetails = '';
+      }
+
       if (field === 'tripType' && value !== 'استقبال من المطار') {
         next.airline = '';
         next.flightNumber = '';
@@ -622,6 +632,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       const notesCombined = [
         formData.notes?.trim(),
+        formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && formData.occasionType ? `طبيعة المناسبة: ${formData.occasionType}` : '',
+        formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && formData.occasionDetails ? `تفاصيل المناسبة: ${formData.occasionDetails}` : '',
         formData.tripType === 'استقبال من المطار' && formData.airline ? `شركة الطيران: ${formData.airline}` : '',
         formData.tripType === 'استقبال من المطار' && formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
         formData.tripType === 'استقبال من المطار' && formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
@@ -1304,6 +1316,43 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       })}
                     </div>
                   </div>
+
+                  {shouldShowOccasionContext(formData.tripType) && (
+                    <div className="rounded-xl border border-[#C9A96B]/20 bg-[#101D2D]/70 p-3.5 space-y-3">
+                      <label className="flex items-center gap-2.5 text-sm text-[#E8E3D8] cursor-pointer">
+                        <input type="checkbox" checked={formData.isSpecialOccasionBooking}
+                          onChange={(e) => {
+                            updateField('isSpecialOccasionBooking', e.target.checked);
+                            if (!e.target.checked) {
+                              updateField('occasionType', '');
+                              updateField('occasionDetails', '');
+                            }
+                          }} className="h-4 w-4 accent-[#C9A96B]" />
+                        <span>هل ترتبط الرحلة بمناسبة خاصة؟</span>
+                      </label>
+                      {formData.isSpecialOccasionBooking && (
+                        <div className="space-y-2.5">
+                          <div>
+                            <label htmlFor="bk-occasion-type" className="block text-xs text-[#91B9C8] mb-1">طبيعة المناسبة</label>
+                            <select id="bk-occasion-type" value={formData.occasionType} onChange={(e) => updateField('occasionType', e.target.value)}
+                              className="w-full min-h-[46px] bg-[#152438] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none">
+                              <option value="">اختر طبيعة المناسبة (اختياري)</option>
+                              <option value="زفاف أو مناسبة عائلية">زفاف أو مناسبة عائلية</option>
+                              <option value="عشاء خاص">عشاء خاص</option>
+                              <option value="مناسبة شخصية">مناسبة شخصية</option>
+                              <option value="أخرى">أخرى</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="bk-occasion-details" className="block text-xs text-[#91B9C8] mb-1">تفاصيل إضافية (اختياري)</label>
+                            <input id="bk-occasion-details" type="text" value={formData.occasionDetails} onChange={(e) => updateField('occasionDetails', e.target.value)}
+                              placeholder="أي تفاصيل تساعدنا في تجهيز التجربة المناسبة"
+                              className="w-full min-h-[46px] bg-[#152438] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Origin & Destination */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2189,6 +2238,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {formData.pickupLocation} <span className="text-[#C9A96B] mx-1">←</span>{' '}
                         {formData.dropoffLocation}
                       </p>
+
+                      {formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && (formData.occasionType.trim() || formData.occasionDetails.trim()) && (
+                        <p className="text-xs text-[#91B9C8]">
+                          {[formData.occasionType.trim() ? `المناسبة: ${formData.occasionType.trim()}` : '', formData.occasionDetails.trim()].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
 
                       {formData.tripType === 'استقبال من المطار' &&
                         (formData.airline.trim() ||

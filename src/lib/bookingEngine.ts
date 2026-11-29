@@ -17,6 +17,11 @@ export function shouldShowAirportFlightFieldsForRoute(origin: string | undefined
   return typeof origin === 'string' && origin.trim().includes('مطار');
 }
 
+/** Special-occasion details are relevant only for private or tourist trips. */
+export function shouldShowOccasionContext(tripType: string | undefined | null): boolean {
+  return tripType?.trim() === 'رحلة خاصة أو سياحية';
+}
+
 /**
  * Returns a date-input value in the user's local timezone.
  * Avoids UTC date shifts around midnight in regions ahead of UTC.

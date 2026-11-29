@@ -14,6 +14,7 @@ import {
   normalizeLocationKey,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
+  shouldShowOccasionContext,
 } from './bookingEngine';
 
 export const WHATSAPP_COMPANY_PHONE_DISPLAY = '+201000053774';
@@ -46,6 +47,9 @@ export interface WhatsAppBookingFormData {
   dropoffLocation: string;
   tripDate: string;
   tripTime: string;
+  isSpecialOccasionBooking: boolean;
+  occasionType: string;
+  occasionDetails: string;
   airline: string;
   flightNumber: string;
   actualArrivalTime: string;
@@ -539,6 +543,12 @@ export function buildStructuredWhatsAppBookingMessage(
     lines.push(`الشركة: ${company}`);
   }
 
+  if (data.isSpecialOccasionBooking && shouldShowOccasionContext(data.tripType)) {
+    const occasionType = sanitizeText(data.occasionType);
+    const occasionDetails = sanitizeText(data.occasionDetails);
+    if (occasionType) lines.push('طبيعة المناسبة: ' + occasionType);
+    if (occasionDetails) lines.push('تفاصيل المناسبة: ' + occasionDetails);
+  }
   lines.push(
     '',
     'تفاصيل الرحلة:',

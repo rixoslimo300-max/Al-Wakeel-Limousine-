@@ -7,6 +7,7 @@ import {
   OFFICIAL_ROUTE_PRICING,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
+  shouldShowOccasionContext,
 } from '../src/lib/bookingEngine.ts';
 
 test('airport flight fields are shown only for airport pickup bookings', () => {
@@ -20,6 +21,12 @@ test('return flight fields are shown only when the return pickup is an airport',
   assert.equal(shouldShowAirportFlightFieldsForRoute('مطار برج العرب الدولي'), true);
   assert.equal(shouldShowAirportFlightFieldsForRoute('الإسكندرية'), false);
   assert.equal(shouldShowAirportFlightFieldsForRoute('مطار القاهرة الدولي'), true);
+});
+test('occasion context appears only for private and tourist bookings', () => {
+  assert.equal(shouldShowOccasionContext('رحلة خاصة أو سياحية'), true);
+  assert.equal(shouldShowOccasionContext('استقبال من المطار'), false);
+  assert.equal(shouldShowOccasionContext('توصيل إلى المطار'), false);
+  assert.equal(shouldShowOccasionContext('انتقال داخلي'), false);
 });
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
