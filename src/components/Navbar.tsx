@@ -19,7 +19,6 @@ interface NavbarProps {
       | 'profile'
       | 'my-bookings'
       | 'admin'
-      | 'profile'
   ) => void;
   onOpenBooking: () => void;
 }
