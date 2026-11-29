@@ -18,7 +18,10 @@ export interface VerifiedFleetModel {
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
     | 'kia-grand-cerato'
-    | 'mercedes-s-class';
+    | 'mercedes-s-class'
+    | 'jetour-x70'
+    | 'hyundai-tucson'
+    | 'kia-k4';
   modelYear: 2026 | 2027;
   bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'sedan-luxury' | 'toyota-hiace-m55' | 'mercedes-s-class';
   group: FleetGroupKey;
@@ -71,20 +74,20 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
   },
   {
     id: 'kia-sportage',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'vip-suv',
     group: 'suv-family',
-    nameAr: 'كيا سبورتاج 2027',
-    nameEn: 'Kia Sportage 2027',
-    passengers: 4,
+    nameAr: 'كيا سبورتاج 2026',
+    nameEn: 'Kia Sportage 2026',
+    passengers: 3,
     luggage: 3,
-    colorConfirmed: true,
-    colorLabelAr: 'أسود',
-    colorLabelEn: 'Black',
-    colorSwatchHex: '#111317',
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Not specified',
+    colorSwatchHex: '#475569',
     descriptionAr:
-      'سيارة SUV رياضية فاخرة بتحديث 2027 وباللون الأسود المعتمد ضمن أسطول الشركة، تُخصَّص تشغيليًا وفق متطلبات الرحلة.',
-    features: ['تصميم 2027 المحدث', 'تخضع لمراجعة السعة', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
+      'سيارة Kia Sportage 2026 ضمن فئة SUV Premium، وتناسب حتى 3 أفراد و3 حقائب. اللون غير معتمد في بيانات الأسطول.',
+    features: ['حتى 3 أفراد', 'حتى 3 حقائب', 'فئة SUV Premium', 'التخصيص وفق التوافر'],
     imageUrl: kiaSportageImg,
   },
   {
@@ -96,10 +99,10 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     nameEn: 'Kia Carnival 2026',
     passengers: 5,
     luggage: 5,
-    colorConfirmed: true,
-    colorLabelAr: 'أسود',
-    colorLabelEn: 'Black',
-    colorSwatchHex: '#111317',
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Not specified',
+    colorSwatchHex: '#475569',
     descriptionAr:
       'فئة «ميني فان بريميوم» المستقلة بسيارة Kia Carnival 2026؛ تناسب 3 أفراد مع 5 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
     features: ['3 أفراد مع 5 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة ضيافة مستقلة', 'سعر بعد مراجعة الرحلة'],
@@ -197,6 +200,60 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     imageUnavailableReasonAr:
       'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
   },,
+  {
+    id: 'jetour-x70',
+    modelYear: 2027,
+    bookingVehicleCategoryId: 'vip-suv',
+    group: 'suv-family',
+    nameAr: 'جيتور X70 2027',
+    nameEn: 'Jetour X70 2027',
+    passengers: 5,
+    luggage: 4,
+    colorConfirmed: true,
+    colorLabelAr: 'أسود',
+    colorLabelEn: 'Black',
+    colorSwatchHex: '#111317',
+    descriptionAr: 'سيارة Jetour X70 2027 باللون الأسود ضمن فئة SUV Premium؛ تناسب 3 أفراد مع 4 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
+    features: ['3 أفراد مع 4 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة SUV Premium', 'التخصيص وفق التوافر'],
+    imageUrl: '',
+    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة مستقلة لهذا الطراز إلى مكتبة المشروع بعد.',
+  },
+  {
+    id: 'hyundai-tucson',
+    modelYear: 2026,
+    bookingVehicleCategoryId: 'vip-suv',
+    group: 'suv-family',
+    nameAr: 'هيونداي توسان 2026',
+    nameEn: 'Hyundai Tucson 2026',
+    passengers: 3,
+    luggage: 3,
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Not specified',
+    colorSwatchHex: '#475569',
+    descriptionAr: 'سيارة Hyundai Tucson 2026 ضمن فئة SUV Premium، وتناسب حتى 3 أفراد و3 حقائب.',
+    features: ['حتى 3 أفراد', 'حتى 3 حقائب', 'فئة SUV Premium', 'التخصيص وفق التوافر'],
+    imageUrl: '',
+    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة مستقلة لهذا الطراز إلى مكتبة المشروع بعد.',
+  },
+  {
+    id: 'kia-k4',
+    modelYear: 2026,
+    bookingVehicleCategoryId: 'sedan-luxury',
+    group: 'sedan',
+    nameAr: 'كيا K4 2026',
+    nameEn: 'Kia K4 2026',
+    passengers: 3,
+    luggage: 3,
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Not specified',
+    colorSwatchHex: '#475569',
+    descriptionAr: 'سيارة Kia K4 2026 ضمن فئة السيدان، بسعة حتى 3 أفراد و3 حقائب.',
+    features: ['حتى 3 أفراد', 'حتى 3 حقائب', 'فئة Sedan', 'التخصيص وفق التوافر'],
+    imageUrl: '',
+    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة مستقلة لهذا الطراز إلى مكتبة المشروع بعد.',
+  },
   {
     id: 'mercedes-s-class',
     modelYear: 2026,
