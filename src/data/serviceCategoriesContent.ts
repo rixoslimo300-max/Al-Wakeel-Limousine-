@@ -15,8 +15,8 @@ import premiumInterior from '../assets/images/details/soueast_interior.webp';
 import premiumSeating from '../assets/images/details/soueast_seating.webp';
 import premiumFinish from '../assets/images/details/soueast_wheel.webp';
 
-import miniVanHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
-import miniVanGroupHero from '../assets/images/fleet_toyota_hiace_m55.webp';
+import miniVanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
+import miniVanGroupHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
 import miniVanFront from '../assets/images/details/xpander_front.webp';
 import miniVanFamilySeating from '../assets/images/details/xpander_seating.webp';
 import miniVanGroupSeating from '../assets/images/details/hiace_seating.webp';
