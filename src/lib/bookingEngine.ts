@@ -621,11 +621,10 @@ export function allocateVehicleForTrip(params: {
   } else if (effectiveCategory === 'sedan_comfort' && sedanNeedsCapacityReview) {
     noticeAr =
       'وجود 3 حقائب مع فئة السيدان المريحة يتجاوز الحد التلقائي (حقيبتان)؛ يدخل الطلب مراجعة السعة مع الإدارة دون تحويل تلقائي لفئة أخرى، ويمكنك اختيار فئة أوسع يدويًا.';
-  } else if (bags > 4) {
-    noticeAr =
-      'تفاصيل السعة تتطلب مراجعة الإدارة قبل تحديد المركبة المناسبة.';
   } else if (effectiveCategory === 'van') {
     noticeAr = 'تفاصيل الحمولة تناسب فئة Van بسيارة Toyota Hiace M55 2026، بسعة حتى 10 أفراد و10 حقائب.';
+  } else if (bags > 4) {
+    noticeAr = 'تفاصيل السعة تتطلب مراجعة الإدارة قبل تحديد المركبة المناسبة.';
   } else if (effectiveCategory === 'mini_van' || effectiveCategory === 'mini_van_premium') {
     noticeAr = 'تم ترشيح فئة الميني فان وفق عدد الركاب والحقائب معًا، ويُراجع التخصيص والسعر قبل التأكيد.';
   } else if (preferredCategory === 'sedan_comfort' && pax === 4) {
