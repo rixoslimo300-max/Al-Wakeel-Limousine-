@@ -16,10 +16,8 @@ import premiumSeating from '../assets/images/details/soueast_seating.webp';
 import premiumFinish from '../assets/images/details/soueast_wheel.webp';
 
 import miniVanHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
-import miniVanGroupHero from '../assets/images/fleet_toyota_hiace_m55.webp';
 import miniVanFront from '../assets/images/details/xpander_front.webp';
 import miniVanFamilySeating from '../assets/images/details/xpander_seating.webp';
-import miniVanGroupSeating from '../assets/images/details/hiace_seating.webp';
 import miniVanFinish from '../assets/images/details/xpander_wheel.webp';
 
 import carnivalHero from '../assets/images/fleet_kia_carnival_2027.webp';
@@ -358,7 +356,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'للمجموعات — حسب مراجعة السعة',
     luggageSummaryAr: 'حتى 3 أفراد و5 حقائب أو 5 أفراد بحقيبة واحدة',
     capacityRuleSummaryAr:
-      'تُحدد وفق السعة المعتمدة: حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب؛ الحالات الأخرى مراجعة إدارية.',
+      'السعة المعتمدة: حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب؛ التركيبات الأخرى تخضع لمراجعة الإدارة.',
     allocationModeLabelAr: 'متاحة للتقييم ومراجعة السعة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
@@ -402,31 +400,11 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 562,
       },
       {
-        id: 'minivan-hero-group',
-        titleAr: 'مساحة رحبة للمجموعات الكبيرة',
-        captionAr: 'مساحة للمجموعات الكبيرة مع تخصيص يراعي عدد الركاب والحقائب معًا.',
-        altAr: 'فئة ميني فان الجماعية للمجموعات الكبيرة',
-        imageUrl: miniVanGroupHero,
-        aspect: '16:9',
-        width: 960,
-        height: 540,
-      },
-      {
         id: 'minivan-family-seating',
         titleAr: 'تجربة الجلوس والرحابة',
         captionAr: 'ترتيب مقاعد مريح مع فتحات تكييف سقفي مستقل للعائلات.',
         altAr: 'المقاعد الداخلية المريحة في فئة ميني فان العائلية',
         imageUrl: miniVanFamilySeating,
-        aspect: '4:3',
-        width: 1200,
-        height: 900,
-      },
-      {
-        id: 'minivan-group-seating',
-        titleAr: 'المساحة الداخلية',
-        captionAr: 'صفوف مقاعد متعددة بسقف مرتفع وممر مريح للرحلات الجماعية.',
-        altAr: 'المساحة الداخلية الواسعة في فئة ميني فان الجماعية',
-        imageUrl: miniVanGroupSeating,
         aspect: '4:3',
         width: 1200,
         height: 900,
