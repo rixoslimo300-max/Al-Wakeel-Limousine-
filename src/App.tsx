@@ -101,6 +101,7 @@ export default function App() {
   const [preselectedDate, setPreselectedDate] = useState<string | null>(null);
   const [preselectedTime, setPreselectedTime] = useState<string | null>(null);
   const [preselectedPassengers, setPreselectedPassengers] = useState<number | null>(null);
+  const [preselectedLuggage, setPreselectedLuggage] = useState<number | null>(null);
   const [preselectedCategory, setPreselectedCategory] = useState<ServiceCategoryKey | null>(null);
   const [preselectedService, setPreselectedService] = useState<Service | null>(null);
   const [bookingOpenedFromQuickBar, setBookingOpenedFromQuickBar] = useState<boolean>(false);
@@ -272,6 +273,7 @@ export default function App() {
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
+    setPreselectedLuggage(null);
     setPreselectedCategory(null);
     setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
@@ -351,6 +353,7 @@ export default function App() {
     setPreselectedDate(preset.travelDate || null);
     setPreselectedTime(preset.travelTime || null);
     setPreselectedPassengers(preset.passengersCount || 2);
+    setPreselectedLuggage(preset.luggageCount ?? 0);
     setPreselectedCategory(preset.serviceCategory || null);
     setPreselectedService(preset.service || null);
     setBookingOpenedFromQuickBar(true);
@@ -564,6 +567,7 @@ export default function App() {
         preselectedDate={preselectedDate}
         preselectedTime={preselectedTime}
         preselectedPassengers={preselectedPassengers}
+        preselectedLuggage={preselectedLuggage}
         preselectedCategory={preselectedCategory}
         preselectedService={preselectedService}
         openedFromQuickBar={bookingOpenedFromQuickBar}
