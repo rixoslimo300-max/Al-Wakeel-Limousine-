@@ -17,7 +17,6 @@ export interface VerifiedFleetModel {
     | 'toyota-hiace-m55'
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
-    | 'kia-grand-cerato'
     | 'mercedes-s-class'
     | 'jetour-x70'
     | 'hyundai-tucson'
@@ -164,42 +163,22 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
   },
   {
     id: 'toyota-corolla',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'sedan-luxury',
     group: 'sedan',
-    nameAr: 'تويوتا كورولا 2027',
-    nameEn: 'Toyota Corolla 2027',
+    nameAr: 'تويوتا كورولا 2026',
+    nameEn: 'Toyota Corolla 2026',
     passengers: 3,
-    luggage: 2,
-    colorConfirmed: true,
-    colorLabelAr: 'فيراني (رمادي معدني)',
-    colorLabelEn: 'Metallic Grey',
+    luggage: 3,
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Not specified',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'سيدان اعتمادية موديل 2027 باللون الفيراني (رمادي معدني) للتنقلات الخاصة وخطوط الإسكندرية والقاهرة بأعلى درجات الراحة.',
-    features: ['اعتمادية عالية في السفر', 'تعليق مريح للطرق', 'تكييف هواء قوي', 'مساحة خلفية مريحة'],
+      'سيارة Toyota Corolla 2026 ضمن فئة السيدان، بسعة حتى 3 أفراد و3 حقائب. اللون غير معتمد في بيانات الأسطول.',
+    features: ['حتى 3 أفراد', 'حتى 3 حقائب', 'فئة Sedan', 'التخصيص وفق التوافر'],
     imageUrl: corollaGrey2027Img,
   },
-  {
-    id: 'kia-grand-cerato',
-    modelYear: 2027,
-    bookingVehicleCategoryId: 'sedan-luxury',
-    group: 'sedan',
-    nameAr: 'كيا جراند سيراتو 2027',
-    nameEn: 'Kia Grand Cerato 2027',
-    passengers: 3,
-    luggage: 2,
-    colorConfirmed: true,
-    colorLabelAr: 'فيراني (رمادي معدني)',
-    colorLabelEn: 'Metallic Grey',
-    colorSwatchHex: '#596069',
-    descriptionAr:
-      'سيدان تنفيذية ضمن فئة السيدان المريحة باللون الفيراني (رمادي معدني)، تخضع للتخصيص الداخلي للشركة عند التوافر.',
-    features: ['صالون داخلي أنيق', 'سلاسة في القيادة', 'تكييف خلفي مريح', 'صندوق أمتعة مناسب'],
-    imageUrl: '',
-    imageUnavailableReasonAr:
-      'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
-  },,
   {
     id: 'jetour-x70',
     modelYear: 2027,
