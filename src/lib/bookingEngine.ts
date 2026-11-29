@@ -12,6 +12,11 @@ export function shouldShowAirportFlightFields(tripType: string | undefined | nul
   return tripType?.trim() === 'استقبال من المطار';
 }
 
+/** Return-leg flight details are shown only when the return pickup point is an airport. */
+export function shouldShowAirportFlightFieldsForRoute(origin: string | undefined | null): boolean {
+  return typeof origin === 'string' && origin.trim().includes('مطار');
+}
+
 /**
  * Returns a date-input value in the user's local timezone.
  * Avoids UTC date shifts around midnight in regions ahead of UTC.
