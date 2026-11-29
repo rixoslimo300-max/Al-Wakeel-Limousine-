@@ -104,7 +104,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       key: 'sedan_comfort',
       image: elantraBlackImg,
       alt: 'فئة سيدان مريحة لانتقالات المطارات الخاصة',
-      capacityBadge: '1–3 ركاب · حتى حقيبتين',
+      capacityBadge: '1–3 أفراد · حتى 3 حقائب',
     },
     {
       key: 'suv_premium',
@@ -139,10 +139,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             <span>انتقالات المطارات · Airport Transfers</span>
           </div>
           <h2 className="font-section-heading text-white">
-            انتقالات مطارات خاصة من الإسكندرية… بتفاصيل واضحة قبل الرحلة
+            ليموزين مطارات من الإسكندرية… اختيار واضح من أول خطوة
           </h2>
           <p className="font-body text-[#9A9A96] leading-relaxed">
-            سواء كانت وجهتك مطار برج العرب أو مطار القاهرة أو مطار سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. يظهر سعر المسارات المعتمدة قبل إرسال الطلب، ويمكنك طلب عرض سعر لأي مسار أو فئة غير مدرجة.
+            من الإسكندرية إلى برج العرب أو القاهرة أو سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. ستجد سعر المسار المعتمد قبل إرسال الطلب، ويمكنك طلب عرض سعر إذا كانت وجهتك أو فئتك غير مدرجة.
           </p>
         </div>
 
@@ -197,7 +197,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           className="block group-hover:text-[#DFC89B] transition-colors focus-visible:outline-none after:absolute after:inset-0 after:z-10"
                         >
                           <h3 className="font-section-heading text-white leading-snug group-hover:text-[#DFC89B] transition-colors">
-                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — حتى 3 ركاب وحقيبتين' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
+                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — حتى 3 أفراد و3 حقائب' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
                           </h3>
                         </a>
                       </div>
