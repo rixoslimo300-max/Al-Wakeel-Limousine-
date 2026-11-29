@@ -196,7 +196,25 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     imageUrl: '',
     imageUnavailableReasonAr:
       'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
-  },
+  },,
+  {
+    id: 'mercedes-s-class',
+    modelYear: 2026,
+    bookingVehicleCategoryId: 'mercedes-s-class',
+    group: 'luxury',
+    nameAr: 'مرسيدس-بنز S-Class 2026',
+    nameEn: 'Mercedes-Benz S-Class 2026',
+    passengers: 0,
+    luggage: 0,
+    colorConfirmed: true,
+    colorLabelAr: 'أسود',
+    colorLabelEn: 'Black',
+    colorSwatchHex: '#111317',
+    descriptionAr: 'السيارة التمثيلية لفئة Luxury، Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة والتوافر قبل قبول الطلب.',
+    features: ['فئة Luxury مستقلة', 'Mercedes-Benz S-Class 2026', 'اللون الأسود', 'السعة والسعر بعد المراجعة'],
+    imageUrl: '',
+    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة للسيارة إلى مكتبة صور المشروع بعد.',
+  }
 ];
 
 export function getVerifiedFleetModelById(id: VerifiedFleetModel['id']): VerifiedFleetModel {
