@@ -464,7 +464,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'حتى 3 أفراد أو 5 أفراد بحمولة خفيفة',
     luggageSummaryAr: 'حتى 5 حقائب حسب عدد الركاب',
     capacityRuleSummaryAr:
-      'فئة مستقلة تشترط تحقق الحدين معًا: لا يزيد الركاب عن 4، ولا تزيد الحقائب عن 5.',
+      'السعة المعتمدة: حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب؛ التركيبات الأخرى تخضع لمراجعة الإدارة.',
     allocationModeLabelAr: 'فئة مستقلة بسعة 3 أفراد/5 حقائب أو 5 أفراد/حقيبة واحدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
