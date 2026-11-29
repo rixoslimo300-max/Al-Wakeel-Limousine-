@@ -207,13 +207,55 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     const previousCanonical = canonical?.getAttribute('href') || '';
     document.title = `${pageTitle} | Al Wakeel Limousine`;
     descriptionTag?.setAttribute('content', description);
-    canonical?.setAttribute('href', `https://al-wakeel-limousine.pages.dev/${slug}`);
+    const pageUrl = `https://al-wakeel-limousine.pages.dev/${slug}`;
+    canonical?.setAttribute('href', pageUrl);
+    const schemaScript = document.createElement('script');
+    schemaScript.type = 'application/ld+json';
+    schemaScript.dataset.companyPolicySchema = 'true';
+    const breadcrumbItems = [
+      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: 'https://al-wakeel-limousine.pages.dev/' },
+      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: 'https://al-wakeel-limousine.pages.dev/company-policy' },
+    ];
+    if (!isPolicyIndex && detail) breadcrumbItems.push({ '@type': 'ListItem', position: 3, name: pageTitle, item: pageUrl });
+    const pageNode: Record<string, unknown> = {
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: pageTitle,
+      description,
+      inLanguage: 'ar-EG',
+      isPartOf: { '@id': 'https://al-wakeel-limousine.pages.dev/#website' },
+      about: { '@id': 'https://al-wakeel-limousine.pages.dev/#organization' },
+      breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+    };
+    if (isPolicyIndex) {
+      pageNode.mainEntity = {
+        '@type': 'ItemList',
+        name: 'بنود سياسة الشركة وشروط الخدمة',
+        numberOfItems: policyItems.length,
+        itemListElement: policyItems.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.title,
+          url: `https://al-wakeel-limousine.pages.dev/${item.slug}`,
+        })),
+      };
+    }
+    schemaScript.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        pageNode,
+        { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
+      ],
+    });
+    document.head.appendChild(schemaScript);
     return () => {
+      schemaScript.remove();
       document.title = previousTitle;
       if (descriptionTag && previousDescription) descriptionTag.setAttribute('content', previousDescription);
       if (canonical && previousCanonical) canonical.setAttribute('href', previousCanonical);
     };
-  }, [pageTitle, description, slug]);
+  }, [pageTitle, description, slug, isPolicyIndex, detail]);
 
   return (
     <main className="min-h-[70vh] bg-[#101D2D] text-[#F6F5F1]">
