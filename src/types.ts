@@ -96,6 +96,9 @@ export interface Booking {
   returnPickupLocation?: string;
   returnDropoffLocation?: string;
   returnPickupDateTime?: string;
+  returnAirline?: string;
+  returnFlightNumber?: string;
+  returnActualArrivalTime?: string;
   returnServiceCategory?: ServiceCategoryKey | null;
   returnServiceCategoryLabel?: string;
   requiresCapacityReview?: boolean;
