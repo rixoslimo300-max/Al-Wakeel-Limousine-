@@ -182,6 +182,36 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   luxury: ['Mercedes-Benz S-Class 2026 — أسود'],
 };
 
+/**
+ * Returns only verified internal fleet models compatible with the booking's
+ * approved passenger/luggage combination. Unlisted combinations intentionally
+ * return no suggested model and must be reviewed by operations.
+ */
+export function getInternalAssignmentOptions(
+  category: ServiceCategoryKey,
+  passengersCount: number,
+  luggageCount: number
+): string[] {
+  const pax = Number.isInteger(passengersCount) && passengersCount >= 1 ? passengersCount : 0;
+  const bags = Number.isInteger(luggageCount) && luggageCount >= 0 ? luggageCount : 0;
+  const pool = INTERNAL_ASSIGNMENT_POOLS[category] || [];
+
+  if (category === 'luxury') return [...pool];
+  if (category === 'sedan_comfort') return pax <= 3 && bags <= 3 ? [...pool] : [];
+  if (category === 'suv_premium') {
+    if (pax <= 3 && bags <= 3) return [...pool];
+    if ((pax <= 3 && bags === 4) || (pax === 5 && bags <= 1)) {
+      return pool.filter((name) => name.startsWith('Soueast S07') || name === 'Jetour X70');
+    }
+    return [];
+  }
+  if (category === 'mini_van' || category === 'mini_van_premium') {
+    return (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1) ? [...pool] : [];
+  }
+  if (category === 'van') return pax === 10 && bags <= 10 ? [...pool] : [];
+  return [];
+}
+
 export interface JourneyLocationOption {
   id: string;
   labelAr: string;
