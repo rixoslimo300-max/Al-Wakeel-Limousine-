@@ -19,7 +19,7 @@ export interface VerifiedFleetModel {
     | 'toyota-corolla'
     | 'kia-grand-cerato'
     | 'mercedes-s-class';
-  modelYear: 2027;
+  modelYear: 2026 | 2027;
   bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'tourism-van' | 'luxury-sedan' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
@@ -198,7 +198,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
       'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
   },
   {
-    id: 'mercedes-s-class', modelYear: 2027, bookingVehicleCategoryId: 'luxury-sedan', group: 'luxury',
+    id: 'mercedes-s-class', modelYear: 2026, bookingVehicleCategoryId: 'luxury-sedan', group: 'luxury',
     nameAr: 'مرسيدس S-Class 2026', nameEn: 'Mercedes-Benz S-Class 2026',
     passengers: null, luggage: null, colorConfirmed: true, colorLabelAr: 'أسود', colorLabelEn: 'Black', colorSwatchHex: '#111317',
     descriptionAr: 'السيارة المرتبطة بفئة لاكجيري؛ يتم تأكيد سعة الركاب والحقائب وفق بيانات التشغيل قبل قبول الطلب.',
