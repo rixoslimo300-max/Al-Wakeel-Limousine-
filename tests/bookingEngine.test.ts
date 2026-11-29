@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   allocateVehicleForTrip,
   calculateTripQuote,
+  getInternalAssignmentOptions,
   getLocalDateInputValue,
   OFFICIAL_ROUTE_PRICING,
 } from '../src/lib/bookingEngine.ts';
@@ -40,6 +41,20 @@ test('Default class recommendation follows the smallest approved fit without inv
   const sixPeople = allocateVehicleForTrip({ passengersCount: 6, luggageCount: 1 });
   assert.equal(sixPeople.effectiveCategory, 'van');
   assert.equal(sixPeople.requiresCapacityReview, true);
+});
+
+test('Internal assignment options never cross category or vehicle-specific capacity limits', () => {
+  const premiumFourBags = getInternalAssignmentOptions('suv_premium', 3, 4);
+  assert.deepEqual(premiumFourBags, ['Soueast S07 2027', 'Jetour X70']);
+  const premiumFivePeople = getInternalAssignmentOptions('suv_premium', 5, 1);
+  assert.deepEqual(premiumFivePeople, ['Soueast S07 2027', 'Jetour X70']);
+  const premiumThreeBags = getInternalAssignmentOptions('suv_premium', 3, 3);
+  assert.equal(premiumThreeBags.length, 4);
+  assert.deepEqual(getInternalAssignmentOptions('mini_van', 3, 5), ['Mitsubishi Xpander 2026']);
+  assert.deepEqual(getInternalAssignmentOptions('van', 10, 10), ['Toyota Hiace M55']);
+  assert.deepEqual(getInternalAssignmentOptions('van', 8, 2), []);
+  assert.deepEqual(getInternalAssignmentOptions('mini_van', 2, 2), ['Mitsubishi Xpander 2026']);
+  assert.deepEqual(getInternalAssignmentOptions('sedan_comfort', 3, 4), []);
 });
 
 test('Premium only auto-accepts the approved capacity combinations; unlisted combinations require review', () => {
