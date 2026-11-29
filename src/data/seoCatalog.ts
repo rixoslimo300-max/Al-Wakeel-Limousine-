@@ -18,7 +18,7 @@ export interface ServiceSeoEntry {
   metaDescription: string;
   ogTitle: string;
   ogDescription: string;
-  ogImagePath: `/og/${ServiceCategorySlug}.jpg`;
+  ogImagePath: string;
   ogImageAltAr: string;
 }
 
@@ -110,7 +110,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     metaDescription: 'خدمة فان خاصة للمجموعات بسيارة تويوتا هاي إيس M55 بسعة تشغيلية معتمدة تصل إلى 10 أفراد و10 حقائب. السعر بعد مراجعة تفاصيل الرحلة.',
     ogTitle: 'فئة فان للمجموعات | Al Wakeel Limousine',
     ogDescription: 'انتقال خاص للمجموعات الكبيرة مع مراجعة تفاصيل الرحلة والسعر قبل تأكيد الحجز.',
-    ogImagePath: '/og/van.jpg', ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
   },
   'luxury': {
     key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجيري', nameEn: 'Luxury',
@@ -118,7 +118,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     metaDescription: 'فئة لاكجيري للانتقالات التنفيذية الخاصة، ترتبط تشغيليًا بمرسيدس S-Class 2026 السوداء، مع خضوع السيارة الفعلية للتوافر ومراجعة السعة والسعر.',
     ogTitle: 'فئة لاكجيري | Al Wakeel Limousine',
     ogDescription: 'حضور تنفيذي راقٍ وتجربة انتقال خاصة؛ السعة والسعر يخضعان لمراجعة تفاصيل الرحلة.',
-    ogImagePath: '/og/luxury.jpg', ogImageAltAr: 'فئة لاكجيري للانتقالات التنفيذية الخاصة',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة لاكجيري للانتقالات التنفيذية الخاصة',
   },
 };
 
