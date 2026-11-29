@@ -57,7 +57,7 @@ export function getPremiumUpgradeAdvice(input: PremiumUpgradeAdviceInput): Premi
   if (input.passengersCount >= 3 || input.luggageCount >= 3) {
     return {
       headline: 'راجع المساحة المتاحة قبل تثبيت اختيارك',
-      body: 'تستوعب فئة Premium حتى 4 ركاب و4 حقائب، بينما تناسب السيدان حتى 3 ركاب وحقيبتين. ويُراجع النظام عدد الركاب والحقائب معًا قبل اعتماد الفئة.',
+      body: 'تختلف سعة SUV بريميوم حسب السيارة: سوايست S07 وجيتور X70 حتى 3 أفراد مع 4 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون؛ وتوسان وسبورتاج حتى 3 أفراد و3 حقائب. أما السيدان فتناسب حتى 3 أفراد و3 حقائب.',
     };
   }
 
@@ -159,13 +159,13 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
   van: {
     key: 'van', code: 'VAN', titleAr: 'فان', titleEn: 'Van', fullLabelAr: 'Van — فان',
     descriptionAr: 'فئة Toyota Hiace M55 2026 حتى 10 أفراد و10 حقائب كحد أقصى.',
-    legacyVehicleCategoryId: 'family-van', minPassengers: 1, maxPassengers: 10, maxLuggage: 10,
+    legacyVehicleCategoryId: 'toyota-hiace-m55', minPassengers: 1, maxPassengers: 10, maxLuggage: 10,
     capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب',
   },
   luxury: {
     key: 'luxury', code: 'LUXURY', titleAr: 'لاكجري', titleEn: 'Luxury', fullLabelAr: 'Luxury — لاكجري',
     descriptionAr: 'فئة Mercedes-Benz S-Class 2026 السوداء؛ تُراجع ملاءمة السعة والسعر وفق تفاصيل الرحلة.',
-    legacyVehicleCategoryId: 'sedan-luxury', minPassengers: 1, maxPassengers: null, maxLuggage: null,
+    legacyVehicleCategoryId: 'mercedes-s-class', minPassengers: 1, maxPassengers: null, maxLuggage: null,
     capacitySummaryAr: 'السعة والسعر بعد مراجعة تفاصيل الرحلة',
   },
 };
@@ -412,7 +412,7 @@ const MATRIX_VEHICLE_META: Record<
   RepresentativeVehicleId,
   { nameAr: string; nameEn: string; colorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' | 'غير محدد' }
 > = {
-  'soueast-s07': { nameAr: 'سوايست S07 2027', nameEn: 'Soueast S07 2027', colorAr: 'أسود' },
+  'soueast-s07': { nameAr: 'سوايست S07 Premium 2027', nameEn: 'Soueast S07 Premium 2027', colorAr: 'أسود' },
   'mitsubishi-xpander': {
     nameAr: 'ميتسوبيشي إكسباندر 2026',
     nameEn: 'Mitsubishi Xpander 2026',
@@ -538,12 +538,12 @@ export function allocateVehicleForTrip(params: {
       selectedCategoryEligible = false;
       requiresCapacityReview = true;
       capacityExceededErrorAr =
-        'سعة فئة السيدان المريحة لا تتجاوز 3 ركاب؛ يرجى اختيار فئة أخرى مناسبة يدويًا أو تعديل عدد الركاب.';
+        'سعة فئة السيدان المريحة لا تتجاوز 3 أفراد؛ يرجى اختيار فئة أخرى مناسبة أو تعديل عدد الركاب.';
     } else if (bags > 3) {
       selectedCategoryEligible = false;
       requiresCapacityReview = true;
       capacityExceededErrorAr =
-        'عدد الحقائب يتجاوز سعة فئة السيدان المريحة (حد أقصى حقيبتان تلقائيًا أو 3 حقائب بمراجعة سعة)؛ يرجى اختيار فئة أخرى مناسبة يدويًا.';
+        'عدد الحقائب يتجاوز سعة فئة السيدان المريحة (3 حقائب)؛ يرجى اختيار فئة أخرى مناسبة.';
     } else if (sedanNeedsCapacityReview) {
       selectedCategoryEligible = true;
       requiresCapacityReview = true;
@@ -568,7 +568,7 @@ export function allocateVehicleForTrip(params: {
     if (!suvPremiumEligible) {
       selectedCategoryEligible = false;
       requiresCapacityReview = true;
-      capacityExceededErrorAr = 'فئة Premium متاحة حتى 4 ركاب و4 حقائب؛ يرجى اختيار فئة أخرى مناسبة.';
+      capacityExceededErrorAr = 'لا تتوافق تفاصيل الركاب والحقائب مع سعة سيارات SUV بريميوم المتاحة؛ يرجى مراجعة الفئة المناسبة.';
     }
   } else if (effectiveCategory === 'mini_van') {
     requiresCapacityReview = true;
