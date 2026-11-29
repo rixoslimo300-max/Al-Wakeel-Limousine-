@@ -1,0 +1,146 @@
+/* Al Wakeel — cinematic motion layer
+   Decorative only: no booking state, pricing, routing, or Firebase behavior is changed. */
+
+.aw-cinematic-hero {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% 18%, rgba(212, 180, 119, .12), transparent 38%),
+    linear-gradient(125deg, #091522 0%, #101d2d 52%, #0b1725 100%);
+}
+
+.aw-cinematic-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .58;
+  background:
+    radial-gradient(ellipse at 82% 42%, rgba(234, 211, 162, .12), transparent 34%),
+    linear-gradient(115deg, transparent 38%, rgba(255,255,255,.035) 49%, transparent 60%);
+}
+
+.aw-hero-media {
+  isolation: isolate;
+}
+
+.aw-hero-media::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -42%;
+  width: 34%;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(234,211,162,.13), rgba(255,255,255,.06), transparent);
+  animation: aw-hero-light-pass 9s ease-in-out 1.2s infinite;
+}
+
+.aw-hero-copy {
+  position: relative;
+  z-index: 2;
+}
+
+.aw-hero-kicker,
+.aw-hero-title,
+.aw-hero-description,
+.aw-hero-actions {
+  animation: aw-copy-rise 760ms cubic-bezier(.16,1,.3,1) both;
+}
+
+.aw-hero-kicker { animation-delay: 100ms; }
+.aw-hero-title { animation-delay: 190ms; }
+.aw-hero-description { animation-delay: 290ms; }
+.aw-hero-actions { animation-delay: 390ms; }
+
+.aw-premium-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: linear-gradient(112deg, #c9a96b 0%, #ead3a2 42%, #c9a96b 72%, #b38f50 100%);
+  background-size: 220% 100%;
+  box-shadow: 0 9px 26px rgba(166,127,62,.20), inset 0 1px 0 rgba(255,255,255,.42);
+  transition: background-position 650ms ease, box-shadow 300ms ease, transform 300ms cubic-bezier(.16,1,.3,1), filter 300ms ease;
+}
+
+.aw-premium-cta::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: translateX(-125%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.38), transparent);
+  transition: transform 850ms cubic-bezier(.16,1,.3,1);
+}
+
+.aw-premium-cta:hover {
+  background-position: 100% 50%;
+  box-shadow: 0 13px 34px rgba(166,127,62,.30), 0 0 0 1px rgba(234,211,162,.24), inset 0 1px 0 rgba(255,255,255,.5);
+  transform: translateY(-2px);
+}
+
+.aw-premium-cta:hover::after {
+  transform: translateX(125%) skewX(-18deg);
+}
+
+.aw-premium-cta:focus-visible {
+  outline: 2px solid #ead3a2;
+  outline-offset: 4px;
+}
+
+.luxury-card-surface {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+.luxury-card-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transform: translateX(-115%);
+  background: linear-gradient(105deg, transparent 28%, rgba(234,211,162,.075) 46%, rgba(255,255,255,.055) 51%, transparent 68%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .luxury-card-surface:hover::after {
+    opacity: 1;
+    transform: translateX(115%);
+    transition: transform 850ms cubic-bezier(.16,1,.3,1), opacity 180ms ease;
+  }
+}
+
+@keyframes aw-hero-light-pass {
+  0%, 58%, 100% { opacity: 0; transform: translateX(0) skewX(-18deg); }
+  64% { opacity: .9; }
+  82% { opacity: .45; transform: translateX(480%) skewX(-18deg); }
+}
+
+@keyframes aw-copy-rise {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (max-width: 1023px) {
+  .aw-cinematic-hero::before { opacity: .38; }
+  .aw-hero-media::after { animation-duration: 12s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aw-hero-media::after,
+  .aw-hero-kicker,
+  .aw-hero-title,
+  .aw-hero-description,
+  .aw-hero-actions {
+    animation: none !important;
+  }
+  .aw-premium-cta,
+  .aw-premium-cta::after,
+  .luxury-card-surface::after {
+    transition: none !important;
+  }
+}
