@@ -246,8 +246,8 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelAr: 'أسود',
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
-    descriptionAr: 'السيارة التمثيلية لفئة Luxury، Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة والتوافر قبل قبول الطلب.',
-    features: ['فئة Luxury مستقلة', 'Mercedes-Benz S-Class 2026', 'اللون الأسود', 'السعة والسعر بعد المراجعة'],
+    descriptionAr: 'Mercedes-Benz S-Class 2026 باللون الأسود؛ عنوان الحضور الرفيع والتصميم الألماني الراقي.' ,
+    features: ['الفئة الملكية', 'Mercedes-Benz S-Class 2026', 'اللون الأسود', 'تصميم وحضور استثنائي'],
     imageUrl: 'https://content.presspage.com/uploads/2891/d02b6433-e3ff-43f1-ad52-b32652dfd0fe/1920_mercedes-benz_new_s-class_8.jpg',
   }
 ];
