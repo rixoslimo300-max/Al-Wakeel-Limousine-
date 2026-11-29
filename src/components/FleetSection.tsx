@@ -8,16 +8,22 @@ import {
 } from '../data/serviceCategoriesContent';
 import { ServiceCategorySlug, getServiceCategoryPath } from '../data/seoCatalog';
 import { shareServiceCategory } from '../lib/seoAndShare';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 interface FleetSectionProps {
+  isVehiclesLoading?: boolean;
+  isVehiclesRefreshing?: boolean;
   onSelectCategory: (category: ServiceCategoryKey | null) => void;
   onOpenCategoryPage: (slug: ServiceCategorySlug) => void;
 }
 
 export const FleetSection: React.FC<FleetSectionProps> = ({
+  isVehiclesLoading = false,
+  isVehiclesRefreshing = false,
   onSelectCategory,
   onOpenCategoryPage,
 }) => {
+  const isVehiclesSyncBusy = isVehiclesRefreshing || isVehiclesLoading;
   const [copiedSlug, setCopiedSlug] = useState<ServiceCategorySlug | null>(null);
 
   const handleCardShare = async (
@@ -158,9 +164,17 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
           <div className="max-w-3xl space-y-2.5 text-right">
-            <div className="flex items-center gap-2 text-[#C9A96B] font-label">
-              <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
-              <span>اختيار فئة الليموزين</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-[#C9A96B] font-label">
+                <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
+                <span>اختيار فئة الليموزين</span>
+              </div>
+              <CatalogRefreshNotice
+                isLoading={isVehiclesLoading}
+                isRefreshing={isVehiclesRefreshing}
+                loadingLabel="جاري مزامنة بيانات الأسطول..."
+                refreshingLabel="جاري تحديث بيانات الأسطول..."
+              />
             </div>
             <h2 className="font-section-heading text-white">
               اختر فئة الليموزين وفق ركابك وحقائبك
@@ -171,7 +185,14 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-7">
+        <CatalogRefreshBar active={isVehiclesSyncBusy} />
+
+        <div
+          aria-busy={isVehiclesSyncBusy}
+          className={`grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-7 transition-opacity duration-300 ${
+            isVehiclesRefreshing ? 'opacity-80' : 'opacity-100'
+          }`}
+        >
           {ORDERED_SERVICE_CATEGORY_SPECS.map((spec, idx) => renderCategoryCard(spec, idx))}
         </div>
 

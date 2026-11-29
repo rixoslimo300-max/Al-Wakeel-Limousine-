@@ -9,6 +9,7 @@ import {
   getLocalDateInputValue,
   SERVICE_CATEGORIES,
 } from '../lib/bookingEngine';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 export interface QuickBookingPreset {
   origin?: string;
@@ -23,6 +24,8 @@ export interface QuickBookingPreset {
 
 interface QuickBookingBarProps {
   pricingRules: PricingRule[];
+  isPricingLoading?: boolean;
+  isPricingRefreshing?: boolean;
   onStartBooking: (preset: QuickBookingPreset) => void;
 }
 
@@ -32,8 +35,11 @@ const LUGGAGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   pricingRules,
+  isPricingLoading = false,
+  isPricingRefreshing = false,
   onStartBooking,
 }) => {
+  const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
   const [originSelect, setOriginSelect] = useState<string>('الإسكندرية');
   const [customOrigin, setCustomOrigin] = useState<string>('');
   const [destSelect, setDestSelect] = useState<string>('مطار برج العرب الدولي');
@@ -238,7 +244,8 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
 
           {livePreview && (
             <div
-              className={`pt-2.5 border-t border-[#C9A96B]/15 text-right font-sub flex flex-wrap items-center justify-between gap-2 ${
+              aria-busy={isPricingSyncBusy}
+              className={`pt-2.5 border-t border-[#C9A96B]/15 text-right font-sub space-y-2 ${
                 livePreview.type === 'error'
                   ? 'text-red-300'
                   : livePreview.type === 'fixed'
@@ -246,10 +253,29 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                     : 'text-[#91B9C8]'
               }`}
             >
-              <span>{livePreview.text}</span>
-              <span className="text-[11px] text-[#9A9A96]">
-                يتم تقييم الفئة وفق عدد الركاب والحقائب
-              </span>
+              <CatalogRefreshBar active={isPricingSyncBusy} />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`transition-opacity duration-300 ${
+                    isPricingRefreshing ? 'opacity-55' : 'opacity-100'
+                  }`}
+                >
+                  {livePreview.text}
+                </span>
+                <div className="flex items-center gap-3">
+                  <CatalogRefreshNotice
+                    isLoading={isPricingLoading}
+                    isRefreshing={isPricingRefreshing}
+                    loadingLabel="جاري مزامنة التسعير..."
+                    refreshingLabel="جاري تحديث الأسعار..."
+                  />
+                  {!isPricingSyncBusy && (
+                    <span className="text-[11px] text-[#9A9A96]">
+                      يتم تقييم الفئة وفق عدد الركاب والحقائب
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </form>

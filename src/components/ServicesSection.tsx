@@ -27,6 +27,7 @@ import {
   CATEGORY_KEY_TO_SLUG,
   getServiceCategoryPath,
 } from '../data/seoCatalog';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 export interface AirportTransferSelection {
   origin: string;
@@ -36,6 +37,8 @@ export interface AirportTransferSelection {
 
 interface ServicesSectionProps {
   pricingRules: PricingRule[];
+  isPricingLoading?: boolean;
+  isPricingRefreshing?: boolean;
   onSelectTransfer: (selection: AirportTransferSelection) => void;
   onOpenCategoryPage: (slug: ServiceCategorySlug) => void;
 }
@@ -86,9 +89,12 @@ const WhatsAppGlyph: React.FC<{ className?: string }> = ({ className = 'w-4 h-4'
 
 export const ServicesSection: React.FC<ServicesSectionProps> = ({
   pricingRules,
+  isPricingLoading = false,
+  isPricingRefreshing = false,
   onSelectTransfer,
   onOpenCategoryPage,
 }) => {
+  const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
   const effectiveRules = useMemo(
     () => extractStructuredRouteRules(pricingRules.length ? pricingRules : OFFICIAL_ROUTE_PRICING),
     [pricingRules]
@@ -134,9 +140,17 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
         {/* Section 1 Heading: Airport Transfers */}
         <div className="max-w-3xl space-y-2.5 text-right">
-          <div className="flex items-center gap-2 text-[#C9A96B] font-label">
-            <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
-            <span>انتقالات المطارات · Airport Transfers</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-[#C9A96B] font-label">
+              <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
+              <span>انتقالات المطارات · Airport Transfers</span>
+            </div>
+            <CatalogRefreshNotice
+              isLoading={isPricingLoading}
+              isRefreshing={isPricingRefreshing}
+              loadingLabel="جاري مزامنة أسعار المسارات..."
+              refreshingLabel="جاري تحديث أسعار المسارات..."
+            />
           </div>
           <h2 className="font-section-heading text-white">
             ليموزين مطارات من الإسكندرية… اختيار واضح من أول خطوة
@@ -207,14 +221,15 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       </p>
 
                       {/* Official Airport Routes & Fixed Prices */}
-                      <div className="relative z-20 pt-2 space-y-2">
+                      <div className="relative z-20 pt-2 space-y-2" aria-busy={isPricingSyncBusy}>
                         <div className="flex items-center justify-between text-xs text-[#91B9C8] pb-1.5 border-b border-[#C9A96B]/15">
                           <span className="flex items-center gap-1.5 font-medium">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B]" />
                             <span>المسار المعتمد (ذهاب أو عودة)</span>
                           </span>
-                          <span>السعر الثابت</span>
+                          <span>{isPricingRefreshing ? 'جاري التحديث...' : 'السعر الثابت'}</span>
                         </div>
+                        <CatalogRefreshBar active={isPricingSyncBusy} />
 
                         <div className="divide-y divide-[#C9A96B]/15">
                           {AIRPORT_ROUTES.map((route) => {
@@ -236,7 +251,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                 <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium">
                                   {route.routeTitleAr}
                                 </span>
-                                <span className="shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap">
+                                <span
+                                  className={`shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap transition-opacity duration-300 ${
+                                    isPricingRefreshing ? 'opacity-55' : 'opacity-100'
+                                  }`}
+                                >
                                   {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر خاص'}
                                 </span>
                               </button>

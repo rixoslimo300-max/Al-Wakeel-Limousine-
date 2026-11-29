@@ -38,6 +38,7 @@ import {
   ArrowLeftRight,
 } from 'lucide-react';
 import { SafeImage } from './SafeImage';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import { initialVehicles } from '../data/mockData';
 import {
@@ -50,6 +51,8 @@ interface AdminDashboardProps {
   services: Service[];
   vehicles: Vehicle[];
   pricingRules: PricingRule[];
+  isCatalogLoading?: boolean;
+  isCatalogRefreshing?: boolean;
   onPricingRulesUpdated?: (rules: PricingRule[]) => void;
 }
 
@@ -73,6 +76,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   services,
   vehicles,
   pricingRules,
+  isCatalogLoading = false,
+  isCatalogRefreshing = false,
   onPricingRulesUpdated,
 }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
@@ -704,6 +709,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
         </div>
+
+        {(isCatalogRefreshing || isCatalogLoading) && (
+          <div className="space-y-2">
+            <div className="flex justify-end">
+              <CatalogRefreshNotice
+                isLoading={isCatalogLoading}
+                isRefreshing={isCatalogRefreshing}
+                loadingLabel="جاري مزامنة بيانات الخدمات والأسطول والتسعير..."
+                refreshingLabel="جاري تحديث بيانات الخدمات والأسطول والتسعير..."
+              />
+            </div>
+            <CatalogRefreshBar active={isCatalogRefreshing || isCatalogLoading} />
+          </div>
+        )}
 
         {offlineNotice && (
           <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C9A96B]">

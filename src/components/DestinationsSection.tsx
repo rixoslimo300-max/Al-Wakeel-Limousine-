@@ -4,10 +4,13 @@ import { MapPin, ArrowUpLeft, PhoneCall } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 
 import { calculateTripQuote } from '../lib/bookingEngine';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 interface DestinationsSectionProps {
   services: Service[];
   pricingRules: PricingRule[];
+  isCatalogLoading?: boolean;
+  isCatalogRefreshing?: boolean;
   onSelectDestination: (origin: string, destination: string) => void;
   onOpenBooking: () => void;
 }
@@ -60,9 +63,12 @@ const WHATSAPP_URL = 'https://wa.me/201000053774';
 
 export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
   pricingRules,
+  isCatalogLoading = false,
+  isCatalogRefreshing = false,
   onSelectDestination,
   onOpenBooking,
 }) => {
+  const isCatalogSyncBusy = isCatalogRefreshing || isCatalogLoading;
   const resolveRoutePrice = (origin: string, destination: string) => {
     const sedanQuote = calculateTripQuote({
       origin,
@@ -79,7 +85,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
       {/* Core Destinations & Service Areas */}
       <section className="section-shell bg-[#152438]/60 border-t border-[#C9A96B]/15 text-[#F6F5F1]" id="destinations">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
             <div className="space-y-2 max-w-2xl text-right">
               <div className="flex items-center gap-2 text-[#C9A96B] font-label">
                 <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
@@ -92,9 +98,21 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 اختر وجهتك لرحلة ليموزين خاصة من الإسكندرية: مطار برج العرب، أو مطار القاهرة، أو مطار سفنكس، أو مدن الساحل الشمالي. تظهر الأسعار للمسارات المعتمدة، ويمكنك طلب عرض سعر للوجهات الأخرى.
               </p>
             </div>
+            <CatalogRefreshNotice
+              isLoading={isCatalogLoading}
+              isRefreshing={isCatalogRefreshing}
+              loadingLabel="جاري مزامنة الوجهات والأسعار..."
+              refreshingLabel="جاري تحديث الوجهات والأسعار..."
+              className="shrink-0"
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <CatalogRefreshBar active={isCatalogSyncBusy} className="mb-5" />
+
+          <div
+            aria-busy={isCatalogSyncBusy}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
+          >
             {CORE_DESTINATIONS.map((dest, idx) => {
               const referencePrice = resolveRoutePrice(dest.origin, dest.destination);
               return (
@@ -109,11 +127,19 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                           <MapPin className="w-4 h-4" />
                         </div>
                         {referencePrice !== null ? (
-                          <span className="font-label text-[#C9A96B] tabular-nums">
+                          <span
+                            className={`font-label text-[#C9A96B] tabular-nums transition-opacity duration-300 ${
+                              isCatalogRefreshing ? 'opacity-55' : 'opacity-100'
+                            }`}
+                          >
                             سيدان من {referencePrice.toLocaleString('en-US')} ج.م
                           </span>
                         ) : (
-                          <span className="font-label text-[#91B9C8]">
+                          <span
+                            className={`font-label text-[#91B9C8] transition-opacity duration-300 ${
+                              isCatalogRefreshing ? 'opacity-55' : 'opacity-100'
+                            }`}
+                          >
                             عرض سعر خاص
                           </span>
                         )}

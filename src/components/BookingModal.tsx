@@ -48,6 +48,7 @@ import {
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -83,6 +84,8 @@ interface BookingModalProps {
   onClose: () => void;
   services: Service[];
   pricingRules: PricingRule[];
+  isCatalogLoading?: boolean;
+  isCatalogRefreshing?: boolean;
   initialBookingMode?: BookingFlowMode;
   preselectedDailyPackageId?: DailyRentalPackageId | null;
   preselectedOrigin?: string | null;
@@ -199,6 +202,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
   onClose,
   pricingRules,
+  isCatalogLoading = false,
+  isCatalogRefreshing = false,
   initialBookingMode = 'transfer',
   preselectedDailyPackageId,
   preselectedOrigin,
@@ -924,7 +929,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
+        <CatalogRefreshBar active={isCatalogRefreshing || isCatalogLoading} />
+
         <div className="p-4 sm:p-7 space-y-5 max-h-[86vh] overflow-y-auto">
+          {(isCatalogRefreshing || isCatalogLoading) && (
+            <div className="flex items-center justify-end">
+              <CatalogRefreshNotice
+                isLoading={isCatalogLoading}
+                isRefreshing={isCatalogRefreshing}
+                loadingLabel="جاري مزامنة الخدمات والأسعار..."
+                refreshingLabel="تم استلام تحديث مباشر للخدمات والأسعار — جاري التحديث..."
+              />
+            </div>
+          )}
 
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div

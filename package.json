@@ -13,6 +13,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:firestore": "firebase emulators:exec --only firestore --project demo-alwakeel-rules-tests \"node --test tests/firestore.rules.test.js\"",
+    "deploy:firestore": "firebase deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs && tsx --test tests/placeSearchClient.test.ts"

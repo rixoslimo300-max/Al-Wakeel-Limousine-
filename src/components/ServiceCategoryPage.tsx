@@ -35,10 +35,13 @@ import {
   getServiceCategoryPath,
 } from '../data/seoCatalog';
 import { shareServiceCategory } from '../lib/seoAndShare';
+import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
   pricingRules: PricingRule[];
+  isPricingLoading?: boolean;
+  isPricingRefreshing?: boolean;
   onNavigateHome: () => void;
   onNavigateCategory: (slug: ServiceCategorySlug) => void;
   onBookCategory: (category: ServiceCategoryKey, presetRoute?: { origin: string; destination: string }) => void;
@@ -68,10 +71,13 @@ const AIRPORT_ROUTES = [
 export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   slug,
   pricingRules,
+  isPricingLoading = false,
+  isPricingRefreshing = false,
   onNavigateHome,
   onNavigateCategory,
   onBookCategory,
 }) => {
+  const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
   const spec = SERVICE_CATEGORIES_CONTENT[slug];
   const [activeShotIdx, setActiveShotIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -450,8 +456,17 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               </p>
 
               {/* Pricing Rules */}
-              <div className="pt-2 space-y-3">
-                <h3 className="font-subheading text-white">اعرف تكلفة الرحلة أو اطلب عرض سعر</h3>
+              <div className="pt-2 space-y-3" aria-busy={isPricingSyncBusy}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-subheading text-white">اعرف تكلفة الرحلة أو اطلب عرض سعر</h3>
+                  <CatalogRefreshNotice
+                    isLoading={isPricingLoading}
+                    isRefreshing={isPricingRefreshing}
+                    loadingLabel="جاري مزامنة الأسعار..."
+                    refreshingLabel="جاري تحديث الأسعار..."
+                  />
+                </div>
+                <CatalogRefreshBar active={isPricingSyncBusy} />
                 {spec.supportsAirportFixedPricing ? (
                   <div className="divide-y divide-[#C9A96B]/15 border border-[#C9A96B]/20 rounded-xl overflow-hidden bg-[#101D2D]/70">
                     {AIRPORT_ROUTES.map((route) => {
@@ -472,7 +487,11 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
                             <span>{route.titleAr}</span>
                           </span>
-                          <span className="font-bold text-[#C9A96B] text-sm tabular-nums whitespace-nowrap">
+                          <span
+                            className={`font-bold text-[#C9A96B] text-sm tabular-nums whitespace-nowrap transition-opacity duration-300 ${
+                              isPricingRefreshing ? 'opacity-55' : 'opacity-100'
+                            }`}
+                          >
                             {price !== null
                               ? `${price.toLocaleString('en-US')} ج.م`
                               : QUOTE_REVIEW_MESSAGE_AR}

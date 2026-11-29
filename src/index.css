@@ -637,4 +637,39 @@ footer[id] {
   .booking-modal-premium .booking-daily-form button {
     transition: none !important;
   }
+
+  .catalog-shimmer-bar {
+    animation: none !important;
+    transform: none !important;
+    width: 100%;
+    opacity: 0.7;
+  }
 }
+
+.catalog-shimmer-track {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  overflow: hidden;
+  background-color: rgba(201, 169, 107, 0.16);
+  border-radius: 999px;
+}
+
+.catalog-shimmer-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent 0%, #c9a96b 45%, #ead3a2 65%, transparent 100%);
+  animation: catalog-shimmer-slide 1.15s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes catalog-shimmer-slide {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
