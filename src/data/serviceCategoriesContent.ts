@@ -408,7 +408,6 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
       {
-      {
         id: 'minivan-front',
         titleAr: 'أناقة التصميم الخارجي',
         altAr: 'تفاصيل التصميم الخارجي لفئة ميني فان',
