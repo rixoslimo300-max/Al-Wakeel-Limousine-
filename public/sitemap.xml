@@ -5,6 +5,11 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url><loc>https://al-wakeel-limousine.pages.dev/about</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://al-wakeel-limousine.pages.dev/vision</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://al-wakeel-limousine.pages.dev/privacy-policy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://al-wakeel-limousine.pages.dev/company-policy</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://al-wakeel-limousine.pages.dev/profile</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url>
     <loc>https://al-wakeel-limousine.pages.dev/services/sedan-comfort</loc>
     <changefreq>weekly</changefreq>
