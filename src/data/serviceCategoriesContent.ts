@@ -585,7 +585,6 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       },
     ],
   },
-  ,
   van: {
     slug: 'van',
     categoryKey: 'van',
