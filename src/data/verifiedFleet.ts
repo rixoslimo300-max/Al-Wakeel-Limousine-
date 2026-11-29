@@ -48,7 +48,7 @@ export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
   'toyota-hiace-m55': '',
   'hyundai-elantra-cn7': elantraGrey2027Img,
   'toyota-corolla': corollaGrey2027Img,
-  'mercedes-s-class': '',
+  'mercedes-s-class': 'https://content.presspage.com/uploads/2891/d02b6433-e3ff-43f1-ad52-b32652dfd0fe/1920_mercedes-benz_new_s-class_8.jpg',
 } as const;
 
 export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
@@ -248,8 +248,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#111317',
     descriptionAr: 'السيارة التمثيلية لفئة Luxury، Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة والتوافر قبل قبول الطلب.',
     features: ['فئة Luxury مستقلة', 'Mercedes-Benz S-Class 2026', 'اللون الأسود', 'السعة والسعر بعد المراجعة'],
-    imageUrl: '',
-    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة للسيارة إلى مكتبة صور المشروع بعد.',
+    imageUrl: 'https://content.presspage.com/uploads/2891/d02b6433-e3ff-43f1-ad52-b32652dfd0fe/1920_mercedes-benz_new_s-class_8.jpg',
   }
 ];
 
