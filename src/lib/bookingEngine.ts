@@ -840,6 +840,8 @@ export interface TripQuoteResult {
   quoteReason?:
     | 'minivan_unconfigured'
     | 'minivan_premium_unconfigured'
+    | 'van_unconfigured'
+    | 'luxury_unconfigured'
     | 'capacity_review'
     | 'unlisted_route'
     | 'invalid_passengers'
@@ -1006,7 +1008,11 @@ export function calculateTripQuote(params: {
           ? 'minivan_premium_unconfigured'
           : resolvedCategory === 'mini_van'
             ? 'minivan_unconfigured'
-            : 'unlisted_route',
+            : resolvedCategory === 'van'
+              ? 'van_unconfigured'
+              : resolvedCategory === 'luxury'
+                ? 'luxury_unconfigured'
+                : 'unlisted_route',
       fixedPrice: null,
       matchedRuleId: matchedRule.id,
       matchedRouteName: matchedRule.routeName,
