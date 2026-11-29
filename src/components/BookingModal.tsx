@@ -2040,9 +2040,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 />
                               ) : (
                                 <div className="w-full h-full min-h-32 flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B] text-center p-3">
-                                  <span className="font-latin text-sm tracking-[0.2em]">LUXURY</span>
-                                  <span className="mt-2 text-xs">Mercedes-Benz S-Class 2026 · Black</span>
-                                  <span className="mt-1 text-[10px] text-[#9A9A96]">الصورة التعريفية قيد الإضافة</span>
+                                  <span className="font-latin text-sm tracking-[0.2em]">{pricingSummary.outboundAllocation.representativeVehicleId === 'mercedes-s-class' ? 'LUXURY' : 'VAN'}</span>
+                                  <span className="mt-2 text-xs">{pricingSummary.outboundAllocation.representativeVehicleId === 'mercedes-s-class' ? 'Mercedes-Benz S-Class 2026 · Black' : 'Toyota Hiace M55 2026'}</span>
+                                  <span className="mt-1 text-[10px] text-[#9A9A96]">الصورة التعريفية المعتمدة قيد الإضافة</span>
                                 </div>
                               )}
                             </div>
