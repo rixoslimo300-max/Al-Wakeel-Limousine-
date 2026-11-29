@@ -18,13 +18,20 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
 
   useEffect(() => {
     const previousTitle = document.title;
-    const robots = document.querySelector('meta[name="robots"]');
-    const previousRobots = robots?.getAttribute('content') || '';
+    let robots = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    const createdRobots = !robots;
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.name = 'robots';
+      document.head.appendChild(robots);
+    }
+    const previousRobots = robots.content;
     document.title = 'بروفايل العميل | Al Wakeel Limousine';
-    robots?.setAttribute('content', 'noindex, nofollow');
+    robots.content = 'noindex, nofollow';
     return () => {
       document.title = previousTitle;
-      if (robots && previousRobots) robots.setAttribute('content', previousRobots);
+      if (createdRobots) robots?.remove();
+      else if (robots) robots.content = previousRobots;
     };
   }, []);
 
