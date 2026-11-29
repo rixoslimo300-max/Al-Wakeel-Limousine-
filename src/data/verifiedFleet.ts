@@ -159,7 +159,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     luggage: 3,
     colorConfirmed: false,
     colorLabelAr: 'غير محدد',
-    colorLabelEn: 'Metallic Grey',
+    colorLabelEn: 'Unspecified',
     colorSwatchHex: '#596069',
     descriptionAr:
       'سيدان تنفيذية موديل 2026 ضمن فئة Comfort Sedan، بسعة تصل إلى 3 أفراد و3 حقائب؛ اللون حسب السيارة المتاحة.',
@@ -177,7 +177,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     luggage: 3,
     colorConfirmed: false,
     colorLabelAr: 'غير محدد',
-    colorLabelEn: 'Metallic Grey',
+    colorLabelEn: 'Unspecified',
     colorSwatchHex: '#596069',
     descriptionAr:
       'سيدان اعتمادية موديل 2026 ضمن فئة Comfort Sedan بسعة تصل إلى 3 أفراد و3 حقائب؛ اللون حسب السيارة المتاحة.',
