@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserCheck, Clock, ShieldCheck, Route, ClipboardCheck } from 'lucide-react';
-import { RevealBlock } from './MotionCard';
+import { RevealBlock, CinematicSectionIntro } from './MotionCard';
 
 const PILLARS = [
   {
@@ -45,7 +45,7 @@ export const WhyAlWakeelSection: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           
           {/* Editorial Intro Column */}
-          <div className="lg:col-span-4 space-y-3 text-right">
+          <CinematicSectionIntro className="lg:col-span-4 space-y-3 text-right">
             <div className="flex items-center gap-2 text-[#C9A96B] font-label">
               <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
               <span>لماذا الوكيل لخدمات الليموزين</span>
@@ -56,7 +56,7 @@ export const WhyAlWakeelSection: React.FC = () => {
             <p className="font-body text-[#9A9A96] leading-relaxed">
               اختيارك يبدأ من طبيعة الرحلة: عدد الركاب، والحقائب، والوجهة. حدّد فئة الليموزين الأقرب لاحتياجك، ثم راجع السعر المعروض أو اطلب عرض سعر إذا لم يكن المسار مدرجًا. السيارة الفعلية تُحدد وفق الفئة والتوافر، دون وعد بموديل بعينه.
             </p>
-          </div>
+          </CinematicSectionIntro>
 
           {/* Minimal Line-Icon Pillars Grid */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
