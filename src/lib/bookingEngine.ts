@@ -296,7 +296,7 @@ export const QUOTE_REVIEW_MESSAGE_AR = 'السعر بعد مراجعة تفاص�
 export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
   'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
 
-export type MatrixVehicleId = 'soueast-s07' | 'mitsubishi-xpander' | 'toyota-hiace-m55';
+export type MatrixVehicleId = 'soueast-s07' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'kia-carnival';
 export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 'kia-carnival';
 
 export interface VehicleAllocationResult {
@@ -480,6 +480,9 @@ export function allocateVehicleForTrip(params: {
   if (pax > 4 || bags > 5) {
     matchedRuleNumber = bags > 5 ? 1 : pax > 6 ? 3 : 2;
     matrixVehicleId = 'toyota-hiace-m55';
+  } else if (effectiveCategory === 'mini_van_premium') {
+    matchedRuleNumber = 6;
+    matrixVehicleId = 'kia-carnival';
   } else if (effectiveCategory === 'mini_van') {
     matchedRuleNumber = 4;
     matrixVehicleId = 'mitsubishi-xpander';

@@ -1566,9 +1566,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                       <div className="pt-2 border-t border-[#C9A96B]/15 font-label text-[#C9A96B] text-xs">
                         <span>
-                          {m.group === 'mini-van' || m.group === 'suv-family'
-                            ? 'تخضع لمراجعة السعة والتخصيص الفعلي'
-                            : `${m.passengers} ركاب · ${m.luggage} حقائب`}
+                          {m.group === 'van'
+                            ? 'فئة المركبة: Van'
+                            : m.group === 'mini-van'
+                              ? 'فئة المركبة: Minivan · تخضع لمراجعة السعة والتخصيص الفعلي'
+                              : m.group === 'suv-family'
+                                ? 'فئة المركبة: SUV · تخضع لمراجعة السعة والتخصيص الفعلي'
+                                : `${m.passengers} ركاب · ${m.luggage} حقائب`}
                         </span>
                       </div>
                     </div>
