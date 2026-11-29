@@ -784,8 +784,10 @@ export function calculateTripQuote(params: {
   const resolvedCategory = serviceCategory ?? allocation.effectiveCategory;
 
   // Capacity review gate:
-  // - Sedan Comfort with 3 bags -> does not auto-confirm fixed price; enters capacity review
-  // - Loads requiring admin capacity review (e.g., > 3 bags or > 4 pax on non-standard sizing) -> enters review
+  // - Sedan Comfort is approved up to 3 people and 3 bags.
+  // - Premium, Mini Van and Premium Mini Van use their explicit approved combinations.
+  // - Van and Luxury always require a manual price / operational review.
+  // - Any unlisted passenger / luggage combination remains a quote request.
   if (allocation.requiresCapacityReview || resolvedCategory === 'luxury' || resolvedCategory === 'van') {
     return {
       valid: true,
