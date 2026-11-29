@@ -1066,7 +1066,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <div>
                   <label htmlFor="daily-name" className="block font-label text-[#91B9C8] mb-1.5">
-                    الاسم بالكامل *
+                    الاسم الكامل *
                   </label>
                   <div className="relative">
                     <UserIcon className="absolute right-3.5 top-3.5 w-4 h-4 text-[#9A9A96] pointer-events-none" />
@@ -1405,7 +1405,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <div className="bg-[#101D2D]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3">
                       <div className="flex items-center gap-2 font-label text-[#91B9C8]">
                         <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                        <span>بيانات الرحلة الجوية (اختياري)</span>
+                        <span>تفاصيل الرحلة الجوية (اختياري)</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -1455,7 +1455,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {coreOutboundReady && (
                     <div className="bg-[#101D2D]/85 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <p className="font-subheading text-white">هل توجد رحلة عودة؟</p>
+                        <p className="font-subheading text-white">هل ترغب في ترتيب رحلة العودة؟</p>
                         <div className="grid grid-cols-2 gap-2 shrink-0 min-w-[170px]">
                           <button
                             type="button"
@@ -1495,14 +1495,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {formData.hasReturnTrip && (
                         <div className="pt-3 border-t border-[#C9A96B]/20 space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-label text-[#DFC89B]">بيانات رحلة العودة *</span>
+                            <span className="font-label text-[#DFC89B]">تفاصيل رحلة العودة *</span>
                             <button
                               type="button"
                               onClick={handleAutoFillReturnFromOutbound}
                               className="text-xs text-[#C9A96B] hover:text-[#DFC89B] inline-flex items-center gap-1 whitespace-nowrap"
                             >
                               <ArrowLeftRight className="w-3.5 h-3.5" />
-                              <span>عكس مسار الذهاب</span>
+                              <span>استخدام مسار الذهاب بالعكس</span>
                             </button>
                           </div>
 
@@ -1601,7 +1601,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onClick={handleNext}
                       className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
                     >
-                      <span>التالي: الركاب والسيارة</span>
+                      <span>التالي: الركاب وفئة الخدمة</span>
                       <ArrowLeft className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
@@ -1616,13 +1616,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">
                       {formData.passengersFromQuickBar
-                        ? 'الحقائب والسيارة المناسبة'
-                        : 'عدد الركاب والحقائب والسيارة'}
+                        ? 'الحقائب وفئة الخدمة'
+                        : 'الركاب والحقائب وفئة الخدمة'}
                     </h3>
                     <p className="font-sub text-[#9A9A96]">
                       {formData.passengersFromQuickBar
-                        ? 'تم حفظ عدد الركاب؛ حدد عدد الحقائب ليتم اختيار السيارة المناسبة وحساب السعر تلقائيًا.'
-                        : 'حدد عدد الركاب وعدد الحقائب ليتم اختيار السيارة المناسبة وحساب السعر تلقائيًا.'}
+                        ? 'تم حفظ عدد الركاب. حدد عدد الحقائب لعرض فئات الخدمة المناسبة والسعر المتاح.'
+                        : 'حدد عدد الركاب والحقائب لعرض فئات الخدمة المناسبة والسعر المتاح.'}
                     </p>
                   </div>
 
@@ -1791,7 +1791,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="space-y-2.5">
                           <label className="font-label text-[#91B9C8] flex items-center gap-1.5">
                             <Car className="w-4 h-4 text-[#C9A96B]" />
-                            <span>الفئة المخصصة المتاحة</span>
+                            <span>فئات الخدمة المتاحة لرحلتك</span>
                           </label>
 
                           <div
@@ -1848,7 +1848,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                       <div className="flex flex-col items-end gap-1.5 shrink-0">
                                         {isPremiumUpgrade && (
                                           <span className="rounded-full border border-[#C9A96B]/60 bg-[#C9A96B]/15 px-2.5 py-1 text-[10px] font-bold text-[#DFC89B]">
-                                            ترقية مقترحة
+                                            مستوى أعلى من الخدمة
                                           </span>
                                         )}
                                         <span
@@ -1870,18 +1870,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     )}
                                     {isPremiumUpgrade && premiumDifference !== null && premiumDifference > 0 && (
                                       <p className="inline-flex rounded-lg bg-[#C9A96B]/10 px-2.5 py-1.5 text-[11px] font-semibold text-[#DFC89B]">
-                                        فرق الترقية: +{premiumDifference.toLocaleString('en-US')} جنيه
+                                        فرق السعر للانتقال إلى Premium: +{premiumDifference.toLocaleString('en-US')} جنيه
                                       </p>
                                     )}
                                     {isPremiumUpgrade && (
                                       <p className="text-[11px] font-semibold text-[#DFC89B]">
-                                        اكتشف مستوى Premium
+                                        اكتشف تجربة Premium
                                       </p>
                                     )}
                                   </div>
 
                                   <div className="pt-3 border-t border-[#C9A96B]/20 w-full flex items-center justify-between gap-2 text-xs">
-                                    <span className="text-[#9A9A96]">سعر الذهاب:</span>
+                                    <span className="text-[#9A9A96]">سعر رحلة الذهاب:</span>
                                     <span className="font-bold text-[#C9A96B] tabular-nums">
                                       {catQuote !== null
                                         ? `${catQuote.toLocaleString('en-US')} ج.م`
@@ -1923,10 +1923,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <div className="sm:col-span-7 p-4 space-y-2 text-right">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-label text-[#C9A96B] font-semibold">
-                                  الصورة التمثيلية للفئة المخصصة
+                                  صورة توضيحية لفئة الخدمة
                                 </span>
                                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#152438] border border-[#C9A96B]/30 text-[#DFC89B]">
-                                  اللون المعتمد: {pricingSummary.outboundAllocation.representativeColorAr}
+                                  لون السيارة الظاهرة بالصورة: {pricingSummary.outboundAllocation.representativeColorAr}
                                 </span>
                               </div>
                               <p className="text-sm font-bold text-white">
@@ -1943,7 +1943,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {/* Live Prominent Price Box */}
                       <div className="bg-[#101D2D] border border-[#C9A96B]/45 rounded-2xl p-4 space-y-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#91B9C8]">سعر الذهاب:</span>
+                          <span className="text-[#91B9C8]">سعر رحلة الذهاب:</span>
                           <span className="font-bold text-white tabular-nums">
                             {pricingSummary.outboundPriceEgp !== null
                               ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -1954,7 +1954,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                         {formData.hasReturnTrip && (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[#91B9C8]">سعر العودة:</span>
+                            <span className="text-[#91B9C8]">سعر رحلة العودة:</span>
                             <span className="font-bold text-white tabular-nums">
                               {pricingSummary.returnPriceEgp !== null
                                 ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -1965,7 +1965,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           </div>
                         )}
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#C9A96B]/20">
-                          <span className="font-semibold text-[#DFC89B]">الإجمالي:</span>
+                          <span className="font-semibold text-[#DFC89B]">إجمالي السعر:</span>
                           <span className="text-base sm:text-lg font-bold text-[#C9A96B] tabular-nums">
                             {pricingSummary.totalPriceEgp !== null
                               ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2006,9 +2006,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {step === 3 && (
                 <div className="space-y-5">
                   <div className="space-y-1">
-                    <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
+                    <h3 className="font-subheading text-white">بيانات التواصل ومراجعة الرحلة</h3>
                     <p className="font-sub text-[#9A9A96]">
-                      أدخل بيانات التواصل ثم راجع تفاصيل رحلتك والسعر وأرسل الحجز مباشرة.
+                      أدخل بيانات التواصل، ثم راجع تفاصيل الرحلة والسعر قبل إرسال الحجز.
                     </p>
                   </div>
 
@@ -2016,7 +2016,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="bk-fullname" className="block font-label text-[#91B9C8] mb-1.5">
-                        الاسم بالكامل *
+                        الاسم الكامل *
                       </label>
                       <div className="relative">
                         <UserIcon className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
@@ -2025,7 +2025,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           type="text"
                           required
                           autoComplete="name"
-                          placeholder="الاسم الثلاثي"
+                          placeholder="اكتب اسمك الكامل"
                           value={formData.fullName}
                           onChange={(e) => updateField('fullName', e.target.value)}
                           className={`w-full min-h-[48px] bg-[#101D2D] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -2073,7 +2073,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div className="sm:col-span-2">
                       <label htmlFor="bk-company" className="block font-label text-[#91B9C8] mb-1.5">
-                        اسم الشركة (اختياري)
+                        جهة العمل أو الشركة (اختياري)
                       </label>
                       <div className="relative">
                         <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#9A9A96] pointer-events-none" />
@@ -2091,12 +2091,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                     <div className="sm:col-span-2">
                       <label htmlFor="bk-notes" className="block font-label text-[#91B9C8] mb-1.5">
-                        ملاحظات إضافية (اختياري)
+                        تفاصيل إضافية (اختياري)
                       </label>
                       <textarea
                         id="bk-notes"
                         rows={2}
-                        placeholder="أي تفاصيل خاصة مثل مقعد أطفال، نقطة انتظار محددة، إلخ..."
+                        placeholder="أضف أي متطلبات خاصة بالرحلة"
                         value={formData.notes}
                         onChange={(e) => updateField('notes', e.target.value)}
                         className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none resize-none"
@@ -2172,7 +2172,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {/* Vehicle & Capacity Summary (Read-only with Edit returning to original input) */}
                     <div className="space-y-2 pb-3 border-b border-[#C9A96B]/15 text-sm">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-label text-[#C9A96B] font-semibold">السيارة والسعة</span>
+                        <span className="font-label text-[#C9A96B] font-semibold">فئة الخدمة وتفاصيل السعة</span>
                         <div className="flex items-center gap-3">
                           {formData.passengersFromQuickBar && onEditPassengersAtEntry && (
                             <button
@@ -2199,8 +2199,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>
                               {formData.passengersFromQuickBar
-                                ? 'تعديل الحقائب والسيارة'
-                                : 'تعديل الركاب والسيارة'}
+                                ? 'تعديل الحقائب والفئة'
+                                : 'تعديل الركاب والفئة'}
                             </span>
                           </button>
                         </div>
@@ -2246,7 +2246,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {/* Prominent Pricing Box */}
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#9A9A96]">سعر الذهاب:</span>
+                        <span className="text-[#9A9A96]">سعر رحلة الذهاب:</span>
                         <span className="text-white font-semibold tabular-nums">
                           {pricingSummary.outboundPriceEgp !== null
                             ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2255,7 +2255,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                       {formData.hasReturnTrip && (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#9A9A96]">سعر العودة:</span>
+                          <span className="text-[#9A9A96]">سعر رحلة العودة:</span>
                           <span className="text-white font-semibold tabular-nums">
                             {pricingSummary.returnPriceEgp !== null
                               ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2264,7 +2264,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                       )}
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#C9A96B]/25">
-                        <span className="font-subheading text-white">الإجمالي النهائي:</span>
+                        <span className="font-subheading text-white">إجمالي السعر:</span>
                         <span className="text-lg sm:text-xl font-bold text-[#C9A96B] tabular-nums">
                           {pricingSummary.totalPriceEgp !== null
                             ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2279,8 +2279,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.06] px-3.5 py-3.5 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-[#DFC89B]">قبل إرسال طلبك</p>
-                      <span className="text-[10px] text-[#91B9C8]">معلومات واضحة قبل التأكيد</span>
+                      <p className="text-xs font-bold text-[#DFC89B]">قبل إرسال الحجز</p>
+                      <span className="text-[10px] text-[#91B9C8]">ما الذي يحدث بعد الإرسال؟</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                       <div className="flex items-start gap-2">
@@ -2289,8 +2289,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <p className="text-[11px] font-semibold text-white">السعر</p>
                           <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
                             {pricingSummary.totalPriceEgp !== null
-                              ? 'السعر الإجمالي الظاهر محسوب للرحلة وفق البيانات الحالية.'
-                              : 'سنراجع السعر ونوضحه لك قبل تأكيد الحجز؛ لا يتم افتراض سعر غير مسجل.'}
+                              ? 'السعر الإجمالي الظاهر محسوب وفق تفاصيل الرحلة الحالية.'
+                              : 'سنراجع السعر ونوضحه لك قبل تأكيد الحجز؛ لا نفترض سعرًا غير مسجل.'}
                           </p>
                         </div>
                       </div>
@@ -2299,7 +2299,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="space-y-0.5">
                           <p className="text-[11px] font-semibold text-white">تأكيد الحجز</p>
                           <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
-                            إرسال الطلب لا يعني تأكيده؛ تتم مراجعته ثم التواصل معك بالتأكيد.
+                            إرسال الطلب لا يعني تأكيد الحجز. سنراجع التفاصيل ونتواصل معك لاستكمال التأكيد.
                           </p>
                         </div>
                       </div>
@@ -2308,7 +2308,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="space-y-0.5">
                           <p className="text-[11px] font-semibold text-white">السيارة والفئة</p>
                           <p className="text-[11px] leading-relaxed text-[#B8C4CE]">
-                            الصورة تمثّل فئة الخدمة، أما السيارة الفعلية فتُخصص عند التأكيد وفق المتاح.
+                            الصورة توضيحية لفئة الخدمة؛ وتُحدد السيارة الفعلية عند تأكيد الحجز وفق المتاح.
                           </p>
                         </div>
                       </div>
