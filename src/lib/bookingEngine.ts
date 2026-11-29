@@ -241,13 +241,15 @@ export function getDailyRentalPackage(packageId?: string | null): DailyRentalPac
  */
 export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   sedan_comfort: [
-    'Hyundai Elantra CN7 2027',
-    'Toyota Corolla 2027',
-    'Kia Grand Cerato 2027',
+    'Hyundai Elantra CN7 2026',
+    'Toyota Corolla 2026',
+    'Kia K4 2026',
   ],
   suv_premium: [
-    'Soueast S07 2027',
-    'Kia Sportage 2027',
+    'Soueast S07 Premium 2027',
+    'Jetour X70 2027',
+    'Hyundai Tucson 2026',
+    'Kia Sportage 2026',
   ],
   mini_van: [
     'Mitsubishi Xpander 2026',
@@ -388,7 +390,7 @@ export interface VehicleAllocationResult {
   representativeVehicleId: RepresentativeVehicleId;
   representativeModelNameAr: string;
   representativeModelNameEn: string;
-  representativeColorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)';
+  representativeColorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' | 'غير محدد';
   effectiveCategory: ServiceCategoryKey;
   allowedCategories: ServiceCategoryKey[];
   sedanEligible: boolean;
@@ -408,7 +410,7 @@ export interface VehicleAllocationResult {
 
 const MATRIX_VEHICLE_META: Record<
   RepresentativeVehicleId,
-  { nameAr: string; nameEn: string; colorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' }
+  { nameAr: string; nameEn: string; colorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' | 'غير محدد' }
 > = {
   'soueast-s07': { nameAr: 'سوايست S07 2027', nameEn: 'Soueast S07 2027', colorAr: 'أسود' },
   'mitsubishi-xpander': {
@@ -419,12 +421,12 @@ const MATRIX_VEHICLE_META: Record<
   'toyota-hiace-m55': {
     nameAr: 'تويوتا هاي إيس M55 2026',
     nameEn: 'Toyota Hiace M55 2026',
-    colorAr: 'أسود',
+    colorAr: 'غير محدد',
   },
   'hyundai-elantra-cn7': {
     nameAr: 'هيونداي إلنترا CN7 2026',
     nameEn: 'Hyundai Elantra CN7 2026',
-    colorAr: 'فيراني (رمادي معدني)',
+    colorAr: 'غير محدد',
   },
   'kia-carnival': {
     nameAr: 'كيا كارنيفال 2026',
@@ -462,7 +464,7 @@ export function allocateVehicleForTrip(params: {
 
   const sedanEligible = pax <= 3 && bags <= 3;
   const sedanNeedsCapacityReview = false;
-  const suvPremiumEligible = pax >= 1 && pax <= 4 && bags >= 0 && bags <= 4;
+  const suvPremiumEligible = (pax <= 3 && bags <= 4) || (pax <= 5 && bags <= 1);
   const miniVanEligible = (pax <= 3 && bags <= 5) || (pax <= 5 && bags <= 1);
   const premiumMiniVanEligible = miniVanEligible;
   const vanEligible = pax >= 1 && pax <= 10 && bags >= 0 && bags <= 10 && !miniVanEligible && !sedanEligible && !suvPremiumEligible;
