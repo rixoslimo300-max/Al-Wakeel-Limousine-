@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, MapPin, Navigation, ArrowUpLeft, PhoneCall } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 import {
   DAILY_RENTAL_HEADING_AR,
   DAILY_RENTAL_INTRO_AR,
@@ -32,7 +32,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
 
         {/* Section 2 Heading: Daily Car Rental – Alexandria */}
-        <div className="max-w-3xl space-y-2.5 text-right">
+        <CinematicSectionIntro className="max-w-3xl space-y-2.5 text-right">
           <div className="flex items-center gap-2 text-[#C9A96B] font-label">
             <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
             <span>التأجير اليومي داخل الإسكندرية · Daily Car Rental – Alexandria</span>
@@ -43,7 +43,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
           <p className="font-body text-[#9A9A96] leading-relaxed">
             {DAILY_RENTAL_INTRO_AR}
           </p>
-        </div>
+        </CinematicSectionIntro>
 
         {/* Two Exclusive Daily Rental Packages */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-stretch">
@@ -111,7 +111,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectPackage(pkg.id)}
-                    className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
+                    className="aw-premium-cta w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
                   >
                     <span>
                       {pkg.id === 'daily-rental-8h' ? 'اختر باقة 8 ساعات' : 'اختر باقة 12 ساعة'}
