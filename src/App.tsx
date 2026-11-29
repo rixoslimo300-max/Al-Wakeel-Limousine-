@@ -554,7 +554,7 @@ export default function App() {
       )}
 
       {activeTab === 'profile' && (
-        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} />
+        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} onOpenBooking={(origin, destination) => handleOpenBookingWithDestination(origin || 'الإسكندرية', destination || 'مطار برج العرب الدولي')} />
       )}
 
       {activeTab === 'my-bookings' && (
