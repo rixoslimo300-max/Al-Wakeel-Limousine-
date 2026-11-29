@@ -139,10 +139,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             <span>انتقالات المطارات · Airport Transfers</span>
           </div>
           <h2 className="font-section-heading text-white">
-            قبل موعد الطيران… احسم تفاصيل انتقالك من الإسكندرية
+            انتقالات مطارات خاصة من الإسكندرية… بتفاصيل واضحة قبل الرحلة
           </h2>
           <p className="font-body text-[#9A9A96] leading-relaxed">
-            سواء كانت وجهتك مطار برج العرب أو مطار القاهرة أو مطار سفنكس، أدخل تفاصيل الرحلة واختر الفئة التي تستوعب ركابك وحقائبك. يعرض التطبيق سعر المسارات المعتمدة، ويتيح طلب عرض سعر للمسارات غير المسعّرة قبل إرسال الحجز.
+            سواء كانت وجهتك مطار برج العرب أو مطار القاهرة أو مطار سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. يظهر سعر المسارات المعتمدة قبل إرسال الطلب، ويمكنك طلب عرض سعر لأي مسار أو فئة غير مدرجة.
           </p>
         </div>
 
@@ -197,13 +197,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           className="block group-hover:text-[#DFC89B] transition-colors focus-visible:outline-none after:absolute after:inset-0 after:z-10"
                         >
                           <h3 className="font-section-heading text-white leading-snug group-hover:text-[#DFC89B] transition-colors">
-                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — انتقال خاص حتى 3 ركاب' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
+                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — حتى 3 ركاب وحقيبتين' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
                           </h3>
                         </a>
                       </div>
 
                       <p className="font-body text-[#9A9A96] leading-relaxed">
-                        {item.key === 'sedan_comfort' ? 'لرحلة فردية أو مع مرافقين: سيارة خاصة حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الحجز.' : 'لما تحتاج مساحة أوسع من السيدان: فئة بريميوم لانتقالات المطارات مع مراجعة السعة حسب تفاصيل الركاب والحقائب.'}
+                        {item.key === 'sedan_comfort' ? 'للمسافر الفردي أو الرحلات الصغيرة: انتقال خاص حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الطلب.' : 'عندما تحتاج مساحة أوسع من السيدان، تمنحك فئة بريميوم خيارًا مناسبًا، وتُراجع السعة وفق عدد الركاب والحقائب معًا.'}
                       </p>
 
                       {/* Official Airport Routes & Fixed Prices */}
@@ -275,7 +275,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           <div className="space-y-1">
             <h3 className="font-subheading text-white">وجهتك مختلفة عن المسارات المعروضة؟</h3>
             <p className="font-sub text-[#9A9A96]">
-              لأي مسار غير مدرج أو انتقال خاص بين المحافظات، أرسل تفاصيل نقطة التحرك والوجهة والموعد لتحصل على عرض سعر قبل تأكيد الرحلة.
+              للرحلات غير المدرجة أو الانتقالات بين المحافظات، أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب، وسنراجع التفاصيل ونوافيك بعرض السعر قبل التأكيد.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -307,9 +307,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         {/* Dedicated Airport-Only Advantages Block */}
         <div className="pt-4 border-t border-[#C9A96B]/20 space-y-6">
           <div className="space-y-1.5 text-right">
-            <h3 className="font-subheading text-white">تفاصيل تجعل ترتيب انتقال المطار أوضح من البداية</h3>
+            <h3 className="font-subheading text-white">تفاصيل خدمة انتقالات المطارات</h3>
             <p className="font-sub text-[#91B9C8]">
-              راجع ما تتضمنه خدمة انتقالات المطارات قبل اختيار المسار وإرسال الحجز.
+              تعرّف على تفاصيل الخدمة وسياسة الانتظار والتسعير قبل اختيار المسار وإرسال الطلب.
             </p>
           </div>
 
