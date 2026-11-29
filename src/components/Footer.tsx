@@ -100,7 +100,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={() => handleNav('why-al-wakeel')}
+                  onClick={() => handleNav('about')}
                   className="hover:text-white transition-colors py-1 text-right"
                 >
                   من نحن
