@@ -6,7 +6,7 @@ import hiaceM55WhiteImg from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
 
-export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'sedan';
+export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'van' | 'sedan';
 
 export interface VerifiedFleetModel {
   id:
@@ -57,13 +57,13 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     nameAr: 'سوايست S07 2027',
     nameEn: 'Soueast S07 2027',
     passengers: 4,
-    luggage: 3,
+    luggage: 4,
     colorConfirmed: true,
     colorLabelAr: 'أسود',
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
     descriptionAr:
-      'السيارة الرئيسية لفئة بريميوم SUV موديل 2027 باللون الأسود الفاخر؛ تمنح مساحة أوسع للركاب والأمتعة وفق مراجعة السعة المعتمدة.',
+      'السيارة الرئيسية لفئة Premium SUV موديل 2027 باللون الأسود؛ تتسع حتى 4 ركاب و4 حقائب، مع تخصيص السيارة الفعلية وفق المتاح.',
     features: ['مساحة أوسع من السيدان', 'تخضع لمراجعة السعة', 'مقصورة فسيحة هادئة', 'تكييف ثنائي المناطق'],
     imageUrl: soueastS07Img,
   },
@@ -117,7 +117,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'مركبة عائلية حديثة موديل 2027 باللون الفيراني (رمادي معدني)، ضمن أسطول ميني فان للتخصيص التشغيلي ومراجعة السعة.',
+      'مركبة Minivan عائلية موديل 2027 باللون الفيراني (رمادي معدني)، ضمن أسطول ميني فان للتخصيص التشغيلي ومراجعة السعة.',
     features: ['ملائمة للعائلات والأمتعة', 'تخضع لمراجعة السعة', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
     imageUrl: xpanderGray2027Img,
   },
@@ -125,7 +125,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     id: 'toyota-hiace-m55',
     modelYear: 2027,
     bookingVehicleCategoryId: 'family-van',
-    group: 'mini-van',
+    group: 'van',
     nameAr: 'تويوتا هاي إيس M55 2027',
     nameEn: 'Toyota Hiace M55 2027',
     passengers: 4,
@@ -135,7 +135,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Pearl White',
     colorSwatchHex: '#F4F5F7',
     descriptionAr:
-      'ميني فان تنفيذية فسيحة موديل 2027 باللون الأبيض اللؤلؤي المعتمد، ضمن أسطول ميني فان للمجموعات والحمولات الأكبر وفق مراجعة الإدارة.',
+      'مركبة Van تنفيذية فسيحة موديل 2027 باللون الأبيض اللؤلؤي المعتمد، مخصصة للمجموعات والحمولات الأكبر وفق مراجعة الإدارة.',
     features: ['مساحة رحبة للمجموعات', 'مساحة أمتعة كبيرة', 'تكييف مركزي قوي', 'مقاعد سياحية مريحة'],
     imageUrl: hiaceM55WhiteImg,
   },

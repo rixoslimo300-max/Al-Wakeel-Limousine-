@@ -1776,22 +1776,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {pricingSummary.outboundCapacity?.noticeAr && (
-                        <div
-                          role="status"
-                          className="bg-[#C9A96B]/12 border border-[#C9A96B]/55 rounded-2xl p-3.5 flex items-start gap-2.5 text-sm text-[#DFC89B]"
-                        >
-                          <Info className="w-4 h-4 text-[#C9A96B] shrink-0 mt-0.5" />
-                          <p className="leading-relaxed">{pricingSummary.outboundCapacity.noticeAr}</p>
-                        </div>
-                      )}
-
                       {/* Render Eligible Service Categories Only (no Mini Van initially; never show model selectors) */}
                       {allowedCategories.length > 0 && (
                         <div className="space-y-2.5">
                           <label className="font-label text-[#91B9C8] flex items-center gap-1.5">
                             <Car className="w-4 h-4 text-[#C9A96B]" />
-                            <span>فئات الخدمة المتاحة لرحلتك</span>
+                            <span>اختر فئة الخدمة</span>
                           </label>
 
                           <div
