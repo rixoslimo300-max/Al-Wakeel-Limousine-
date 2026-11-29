@@ -107,18 +107,18 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
   van: {
     key: 'van', slug: 'van', path: '/services/van', nameAr: 'فان', nameEn: 'Van',
     seoTitle: 'ليموزين فان تويوتا هاي إيس من الإسكندرية | الوكيل',
-    metaDescription: 'خدمة فان خاصة من الإسكندرية للمجموعات الكبيرة باستخدام فئة Toyota Hiace M55 2026، حتى 10 أفراد و10 حقائب كحد أقصى. السعر بعد مراجعة تفاصيل الرحلة.',
+    metaDescription: 'خدمة فان خاصة للمجموعات حتى 10 أفراد و10 حقائب، مع عرض السعر وفق تفاصيل الرحلة والمسار.',
     ogTitle: 'فان للمجموعات حتى 10 أفراد و10 حقائب | Al Wakeel Limousine',
-    ogDescription: 'فئة فان للمجموعات الكبيرة والانتقالات الخاصة، مع مراجعة السعر وفق الوجهة وتفاصيل الرحلة.',
-    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان للمجموعات الكبيرة من الوكيل لخدمات الليموزين',
+    ogDescription: 'فئة فان للرحلات العائلية والمجموعات والانتقالات الخاصة من الإسكندرية.',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان من الوكيل لخدمات الليموزين',
   },
   luxury: {
-    key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجري', nameEn: 'Luxury',
-    seoTitle: 'ليموزين لاكجري مرسيدس S-Class من الإسكندرية | الوكيل',
-    metaDescription: 'خدمة ليموزين Luxury بسيارة Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة وتفاصيل الرحلة والسعر قبل تأكيد الحجز.',
-    ogTitle: 'ليموزين Luxury مرسيدس S-Class | Al Wakeel Limousine',
-    ogDescription: 'فئة Luxury للانتقالات الخاصة بسيارة Mercedes-Benz S-Class 2026 السوداء، بعرض سعر وفق تفاصيل الطلب.',
-    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة لاكجري من الوكيل لخدمات الليموزين',
+    key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'الفئة الفاخرة', nameEn: 'Luxury',
+    seoTitle: 'ليموزين فاخر مرسيدس S-Class من الإسكندرية | الوكيل',
+    metaDescription: 'خدمة انتقال خاصة بالفئة الفاخرة مع Mercedes-Benz S-Class 2026 السوداء. يُحدد السعر وفق تفاصيل الرحلة.',
+    ogTitle: 'الفئة الفاخرة — Mercedes-Benz S-Class | Al Wakeel Limousine',
+    ogDescription: 'انتقالات خاصة بالفئة الفاخرة من مرسيدس S-Class السوداء، بعرض سعر وفق تفاصيل الطلب.',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'الفئة الفاخرة من الوكيل لخدمات الليموزين',
   },
 };
 
