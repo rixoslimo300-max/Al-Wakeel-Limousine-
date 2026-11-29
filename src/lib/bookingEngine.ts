@@ -22,6 +22,58 @@ export function shouldShowOccasionContext(tripType: string | undefined | null): 
   return tripType?.trim() === 'رحلة خاصة أو سياحية';
 }
 
+export interface PremiumUpgradeAdviceInput {
+  tripType: string;
+  isSpecialOccasionBooking: boolean;
+  occasionType?: string;
+  hasReturnTrip: boolean;
+  pickupLocation: string;
+  passengersCount: number;
+  luggageCount: number;
+}
+
+export interface PremiumUpgradeAdvice {
+  headline: string;
+  body: string;
+}
+
+/** Contextual, truthful Premium guidance. It never invents scarcity or service features. */
+export function getPremiumUpgradeAdvice(input: PremiumUpgradeAdviceInput): PremiumUpgradeAdvice {
+  if (input.isSpecialOccasionBooking && shouldShowOccasionContext(input.tripType)) {
+    const occasion = input.occasionType?.trim();
+    return {
+      headline: occasion ? `رحلتك مرتبطة بـ${occasion}` : 'تفاصيل المناسبة تبدأ من أول المشوار',
+      body: 'لو تحب يكون الانتقال متناسقًا مع أهمية المناسبة، قارن فئة Premium بالفئة الأساسية قبل الاختيار. هي فرصة لاختيار مستوى مختلف، وليست شرطًا لإتمام الحجز.',
+    };
+  }
+
+  if (shouldShowAirportFlightFields(input.tripType) || shouldShowAirportFlightFieldsForRoute(input.pickupLocation)) {
+    return {
+      headline: 'بداية الرحلة من المطار تستحق اختيارًا مدروسًا',
+      body: 'إذا كانت مساحة السيارة وفئة الانتقال جزءًا مهمًا من انطباعك عن بداية الرحلة، قارن Premium بالسيدان. الاختيار لك وفق ما تفضّله.',
+    };
+  }
+
+  if (input.passengersCount >= 3 || input.luggageCount >= 3) {
+    return {
+      headline: 'راجع المساحة المتاحة قبل تثبيت اختيارك',
+      body: 'تتيح Premium حتى 4 ركاب و4 حقائب، بينما تناسب السيدان حتى 3 ركاب وحقيبتين، مع مراجعة السعة عند 3 حقائب. اختر وفق احتياجك الفعلي.',
+    };
+  }
+
+  if (input.hasReturnTrip) {
+    return {
+      headline: 'فكّر في مستوى التجربة خلال الرحلتين',
+      body: 'عند ترتيب الذهاب والعودة معًا، يمكنك مقارنة الفئتين واختيار المستوى الذي تفضّله في مشوارك. لا يلزم اختيار Premium؛ المهم أن يناسبك القرار.',
+    };
+  }
+
+  return {
+    headline: 'قارن ما تحصل عليه، لا السعر وحده',
+    body: 'إذا كانت سعة أكبر وفئة SUV أقرب لتوقعاتك، فقد تكون Premium اختيارًا أنسب. أما إذا كانت السيدان تفي باحتياجك، فاحتفظ بها دون تردد.',
+  };
+}
+
 /**
  * Returns a date-input value in the user's local timezone.
  * Avoids UTC date shifts around midnight in regions ahead of UTC.
