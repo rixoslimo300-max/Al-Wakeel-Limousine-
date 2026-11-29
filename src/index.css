@@ -270,7 +270,7 @@ footer[id] {
 .booking-modal-premium textarea {
   border-radius: 14px;
   border-color: rgba(201, 169, 107, .28);
-  background-color: rgba(11, 21, 34, .72);
+  background-color: rgba(23, 23, 23, .92);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
   transition: border-color 200ms ease, background-color 200ms ease,
     box-shadow 220ms ease, transform 220ms ease;
@@ -280,7 +280,7 @@ footer[id] {
 .booking-modal-premium select:hover,
 .booking-modal-premium textarea:hover {
   border-color: rgba(201, 169, 107, .52);
-  background-color: rgba(11, 21, 34, .9);
+  background-color: rgba(34, 34, 34, .96);
 }
 
 .booking-modal-premium input:not([type="checkbox"]):focus,
@@ -367,13 +367,13 @@ footer[id] {
   --aw-ink: #101010;
   --aw-midnight: #171717;
   --aw-panel: #222222;
-  --aw-panel-raised: #1a3047;
+  --aw-panel-raised: #292929;
   --aw-gold: #d4b477;
   --aw-gold-bright: #ead3a2;
   --aw-ivory: #f5f1e8;
-  --aw-muted: #a9b7c4;
+  --aw-muted: #B7B7B7;
   --aw-line: rgba(212, 180, 119, .22);
-  --aw-glass: rgba(17, 34, 52, .82);
+  --aw-glass: rgba(23, 23, 23, .92);
   --aw-ease: cubic-bezier(.2, .75, .25, 1);
 }
 
@@ -381,7 +381,7 @@ footer[id] {
   isolation: isolate;
   background:
     radial-gradient(ellipse at 8% 0%, rgba(212, 180, 119, .10), transparent 34%),
-    radial-gradient(ellipse at 100% 70%, rgba(74, 112, 143, .10), transparent 38%),
+    radial-gradient(ellipse at 100% 70%, rgba(255, 255, 255, .025), transparent 38%),
     linear-gradient(155deg, #222222 0%, #171717 48%, #101010 100%);
   border-color: rgba(212, 180, 119, .34);
   box-shadow:
@@ -404,7 +404,7 @@ footer[id] {
   position: relative;
   background:
     linear-gradient(110deg, rgba(212,180,119,.10), transparent 46%),
-    linear-gradient(180deg, rgba(9,21,34,.96), rgba(13,27,43,.94));
+    linear-gradient(180deg, #202020, #171717);
   border-color: var(--aw-line);
 }
 
@@ -444,7 +444,7 @@ footer[id] {
 .booking-modal-premium .booking-stepper button[aria-selected="true"] {
   background: linear-gradient(135deg, #ead3a2, #c6a363);
   border-color: rgba(234,211,162,.95);
-  color: #101c2a;
+  color: #171717;
   box-shadow: 0 7px 20px rgba(198,163,99,.2), inset 0 1px 0 rgba(255,255,255,.48);
 }
 
@@ -472,7 +472,7 @@ footer[id] {
 .booking-modal-premium .booking-daily-form select,
 .booking-modal-premium .booking-daily-form textarea {
   color: var(--aw-ivory);
-  background: linear-gradient(180deg, rgba(7,18,30,.78), rgba(10,23,37,.88));
+  background: linear-gradient(180deg, #202020, #171717);
   border-color: rgba(212,180,119,.25);
 }
 
@@ -490,7 +490,7 @@ footer[id] {
 .booking-modal-premium .booking-flow-form input::placeholder,
 .booking-modal-premium .booking-daily-form input::placeholder,
 .booking-modal-premium .booking-flow-form textarea::placeholder {
-  color: rgba(169,183,196,.58);
+  color: rgba(183,183,183,.68);
 }
 
 .booking-modal-premium .booking-flow-form button,
@@ -521,12 +521,12 @@ footer[id] {
 
 .booking-modal-premium .booking-flow-form [class*="bg-[#171717]"],
 .booking-modal-premium .booking-daily-form [class*="bg-[#171717]"] {
-  background-color: rgba(8, 20, 33, .62);
+  background-color: rgba(34, 34, 34, .92);
 }
 
 .booking-modal-premium .booking-flow-form [class*="text-[#B7B7B7]"],
 .booking-modal-premium .booking-daily-form [class*="text-[#B7B7B7]"] {
-  color: #a9c0d0;
+  color: #B7B7B7;
 }
 
 .booking-modal-premium .booking-flow-form [class*="text-[#C9A96B]"],
@@ -538,7 +538,7 @@ footer[id] {
 .booking-modal-premium .booking-daily-form button[class*="bg-[#C9A96B]"],
 .booking-modal-premium .booking-daily-form a[class*="bg-[#C9A96B]"] {
   background: linear-gradient(135deg, #ead3a2 0%, #d4b477 52%, #b99252 100%);
-  color: #101c2a;
+  color: #171717;
   border-color: rgba(234,211,162,.8);
   box-shadow: 0 9px 24px rgba(166,127,62,.19), inset 0 1px 0 rgba(255,255,255,.45);
 }
@@ -568,7 +568,7 @@ footer[id] {
   border-radius: 16px;
   background:
     radial-gradient(ellipse at 100% 0%, rgba(212,180,119,.13), transparent 58%),
-    linear-gradient(135deg, rgba(212,180,119,.075), rgba(12,27,43,.62));
+    linear-gradient(135deg, rgba(212,180,119,.075), rgba(34,34,34,.92));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
 }
 
