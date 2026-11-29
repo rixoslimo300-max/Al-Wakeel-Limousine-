@@ -41,6 +41,7 @@ import {
   buildDailyRentalWhatsAppUrl,
   evaluateVehicleCapacity,
   getLocalDateInputValue,
+  shouldShowAirportFlightFields,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
