@@ -58,7 +58,6 @@ import {
   hasConfirmedPaxAndLuggage,
   isCoreOutboundTripReady,
   normalizeTripType,
-  shouldShowAirportFlightFields,
   validateSectionA,
   validateSectionB,
   validateSectionC,
