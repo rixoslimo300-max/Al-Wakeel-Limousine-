@@ -5,6 +5,8 @@ import xpanderGray2027Img from '../assets/images/fleet_mitsubishi_xpander_2027.w
 import hiaceM55WhiteImg from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
+import jetourX70Img from '../../assets_originals/fleet_jetour_x70_black_1795707505343.jpg';
+import tucson2026Img from '../../assets_originals/fleet_tucson_2026_rep_1795707505957.jpg';
 
 export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'van' | 'luxury' | 'sedan';
 
@@ -18,8 +20,11 @@ export interface VerifiedFleetModel {
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
     | 'kia-grand-cerato'
-    | 'mercedes-s-class';
-  modelYear: 2026 | 2027;
+    | 'mercedes-s-class'
+    | 'jetour-x70'
+    | 'hyundai-tucson'
+    | 'kia-k4';
+  modelYear: 2026 | 2027 | null;
   bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'tourism-van' | 'luxury-sedan' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
@@ -37,7 +42,7 @@ export interface VerifiedFleetModel {
 }
 
 export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
-  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla' | 'mercedes-s-class',
+  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla' | 'mercedes-s-class' | 'jetour-x70' | 'hyundai-tucson' | 'kia-k4',
   string
 > = {
   'soueast-s07': soueastS07Img,
@@ -48,6 +53,9 @@ export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
   'hyundai-elantra-cn7': elantraGrey2027Img,
   'toyota-corolla': corollaGrey2027Img,
   'mercedes-s-class': '',
+  'jetour-x70': jetourX70Img,
+  'hyundai-tucson': tucson2026Img,
+  'kia-k4': '',
 } as const;
 
 export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
@@ -58,60 +66,60 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     group: 'suv-family',
     nameAr: 'سوايست S07 2027',
     nameEn: 'Soueast S07 2027',
-    passengers: 4,
-    luggage: 3,
+    passengers: 3,
+    luggage: 4,
     colorConfirmed: true,
     colorLabelAr: 'أسود',
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
     descriptionAr:
-      'السيارة الرئيسية لفئة بريميوم SUV موديل 2027 باللون الأسود الفاخر؛ تمنح مساحة أوسع للركاب والأمتعة وفق مراجعة السعة المعتمدة.',
+      'سيارة SUV ضمن فئة Premium باللون الأسود؛ مناسبة حتى 3 أفراد و4 حقائب أو أقل، أو 5 أفراد بحقيبة واحدة أو دون حقائب.',
     features: ['مساحة أوسع من السيدان', 'تخضع لمراجعة السعة', 'مقصورة فسيحة هادئة', 'تكييف ثنائي المناطق'],
     imageUrl: soueastS07Img,
   },
   {
     id: 'kia-sportage',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'vip-suv',
     group: 'suv-family',
-    nameAr: 'كيا سبورتاج 2027',
-    nameEn: 'Kia Sportage 2027',
-    passengers: 4,
+    nameAr: 'كيا سبورتاج 2026',
+    nameEn: 'Kia Sportage 2026',
+    passengers: 3,
     luggage: 3,
-    colorConfirmed: true,
-    colorLabelAr: 'أسود',
-    colorLabelEn: 'Black',
-    colorSwatchHex: '#111317',
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Unspecified',
+    colorSwatchHex: '#6B7280',
     descriptionAr:
-      'سيارة SUV رياضية فاخرة بتحديث 2027 وباللون الأسود المعتمد ضمن أسطول الشركة، تُخصَّص تشغيليًا وفق متطلبات الرحلة.',
-    features: ['تصميم 2027 المحدث', 'تخضع لمراجعة السعة', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
+      'سيارة SUV ضمن فئة بريميوم؛ السعة المعتمدة حتى 3 أفراد و3 حقائب، واللون حسب السيارة المتاحة.',
+    features: ['موديل 2026', 'حتى 3 أفراد و3 حقائب', 'عزل صوتي', 'إضاءة LED نهارية'],
     imageUrl: kiaSportageImg,
   },
   {
     id: 'kia-carnival',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'premium-minivan',
     group: 'mini-van-premium',
-    nameAr: 'كيا كارنيفال 2027',
-    nameEn: 'Kia Carnival 2027',
-    passengers: 4,
+    nameAr: 'كيا كارنيفال 2026',
+    nameEn: 'Kia Carnival 2026',
+    passengers: 3,
     luggage: 5,
-    colorConfirmed: true,
-    colorLabelAr: 'أسود',
-    colorLabelEn: 'Black',
-    colorSwatchHex: '#111317',
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Unspecified',
+    colorSwatchHex: '#6B7280',
     descriptionAr:
-      'فئة «ميني فان بريميوم» المستقلة موديل 2027 باللون الأسود الفاخر، متاحة حصريًا للرحلات حتى 4 ركاب و5 حقائب كحد أقصى.',
-    features: ['1–4 ركاب بحد أقصى', 'حتى 5 حقائب كحد أقصى', 'أبواب منزلقة فاخرة', 'سعر بعد مراجعة الرحلة'],
+      'سيارة فئة ميني فان بريميوم؛ تستوعب حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب. اللون حسب السيارة المتاحة.',
+    features: ['حتى 3 أفراد و5 حقائب', 'أو 5 أفراد بحقيبة واحدة أو دون حقائب', 'أبواب منزلقة', 'السعر بعد مراجعة الرحلة'],
     imageUrl: kiaCarnivalImg,
   },
   {
     id: 'mitsubishi-xpander',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'family-van',
     group: 'mini-van',
-    nameAr: 'ميتسوبيشي إكسباندر 2027',
-    nameEn: 'Mitsubishi Xpander 2027',
+    nameAr: 'ميتسوبيشي إكسباندر 2026',
+    nameEn: 'Mitsubishi Xpander 2026',
     passengers: 4,
     luggage: 5,
     colorConfirmed: true,
@@ -125,29 +133,29 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
   },
   {
     id: 'toyota-hiace-m55',
-    modelYear: 2027,
+    modelYear: null,
     bookingVehicleCategoryId: 'tourism-van',
     group: 'van',
     nameAr: 'تويوتا هاي إيس M55 2027',
     nameEn: 'Toyota Hiace M55 2027',
     passengers: 10,
     luggage: 10,
-    colorConfirmed: true,
-    colorLabelAr: 'أبيض لؤلؤي',
-    colorLabelEn: 'Pearl White',
-    colorSwatchHex: '#F4F5F7',
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
+    colorLabelEn: 'Unspecified',
+    colorSwatchHex: '#6B7280',
     descriptionAr:
-      'سيارة فان للمجموعات موديل 2027 باللون الأبيض اللؤلؤي المعتمد، بسعة تشغيلية تصل إلى 10 أفراد و10 حقائب.',
+      'سيارة فان للمجموعات بسعة تشغيلية تصل إلى 10 أفراد و10 حقائب؛ اللون غير محدد في بيانات الأسطول المعتمدة.',
     features: ['مساحة رحبة للمجموعات', 'مساحة أمتعة كبيرة', 'تكييف مركزي قوي', 'مقاعد سياحية مريحة'],
     imageUrl: hiaceM55WhiteImg,
   },
   {
     id: 'hyundai-elantra-cn7',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'sedan-luxury',
     group: 'sedan',
-    nameAr: 'هيونداي إلنترا CN7 2027',
-    nameEn: 'Hyundai Elantra CN7 2027',
+    nameAr: 'هيونداي إلنترا CN7 2026',
+    nameEn: 'Hyundai Elantra CN7 2026',
     passengers: 3,
     luggage: 2,
     colorConfirmed: true,
@@ -155,17 +163,17 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'سيدان تنفيذية حديثة موديل 2027 باللون الفيراني (رمادي معدني) بتصميم عصري وقيادة سلسة لرحلات العمل واستقبال المطار حتى 3 ركاب وحقيبتين.',
+      'سيدان تنفيذية موديل 2026 ضمن فئة Comfort Sedan، بسعة تصل إلى 3 أفراد و3 حقائب؛ اللون حسب السيارة المتاحة.',
     features: ['مقصورة مريحة وهادئة', 'تكييف أوتوماتيكي', 'ثبات ممتاز بالسفر', 'منافذ شحن USB'],
     imageUrl: elantraGrey2027Img,
   },
   {
     id: 'toyota-corolla',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'sedan-luxury',
     group: 'sedan',
-    nameAr: 'تويوتا كورولا 2027',
-    nameEn: 'Toyota Corolla 2027',
+    nameAr: 'تويوتا كورولا 2026',
+    nameEn: 'Toyota Corolla 2026',
     passengers: 3,
     luggage: 2,
     colorConfirmed: true,
@@ -173,30 +181,35 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'سيدان اعتمادية موديل 2027 باللون الفيراني (رمادي معدني) للتنقلات الخاصة وخطوط الإسكندرية والقاهرة بأعلى درجات الراحة.',
+      'سيدان اعتمادية موديل 2026 ضمن فئة Comfort Sedan بسعة تصل إلى 3 أفراد و3 حقائب؛ اللون حسب السيارة المتاحة.',
     features: ['اعتمادية عالية في السفر', 'تعليق مريح للطرق', 'تكييف هواء قوي', 'مساحة خلفية مريحة'],
     imageUrl: corollaGrey2027Img,
   },
   {
-    id: 'kia-grand-cerato',
-    modelYear: 2027,
-    bookingVehicleCategoryId: 'sedan-luxury',
-    group: 'sedan',
-    nameAr: 'كيا جراند سيراتو 2027',
-    nameEn: 'Kia Grand Cerato 2027',
-    passengers: 3,
-    luggage: 2,
-    colorConfirmed: true,
-    colorLabelAr: 'فيراني (رمادي معدني)',
-    colorLabelEn: 'Metallic Grey',
-    colorSwatchHex: '#596069',
-    descriptionAr:
-      'سيدان تنفيذية ضمن فئة السيدان المريحة باللون الفيراني (رمادي معدني)، تخضع للتخصيص الداخلي للشركة عند التوافر.',
-    features: ['صالون داخلي أنيق', 'سلاسة في القيادة', 'تكييف خلفي مريح', 'صندوق أمتعة مناسب'],
-    imageUrl: '',
-    imageUnavailableReasonAr:
-      'لم يتم إنشاء صورة 2027 لهذا الطراز لعدم توفر مرجع بصري رسمي مستقل لموديل 2027 (تم استبدال الاسم تجاريًا قبل 2027).',
+    id: 'kia-k4', modelYear: 2026, bookingVehicleCategoryId: 'sedan-luxury', group: 'sedan',
+    nameAr: 'كيا K4 2026', nameEn: 'Kia K4 2026', passengers: 3, luggage: 3,
+    colorConfirmed: false, colorLabelAr: 'غير محدد', colorLabelEn: 'Unspecified', colorSwatchHex: '#6B7280',
+    descriptionAr: 'سيدان موديل 2026 ضمن فئة Comfort Sedan بسعة تصل إلى 3 أفراد و3 حقائب. لا توجد صورة مستقلة موثقة لهذا الطراز في مكتبة الصور الحالية.',
+    features: ['حتى 3 أفراد و3 حقائب', 'موديل 2026', 'اللون حسب السيارة المتاحة'],
+    imageUrl: '', imageUnavailableReasonAr: 'لا توجد صورة مستقلة موثقة لكيا K4 ضمن مكتبة المشروع؛ لم تُستخدم صورة Grand Cerato بدلًا منها.',
   },
+  {
+    id: 'jetour-x70', modelYear: null, bookingVehicleCategoryId: 'vip-suv', group: 'suv-family',
+    nameAr: 'جيتور X70', nameEn: 'Jetour X70', passengers: 3, luggage: 4,
+    colorConfirmed: true, colorLabelAr: 'أسود', colorLabelEn: 'Black', colorSwatchHex: '#111317',
+    descriptionAr: 'سيارة SUV ضمن فئة Premium؛ مناسبة حتى 3 أفراد و4 حقائب أو أقل، أو 5 أفراد بحقيبة واحدة أو دون حقائب.',
+    features: ['حتى 3 أفراد و4 حقائب', 'أو 5 أفراد بحقيبة واحدة أو دون حقائب', 'اللون الأسود المعتمد'],
+    imageUrl: jetourX70Img,
+  },
+  {
+    id: 'hyundai-tucson', modelYear: 2026, bookingVehicleCategoryId: 'vip-suv', group: 'suv-family',
+    nameAr: 'هيونداي توسان 2026', nameEn: 'Hyundai Tucson 2026', passengers: 3, luggage: 3,
+    colorConfirmed: false, colorLabelAr: 'غير محدد', colorLabelEn: 'Unspecified', colorSwatchHex: '#6B7280',
+    descriptionAr: 'سيارة SUV ضمن فئة Premium بسعة معتمدة حتى 3 أفراد و3 حقائب؛ اللون حسب السيارة المتاحة.',
+    features: ['حتى 3 أفراد و3 حقائب', 'موديل 2026', 'اللون حسب السيارة المتاحة'],
+    imageUrl: tucson2026Img,
+  },
+
   {
     id: 'mercedes-s-class', modelYear: 2026, bookingVehicleCategoryId: 'luxury-sedan', group: 'luxury',
     nameAr: 'مرسيدس S-Class 2026', nameEn: 'Mercedes-Benz S-Class 2026',
