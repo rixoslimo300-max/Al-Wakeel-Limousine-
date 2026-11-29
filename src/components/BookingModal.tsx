@@ -44,6 +44,7 @@ import {
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
+  getPremiumUpgradeAdvice,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { PlaceAutocomplete } from './PlaceAutocomplete';
@@ -1975,16 +1976,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                         فرق السعر عن الفئة الأساسية: +{premiumDifference.toLocaleString('en-US')} جنيه
                                       </p>
                                     )}
-                                    {isPremiumUpgrade && (
-                                      <div className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.07] px-3 py-2.5 space-y-1">
-                                        <p className="text-[11px] font-bold text-[#DFC89B]">
-                                          قبل ما تحسم اختيارك، قارن القيمة مش السعر وحده.
-                                        </p>
-                                        <p className="text-[11px] leading-relaxed text-[#C8D2DA]">
-                                          قد يكون الاكتفاء بالفئة الأقل سعرًا تفويتًا لمستوى Premium إذا كانت المساحة وطبيعة الفئة الأعلى أقرب لتوقعاتك. القرار لك، ويمكنك الاحتفاظ باختيارك الحالي.
-                                        </p>
-                                      </div>
-                                    )}
+                                    {isPremiumUpgrade && (() => {
+                                      const premiumAdvice = getPremiumUpgradeAdvice({
+                                        tripType: formData.tripType,
+                                        isSpecialOccasionBooking: formData.isSpecialOccasionBooking,
+                                        occasionType: formData.occasionType,
+                                        hasReturnTrip: formData.hasReturnTrip,
+                                        pickupLocation: formData.pickupLocation,
+                                        passengersCount: pricingSummary.passengersCount ?? 1,
+                                        luggageCount: pricingSummary.luggageCount ?? 0,
+                                      });
+                                      return (
+                                        <div className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.07] px-3 py-2.5 space-y-1">
+                                          <p className="text-[11px] font-bold text-[#DFC89B]">
+                                            {premiumAdvice.headline}
+                                          </p>
+                                          <p className="text-[11px] leading-relaxed text-[#C8D2DA]">
+                                            {premiumAdvice.body}
+                                          </p>
+                                          <p className="text-[10px] text-[#91B9C8]">
+                                            لا توجد ضرورة لاتخاذ قرار سريع؛ اختر الفئة التي تناسب رحلتك.
+                                          </p>
+                                        </div>
+                                      );
+                                    })()}
                                   </div>
 
                                   <div className="pt-3 border-t border-[#C9A96B]/20 w-full flex items-center justify-between gap-2 text-xs">
