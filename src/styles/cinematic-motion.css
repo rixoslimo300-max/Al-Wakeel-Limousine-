@@ -206,7 +206,7 @@
 .aw-premium-cta::after {
   content: "";
   position: absolute;
-  z-index: 1;
+  z-index: 0;
   inset: 0;
   pointer-events: none;
   transform: translateX(-135%) skewX(-18deg);
@@ -220,6 +220,7 @@
   transform: translateY(-2px);
 }
 .aw-premium-cta:hover::after { transform: translateX(135%) skewX(-18deg); }
+.aw-premium-cta > * { position: relative; z-index: 1; }
 .aw-premium-cta:active { transform: translateY(0) scale(.985); }
 .aw-premium-cta:focus-visible { outline: 2px solid #ead3a2; outline-offset: 4px; }
 
