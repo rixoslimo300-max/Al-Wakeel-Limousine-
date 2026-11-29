@@ -97,27 +97,27 @@ export const initialVehicles: Vehicle[] = [
   },
   {
     id: 'premium-minivan',
-    nameAr: 'ميني فان بريميوم (Premium Mini Van)',
+    nameAr: 'ميني فان بريميوم (Kia Carnival 2026)',
     nameEn: 'Premium Mini Van',
     category: 'van',
-    passengers: 4,
-    luggage: 5,
-    descriptionAr: 'فئة ميني فان بريميوم مستقلة، متاحة عند الطلب حتى 4 ركاب و5 حقائب كحد أقصى.',
-    descriptionEn: 'Independent Premium Mini Van category available on request for up to 4 passengers and 5 bags.',
+    passengers: 5,
+    luggage: 1,
+    descriptionAr: 'فئة Kia Carnival 2026؛ تناسب 3 أفراد مع 5 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
+    descriptionEn: 'Kia Carnival 2026; fits up to 3 passengers with up to 5 bags, or up to 5 passengers with 1 bag or none.',
     imageUrl: '',
-    features: ['1–4 ركاب كحد أقصى', 'حتى 5 حقائب كحد أقصى', 'فئة مستقلة فاخرة', 'السعر بعد المراجعة']
+    features: ['3 أفراد مع 5 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة ضيافة مستقلة', 'السعر بعد المراجعة']
   },
   {
     id: 'family-van',
-    nameAr: 'ميني فان (Mini Van)',
+    nameAr: 'ميني فان (Mitsubishi Xpander 2026)',
     nameEn: 'Mini Van',
     category: 'van',
-    passengers: 4,
-    luggage: 4,
-    descriptionAr: 'فئة للمجموعات والحمولات الأكبر، تظهر للتقييم عند تجاوز 3 حقائب، وتُراجع السعة والسعر وفق عدد الركاب والحقائب.',
-    descriptionEn: 'Group and larger-luggage category reviewed according to passenger and luggage details for each trip.',
+    passengers: 5,
+    luggage: 1,
+    descriptionAr: 'فئة Mitsubishi Xpander 2026؛ تناسب 3 أفراد مع 5 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
+    descriptionEn: 'Mitsubishi Xpander 2026; fits up to 3 passengers with up to 5 bags, or up to 5 passengers with 1 bag or none.',
     imageUrl: '',
-    features: ['للمجموعات والحمولات الأكبر', 'السعة وفق عدد الركاب والحقائب', 'التخصيص بعد مراجعة تفاصيل الرحلة', 'السعر بعد المراجعة']
+    features: ['3 أفراد مع 5 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة ميني فان مستقلة', 'السعر بعد المراجعة']
   }
 ];
 
