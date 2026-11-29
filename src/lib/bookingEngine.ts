@@ -68,7 +68,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة للمجموعات والحمولات الأكبر (خاصة عند تجاوز 3 حقائب أو زيادة عدد الركاب)؛ تُراجع السعة والتسعير حسب تفاصيل الرحلة.',
+      'فئة للمجموعات والحمولات الأكبر، خاصة عند تجاوز 4 حقائب أو 4 ركاب؛ تُراجع السعة والتسعير حسب تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: null,
@@ -808,7 +808,7 @@ export function calculateTripQuote(params: {
 
   // Capacity review gate:
   // - Sedan Comfort with 3 bags -> does not auto-confirm fixed price; enters capacity review
-  // - Loads requiring admin capacity review (e.g., > 3 bags or > 4 pax on non-standard sizing) -> enters review
+  // - Loads requiring admin capacity review (e.g., > 4 bags or > 4 passengers) -> enters review
   if (
     (resolvedCategory === 'sedan_comfort' && allocation.sedanNeedsCapacityReview) ||
     (resolvedCategory === 'suv_premium' && allocation.requiresCapacityReview)
