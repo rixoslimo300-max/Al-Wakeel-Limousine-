@@ -21,6 +21,8 @@ import { DestinationsSection } from './components/DestinationsSection';
 import { ContactSection } from './components/ContactSection';
 import { FAQSection } from './components/FAQSection';
 import { WhatsAppFab } from './components/WhatsAppFab';
+import { CompanyPage, CompanyPageSlug } from './components/CompanyPage';
+import { CustomerProfilePage } from './components/CustomerProfilePage';
 import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
 import { initialServices, initialVehicles, initialPricingRules } from './data/mockData';
 import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/bookingEngine';
@@ -43,6 +45,28 @@ const LazyBookingModal = React.lazy(() =>
     default: mod.BookingModal,
   }))
 );
+
+const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
+  '/about': 'about',
+  '/vision': 'vision',
+  '/privacy-policy': 'privacy-policy',
+  '/company-policy': 'company-policy',
+};
+const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy']);
+const ROUTE_PATHS: Record<string, string> = {
+  about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy',
+  'company-policy': '/company-policy', profile: '/profile', 'my-bookings': '/my-bookings', admin: '/admin'
+};
+
+function getInitialTab(): string {
+  if (typeof window === 'undefined') return 'home';
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
+  if (path === '/profile') return 'profile';
+  if (path === '/my-bookings') return 'my-bookings';
+  if (path === '/admin') return 'admin';
+  return 'home';
+}
 
 const CATALOG_CACHE_KEY = 'alwakeel_catalog_cache_v3';
 
@@ -80,7 +104,7 @@ function writeCatalogCache(services: Service[], vehicles: Vehicle[], pricingRule
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('home');
+  const [activeTab, setActiveTab] = useState<string>(getInitialTab);
   const [activeCategorySlug, setActiveCategorySlug] = useState<ServiceCategorySlug | null>(() => {
     if (typeof window === 'undefined') return null;
     return parseServiceSlugFromLocation(
@@ -396,12 +420,21 @@ export default function App() {
       | 'faq'
       | 'contact'
       | 'contact-footer'
+      | 'about'
+      | 'vision'
+      | 'privacy-policy'
+      | 'company-policy'
+      | 'profile'
       | 'my-bookings'
       | 'admin'
   ) => {
-    if (target === 'my-bookings' || target === 'admin') {
+    if (COMPANY_PAGE_TABS.has(target) || target === 'profile' || target === 'my-bookings' || target === 'admin') {
       setActiveCategorySlug(null);
       setActiveTab(target);
+      const path = ROUTE_PATHS[target];
+      if (path && typeof window !== 'undefined' && window.location.pathname !== path) {
+        window.history.pushState({}, '', path);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
@@ -501,7 +534,7 @@ export default function App() {
         </main>
       )}
 
-      {activeTab === 'my-bookings' && (
+      {COMPANY_PAGE_TABS.has(activeTab) && (\n        <CompanyPage slug={activeTab as CompanyPageSlug} onBack={() => handleNavigateSection('home')} />\n      )}\n\n      {activeTab === 'profile' && (\n        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} />\n      )}\n\n      {activeTab === 'my-bookings' && (
         <Suspense
           fallback={
             <div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] font-medium text-sm">
