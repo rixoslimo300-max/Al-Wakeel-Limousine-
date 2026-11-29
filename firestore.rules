@@ -69,7 +69,7 @@ service cloud.firestore {
         (data.estimatedPrice == null || (data.estimatedPrice is number && data.estimatedPrice >= 0 && data.estimatedPrice <= 1000000)) &&
         data.paymentStatus == 'unpaid' &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
-        data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium'] &&
+        data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van', 'luxury'] &&
         data.serviceCategoryLabel is string && data.serviceCategoryLabel.size() > 0 && data.serviceCategoryLabel.size() <= 120 &&
         data.pricingType in ['fixed', 'quote_required'] &&
         data.assignmentStatus == 'unassigned' &&
@@ -81,7 +81,7 @@ service cloud.firestore {
         (!('returnPickupLocation' in data) || (data.returnPickupLocation is string && data.returnPickupLocation.size() <= 250)) &&
         (!('returnDropoffLocation' in data) || (data.returnDropoffLocation is string && data.returnDropoffLocation.size() <= 250)) &&
         (!('returnPickupDateTime' in data) || (data.returnPickupDateTime is string && data.returnPickupDateTime.size() <= 40)) &&
-        (!('returnServiceCategory' in data) || data.returnServiceCategory == null || data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium']) &&
+        (!('returnServiceCategory' in data) || data.returnServiceCategory == null || data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van', 'luxury']) &&
         (!('returnServiceCategoryLabel' in data) || (data.returnServiceCategoryLabel is string && data.returnServiceCategoryLabel.size() <= 120)) &&
         (!('requiresCapacityReview' in data) || data.requiresCapacityReview is bool) &&
         (!('requiresPriceReview' in data) || data.requiresPriceReview is bool) &&

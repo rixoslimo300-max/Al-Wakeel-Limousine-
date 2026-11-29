@@ -66,13 +66,38 @@ test('Sedan Comfort supports up to 3 passengers and 3 bags without capacity revi
 test('SUV Premium eligibility follows the model-specific approved capacities', () => {
   const soueastAndJetour = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4, preferredCategory: 'suv_premium' });
   assert.equal(soueastAndJetour.selectedCategoryEligible, true);
-  assert.equal(soueastAndJetour.effectiveCategory, 'suv_premium');
+  assert.equal(soueastAndJetour.effectiveCategory, 'mini_van');
 
   const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1, preferredCategory: 'suv_premium' });
   assert.equal(fivePassengersOneBag.selectedCategoryEligible, true);
 
   const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5, preferredCategory: 'suv_premium' });
   assert.equal(threePassengersFiveBags.effectiveCategory, 'mini_van');
+});
+
+test('luggage and passenger thresholds force the correct larger category', () => {
+  const twoPassengersFourBags = allocateVehicleForTrip({
+    passengersCount: 2, luggageCount: 4, preferredCategory: 'suv_premium',
+  });
+  assert.equal(twoPassengersFourBags.effectiveCategory, 'mini_van');
+  assert.equal(twoPassengersFourBags.selectedCategoryEligible, true);
+
+  const twoPassengersSixBags = allocateVehicleForTrip({
+    passengersCount: 2, luggageCount: 6, preferredCategory: 'suv_premium',
+  });
+  assert.equal(twoPassengersSixBags.effectiveCategory, 'van');
+  assert.equal(twoPassengersSixBags.selectedCategoryEligible, true);
+
+  const fivePassengersOneBag = allocateVehicleForTrip({
+    passengersCount: 5, luggageCount: 1, preferredCategory: 'suv_premium',
+  });
+  assert.equal(fivePassengersOneBag.effectiveCategory, 'suv_premium');
+
+  const sixPassengersNoBags = allocateVehicleForTrip({
+    passengersCount: 6, luggageCount: 0, preferredCategory: 'suv_premium',
+  });
+  assert.equal(sixPassengersNoBags.effectiveCategory, 'van');
+  assert.equal(sixPassengersNoBags.selectedCategoryEligible, true);
 });
 
 test('Mini Van and Premium Mini Van use the Xpander and Carnival combined capacity rule', () => {

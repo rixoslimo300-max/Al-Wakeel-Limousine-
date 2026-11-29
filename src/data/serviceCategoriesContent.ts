@@ -15,7 +15,8 @@ import premiumInterior from '../assets/images/details/soueast_interior.webp';
 import premiumSeating from '../assets/images/details/soueast_seating.webp';
 import premiumFinish from '../assets/images/details/soueast_wheel.webp';
 
-import miniVanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
+import miniVanHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
+import vanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
 import miniVanFront from '../assets/images/details/xpander_front.webp';
 import miniVanFamilySeating from '../assets/images/details/xpander_seating.webp';
 import miniVanFinish from '../assets/images/details/xpander_wheel.webp';
@@ -573,8 +574,8 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     heroEyebrowAr: 'ليموزين فان للمجموعات الكبيرة · Van',
     heroTitleAr: 'عندما تتسع المجموعة… اختَر فئة الفان',
     heroSubtitleAr: 'فئة Van بسيارة Toyota Hiace M55 2026، للمجموعات حتى 10 أفراد و10 حقائب كحد أقصى. أرسل تفاصيل الوجهة والموعد للحصول على عرض السعر قبل التأكيد.',
-    heroImageUrl: '',
-    heroImageAltAr: 'فئة فان Toyota Hiace M55 2026 للمجموعات',
+    heroImageUrl: vanHero,
+    heroImageAltAr: 'سيارة Toyota Hiace M55 2026 لفئة Van',
     capacitySummaryAr: 'حتى 10 أفراد',
     luggageSummaryAr: 'حتى 10 حقائب',
     capacityRuleSummaryAr: 'السعة المعتمدة لفئة Toyota Hiace M55 2026 تصل إلى 10 أفراد مع 10 حقائب أو أقل. هذه السعة تخص فئة Van ولا تنطبق على ميني فان أو أي فئة أخرى.',
@@ -593,7 +594,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       { titleAr: 'للمطارات والرحلات الخاصة', detailAr: 'يمكن طلب الفئة للانتقالات بين الإسكندرية والمطارات أو للوجهات الأخرى بعد مراجعة المسار.' },
       { titleAr: 'عرض سعر قبل التأكيد', detailAr: 'يُحدد السعر وفق الوجهة وتوقيت الرحلة وتفاصيل الطلب.' },
     ],
-    galleryShots: [],
+    galleryShots: [{ id: 'van-hiace-hero', titleAr: 'Toyota Hiace M55 2026', captionAr: 'الفئة المخصصة للمجموعات الكبيرة.', altAr: 'سيارة Toyota Hiace M55 2026 لفئة Van', imageUrl: vanHero, aspect: '16:9', width: 1200, height: 675 }],
     geoFaqItems: [
       { questionAr: 'كم عدد الركاب والحقائب في فئة Van؟', answerAr: 'تستوعب فئة Toyota Hiace M55 2026 حتى 10 أفراد مع 10 حقائب أو أقل. هذه السعة خاصة بفئة Van وحدها.' },
       { questionAr: 'هل فئة Van هي نفسها Mini Van؟', answerAr: 'لا. Mini Van تمثل Mitsubishi Xpander 2026 بسعة مختلفة، أما Van فهي Toyota Hiace M55 2026 للمجموعات حتى 10 أفراد و10 حقائب.' },
@@ -603,7 +604,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
   luxury: {
     slug: 'luxury',
     categoryKey: 'luxury',
-    titleAr: 'لاكجري',
+    titleAr: 'فاخرة',
     titleEn: 'Luxury',
     cardHeadlineAr: 'حضور استثنائي لرحلاتك الخاصة',
     cardSummaryAr: 'فئة Luxury بسيارة Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع السعة والسعر وفق تفاصيل الرحلة قبل تأكيد الحجز.',

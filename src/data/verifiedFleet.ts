@@ -2,6 +2,7 @@ import soueastS07Img from '../assets/images/fleet_soueast_s07.webp';
 import kiaSportageImg from '../assets/images/fleet_kia_sportage_2027.webp';
 import kiaCarnivalImg from '../assets/images/fleet_kia_carnival_2027.webp';
 import xpanderGray2027Img from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
+import toyotaHiaceM55Img from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
 
@@ -45,7 +46,7 @@ export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
   'kia-sportage': kiaSportageImg,
   'kia-carnival': kiaCarnivalImg,
   'mitsubishi-xpander': xpanderGray2027Img,
-  'toyota-hiace-m55': '',
+  'toyota-hiace-m55': toyotaHiaceM55Img,
   'hyundai-elantra-cn7': elantraGrey2027Img,
   'toyota-corolla': corollaGrey2027Img,
   'mercedes-s-class': 'https://content.presspage.com/uploads/2891/d02b6433-e3ff-43f1-ad52-b32652dfd0fe/1920_mercedes-benz_new_s-class_8.jpg',
@@ -140,8 +141,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     descriptionAr:
       'فئة Toyota Hiace M55 2026 للمجموعات حتى 10 أفراد و10 حقائب أو أقل. لم يُعتمد لون محدد في بيانات الأسطول.',
     features: ['حتى 10 أفراد', 'حتى 10 حقائب', 'فئة Van مستقلة', 'السعة تخص Hiace وحدها'],
-    imageUrl: '',
-    imageUnavailableReasonAr: 'لم تُضف صورة معتمدة للسيارة إلى مكتبة صور المشروع بعد.'
+    imageUrl: toyotaHiaceM55Img
   },
   {
     id: 'hyundai-elantra-cn7',
