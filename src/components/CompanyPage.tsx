@@ -72,13 +72,17 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     const previousTitle = document.title;
     const description = document.querySelector('meta[name="description"]');
     const previousDescription = description?.getAttribute('content') || '';
+    const canonical = document.querySelector('link[rel="canonical"]');
+    const previousCanonical = canonical?.getAttribute('href') || '';
     document.title = `${page.title} | Al Wakeel Limousine`;
     description?.setAttribute('content', page.intro);
+    canonical?.setAttribute('href', `https://al-wakeel-limousine.pages.dev/${slug}`);
     return () => {
       document.title = previousTitle;
       if (description && previousDescription) description.setAttribute('content', previousDescription);
+      if (canonical && previousCanonical) canonical.setAttribute('href', previousCanonical);
     };
-  }, [page]);
+  }, [page, slug]);
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : FileText;
   return (
     <main className="min-h-[70vh] bg-[#101D2D] text-[#F6F5F1]">
