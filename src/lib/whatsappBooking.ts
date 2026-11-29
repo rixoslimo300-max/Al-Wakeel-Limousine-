@@ -53,6 +53,9 @@ export interface WhatsAppBookingFormData {
   returnTime: string;
   returnPickupLocation: string;
   returnDropoffLocation: string;
+  returnAirline: string;
+  returnFlightNumber: string;
+  returnActualArrivalTime: string;
   returnUseDifferentCategory: boolean;
   returnServiceCategory: ServiceCategoryKey | null;
 
@@ -65,6 +68,7 @@ export interface WhatsAppBookingFormData {
   // Stage 3 — Customer Information & Review
   fullName: string;
   phone: string;
+  isCompanyBooking: boolean;
   companyName: string;
   notes?: string;
   consentAccepted?: boolean;
@@ -528,7 +532,7 @@ export function buildStructuredWhatsAppBookingMessage(
     `رقم الهاتف: ${sanitizeText(data.phone)}`,
   ];
 
-  const company = sanitizeText(data.companyName);
+  const company = data.isCompanyBooking ? sanitizeText(data.companyName) : '';
   if (company) {
     lines.push(`الشركة: ${company}`);
   }
@@ -543,7 +547,7 @@ export function buildStructuredWhatsAppBookingMessage(
     `الوقت: ${formatReadableTime(data.tripTime)}`
   );
 
-  if (data.tripType === 'استقبال من المطار') {
+  if (shouldShowAirportFlightFields(data.tripType)) {
     const airline = sanitizeText(data.airline);
     const flightNumber = sanitizeText(data.flightNumber);
     const actualArrival = sanitizeText(data.actualArrivalTime);
@@ -581,6 +585,15 @@ export function buildStructuredWhatsAppBookingMessage(
       `الوقت: ${formatReadableTime(data.returnTime)}`,
       `فئة الخدمة للعودة: ${finalReturnCategoryMeta.fullLabelAr}`
     );
+
+    if (shouldShowAirportFlightFields(inferTripTypeFromRoute(data.returnPickupLocation, data.returnDropoffLocation))) {
+      const returnAirline = sanitizeText(data.returnAirline);
+      const returnFlightNumber = sanitizeText(data.returnFlightNumber);
+      const returnArrival = sanitizeText(data.returnActualArrivalTime);
+      if (returnAirline) lines.push(`شركة طيران العودة: ${returnAirline}`);
+      if (returnFlightNumber) lines.push(`رقم رحلة العودة: ${returnFlightNumber}`);
+      if (returnArrival) lines.push(`موعد وصول العودة: ${formatReadableTime(returnArrival)}`);
+    }
   }
 
   lines.push('', `سعر رحلة الذهاب: ${formatPriceLineValue(summary.outboundPriceEgp)}`);
