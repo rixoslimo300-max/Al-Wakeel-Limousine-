@@ -446,7 +446,7 @@ export default function App() {
         </div>
       )}
 
-      {activeTab === 'home' && activeCategorySlug && (
+      {!isStandaloneBookingPage && activeTab === 'home' && activeCategorySlug && (
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center bg-[#101D2D] text-[#C9A96B] text-sm">
