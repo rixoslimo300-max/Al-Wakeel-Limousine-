@@ -59,9 +59,9 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B]">
-                <span className="font-latin text-2xl tracking-[0.25em]">LUXURY</span>
-                <span className="mt-2 text-sm">Mercedes-Benz S-Class 2026</span>
-                <span className="mt-1 text-xs text-[#9A9A96]">الصورة التعريفية للفئة قيد الإضافة</span>
+                <span className="font-latin text-2xl tracking-[0.25em]">{spec.categoryKey === 'luxury' ? 'LUXURY' : 'VAN'}</span>
+                <span className="mt-2 text-sm">{spec.categoryKey === 'luxury' ? 'Mercedes-Benz S-Class 2026 · Black' : 'Toyota Hiace M55 2026'}</span>
+                <span className="mt-1 text-xs text-[#9A9A96]">الصورة التعريفية المعتمدة قيد الإضافة</span>
               </div>
             )}
             <div
