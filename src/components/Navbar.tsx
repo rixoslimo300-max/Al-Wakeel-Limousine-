@@ -176,7 +176,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const isGoogleUser = Boolean(user && !user.isAnonymous);
 
   const navItems: Array<{
-    id: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin';
+    id: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin' | 'profile';
     label: string;
     icon?: React.ComponentType<{ className?: string }>;
     isAdmin?: boolean;
