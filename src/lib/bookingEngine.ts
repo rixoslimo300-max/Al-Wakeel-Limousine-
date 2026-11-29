@@ -678,7 +678,7 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allocation.allowedCategories.includes('suv_premium'),
-        disabledReasonAr: suvPremiumEligible ? null : 'الحد الأقصى لفئة Premium هو 4 ركاب و4 حقائب.',
+        disabledReasonAr: allocation.allowedCategories.includes('suv_premium') ? null : 'الحد الأقصى لفئة Premium هو 4 ركاب و4 حقائب.',
         maxPassengers: 4,
         maxLuggage: 4,
         capacitySummaryAr: SERVICE_CATEGORIES.suv_premium.capacitySummaryAr,
