@@ -102,13 +102,13 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <form
           onSubmit={handleSubmit}
-          className="aw-booking-panel bg-[#152438]/95 backdrop-blur-md border border-[#C9A96B]/30 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl shadow-black/40 space-y-3.5"
+          className="aw-booking-panel bg-[#252525]/95 backdrop-blur-md border border-[#C9A96B]/30 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl shadow-black/40 space-y-3.5"
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 lg:gap-4 items-end text-right">
 
             {/* Pickup Origin */}
             <div className="lg:col-span-3">
-              <label htmlFor="qb-origin" className="block font-label text-[#91B9C8] mb-1.5">
+              <label htmlFor="qb-origin" className="block font-label text-[#B7B7B7] mb-1.5">
                 نقطة الانطلاق
               </label>
               <div className="relative">
@@ -117,7 +117,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   id="qb-origin"
                   value={originSelect}
                   onChange={(e) => setOriginSelect(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
                 >
                   {STANDARD_JOURNEY_LOCATIONS.map((loc) => (
                     <option key={loc.id} value={loc.labelAr}>
@@ -133,7 +133,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   placeholder="أدخل نقطة الانطلاق..."
                   value={customOrigin}
                   onChange={(e) => setCustomOrigin(e.target.value)}
-                  className="mt-2 w-full min-h-[42px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
+                  className="mt-2 w-full min-h-[42px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
                 />
               )}
             </div>
@@ -141,7 +141,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             {/* Destination + Quick Swap */}
             <div className="lg:col-span-3">
               <div className="flex items-center justify-between mb-1.5">
-                <label htmlFor="qb-destination" className="block font-label text-[#91B9C8]">
+                <label htmlFor="qb-destination" className="block font-label text-[#B7B7B7]">
                   الوجهة المقصودة
                 </label>
                 <button
@@ -160,7 +160,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   id="qb-destination"
                   value={destSelect}
                   onChange={(e) => setDestSelect(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
                 >
                   {STANDARD_JOURNEY_LOCATIONS.map((loc) => (
                     <option key={loc.id} value={loc.labelAr}>
@@ -176,14 +176,14 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   placeholder="مثال: الساحل الشمالي / مارينا..."
                   value={customDest}
                   onChange={(e) => setCustomDest(e.target.value)}
-                  className="mt-2 w-full min-h-[42px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
+                  className="mt-2 w-full min-h-[42px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
                 />
               )}
             </div>
 
             {/* Passengers Count (1..10) */}
             <div className="lg:col-span-1">
-              <label htmlFor="qb-passengers" className="block font-label text-[#91B9C8] mb-1.5">
+              <label htmlFor="qb-passengers" className="block font-label text-[#B7B7B7] mb-1.5">
                 عدد الركاب
               </label>
               <div className="relative">
@@ -192,7 +192,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   id="qb-passengers"
                   value={passengersCount}
                   onChange={(e) => setPassengersCount(Number(e.target.value))}
-                  className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
                 >
                   {PASSENGER_OPTIONS.map((count) => (
                     <option key={count} value={count}>
@@ -205,15 +205,15 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
 
             {/* Luggage Count */}
             <div className="lg:col-span-1">
-              <label htmlFor="qb-luggage" className="block font-label text-[#91B9C8] mb-1.5">عدد الحقائب</label>
-              <select id="qb-luggage" value={luggageCount} onChange={(e) => setLuggageCount(Number(e.target.value))} className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+              <label htmlFor="qb-luggage" className="block font-label text-[#B7B7B7] mb-1.5">عدد الحقائب</label>
+              <select id="qb-luggage" value={luggageCount} onChange={(e) => setLuggageCount(Number(e.target.value))} className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
                 {LUGGAGE_OPTIONS.map((count) => <option key={count} value={count}>{count}</option>)}
               </select>
             </div>
 
             {/* Preferred Date */}
             <div className="lg:col-span-2">
-              <label htmlFor="qb-date" className="block font-label text-[#91B9C8] mb-1.5">
+              <label htmlFor="qb-date" className="block font-label text-[#B7B7B7] mb-1.5">
                 تاريخ الرحلة
               </label>
               <div className="relative">
@@ -224,7 +224,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   min={getLocalDateInputValue()}
                   value={travelDate}
                   onChange={(e) => setTravelDate(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none"
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none"
                 />
               </div>
             </div>
@@ -233,7 +233,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             <div className="lg:col-span-2">
               <button
                 type="submit"
-                className="aw-premium-cta w-full min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm whitespace-nowrap"
+                className="aw-premium-cta w-full min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm whitespace-nowrap"
               >
                 <span>احجز رحلتك الآن</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -250,7 +250,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   ? 'text-red-300'
                   : livePreview.type === 'fixed'
                     ? 'text-[#DFC89B]'
-                    : 'text-[#91B9C8]'
+                    : 'text-[#B7B7B7]'
               }`}
             >
               <CatalogRefreshBar active={isPricingSyncBusy} />
