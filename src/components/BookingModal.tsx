@@ -2223,6 +2223,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[#C9A96B] mx-1">←</span>{' '}
                             {formData.returnDropoffLocation}
                           </p>
+                          {shouldShowAirportFlightFieldsForRoute(formData.returnPickupLocation) &&
+                            (formData.returnAirline.trim() || formData.returnFlightNumber.trim() || formData.returnActualArrivalTime.trim()) && (
+                              <p className="text-xs text-[#91B9C8]">
+                                {[
+                                  formData.returnAirline.trim() ? `الطيران: ${formData.returnAirline.trim()}` : '',
+                                  formData.returnFlightNumber.trim() ? `الرحلة: ${formData.returnFlightNumber.trim()}` : '',
+                                  formData.returnActualArrivalTime.trim() ? `الوصول الفعلي: ${formatReadableTime(formData.returnActualArrivalTime)}` : '',
+                                ].filter(Boolean).join(' · ')}
+                              </p>
+                            )}
                         </div>
                       )}
                     </div>
