@@ -2052,7 +2052,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   صورة توضيحية لفئة الخدمة
                                 </span>
                                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#152438] border border-[#C9A96B]/30 text-[#DFC89B]">
-                                  لون السيارة الظاهرة بالصورة: {pricingSummary.outboundAllocation.representativeColorAr}
+                                  لون السيارة المسجل في بيانات الأسطول: {pricingSummary.outboundAllocation.representativeColorAr}
                                 </span>
                               </div>
                               <p className="text-sm font-bold text-white">
