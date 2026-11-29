@@ -75,6 +75,8 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     maxLuggage: null,
     capacitySummaryAr: 'للمجموعات والأمتعة الأكبر — تخضع لمراجعة السعة',
   },
+  van: { key: 'van', code: 'VAN', titleAr: 'فان', titleEn: 'Van', fullLabelAr: 'Van — فان', descriptionAr: 'انتقال خاص للمجموعات الكبيرة بسيارة تويوتا هاي إيس M55؛ السعة المعتمدة حتى 10 أفراد و10 حقائب، والسعر بعد مراجعة الرحلة.', legacyVehicleCategoryId: 'tourism-van', minPassengers: 1, maxPassengers: 10, maxLuggage: 10, capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب' },
+  luxury: { key: 'luxury', code: 'LUXURY', titleAr: 'لاكجيري', titleEn: 'Luxury', fullLabelAr: 'Luxury — لاكجيري', descriptionAr: 'فئة تنفيذية مستقلة بمرسيدس S-Class 2026 السوداء؛ يتم تأكيد السعة والسعر بعد مراجعة تفاصيل الرحلة.', legacyVehicleCategoryId: 'luxury-sedan', minPassengers: 1, maxPassengers: null, maxLuggage: null, capacitySummaryAr: 'السعة تُراجع وفق تفاصيل الرحلة' },
   mini_van_premium: {
     key: 'mini_van_premium',
     code: 'PREMIUM MINI VAN',
@@ -174,9 +176,9 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
     'Mitsubishi Xpander 2027',
     'Toyota Hiace M55 2027',
   ],
-  mini_van_premium: [
-    'Kia Carnival 2027',
-  ],
+  mini_van_premium: ['Kia Carnival 2027'],
+  van: ['Toyota Hiace M55'],
+  luxury: ['Mercedes-Benz S-Class 2026 — أسود'],
 };
 
 export interface JourneyLocationOption {
@@ -297,7 +299,7 @@ export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
   'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
 
 export type MatrixVehicleId = 'soueast-s07' | 'mitsubishi-xpander' | 'toyota-hiace-m55';
-export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 'kia-carnival';
+export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 'kia-carnival' | 'mercedes-s-class';
 
 export interface VehicleAllocationResult {
   passengersCount: number;
@@ -345,6 +347,7 @@ const MATRIX_VEHICLE_META: Record<
     nameEn: 'Comfort Sedan 2027',
     colorAr: 'فيراني (رمادي معدني)',
   },
+  'mercedes-s-class': { nameAr: 'مرسيدس S-Class 2026', nameEn: 'Mercedes-Benz S-Class 2026', colorAr: 'أسود' },
   'kia-carnival': {
     nameAr: 'كيا كارنيفال 2027',
     nameEn: 'Kia Carnival 2027',
@@ -387,9 +390,10 @@ export function allocateVehicleForTrip(params: {
   if (opensMiniVanEvaluation) {
     allowedCategories.push('mini_van');
   }
-  if (premiumMiniVanEligible) {
-    allowedCategories.push('mini_van_premium');
-  }
+  if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
+  if (pax === 10 && bags <= 10) allowedCategories.push('van');
+  // Luxury is requestable as a distinct service; the team confirms capacity.
+  allowedCategories.push('luxury');
 
   // Default suggested category ONLY when no preferredCategory was chosen by the user.
   // Never silently convert an explicit preferredCategory into another category.
@@ -398,6 +402,8 @@ export function allocateVehicleForTrip(params: {
     suggestedCategory = 'sedan_comfort';
   } else if (sedanNeedsCapacityReview) {
     suggestedCategory = 'sedan_comfort';
+  } else if (pax === 10 && bags <= 10) {
+    suggestedCategory = 'van';
   } else if (bags > 3 || pax >= 5) {
     suggestedCategory = 'mini_van';
   } else {
@@ -407,15 +413,21 @@ export function allocateVehicleForTrip(params: {
   const preferredCategory = params.preferredCategory ?? null;
   const validPreferredPremiumMiniVan =
     preferredCategory === 'mini_van_premium' && premiumMiniVanEligible;
+  const preferredLuxury = preferredCategory === 'luxury';
+  const preferredVan = preferredCategory === 'van';
   const forcedMiniVanByLuggage =
-    bags > 3 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan;
+    bags > 3 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan && !preferredLuxury && !preferredVan;
   const forcedMiniVanByPassengers =
-    pax >= 5 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan;
+    pax >= 5 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan && !preferredLuxury && !preferredVan && suggestedCategory !== 'van';
   const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
 
   // A previously selected narrow category must not survive a capacity change.
   // Four passengers can move from Sedan to Premium; larger groups move to Mini Van.
-  const effectiveCategory: ServiceCategoryKey = forcedMiniVan
+  const effectiveCategory: ServiceCategoryKey = preferredLuxury
+    ? 'luxury'
+    : preferredVan
+      ? 'van'
+      : forcedMiniVan
     ? 'mini_van'
     : preferredCategory === 'sedan_comfort' && pax > 3
       ? 'suv_premium'
@@ -438,6 +450,16 @@ export function allocateVehicleForTrip(params: {
         'عدد الحقائب يتجاوز سعة فئة السيدان المريحة (حد أقصى حقيبتان تلقائيًا أو 3 حقائب بمراجعة سعة)؛ يرجى اختيار فئة أخرى مناسبة يدويًا.';
     } else if (sedanNeedsCapacityReview) {
       selectedCategoryEligible = true;
+      requiresCapacityReview = true;
+    }
+  } else if (effectiveCategory === 'luxury') {
+    requiresCapacityReview = true;
+  } else if (effectiveCategory === 'van') {
+    if (pax !== 10 || bags > 10) {
+      selectedCategoryEligible = false;
+      requiresCapacityReview = true;
+      capacityExceededErrorAr = 'فئة الفان متاحة وفق السعة المعتمدة حتى 10 أفراد و10 حقائب؛ الحالات الأخرى تحتاج مراجعة الإدارة.';
+    } else {
       requiresCapacityReview = true;
     }
   } else if (effectiveCategory === 'mini_van_premium') {
@@ -479,7 +501,11 @@ export function allocateVehicleForTrip(params: {
   }
 
   const representativeVehicleId: RepresentativeVehicleId =
-    effectiveCategory === 'mini_van_premium'
+    effectiveCategory === 'luxury'
+      ? 'mercedes-s-class'
+      : effectiveCategory === 'van'
+        ? 'toyota-hiace-m55'
+        : effectiveCategory === 'mini_van_premium'
       ? 'kia-carnival'
       : effectiveCategory === 'sedan_comfort'
         ? 'hyundai-elantra-cn7'
@@ -536,6 +562,8 @@ export function allocateVehicleForTrip(params: {
       requiresCapacityReview ||
       effectiveCategory === 'mini_van' ||
       effectiveCategory === 'mini_van_premium' ||
+      effectiveCategory === 'van' ||
+      effectiveCategory === 'luxury' ||
       !selectedCategoryEligible,
     noticeAr,
     disclaimerAr: VEHICLE_ALLOCATION_DISCLAIMER_AR,
@@ -679,6 +707,8 @@ export function evaluateVehicleCapacity(params: {
         maxLuggage: null,
         capacitySummaryAr: SERVICE_CATEGORIES.mini_van.capacitySummaryAr,
       },
+      van: { allowed: allocation.allowedCategories.includes('van'), disabledReasonAr: allocation.allowedCategories.includes('van') ? null : 'تظهر وفق السعة المعتمدة أو بعد مراجعة الإدارة.', maxPassengers: 10, maxLuggage: 10, capacitySummaryAr: SERVICE_CATEGORIES.van.capacitySummaryAr },
+      luxury: { allowed: allocation.allowedCategories.includes('luxury'), disabledReasonAr: null, maxPassengers: null, maxLuggage: null, capacitySummaryAr: SERVICE_CATEGORIES.luxury.capacitySummaryAr },
       mini_van_premium: {
         allowed: allocation.allowedCategories.includes('mini_van_premium'),
         disabledReasonAr: miniVanPremiumDisabledReason,
@@ -800,7 +830,9 @@ export function calculateTripQuote(params: {
   // - Loads requiring admin capacity review (e.g., > 3 bags or > 4 pax on non-standard sizing) -> enters review
   if (
     (resolvedCategory === 'sedan_comfort' && allocation.sedanNeedsCapacityReview) ||
-    (resolvedCategory === 'suv_premium' && allocation.requiresCapacityReview)
+    (resolvedCategory === 'suv_premium' && allocation.requiresCapacityReview) ||
+    resolvedCategory === 'luxury' ||
+    resolvedCategory === 'van'
   ) {
     return {
       valid: true,
