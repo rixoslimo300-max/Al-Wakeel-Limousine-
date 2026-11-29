@@ -29,7 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [isScrolled, setIsScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 16);
+  const [isScrolled] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -93,12 +93,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    const updateScrollState = () => setIsScrolled(window.scrollY > 16);
-    updateScrollState();
-    window.addEventListener('scroll', updateScrollState, { passive: true });
-    return () => window.removeEventListener('scroll', updateScrollState);
-  }, []);
 
   useEffect(() => {
     if (mobileMenuOpen) {
@@ -200,7 +194,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
   return (
     <>
-      <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#101D2D]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
+      <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#171717]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-2 md:gap-6">
           
           {/* Brand Logo & Title */}
@@ -210,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
             <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#C9A96B] flex items-center justify-center shadow-md shadow-black/20 group-hover:bg-[#d4b679] transition-colors shrink-0">
-              <Car className="w-5 h-5 text-[#101D2D]" />
+              <Car className="w-5 h-5 text-[#171717]" />
             </div>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
@@ -259,7 +253,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <a
               href="tel:+201000053774"
-              className="hidden xl:flex items-center gap-2 text-xs text-[#91B9C8] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
+              className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
               <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">+201000053774</span>
@@ -270,7 +264,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             <button
               type="button"
               onClick={onOpenBooking}
-              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
+              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
             >
               احجز رحلتك
             </button>
@@ -278,7 +272,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             {/* Desktop Auth */}
             <div className="hidden lg:flex items-center">
               {isGoogleUser && user ? (
-                <div className="flex items-center gap-2 bg-[#152438] border border-[#C9A96B]/25 px-2.5 py-1.5 rounded-xl">
+                <div className="flex items-center gap-2 bg-[#252525] border border-[#C9A96B]/25 px-2.5 py-1.5 rounded-xl">
                   {profilePhoto && !avatarError ? (
                     <img
                       src={profilePhoto || undefined}
@@ -288,7 +282,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                       className="w-7 h-7 rounded-full object-cover border border-[#C9A96B]/60"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded-full bg-[#101D2D] border border-[#C9A96B]/40 flex items-center justify-center">
+                    <div className="w-7 h-7 rounded-full bg-[#171717] border border-[#C9A96B]/40 flex items-center justify-center">
                       <UserIcon className="w-3.5 h-3.5 text-[#C9A96B]" />
                     </div>
                   )}
@@ -310,7 +304,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   type="button"
                   onClick={handleLogin}
                   aria-label={user?.isAnonymous ? 'ربط بحساب جوجل' : 'تسجيل الدخول'}
-                  className="flex items-center gap-1.5 bg-[#152438] hover:bg-[#1c2f48] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
                 >
                   {user?.isAnonymous ? (
                     <Link2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
@@ -328,7 +322,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               onClick={() => setMobileMenuOpen(true)}
               aria-label="فتح قائمة التنقل"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#152438] border border-[#C9A96B]/30 flex items-center justify-center text-[#F6F5F1] hover:border-[#C9A96B]/60 transition-colors shrink-0"
+              className="lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 flex items-center justify-center text-[#F6F5F1] hover:border-[#C9A96B]/60 transition-colors shrink-0"
             >
               <Menu className="w-5 h-5 text-[#C9A96B]" />
             </button>
@@ -349,14 +343,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             className="fixed inset-0 bg-[#08101A]/80 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="fixed top-0 bottom-0 right-0 w-[86%] max-w-sm bg-[#101D2D] border-l border-[#C9A96B]/25 shadow-2xl flex flex-col justify-between overflow-y-auto">
+          <div className="fixed top-0 bottom-0 right-0 w-[86%] max-w-sm bg-[#171717] border-l border-[#C9A96B]/25 shadow-2xl flex flex-col justify-between overflow-y-auto">
             
             <div>
               {/* Drawer Header */}
-              <div className="flex items-center justify-between px-5 h-16 border-b border-[#C9A96B]/20 bg-[#152438]/60">
+              <div className="flex items-center justify-between px-5 h-16 border-b border-[#C9A96B]/20 bg-[#252525]/60">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-[#C9A96B] flex items-center justify-center shrink-0">
-                    <Car className="w-4 h-4 text-[#101D2D]" />
+                    <Car className="w-4 h-4 text-[#171717]" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>
@@ -367,7 +361,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="إغلاق القائمة"
-                  className="w-10 h-10 rounded-xl bg-[#152438] border border-[#C9A96B]/25 flex items-center justify-center text-[#9A9A96] hover:text-white"
+                  className="w-10 h-10 rounded-xl bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-center text-[#9A9A96] hover:text-white"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -375,7 +369,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
               {/* Navigation Links */}
               <div className="p-5 space-y-1.5">
-                <p className="font-label text-[#91B9C8] px-2 pb-1">القائمة الرئيسية</p>
+                <p className="font-label text-[#B7B7B7] px-2 pb-1">القائمة الرئيسية</p>
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
@@ -386,8 +380,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                       onClick={() => handleNav(item.id)}
                       className={`w-full flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
                         isActive
-                          ? 'bg-[#152438] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'
-                          : 'text-[#F6F5F1] hover:bg-[#152438]/60 border border-transparent'
+                          ? 'bg-[#252525] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'
+                          : 'text-[#F6F5F1] hover:bg-[#252525]/60 border border-transparent'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 text-sm">
@@ -410,16 +404,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                     setMobileMenuOpen(false);
                     onOpenBooking();
                   }}
-                  className="w-full min-h-[48px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm shadow-lg"
+                  className="w-full min-h-[48px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm shadow-lg"
                 >
                   احجز رحلتك
                 </button>
 
                 <a
                   href="tel:+201000053774"
-                  className="w-full min-h-[46px] rounded-xl bg-[#152438] border border-[#C9A96B]/25 px-4 flex items-center justify-between text-sm text-[#F6F5F1]"
+                  className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/25 px-4 flex items-center justify-between text-sm text-[#F6F5F1]"
                 >
-                  <span className="flex items-center gap-2 text-[#91B9C8]">
+                  <span className="flex items-center gap-2 text-[#B7B7B7]">
                     <PhoneCall className="w-4 h-4 text-[#C9A96B]" />
                     <span>مكتب الحجز</span>
                   </span>
@@ -429,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             </div>
 
             {/* Drawer Account Footer */}
-            <div className="p-5 border-t border-[#C9A96B]/20 bg-[#152438]/40">
+            <div className="p-5 border-t border-[#C9A96B]/20 bg-[#252525]/40">
               {isGoogleUser && user ? (
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -442,7 +436,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                         className="w-9 h-9 rounded-full object-cover border border-[#C9A96B]/60 shrink-0"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#101D2D] border border-[#C9A96B]/40 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-[#171717] border border-[#C9A96B]/40 flex items-center justify-center shrink-0">
                         <UserIcon className="w-4 h-4 text-[#C9A96B]" />
                       </div>
                     )}
@@ -454,7 +448,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#101D2D] border border-[#C9A96B]/20 text-xs text-red-300 hover:text-red-200 flex items-center gap-1.5 shrink-0"
+                    className="min-h-[40px] px-3 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-xs text-red-300 hover:text-red-200 flex items-center gap-1.5 shrink-0"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>خروج</span>
@@ -464,7 +458,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <button
                   type="button"
                   onClick={handleLogin}
-                  className="w-full min-h-[46px] rounded-xl bg-[#152438] border border-[#C9A96B]/30 text-sm font-medium text-white flex items-center justify-center gap-2"
+                  className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 text-sm font-medium text-white flex items-center justify-center gap-2"
                 >
                   {user?.isAnonymous ? (
                     <Link2 className="w-4 h-4 text-[#C9A96B]" />
@@ -482,8 +476,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
       {/* Credential Already In Use Conflict Dialog */}
       {authConflictOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/85 backdrop-blur-md" role="dialog" aria-modal="true">
-          <div className="bg-[#152438] border border-[#C9A96B]/35 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 text-right shadow-2xl text-[#F6F5F1]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101010]/85 backdrop-blur-md" role="dialog" aria-modal="true">
+          <div className="bg-[#252525] border border-[#C9A96B]/35 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 text-right shadow-2xl text-[#F6F5F1]">
             <div className="flex items-center gap-2.5 text-[#C9A96B]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <h3 className="font-card-heading text-white">حساب جوجل مسجل مسبقاً</h3>
@@ -495,14 +489,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <button
                 type="button"
                 onClick={handleSwitchToExistingGoogle}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm px-4"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4"
               >
                 التبديل لحساب جوجل المسجل
               </button>
               <button
                 type="button"
                 onClick={() => setAuthConflictOpen(false)}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#101D2D] border border-[#C9A96B]/25 text-[#9A9A96] hover:text-white text-sm px-4"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#171717] border border-[#C9A96B]/25 text-[#9A9A96] hover:text-white text-sm px-4"
               >
                 البقاء في الجلسة الحالية
               </button>
