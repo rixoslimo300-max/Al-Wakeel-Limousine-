@@ -138,6 +138,7 @@ export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
   'mini-van-premium',
   'van',
   'luxury',
+];
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
   if (!value) return false;
