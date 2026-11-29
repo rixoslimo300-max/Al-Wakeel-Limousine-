@@ -16,8 +16,10 @@ interface NavbarProps {
       | 'why-al-wakeel'
       | 'contact'
       | 'contact-footer'
+      | 'profile'
       | 'my-bookings'
       | 'admin'
+      | 'profile'
   ) => void;
   onOpenBooking: () => void;
 }
@@ -158,6 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       | 'contact-footer'
       | 'my-bookings'
       | 'admin'
+      | 'profile'
   ) => {
     setMobileMenuOpen(false);
     onNavigateSection(target);
@@ -184,6 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     { id: 'fleet', label: 'فئات الخدمة' },
     { id: 'contact', label: 'تواصل معنا' },
     ...(user ? [{ id: 'my-bookings' as const, label: 'سجل الحجوزات', icon: Calendar }] : []),
+    ...(isGoogleUser ? [{ id: 'profile' as const, label: 'بروفايل العميل', icon: UserIcon }] : []),
     ...(isAdmin ? [{ id: 'admin' as const, label: 'الإدارة', icon: Wrench, isAdmin: true }] : []),
   ];
 
