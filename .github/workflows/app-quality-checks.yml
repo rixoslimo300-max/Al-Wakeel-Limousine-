@@ -6,10 +6,12 @@ on:
       - ai-development
       - main
       - integration/main-validation
+      - feat/luxury-category-and-capacity-review
   pull_request:
     branches:
       - main
       - ai-development
+      - feat/smart-booking-foundation
 
 permissions:
   contents: read
