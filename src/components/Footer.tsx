@@ -8,7 +8,7 @@ import {
 } from '../data/seoCatalog';
 
 interface FooterProps {
-  onNavigate?: (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer') => void;
+  onNavigate?: (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer' | 'about' | 'vision' | 'privacy-policy' | 'company-policy' | 'profile' | 'my-bookings' | 'admin') => void;
   onOpenBooking?: () => void;
   onOpenCategoryPage?: (slug: ServiceCategorySlug) => void;
 }
@@ -21,7 +21,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenBooking,
   onOpenCategoryPage,
 }) => {
-  const handleNav = (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer') => {
+  const handleNav = (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer' | 'about' | 'vision' | 'privacy-policy' | 'company-policy' | 'profile' | 'my-bookings' | 'admin') => {
     if (onNavigate) {
       onNavigate(target);
     }
@@ -100,12 +100,15 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={() => handleNav('why-al-wakeel')}
+                  onClick={() => handleNav('about')}
                   className="hover:text-white transition-colors py-1 text-right"
                 >
                   من نحن
                 </button>
               </li>
+              <li><button type="button" onClick={() => handleNav('vision')} className="hover:text-white transition-colors py-1 text-right">رؤيتنا ورسالتنا</button></li>
+              <li><button type="button" onClick={() => handleNav('privacy-policy')} className="hover:text-white transition-colors py-1 text-right">سياسة الخصوصية</button></li>
+              <li><button type="button" onClick={() => handleNav('company-policy')} className="hover:text-white transition-colors py-1 text-right">سياسة الشركة وشروط الخدمة</button></li>
               <li>
                 <button
                   type="button"
