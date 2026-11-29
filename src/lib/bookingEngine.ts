@@ -494,6 +494,8 @@ export function allocateVehicleForTrip(params: {
     suggestedCategory = 'sedan_comfort';
   } else if (sedanNeedsCapacityReview) {
     suggestedCategory = 'sedan_comfort';
+  } else if (suvPremiumEligible) {
+    suggestedCategory = 'suv_premium';
   } else if (vanEligible) {
     suggestedCategory = 'van';
   } else if (opensMiniVanEvaluation) {
@@ -622,9 +624,10 @@ export function allocateVehicleForTrip(params: {
   } else if (bags > 4) {
     noticeAr =
       'تفاصيل السعة تتطلب مراجعة الإدارة قبل تحديد المركبة المناسبة.';
-  } else if (pax > 4) {
-    noticeAr =
-      'لأن عدد الركاب 5 أو أكثر، تم توجيه الحجز تلقائيًا إلى فئة ميني فان. يظل التخصيص الفعلي خاضعًا لمراجعة الإدارة.';
+  } else if (effectiveCategory === 'van') {
+    noticeAr = 'تفاصيل الحمولة تناسب فئة Van بسيارة Toyota Hiace M55 2026، بسعة حتى 10 أفراد و10 حقائب.';
+  } else if (effectiveCategory === 'mini_van' || effectiveCategory === 'mini_van_premium') {
+    noticeAr = 'تم ترشيح فئة الميني فان وفق عدد الركاب والحقائب معًا، ويُراجع التخصيص والسعر قبل التأكيد.';
   } else if (preferredCategory === 'sedan_comfort' && pax === 4) {
     noticeAr =
       'عدد الركاب يتجاوز سعة السيدان؛ تم تحديث الترشيح تلقائيًا إلى فئة بريميوم.';
@@ -761,9 +764,7 @@ export function evaluateVehicleCapacity(params: {
   const miniVanPremiumDisabledReason =
     allocation.allowedCategories.includes('mini_van_premium')
       ? null
-      : pax > 4
-        ? 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.'
-        : 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
+      : 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
 
   return {
     allowedCategories: allocation.allowedCategories,
