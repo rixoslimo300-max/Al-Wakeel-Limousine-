@@ -258,11 +258,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   }, [formData, step]);
 
   useEffect(() => {
-    if (!isOpen || !auth.currentUser || auth.currentUser.isAnonymous) {
+    const currentUser = auth.currentUser;
+    if (!isOpen || !currentUser || currentUser.isAnonymous) {
       setSavedAddresses([]);
       return;
     }
-    const stop = onSnapshot(collection(db, 'customers', auth.currentUser.uid, 'addresses'), snapshot => {
+    const stop = onSnapshot(collection(db, 'customers', currentUser.uid, 'addresses'), snapshot => {
       setSavedAddresses(snapshot.docs.map(item => ({ id: item.id, ...(item.data() as { label: string; formattedAddress: string }) })));
     }, () => setSavedAddresses([]));
     return () => stop();
