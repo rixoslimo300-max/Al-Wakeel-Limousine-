@@ -37,6 +37,8 @@ import elantraInterior from '../assets/images/details/elantra_interior.webp';
 import elantraSeating from '../assets/images/details/elantra_seating.webp';
 
 import corollaHero from '../assets/images/fleet_toyota_corolla.webp';
+import jetourX70Hero from '../../assets_originals/fleet_jetour_x70_black_1795707505343.jpg';
+import tucson2026Hero from '../../assets_originals/fleet_tucson_2026_rep_1795707505957.jpg';
 import corollaFront from '../assets/images/details/corolla_front.webp';
 import corollaWheel from '../assets/images/details/corolla_wheel.webp';
 import corollaInterior from '../assets/images/details/corolla_interior.webp';
@@ -341,7 +343,7 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
     {
       category: 'hero',
       labelAr: 'النظرة الخارجية الرئيسية',
-      captionAr: 'تويوتا كورولا 2027 باللون الفيراني (رمادي معدني) — الاعتمادية التنفيذية.',
+      captionAr: 'تويوتا كورولا ضمن فئة Comfort Sedan — الاعتمادية التنفيذية.',
       imageUrl: corollaHero,
       aspect: '16:9',
       width: 1000,
@@ -384,6 +386,28 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
       height: 600,
     },
   ],
-  'kia-grand-cerato': [],
+  'kia-k4': [],
+  'jetour-x70': [
+    {
+      category: 'hero',
+      labelAr: 'جيتور X70',
+      captionAr: 'الصورة من مكتبة المشروع لفئة Premium؛ تخصيص السيارة الفعلية حسب التوافر.',
+      imageUrl: jetourX70Hero,
+      aspect: '16:9',
+      width: 1200,
+      height: 675,
+    },
+  ],
+  'hyundai-tucson': [
+    {
+      category: 'hero',
+      labelAr: 'هيونداي توسان 2026',
+      captionAr: 'الصورة من مكتبة المشروع لفئة Premium؛ تخصيص السيارة الفعلية حسب التوافر.',
+      imageUrl: tucson2026Hero,
+      aspect: '16:9',
+      width: 1200,
+      height: 675,
+    },
+  ],
   'mercedes-s-class': [],
 };
