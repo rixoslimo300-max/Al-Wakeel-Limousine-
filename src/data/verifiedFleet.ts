@@ -1,7 +1,7 @@
 import soueastS07Img from '../assets/images/fleet_soueast_s07.webp';
 import kiaSportageImg from '../assets/images/fleet_kia_sportage_2027.webp';
 import kiaCarnivalImg from '../assets/images/fleet_kia_carnival_2027.webp';
-import xpanderGray2027Img from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
+import xpander2026GrayImg from '../../assets_originals/xpander_2026_metallic_gray_1795786862857.jpg';
 import hiaceM55WhiteImg from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
@@ -47,7 +47,7 @@ export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
   'soueast-s07': soueastS07Img,
   'kia-sportage': kiaSportageImg,
   'kia-carnival': kiaCarnivalImg,
-  'mitsubishi-xpander': xpanderGray2027Img,
+  'mitsubishi-xpander': xpander2026GrayImg,
   'toyota-hiace-m55': hiaceM55WhiteImg,
   'hyundai-elantra-cn7': elantraGrey2027Img,
   'toyota-corolla': corollaGrey2027Img,
@@ -128,7 +128,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     descriptionAr:
       'ميني فان موديل 2026 باللون الفيراني المعتمد؛ مناسبة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب.',
     features: ['ملائمة للعائلات والأمتعة', 'تخضع لمراجعة السعة', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
-    imageUrl: xpanderGray2027Img,
+    imageUrl: xpander2026GrayImg,
   },
   {
     id: 'toyota-hiace-m55',
