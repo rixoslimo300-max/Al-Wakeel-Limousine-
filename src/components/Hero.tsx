@@ -31,7 +31,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
       requestAnimationFrame(() => {
         if (imageRef.current) {
           const offset = Math.min(window.scrollY * 0.08, 32);
-          imageRef.current.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.03)`;
+          imageRef.current.style.translate = `0 ${offset.toFixed(1)}px`;
         }
         ticking = false;
       });
