@@ -75,11 +75,9 @@ export interface ServiceCategoryMarketingSpec {
   geoFaqItems: CategoryQaItem[];
 }
 
-export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR =
-  'اختيارك يحدد فئة الخدمة، أما السيارة الفعلية فيتم تخصيصها بواسطة الشركة وفقًا لاحتياجات الرحلة والتوافر. الصور المعروضة توضيحية لطبيعة فئة الخدمة.';
+export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR = '';
 
-export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR =
-  'الصور المعروضة توضيحية لطبيعة فئة الخدمة، ويتم تحديد السيارة الفعلية بواسطة الشركة وفقًا لتفاصيل الحجز والتوافر ومتطلبات الرحلة.';
+export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR = '';
 
 export const SERVICE_CATEGORIES_CONTENT: Record<
   ServiceCategorySlug,
@@ -204,9 +202,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
           'فئة سيدان مريحة عملية ومناسبة حتى 3 أفراد و3 حقائب بسعر اقتصادي ثابت للمطارات، بينما تمنحك فئة بريميوم مقصورة أرحب وارتفاعًا أكبر ومساحة أوسع تخضع لمراجعة السعة حسب تفاصيل الركاب والحقائب.',
       },
       {
-        questionAr: 'هل يتم تحديد موديل سيارة معين عند حجز فئة سيدان مريحة؟',
+        questionAr: 'ما الذي يميز فئة سيدان مريحة؟',
         answerAr:
-          'يختار العميل فئة الخدمة (سيدان مريحة)، وتتولى شركة الوكيل لخدمات الليموزين تخصيص السيارة الفعلية من الفئة المناسبة وفق تفاصيل الرحلة والتوافر.',
+          'تقدم الفئة انتقالًا خاصًا حتى 3 أفراد و3 حقائب، ويمكنك مراجعة السعر المعتمد للمسار قبل إرسال طلب الحجز.',
       },
     ],
   },
