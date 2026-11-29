@@ -56,7 +56,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              className={`aw-hero-image-enter w-full h-full object-cover object-[66%_52%] sm:object-[62%_50%] transition-all duration-700 ease-out ${heroReady ? 'opacity-100 scale-100' : 'opacity-90 scale-[1.03]'}`}
+              className="aw-hero-image-enter w-full h-full object-cover object-[66%_52%] sm:object-[62%_50%]"
             />
           </picture>
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/45 to-transparent" />
@@ -98,8 +98,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
             loading="eager"
             decoding="async"
             fetchPriority="high"
-            className={`aw-hero-image-enter w-full h-full object-cover object-[72%_54%] transition-opacity duration-700 ease-out will-change-transform ${heroReady ? 'opacity-100' : 'opacity-85'}`}
-            style={{ transform: 'translate3d(0, 0, 0) scale(1.03)' }}
+            className="aw-hero-image-enter w-full h-full object-cover object-[72%_54%] will-change-transform"
           />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#101D2D]/95 via-[#101D2D]/55 via-35% to-transparent to-62%" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/40 to-transparent" />
