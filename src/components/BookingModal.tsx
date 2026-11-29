@@ -121,6 +121,9 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnTime: '',
   returnPickupLocation: '',
   returnDropoffLocation: '',
+  returnAirline: '',
+  returnFlightNumber: '',
+  returnActualArrivalTime: '',
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
   passengersCount: '',
@@ -129,6 +132,7 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   serviceCategory: null,
   fullName: '',
   phone: '',
+  isCompanyBooking: false,
   companyName: '',
   notes: '',
 };
@@ -386,6 +390,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         next.airline = '';
         next.flightNumber = '';
         next.actualArrivalTime = '';
+      }
+
+      if ((field === 'returnPickupLocation' || field === 'returnDropoffLocation') && !shouldShowAirportFlightFields(inferTripTypeFromRoute(field === 'returnPickupLocation' ? String(value) : next.returnPickupLocation, field === 'returnDropoffLocation' ? String(value) : next.returnDropoffLocation))) {
+        next.returnAirline = '';
+        next.returnFlightNumber = '';
+        next.returnActualArrivalTime = '';
       }
 
       if (field === 'hasReturnTrip' && value === true) {
