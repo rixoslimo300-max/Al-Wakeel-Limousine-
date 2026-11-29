@@ -44,7 +44,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
   return (
     <section className="aw-cinematic-hero relative bg-[#101D2D] text-[#F6F5F1] overflow-hidden">
       {/* MOBILE & TABLET COMPOSITION */}
-      <div className="lg:hidden">
+      <div className="lg:hidden relative z-10">
         <div className="aw-hero-media relative w-full aspect-[16/10] overflow-hidden bg-[#0B1522]">
           <picture>
             <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
@@ -87,7 +87,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
       </div>
 
       {/* DESKTOP CINEMATIC COMPOSITION */}
-      <div className="hidden lg:flex relative min-h-[78vh] max-h-[820px] items-center">
+      <div className="hidden lg:flex relative z-10 min-h-[78vh] max-h-[820px] items-center">
         <div className="aw-hero-media absolute inset-0 z-0 overflow-hidden bg-[#0B1522]">
           <img
             ref={imageRef}
