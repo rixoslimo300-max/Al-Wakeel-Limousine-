@@ -167,6 +167,8 @@ test('Luxury is a distinct selectable category and always requires capacity and 
 });
 
 test('Van is a separate category and uses Hiace only at its configured 10-person capacity', () => {
+  const defaultAllocation = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10 });
+  assert.equal(defaultAllocation.effectiveCategory, 'van');
   const allocation = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10, preferredCategory: 'van' });
   assert.equal(allocation.effectiveCategory, 'van');
   assert.equal(allocation.representativeVehicleId, 'toyota-hiace-m55');
