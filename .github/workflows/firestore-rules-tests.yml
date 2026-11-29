@@ -6,7 +6,6 @@ on:
       - ai-development
       - main
       - integration/main-validation
-      - feat/luxury-category-and-capacity-review
   pull_request:
     branches:
       - main
