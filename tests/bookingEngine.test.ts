@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { inferTripTypeFromRoute } from '../src/lib/whatsappBooking.ts';
 import assert from 'node:assert/strict';
 import {
   allocateVehicleForTrip,
@@ -15,6 +16,12 @@ test('airport flight fields are shown only for airport pickup bookings', () => {
   assert.equal(shouldShowAirportFlightFields('رحلة خاصة أو سياحية'), false);
 });
 
+test('return airport flight fields follow the return route, not the outbound route', () => {
+  const returnFromAirport = inferTripTypeFromRoute('مطار برج العرب الدولي', 'الإسكندرية');
+  const returnToAirport = inferTripTypeFromRoute('الإسكندرية', 'مطار برج العرب الدولي');
+  assert.equal(shouldShowAirportFlightFields(returnFromAirport), true);
+  assert.equal(shouldShowAirportFlightFields(returnToAirport), false);
+});
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
   assert.equal(getLocalDateInputValue(localDate), '2026-11-28');
