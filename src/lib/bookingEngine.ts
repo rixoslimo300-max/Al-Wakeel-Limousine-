@@ -174,7 +174,6 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   ],
   mini_van: [
     'Mitsubishi Xpander 2027',
-    'Toyota Hiace M55 2027',
   ],
   mini_van_premium: ['Kia Carnival 2027'],
   van: ['Toyota Hiace M55'],
@@ -416,7 +415,7 @@ export function allocateVehicleForTrip(params: {
   const preferredLuxury = preferredCategory === 'luxury';
   const preferredVan = preferredCategory === 'van';
   const forcedMiniVanByLuggage =
-    bags > 3 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan && !preferredLuxury && !preferredVan;
+    bags > 3 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan && !preferredLuxury && !preferredVan && suggestedCategory !== 'van';
   const forcedMiniVanByPassengers =
     pax >= 5 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan && !preferredLuxury && !preferredVan && suggestedCategory !== 'van';
   const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
@@ -526,6 +525,10 @@ export function allocateVehicleForTrip(params: {
   } else if (effectiveCategory === 'sedan_comfort' && sedanNeedsCapacityReview) {
     noticeAr =
       'وجود 3 حقائب مع فئة السيدان المريحة يتجاوز الحد التلقائي (حقيبتان)؛ يدخل الطلب مراجعة السعة مع الإدارة دون تحويل تلقائي لفئة أخرى، ويمكنك اختيار فئة أوسع يدويًا.';
+  } else if (effectiveCategory === 'luxury') {
+    noticeAr = 'طلب فئة لاكجيري يخضع لمراجعة السعة والتوافر وتحديد السعر قبل التأكيد.';
+  } else if (effectiveCategory === 'van') {
+    noticeAr = 'طلب فئة الفان يخضع لمراجعة تفاصيل الرحلة والسعر قبل التأكيد.';
   } else if (bags > 3) {
     noticeAr =
       'لأن عدد الحقائب أكبر من 3، تم توجيه الحجز تلقائيًا إلى فئة ميني فان المناسبة للسعة. يظل التخصيص الفعلي خاضعًا لمراجعة الإدارة.';
