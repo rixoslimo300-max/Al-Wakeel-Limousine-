@@ -1615,6 +1615,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               )}
                             </div>
                           </div>
+
+                          {shouldShowAirportFlightFields(inferTripTypeFromRoute(formData.returnPickupLocation, formData.returnDropoffLocation)) && (
+                            <div className="rounded-xl border border-[#C9A96B]/20 bg-[#152438]/70 p-3.5 space-y-3">
+                              <div className="flex items-center gap-2 text-sm font-semibold text-[#DFC89B]">
+                                <Plane className="w-4 h-4" />
+                                <span>بيانات رحلة الوصول للعودة (اختياري)</span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                  <label htmlFor="bk-return-airline" className="block text-xs text-[#9A9A96] mb-1">شركة الطيران</label>
+                                  <input id="bk-return-airline" type="text" value={formData.returnAirline} onChange={(e) => updateField('returnAirline', e.target.value)} placeholder="مثال: مصر للطيران" className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                                <div>
+                                  <label htmlFor="bk-return-flight" className="block text-xs text-[#9A9A96] mb-1">رقم الرحلة</label>
+                                  <input id="bk-return-flight" type="text" dir="ltr" value={formData.returnFlightNumber} onChange={(e) => updateField('returnFlightNumber', e.target.value)} placeholder="MS 612" className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white text-left focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                                <div>
+                                  <label htmlFor="bk-return-arrival" className="block text-xs text-[#9A9A96] mb-1">موعد الوصول الفعلي</label>
+                                  <input id="bk-return-arrival" type="time" value={formData.returnActualArrivalTime} onChange={(e) => updateField('returnActualArrivalTime', e.target.value)} className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none" />
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
