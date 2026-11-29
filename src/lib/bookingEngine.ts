@@ -59,7 +59,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     minPassengers: 1,
     maxPassengers: null,
     maxLuggage: null,
-    capacitySummaryAr: 'مساحة أوسع — تُراجع السعة حسب تفاصيل الرحلة',
+    capacitySummaryAr: 'حتى 3 أفراد و4 حقائب أو 5 أفراد بحقيبة واحدة',
   },
   mini_van: {
     key: 'mini_van',
@@ -68,12 +68,12 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة للمجموعات والحمولات الأكبر (خاصة عند تجاوز 3 حقائب أو زيادة عدد الركاب)؛ تُراجع السعة والتسعير حسب تفاصيل الرحلة.',
+      'فئة ميني فان بسعة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب؛ التركيبات الأخرى تخضع لمراجعة الإدارة.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: null,
     maxLuggage: null,
-    capacitySummaryAr: 'للمجموعات والأمتعة الأكبر — تخضع لمراجعة السعة',
+    capacitySummaryAr: 'حتى 3 أفراد و5 حقائب أو 5 أفراد بحقيبة واحدة',
   },
   van: { key: 'van', code: 'VAN', titleAr: 'فان', titleEn: 'Van', fullLabelAr: 'Van — فان', descriptionAr: 'انتقال خاص للمجموعات الكبيرة بسيارة تويوتا هاي إيس M55؛ السعة المعتمدة حتى 10 أفراد و10 حقائب، والسعر بعد مراجعة الرحلة.', legacyVehicleCategoryId: 'tourism-van', minPassengers: 1, maxPassengers: 10, maxLuggage: 10, capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب' },
   luxury: { key: 'luxury', code: 'LUXURY', titleAr: 'لاكجيري', titleEn: 'Luxury', fullLabelAr: 'Luxury — لاكجيري', descriptionAr: 'فئة تنفيذية مستقلة ترتبط تشغيليًا بمرسيدس S-Class 2026 السوداء؛ السعة والسعر بعد مراجعة تفاصيل الرحلة.', legacyVehicleCategoryId: 'luxury-sedan', minPassengers: 1, maxPassengers: null, maxLuggage: null, capacitySummaryAr: 'السعة تُراجع وفق تفاصيل الرحلة' },
@@ -334,7 +334,7 @@ const MATRIX_VEHICLE_META: Record<
 > = {
   'soueast-s07': { nameAr: 'فئة بريميوم', nameEn: 'Premium', colorAr: 'حسب السيارة المتاحة' },
   'mitsubishi-xpander': {
-    nameAr: 'ميتسوبيشي إكسباندر 2027',
+    nameAr: 'فئة ميني فان',
     nameEn: 'Mitsubishi Xpander 2026',
     colorAr: 'فيراني (رمادي معدني)',
   },
@@ -358,12 +358,12 @@ const MATRIX_VEHICLE_META: Record<
 
 /**
  * Capacity-led service recommendation:
- * - Sedan Comfort is automatically eligible for 1..3 passengers and 0..2 bags.
- * - 3 bags with up to 3 passengers triggers capacity review; it does not silently become a fixed-price booking.
- * - More than 3 bags requires Mini Van by default, regardless of a stale Sedan/SUV selection.
- * - 5+ passengers also requires Mini Van. Four passengers move away from Sedan to Premium.
- * - Premium Mini Van remains selectable only within its approved 1..4 passenger / 0..5 bag capacity.
- * - Larger or exceptional loads remain subject to admin capacity review; the app never promises a specific vehicle model.
+ * - Sedan Comfort: up to 3 people and 3 bags.
+ * - Premium: up to 3 people / 4 bags, or 5 people / 1 bag or less.
+ * - Mini Van and Premium Mini Van: up to 3 people / 5 bags, or 5 people / 1 bag or less.
+ * - Van: approved maximum 10 people / 10 bags; other combinations require manual review.
+ * - Luxury: always requires capacity, availability and price review.
+ * - Unlisted combinations never receive an invented capacity approval or fixed fare.
  */
 export function allocateVehicleForTrip(params: {
   passengersCount: number;
@@ -383,17 +383,18 @@ export function allocateVehicleForTrip(params: {
 
   const allowedCategories: ServiceCategoryKey[] = [];
   if (sedanEligible) allowedCategories.push('sedan_comfort');
-  if (premiumApproved || (pax === 4) || (pax >= 5 && !miniVanApproved)) allowedCategories.push('suv_premium');
-  if (miniVanApproved || pax >= 4) allowedCategories.push('mini_van');
+  if (premiumApproved || pax === 4) allowedCategories.push('suv_premium');
+  if (miniVanApproved || pax === 4 || pax === 5) allowedCategories.push('mini_van');
   if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
-  if (pax >= 6 || vanApproved) allowedCategories.push('van');
+  if ((pax >= 6 && pax <= 10) || bags > 5 || vanApproved) allowedCategories.push('van');
   allowedCategories.push('luxury');
 
   let suggestedCategory: ServiceCategoryKey;
   if (sedanEligible) suggestedCategory = 'sedan_comfort';
   else if (pax === 10 && bags <= 10) suggestedCategory = 'van';
   else if (miniVanApproved) suggestedCategory = 'mini_van';
-  else if (pax >= 6) suggestedCategory = 'van';
+  else if (pax >= 6 || bags > 5) suggestedCategory = 'van';
+  else if (pax === 5) suggestedCategory = 'mini_van';
   else if (pax >= 4) suggestedCategory = 'suv_premium';
   else if (bags <= 4) suggestedCategory = 'suv_premium';
   else suggestedCategory = 'mini_van';
@@ -593,14 +594,12 @@ export function evaluateVehicleCapacity(params: {
   const miniVanDisabledReason =
     allocation.allowedCategories.includes('mini_van')
       ? null
-      : 'تظهر عند تجاوز 3 حقائب أو زيادة عدد الركاب.';
+      : 'تظهر وفق السعة المعتمدة أو عند الحاجة لمراجعة الإدارة.';
 
   const miniVanPremiumDisabledReason =
     allocation.allowedCategories.includes('mini_van_premium')
       ? null
-      : pax > 4
-        ? 'الحد الأقصى لفئة ميني فان بريميوم هو 4 ركاب فقط.'
-        : 'الحد الأقصى لفئة ميني فان بريميوم هو 5 حقائب فقط.';
+      : 'السعة المعتمدة: 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب. التركيبات الأخرى تحتاج مراجعة الإدارة.';
 
   return {
     allowedCategories: allocation.allowedCategories,
