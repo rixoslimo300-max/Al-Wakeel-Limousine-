@@ -41,7 +41,6 @@ import { SafeImage } from './SafeImage';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import { initialVehicles } from '../data/mockData';
 import {
-  INTERNAL_ASSIGNMENT_POOLS,
   SERVICE_CATEGORIES,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
