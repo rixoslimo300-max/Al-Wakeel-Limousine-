@@ -8,6 +8,7 @@ import {
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
+  getPremiumUpgradeAdvice,
 } from '../src/lib/bookingEngine.ts';
 
 test('airport flight fields are shown only for airport pickup bookings', () => {
@@ -189,4 +190,57 @@ test('a missing route/category price is a quote state and never a zero fare', ()
   assert.equal(quote.requiresCustomQuote, true);
   assert.equal(quote.fixedPrice, null);
   assert.equal(quote.quoteReason, 'unlisted_route');
+});
+
+test('Premium advice prioritizes a declared special occasion and uses its context', () => {
+  const advice = getPremiumUpgradeAdvice({
+    tripType: 'رحلة خاصة أو سياحية',
+    isSpecialOccasionBooking: true,
+    occasionType: 'عشاء خاص',
+    hasReturnTrip: true,
+    pickupLocation: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+  });
+  assert.equal(advice.headline, 'رحلتك مرتبطة بـعشاء خاص');
+  assert.match(advice.body, /قارن فئة Premium/);
+});
+
+test('Premium advice changes for airport pickup and never implies urgency', () => {
+  const advice = getPremiumUpgradeAdvice({
+    tripType: 'استقبال من المطار',
+    isSpecialOccasionBooking: false,
+    hasReturnTrip: false,
+    pickupLocation: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+  });
+  assert.match(advice.headline, /المطار/);
+  assert.match(advice.body, /قارن Premium/);
+  assert.doesNotMatch(advice.body, /ينفد|احجز الآن فورًا|آخر فرصة/);
+});
+
+test('Premium advice explains capacity when passenger or luggage needs make it relevant', () => {
+  const advice = getPremiumUpgradeAdvice({
+    tripType: 'انتقال داخلي',
+    isSpecialOccasionBooking: false,
+    hasReturnTrip: false,
+    pickupLocation: 'الإسكندرية',
+    passengersCount: 3,
+    luggageCount: 3,
+  });
+  assert.match(advice.body, /4 ركاب و4 حقائب/);
+  assert.match(advice.body, /3 حقائب/);
+});
+
+test('Premium advice uses a separate return-trip message when no higher-priority context applies', () => {
+  const advice = getPremiumUpgradeAdvice({
+    tripType: 'انتقال داخلي',
+    isSpecialOccasionBooking: false,
+    hasReturnTrip: true,
+    pickupLocation: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+  });
+  assert.match(advice.headline, /الرحلتين/);
 });
