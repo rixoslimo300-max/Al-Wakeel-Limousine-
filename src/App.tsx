@@ -89,7 +89,7 @@ export default function App() {
       window.location.hash
     );
   });
-  const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\\/+$/, '') === '/book';
+  const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/book';
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
 
@@ -464,7 +464,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {activeTab === 'home' && !activeCategorySlug && (
+      {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && (
         <main>
           <Hero
             onOpenBooking={handleOpenBooking}
