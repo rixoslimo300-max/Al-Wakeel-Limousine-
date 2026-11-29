@@ -46,16 +46,24 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         >
           {/* 16:9 Category Visual — Covered by the full-card accessible link */}
           <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
-            <img
-              src={spec.heroImageUrl}
-              alt={spec.heroImageAltAr}
-              width={1000}
-              height={558}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
-            />
+            {spec.heroImageUrl ? (
+              <img
+                src={spec.heroImageUrl}
+                alt={spec.heroImageAltAr}
+                width={1000}
+                height={558}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B]">
+                <span className="font-latin text-2xl tracking-[0.25em]">LUXURY</span>
+                <span className="mt-2 text-sm">Mercedes-Benz S-Class 2026</span>
+                <span className="mt-1 text-xs text-[#9A9A96]">الصورة التعريفية للفئة قيد الإضافة</span>
+              </div>
+            )}
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-[#152438] via-[#152438]/15 to-transparent pointer-events-none"
