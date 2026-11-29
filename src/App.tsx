@@ -160,7 +160,7 @@ export default function App() {
         window.location.hash
       );
       setActiveCategorySlug(slug);
-      const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+      const path = window.location.pathname.replace(/\/+$/, '') || '/';
       if (COMPANY_PAGE_PATHS[path]) setActiveTab(COMPANY_PAGE_PATHS[path]);
       else if (path === '/profile' || path === '/my-bookings' || path === '/admin') setActiveTab(path.slice(1));
       else setActiveTab('home');
