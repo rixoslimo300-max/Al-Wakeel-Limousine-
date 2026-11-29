@@ -393,7 +393,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         next.actualArrivalTime = '';
       }
 
-      if ((field === 'returnPickupLocation' || field === 'returnDropoffLocation') && !shouldShowAirportFlightFields(shouldShowAirportFlightFieldsForRoute(field === 'returnPickupLocation' ? String(value) : next.returnPickupLocation))) {
+      if ((field === 'returnPickupLocation' || field === 'returnDropoffLocation') && !shouldShowAirportFlightFieldsForRoute(field === 'returnPickupLocation' ? String(value) : next.returnPickupLocation)) {
         next.returnAirline = '';
         next.returnFlightNumber = '';
         next.returnActualArrivalTime = '';
@@ -496,7 +496,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setFormData((prev) => {
       const returnPickupLocation = prev.dropoffLocation;
       const returnDropoffLocation = prev.pickupLocation;
-      const isAirportPickup = shouldShowAirportFlightFields(shouldShowAirportFlightFieldsForRoute(returnPickupLocation));
+      const isAirportPickup = shouldShowAirportFlightFieldsForRoute(returnPickupLocation);
       return {
         ...prev,
         returnPickupLocation,
