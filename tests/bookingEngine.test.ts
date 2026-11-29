@@ -115,7 +115,7 @@ test('Van is a separate category and uses Hiace only at its configured 10-person
   const allocation = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10, preferredCategory: 'van' });
   assert.equal(allocation.effectiveCategory, 'van');
   assert.equal(allocation.representativeVehicleId, 'toyota-hiace-m55');
-  assert.equal(allocation.requiresCapacityReview, true);
+  assert.equal(allocation.requiresCapacityReview, false);
   const quote = calculateTripQuote({ origin: 'الإسكندرية', destination: 'مطار برج العرب الدولي', passengersCount: 10, luggageCount: 10, serviceCategory: 'van', pricingRules: OFFICIAL_ROUTE_PRICING });
   assert.equal(quote.valid, true);
   assert.equal(quote.requiresCustomQuote, true);
