@@ -492,11 +492,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleAutoFillReturnFromOutbound = () => {
-    setFormData((prev) => ({
-      ...prev,
-      returnPickupLocation: prev.dropoffLocation,
-      returnDropoffLocation: prev.pickupLocation,
-    }));
+    setFormData((prev) => {
+      const returnPickupLocation = prev.dropoffLocation;
+      const returnDropoffLocation = prev.pickupLocation;
+      const isAirportPickup = shouldShowAirportFlightFields(inferTripTypeFromRoute(returnPickupLocation, returnDropoffLocation));
+      return {
+        ...prev,
+        returnPickupLocation,
+        returnDropoffLocation,
+        returnAirline: isAirportPickup ? prev.returnAirline : '',
+        returnFlightNumber: isAirportPickup ? prev.returnFlightNumber : '',
+        returnActualArrivalTime: isAirportPickup ? prev.returnActualArrivalTime : '',
+      };
+    });
     setErrors((prev) => {
       const next = { ...prev };
       delete next.returnPickupLocation;
@@ -613,8 +621,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       const notesCombined = [
         formData.notes?.trim(),
-        formData.airline ? `شركة الطيران: ${formData.airline}` : '',
-        formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
+        formData.tripType === 'استقبال من المطار' && formData.airline ? `شركة الطيران: ${formData.airline}` : '',
+        formData.tripType === 'استقبال من المطار' && formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
         formData.tripType === 'استقبال من المطار' && formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
         formData.isCompanyBooking && formData.companyName ? `الجهة/الشركة: ${formData.companyName}` : '',
         shouldShowAirportFlightFields(inferTripTypeFromRoute(formData.returnPickupLocation, formData.returnDropoffLocation)) && formData.returnAirline ? `شركة طيران العودة: ${formData.returnAirline}` : '',
