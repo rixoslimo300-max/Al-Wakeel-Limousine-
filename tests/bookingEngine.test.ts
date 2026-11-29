@@ -27,6 +27,21 @@ test('Sedan Comfort accepts up to 3 people and 3 bags', () => {
   assert.equal(quote.requiresCustomQuote, false);
 });
 
+test('Default class recommendation follows the smallest approved fit without inventing capacity', () => {
+  const threePeopleFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
+  assert.equal(threePeopleFourBags.effectiveCategory, 'suv_premium');
+  assert.equal(threePeopleFourBags.requiresCapacityReview, false);
+  const fivePeopleOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
+  assert.equal(fivePeopleOneBag.effectiveCategory, 'mini_van');
+  assert.equal(fivePeopleOneBag.requiresCapacityReview, false);
+  const fourPeople = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 1 });
+  assert.equal(fourPeople.effectiveCategory, 'suv_premium');
+  assert.equal(fourPeople.requiresCapacityReview, true);
+  const sixPeople = allocateVehicleForTrip({ passengersCount: 6, luggageCount: 1 });
+  assert.equal(sixPeople.effectiveCategory, 'van');
+  assert.equal(sixPeople.requiresCapacityReview, true);
+});
+
 test('Premium only auto-accepts the approved capacity combinations; unlisted combinations require review', () => {
   const approvedThree = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4, preferredCategory: 'suv_premium' });
   assert.equal(approvedThree.effectiveCategory, 'suv_premium');
