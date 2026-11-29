@@ -25,6 +25,7 @@ import carnivalFront from '../assets/images/details/carnival_front.webp';
 import carnivalInterior from '../assets/images/details/carnival_interior.webp';
 import carnivalVipSeating from '../assets/images/details/carnival_seating.webp';
 import carnivalFinish from '../assets/images/details/carnival_wheel.webp';
+import vanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
 
 export interface CategoryVisualShot {
   id: string;
@@ -571,8 +572,8 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     heroEyebrowAr: 'ليموزين فان للمجموعات الكبيرة · Van',
     heroTitleAr: 'عندما تتسع المجموعة… اختَر فئة الفان',
     heroSubtitleAr: 'فئة Van بسيارة Toyota Hiace M55 2026، للمجموعات حتى 10 أفراد و10 حقائب كحد أقصى. أرسل تفاصيل الوجهة والموعد للحصول على عرض السعر قبل التأكيد.',
-    heroImageUrl: '',
-    heroImageAltAr: 'فئة فان Toyota Hiace M55 2026 للمجموعات',
+    heroImageUrl: vanHero,
+    heroImageAltAr: 'سيارة Toyota Hiace M55 2026 لفئة Van',
     capacitySummaryAr: 'حتى 10 أفراد',
     luggageSummaryAr: 'حتى 10 حقائب',
     capacityRuleSummaryAr: 'السعة المعتمدة لفئة Toyota Hiace M55 2026 تصل إلى 10 أفراد مع 10 حقائب أو أقل. هذه السعة تخص فئة Van ولا تنطبق على ميني فان أو أي فئة أخرى.',
