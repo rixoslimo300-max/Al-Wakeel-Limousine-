@@ -60,7 +60,7 @@ const ROUTE_PATHS: Record<string, string> = {
 
 function getInitialTab(): string {
   if (typeof window === 'undefined') return 'home';
-  const path = window.location.pathname.replace(/\\/+$/, '') || '/';
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
   if (path === '/profile') return 'profile';
   if (path === '/my-bookings') return 'my-bookings';
@@ -534,7 +534,15 @@ export default function App() {
         </main>
       )}
 
-      {COMPANY_PAGE_TABS.has(activeTab) && (\n        <CompanyPage slug={activeTab as CompanyPageSlug} onBack={() => handleNavigateSection('home')} />\n      )}\n\n      {activeTab === 'profile' && (\n        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} />\n      )}\n\n      {activeTab === 'my-bookings' && (
+      {COMPANY_PAGE_TABS.has(activeTab) && (
+        <CompanyPage slug={activeTab as CompanyPageSlug} onBack={() => handleNavigateSection('home')} />
+      )}
+
+      {activeTab === 'profile' && (
+        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} />
+      )}
+
+      {activeTab === 'my-bookings' && (
         <Suspense
           fallback={
             <div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] font-medium text-sm">
