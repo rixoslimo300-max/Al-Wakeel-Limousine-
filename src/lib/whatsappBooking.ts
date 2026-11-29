@@ -89,6 +89,11 @@ function isTimeAlreadyPassed(dateValue: string, timeValue: string): boolean {
   return timeValue <= currentLocalTime;
 }
 
+/** Flight details are relevant only when the customer is being picked up from an airport. */
+export function shouldShowAirportFlightFields(tripType: string | undefined | null): boolean {
+  return normalizeTripType(tripType) === 'استقبال من المطار';
+}
+
 export function normalizeTripType(raw: string | undefined | null): TripTypeOption {
   const cleaned = sanitizeText(raw);
   if ((TRIP_TYPE_OPTIONS as readonly string[]).includes(cleaned)) {
