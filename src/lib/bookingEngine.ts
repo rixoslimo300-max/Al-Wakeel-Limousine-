@@ -392,8 +392,10 @@ export function allocateVehicleForTrip(params: {
   let suggestedCategory: ServiceCategoryKey;
   if (sedanEligible) suggestedCategory = 'sedan_comfort';
   else if (pax === 10 && bags <= 10) suggestedCategory = 'van';
-  else if (miniVanApproved) suggestedCategory = 'mini_van';
+  else if (pax === 5 && bags <= 1) suggestedCategory = 'mini_van';
+  else if (premiumApproved) suggestedCategory = 'suv_premium';
   else if (pax >= 6 || bags > 5) suggestedCategory = 'van';
+  else if (miniVanApproved) suggestedCategory = 'mini_van';
   else if (pax === 5) suggestedCategory = 'mini_van';
   else if (pax >= 4) suggestedCategory = 'suv_premium';
   else if (bags <= 4) suggestedCategory = 'suv_premium';
