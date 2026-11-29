@@ -379,15 +379,20 @@ footer[id] {
 
 .booking-modal-premium {
   isolation: isolate;
-  background:
-    radial-gradient(ellipse at 8% 0%, rgba(212, 180, 119, .10), transparent 34%),
-    radial-gradient(ellipse at 100% 70%, rgba(255, 255, 255, .025), transparent 38%),
-    linear-gradient(155deg, #222222 0%, #171717 48%, #101010 100%);
-  border-color: rgba(212, 180, 119, .34);
+  background-color: #090909;
+  background-image:
+    radial-gradient(ellipse 82% 34% at 48% -8%, rgba(255, 255, 255, .20), transparent 72%),
+    radial-gradient(ellipse 54% 22% at 100% 0%, rgba(212, 180, 119, .11), transparent 78%),
+    linear-gradient(118deg, transparent 0%, rgba(255, 255, 255, .025) 27%, rgba(255, 255, 255, .105) 38%, rgba(255, 255, 255, .018) 49%, transparent 62%),
+    repeating-linear-gradient(112deg, rgba(255, 255, 255, .012) 0px, rgba(255, 255, 255, .012) 1px, transparent 1px, transparent 4px),
+    linear-gradient(148deg, #383838 0%, #202020 17%, #101010 43%, #050505 68%, #242424 100%);
+  background-blend-mode: screen, screen, screen, normal, normal;
+  border-color: rgba(212, 180, 119, .38);
   box-shadow:
-    0 34px 100px rgba(0, 0, 0, .64),
-    0 0 0 1px rgba(255, 255, 255, .035),
-    inset 0 1px 0 rgba(255, 255, 255, .055);
+    0 34px 100px rgba(0, 0, 0, .72),
+    0 0 0 1px rgba(255, 255, 255, .055),
+    inset 0 1px 0 rgba(255, 255, 255, .19),
+    inset 0 -1px 0 rgba(212, 180, 119, .12);
 }
 
 .booking-modal-premium::before {
