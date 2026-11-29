@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldShowAirportFlightFields } from '../src/lib/whatsappBooking.ts';
 import {
   allocateVehicleForTrip,
   calculateTripQuote,
   getLocalDateInputValue,
   OFFICIAL_ROUTE_PRICING,
+  shouldShowAirportFlightFields,
 } from '../src/lib/bookingEngine.ts';
 
 test('airport flight fields are shown only for airport pickup bookings', () => {
