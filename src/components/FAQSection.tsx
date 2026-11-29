@@ -138,7 +138,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
   return (
     <section
       id="faq"
-      className="section-shell bg-[#101D2D] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
+      className="section-shell bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
 
@@ -159,7 +159,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
 
           {/* Interactive Category Filter Control */}
           <div
-            className="flex items-center gap-1.5 p-1 bg-[#152438] border border-[#C9A96B]/20 rounded-xl self-start lg:self-end overflow-x-auto max-w-full"
+            className="flex items-center gap-1.5 p-1 bg-[#252525] border border-[#C9A96B]/20 rounded-xl self-start lg:self-end overflow-x-auto max-w-full"
             role="tablist"
             aria-label="تصنيف الأسئلة الشائعة"
           >
@@ -174,7 +174,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
                   onClick={() => setSelectedCategory(cat.key)}
                   className={`px-3.5 py-2 min-h-[40px] rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${
                     isActive
-                      ? 'bg-[#C9A96B] text-[#101D2D] font-bold'
+                      ? 'bg-[#C9A96B] text-[#171717] font-bold'
                       : 'text-[#9A9A96] hover:text-white'
                   }`}
                 >
@@ -187,7 +187,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
 
         {/* Accordion List */}
         <RevealBlock>
-          <div className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl divide-y divide-[#C9A96B]/15 overflow-hidden">
+          <div className="bg-[#252525]/75 border border-[#C9A96B]/20 rounded-2xl divide-y divide-[#C9A96B]/15 overflow-hidden">
             {filteredItems.map((item) => {
               const isOpen = Boolean(openIds[item.id]);
               const panelId = `${item.id}-panel`;
@@ -202,7 +202,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => toggleItem(item.id)}
-                      className="w-full px-5 py-4 sm:px-7 sm:py-5 flex items-center justify-between gap-4 text-right hover:bg-[#152438] transition-colors focus-visible:outline-2 focus-visible:outline-[#C9A96B]"
+                      className="w-full px-5 py-4 sm:px-7 sm:py-5 flex items-center justify-between gap-4 text-right hover:bg-[#252525] transition-colors focus-visible:outline-2 focus-visible:outline-[#C9A96B]"
                     >
                       <div className="space-y-1 min-w-0">
                         <span className="font-label text-[#C9A96B] block">
@@ -220,8 +220,8 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
                       <span
                         className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-all duration-200 ${
                           isOpen
-                            ? 'bg-[#C9A96B] border-[#C9A96B] text-[#101D2D]'
-                            : 'bg-[#101D2D] border-[#C9A96B]/25 text-[#C9A96B]'
+                            ? 'bg-[#C9A96B] border-[#C9A96B] text-[#171717]'
+                            : 'bg-[#171717] border-[#C9A96B]/25 text-[#C9A96B]'
                         }`}
                         aria-hidden="true"
                       >
@@ -252,9 +252,9 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
         </RevealBlock>
 
         {/* Bottom Support Prompt */}
-        <div className="bg-[#152438] border border-[#C9A96B]/25 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
+        <div className="bg-[#252525] border border-[#C9A96B]/25 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#101D2D] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#171717] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0">
               <HelpCircle className="w-5 h-5" />
             </div>
             <div className="space-y-1">
@@ -270,7 +270,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
               <button
                 type="button"
                 onClick={onOpenBooking}
-                className="aw-premium-cta min-h-[44px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+                className="aw-premium-cta min-h-[44px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap"
               >
                 <span>احجز رحلتك الآن</span>
                 <ArrowUpLeft className="w-4 h-4 shrink-0" />
@@ -280,13 +280,13 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
               href={OFFICIAL_WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#101D2D] hover:bg-[#0B1522] border border-[#C9A96B]/30 text-[#F6F5F1] text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#101010] border border-[#C9A96B]/30 text-[#F6F5F1] text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <span>واتساب مباشر</span>
             </a>
             <a
               href={OFFICIAL_TEL_HREF}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#101D2D] border border-[#C9A96B]/20 text-[#91B9C8] hover:text-white text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-[#B7B7B7] hover:text-white text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
               dir="ltr"
             >
               <span className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
