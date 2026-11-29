@@ -632,6 +632,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       const notesCombined = [
         formData.notes?.trim(),
+        formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && formData.occasionType ? `طبيعة المناسبة: ${formData.occasionType}` : '',
+        formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && formData.occasionDetails ? `تفاصيل المناسبة: ${formData.occasionDetails}` : '',
         formData.tripType === 'استقبال من المطار' && formData.airline ? `شركة الطيران: ${formData.airline}` : '',
         formData.tripType === 'استقبال من المطار' && formData.flightNumber ? `رقم الرحلة: ${formData.flightNumber}` : '',
         formData.tripType === 'استقبال من المطار' && formData.actualArrivalTime ? `موعد الوصول الفعلي: ${formData.actualArrivalTime}` : '',
@@ -2236,6 +2238,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {formData.pickupLocation} <span className="text-[#C9A96B] mx-1">←</span>{' '}
                         {formData.dropoffLocation}
                       </p>
+
+                      {formData.isSpecialOccasionBooking && shouldShowOccasionContext(formData.tripType) && (formData.occasionType.trim() || formData.occasionDetails.trim()) && (
+                        <p className="text-xs text-[#91B9C8]">
+                          {[formData.occasionType.trim() ? `المناسبة: ${formData.occasionType.trim()}` : '', formData.occasionDetails.trim()].filter(Boolean).join(' · ')}
+                        </p>
+                      )}
 
                       {formData.tripType === 'استقبال من المطار' &&
                         (formData.airline.trim() ||
