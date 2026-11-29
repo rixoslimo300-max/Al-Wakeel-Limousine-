@@ -42,11 +42,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
   }, []);
 
   return (
-    <section className="relative bg-[#101D2D] text-[#F6F5F1] overflow-hidden">
-
-      {/* MOBILE & TABLET COMPOSITION (< lg): Vehicle commands top frame unobstructed, copy sits cleanly below */}
+    <section className="aw-cinematic-hero relative bg-[#101D2D] text-[#F6F5F1] overflow-hidden">
+      {/* MOBILE & TABLET COMPOSITION */}
       <div className="lg:hidden">
-        <div className="relative w-full aspect-[16/10] overflow-hidden bg-[#0B1522]">
+        <div className="aw-hero-media relative w-full aspect-[16/10] overflow-hidden bg-[#0B1522]">
           <picture>
             <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
             <img
@@ -57,55 +56,39 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
               loading="eager"
               decoding="async"
               fetchPriority="high"
-              className={`w-full h-full object-cover object-[66%_52%] sm:object-[62%_50%] transition-all duration-700 ease-out ${
-                heroReady ? 'opacity-100 scale-100' : 'opacity-90 scale-[1.03]'
-              }`}
+              className={`w-full h-full object-cover object-[66%_52%] sm:object-[62%_50%] transition-all duration-700 ease-out ${heroReady ? 'opacity-100 scale-100' : 'opacity-90 scale-[1.03]'}`}
             />
           </picture>
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/45 to-transparent"
-          />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/45 to-transparent" />
         </div>
 
-        <div className="max-w-3xl mx-auto px-5 pt-3 pb-8 sm:px-6 sm:pt-4 sm:pb-10 text-right space-y-4">
-          <div className="flex items-center gap-2.5 text-[#C9A96B] font-label">
+        <div className="aw-hero-copy max-w-3xl mx-auto px-5 pt-3 pb-8 sm:px-6 sm:pt-4 sm:pb-10 text-right space-y-4">
+          <div className="aw-hero-kicker flex items-center gap-2.5 text-[#C9A96B] font-label">
             <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
             <span>الوكيل لخدمات الليموزين</span>
           </div>
 
-          <h1 className="font-hero text-white">
-            تنقّل يليق بوجهتك.
-          </h1>
+          <h1 className="aw-hero-title font-hero text-white">تنقّل يليق بوجهتك.</h1>
 
-          <p className="font-body text-[#F6F5F1]/85 max-w-xl">
+          <p className="aw-hero-description font-body text-[#F6F5F1]/85 max-w-xl">
             من الإسكندرية إلى المطارات والوجهات التي تهمك، تبدأ الرحلة باختيار فئة الليموزين المناسبة لعدد الركاب والحقائب. راجع السعر المعروض للمسارات المعتمدة، أو اطلب عرض سعر لرحلتك الخاصة.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onOpenBooking}
-              className="w-full sm:w-auto min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-6 py-3 rounded-xl shadow-lg shadow-black/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base animate-pulse-gold"
-            >
+          <div className="aw-hero-actions flex flex-col sm:flex-row gap-3 pt-1">
+            <button type="button" onClick={onOpenBooking} className="aw-premium-cta w-full sm:w-auto min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-6 py-3 rounded-xl shadow-lg shadow-black/25 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base">
               <span>احجز رحلتك الآن</span>
               <ArrowLeft className="w-4 h-4 shrink-0" />
             </button>
-
-            <button
-              type="button"
-              onClick={onNavigateServices}
-              className="w-full sm:w-auto min-h-[48px] bg-[#152438] hover:bg-[#1c2f48] text-[#F6F5F1] border border-[#C9A96B]/35 hover:border-[#C9A96B]/70 px-6 py-3 rounded-xl font-medium transition-colors text-sm sm:text-base"
-            >
+            <button type="button" onClick={onNavigateServices} className="w-full sm:w-auto min-h-[48px] bg-[#152438] hover:bg-[#1c2f48] text-[#F6F5F1] border border-[#C9A96B]/35 hover:border-[#C9A96B]/70 px-6 py-3 rounded-xl font-medium transition-colors text-sm sm:text-base">
               استكشف فئات الخدمة
             </button>
           </div>
         </div>
       </div>
 
-      {/* DESKTOP CINEMATIC COMPOSITION (lg+): Car dominates right/center 65-75%, text sits cleanly on physical left */}
+      {/* DESKTOP CINEMATIC COMPOSITION */}
       <div className="hidden lg:flex relative min-h-[78vh] max-h-[820px] items-center">
-        <div className="absolute inset-0 z-0 overflow-hidden bg-[#0B1522]">
+        <div className="aw-hero-media absolute inset-0 z-0 overflow-hidden bg-[#0B1522]">
           <img
             ref={imageRef}
             src={heroSuvImg}
@@ -115,62 +98,38 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
             loading="eager"
             decoding="async"
             fetchPriority="high"
-            className={`w-full h-full object-cover object-[72%_54%] transition-opacity duration-700 ease-out will-change-transform ${
-              heroReady ? 'opacity-100' : 'opacity-85'
-            }`}
+            className={`w-full h-full object-cover object-[72%_54%] transition-opacity duration-700 ease-out will-change-transform ${heroReady ? 'opacity-100' : 'opacity-85'}`}
             style={{ transform: 'translate3d(0, 0, 0) scale(1.03)' }}
           />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#101D2D]/95 via-[#101D2D]/55 via-35% to-transparent to-62%"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/40 to-transparent"
-          />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#101D2D]/95 via-[#101D2D]/55 via-35% to-transparent to-62%" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/40 to-transparent" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-8 py-20 flex justify-end">
-          <div
-            className={`w-full max-w-[430px] xl:max-w-[465px] text-right space-y-5 transition-all duration-700 ease-out ${
-              heroReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
-            }`}
-          >
-            <div className="flex items-center gap-2.5 text-[#C9A96B] font-label">
+          <div className={`aw-hero-copy w-full max-w-[430px] xl:max-w-[465px] text-right space-y-5 transition-all duration-700 ease-out ${heroReady ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}`}>
+            <div className="aw-hero-kicker flex items-center gap-2.5 text-[#C9A96B] font-label">
               <span className="w-6 h-px bg-[#C9A96B]/75 shrink-0" aria-hidden="true" />
               <span>الوكيل لخدمات الليموزين</span>
-                </div>
+            </div>
 
-            <h1 className="font-hero text-white">
-              تنقّل يليق بوجهتك.
-            </h1>
+            <h1 className="aw-hero-title font-hero text-white">تنقّل يليق بوجهتك.</h1>
 
-            <p className="font-body text-[#F6F5F1]/90 leading-relaxed">
+            <p className="aw-hero-description font-body text-[#F6F5F1]/90 leading-relaxed">
               من الإسكندرية إلى المطارات والوجهات التي تهمك، تبدأ الرحلة باختيار فئة الليموزين المناسبة لعدد الركاب والحقائب. راجع السعر المعروض للمسارات المعتمدة، أو اطلب عرض سعر لرحلتك الخاصة.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                type="button"
-                onClick={onOpenBooking}
-                className="min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-6 py-3 rounded-xl shadow-xl shadow-black/30 transition-all active:scale-[0.98] flex items-center gap-2 text-sm xl:text-base whitespace-nowrap"
-              >
+            <div className="aw-hero-actions flex flex-wrap items-center gap-3.5 pt-2">
+              <button type="button" onClick={onOpenBooking} className="aw-premium-cta min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-6 py-3 rounded-xl shadow-xl shadow-black/30 transition-all active:scale-[0.98] flex items-center gap-2 text-sm xl:text-base whitespace-nowrap">
                 <span>احجز رحلتك الآن</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
               </button>
-
-              <button
-                type="button"
-                onClick={onNavigateServices}
-                className="min-h-[48px] bg-[#101D2D]/80 backdrop-blur-sm hover:bg-[#152438] text-[#F6F5F1] border border-[#C9A96B]/40 hover:border-[#C9A96B]/80 px-6 py-3 rounded-xl font-medium transition-colors text-sm xl:text-base whitespace-nowrap"
-              >
+              <button type="button" onClick={onNavigateServices} className="min-h-[48px] bg-[#101D2D]/80 backdrop-blur-sm hover:bg-[#152438] text-[#F6F5F1] border border-[#C9A96B]/40 hover:border-[#C9A96B]/80 px-6 py-3 rounded-xl font-medium transition-colors text-sm xl:text-base whitespace-nowrap">
                 استكشف فئات الخدمة
               </button>
             </div>
           </div>
         </div>
       </div>
-
     </section>
   );
 };
