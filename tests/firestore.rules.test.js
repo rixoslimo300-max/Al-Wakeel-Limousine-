@@ -85,6 +85,29 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("allows Van and Luxury categories for outbound and return trips", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
+      ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
+    }));
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-luxury"), {
+      ...validBooking(), vehicleCategoryId: "luxury", serviceCategory: "luxury", serviceCategoryLabel: "Luxury",
+    }));
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-luxury"), {
+      ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
+      hasReturnTrip: true, returnServiceCategory: "luxury", returnServiceCategoryLabel: "Luxury",
+      returnPrice: null, returnPricingType: "quote_required",
+    }));
+  });
+
+  it("rejects unsupported outbound and return service categories", async () => {
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-outbound"), {
+      ...validBooking(), serviceCategory: "unknown",
+    }));
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-return"), {
+      ...validBooking(), hasReturnTrip: true, returnServiceCategory: "unknown",
+    }));
+  });
+
   it("rejects booking creation by an unauthenticated visitor", async () => {
     await assertFails(
       setDoc(
