@@ -392,7 +392,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'minivan-hero-family',
         titleAr: 'رحابة للعائلات والأمتعة',
-        captionAr: 'مركبة عائلية رحبة مهيأة لاستيعاب 5 حقائب مع حتى 4 ركاب براحة تامة.',
+        captionAr: 'صور توضيحية لفئة ميني فان العائلية؛ وتُراجع السعة وفق عدد الركاب والحقائب معًا.',
         altAr: 'فئة ميني فان العائلية لحمل 5 حقائب',
         imageUrl: miniVanHero,
         aspect: '16:9',
@@ -412,7 +412,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'minivan-family-seating',
         titleAr: 'تجربة الجلوس والرحابة',
-        captionAr: 'ترتيب مقاعد مريح مع فتحات تكييف سقفي مستقل للعائلات.',
+        captionAr: 'تفاصيل المقاعد الداخلية كما تظهر في الصور التوضيحية للمركبة.',
         altAr: 'المقاعد الداخلية المريحة في فئة ميني فان العائلية',
         imageUrl: miniVanFamilySeating,
         aspect: '4:3',
@@ -422,7 +422,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'minivan-group-seating',
         titleAr: 'المساحة الداخلية',
-        captionAr: 'صفوف مقاعد متعددة بسقف مرتفع وممر مريح للرحلات الجماعية.',
+        captionAr: 'لقطات توضيحية للمساحة الداخلية في إحدى سيارات فئة ميني فان.',
         altAr: 'المساحة الداخلية الواسعة في فئة ميني فان الجماعية',
         imageUrl: miniVanGroupSeating,
         aspect: '4:3',
@@ -508,8 +508,8 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         detailAr: 'تستوعب حتى 4 ركاب و5 حقائب كحد أقصى؛ راجع الأعداد قبل إرسال الطلب.',
       },
       {
-        titleAr: 'تجهيزات تناسب استقبال الضيوف',
-        detailAr: 'يمكن طلبها لاستقبالات المطارات ورحلات الأعمال وفق تجهيزات الفئة المتاحة.',
+        titleAr: 'فئة مستقلة لاستقبال الضيوف',
+        detailAr: 'يمكن طلبها لاستقبالات المطارات ورحلات الأعمال وفق التوافر وتفاصيل الرحلة.',
       },
       {
         titleAr: 'فئة مستقلة لمن يطلب مستوى أعلى',
@@ -530,7 +530,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'vip-van-seating',
         titleAr: 'تجربة الجلوس والرحابة',
-        captionAr: 'مقاعد رحبة ومريحة تمنح ركاب الفئة أعلى مستويات الاسترخاء.',
+        captionAr: 'تفاصيل المقاعد والمساحة الداخلية كما تظهر في الصورة التوضيحية.',
         altAr: 'مقاعد الركاب الفاخرة في فئة ميني فان بريميوم',
         imageUrl: carnivalVipSeating,
         aspect: '4:3',
@@ -550,7 +550,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'vip-van-interior',
         titleAr: 'أجواء المقصورة الداخلية',
-        captionAr: 'مقصورة هادئة بتجهيزات جلدية متكاملة ومعايير ضيافة تنفيذية.',
+        captionAr: 'تفاصيل المقصورة الداخلية كما تظهر في السيارة التوضيحية للفئة.',
         altAr: 'أجواء المقصورة الداخلية في فئة ميني فان بريميوم',
         imageUrl: carnivalInterior,
         aspect: '4:3',
