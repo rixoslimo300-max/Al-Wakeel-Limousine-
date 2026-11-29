@@ -587,7 +587,6 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
   },
   ,
   van: {
-    ...SERVICE_CATEGORIES_CONTENT['mini-van'],
     slug: 'van',
     categoryKey: 'van',
     titleAr: 'فان',
@@ -628,7 +627,6 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     ],
   },
   luxury: {
-    ...SERVICE_CATEGORIES_CONTENT['mini-van-premium'],
     slug: 'luxury',
     categoryKey: 'luxury',
     titleAr: 'لاكجري',
