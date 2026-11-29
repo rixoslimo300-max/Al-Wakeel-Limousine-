@@ -32,8 +32,8 @@ export interface VerifiedFleetModel {
   passengers: number | null;
   luggage: number | null;
   colorConfirmed: boolean;
-  colorLabelAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)';
-  colorLabelEn: 'Black' | 'Pearl White' | 'Metallic Grey';
+  colorLabelAr: string;
+  colorLabelEn: string;
   colorSwatchHex: string;
   descriptionAr: string;
   features: string[];
@@ -120,14 +120,14 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     group: 'mini-van',
     nameAr: 'ميتسوبيشي إكسباندر 2026',
     nameEn: 'Mitsubishi Xpander 2026',
-    passengers: 4,
+    passengers: 3,
     luggage: 5,
     colorConfirmed: true,
     colorLabelAr: 'فيراني (رمادي معدني)',
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'مركبة عائلية حديثة موديل 2027 باللون الفيراني (رمادي معدني)، ضمن أسطول ميني فان للتخصيص التشغيلي ومراجعة السعة.',
+      'ميني فان موديل 2026 باللون الفيراني المعتمد؛ مناسبة حتى 3 أفراد و5 حقائب، أو 5 أفراد بحقيبة واحدة أو دون حقائب.',
     features: ['ملائمة للعائلات والأمتعة', 'تخضع لمراجعة السعة', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
     imageUrl: xpanderGray2027Img,
   },
@@ -157,9 +157,9 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     nameAr: 'هيونداي إلنترا CN7 2026',
     nameEn: 'Hyundai Elantra CN7 2026',
     passengers: 3,
-    luggage: 2,
-    colorConfirmed: true,
-    colorLabelAr: 'فيراني (رمادي معدني)',
+    luggage: 3,
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
@@ -175,9 +175,9 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     nameAr: 'تويوتا كورولا 2026',
     nameEn: 'Toyota Corolla 2026',
     passengers: 3,
-    luggage: 2,
-    colorConfirmed: true,
-    colorLabelAr: 'فيراني (رمادي معدني)',
+    luggage: 3,
+    colorConfirmed: false,
+    colorLabelAr: 'غير محدد',
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
