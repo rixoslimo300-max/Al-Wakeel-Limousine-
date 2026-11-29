@@ -78,6 +78,17 @@ function sanitizeText(value: string | undefined | null): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function isValidTimeInput(value: string): boolean {
+  return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+function isTimeAlreadyPassed(dateValue: string, timeValue: string): boolean {
+  if (dateValue !== getLocalDateInputValue()) return false;
+  const now = new Date();
+  const currentLocalTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return timeValue <= currentLocalTime;
+}
+
 export function normalizeTripType(raw: string | undefined | null): TripTypeOption {
   const cleaned = sanitizeText(raw);
   if ((TRIP_TYPE_OPTIONS as readonly string[]).includes(cleaned)) {
@@ -288,11 +299,11 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
   const dropoff = sanitizeText(data.dropoffLocation);
 
   if (!pickup) {
-    errors.pickupLocation = 'حدد نقطة التحرك.';
+    errors.pickupLocation = 'حدد نقطة بداية الرحلة.';
   }
 
   if (!dropoff) {
-    errors.dropoffLocation = 'حدد الوجهة.';
+    errors.dropoffLocation = 'حدد وجهة الرحلة.';
   }
 
   if (pickup && dropoff && normalizeLocationKey(pickup) === normalizeLocationKey(dropoff)) {
@@ -307,8 +318,13 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     errors.tripDate = 'تاريخ الرحلة لا يمكن أن يكون في الماضي.';
   }
 
-  if (!sanitizeText(data.tripTime)) {
+  const tripTimeVal = sanitizeText(data.tripTime);
+  if (!tripTimeVal) {
     errors.tripTime = 'حدد وقت الرحلة.';
+  } else if (!isValidTimeInput(tripTimeVal)) {
+    errors.tripTime = 'أدخل وقتًا صحيحًا.';
+  } else if (tripDateVal === today && isTimeAlreadyPassed(tripDateVal, tripTimeVal)) {
+    errors.tripTime = 'وقت الرحلة يجب أن يكون في المستقبل.';
   }
 
   if (data.hasReturnTrip) {
@@ -337,14 +353,18 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
 
   if (!retTime) {
     errors.returnTime = 'حدد وقت العودة.';
+  } else if (!isValidTimeInput(retTime)) {
+    errors.returnTime = 'أدخل وقت عودة صحيحًا.';
+  } else if (retDate === today && isTimeAlreadyPassed(retDate, retTime)) {
+    errors.returnTime = 'وقت العودة يجب أن يكون في المستقبل.';
   }
 
   if (!retPickup) {
-    errors.returnPickupLocation = 'حدد نقطة التحرك للعودة.';
+    errors.returnPickupLocation = 'حدد نقطة بداية رحلة العودة.';
   }
 
   if (!retDropoff) {
-    errors.returnDropoffLocation = 'حدد الوجهة للعودة.';
+    errors.returnDropoffLocation = 'حدد وجهة رحلة العودة.';
   }
 
   if (
@@ -501,9 +521,9 @@ export function buildStructuredWhatsAppBookingMessage(
   const finalOutboundCategoryMeta = SERVICE_CATEGORIES[alloc.effectiveCategory];
 
   const lines: string[] = [
-    'طلب حجز جديد – Al Wakeel Limousine',
+    'طلب حجز – Al Wakeel Limousine',
     '',
-    'بيانات العميل:',
+    'بيانات التواصل:',
     `الاسم: ${sanitizeText(data.fullName)}`,
     `رقم الهاتف: ${sanitizeText(data.phone)}`,
   ];
@@ -534,10 +554,10 @@ export function buildStructuredWhatsAppBookingMessage(
 
   lines.push(
     '',
-    'الركاب والفئة المخصصة:',
+    'تفاصيل الركاب وفئة الخدمة:',
     `عدد الركاب: ${paxCount}`,
     `عدد الحقائب: ${bagsCount}`,
-    `فئة الخدمة المخصصة: ${finalOutboundCategoryMeta.fullLabelAr}`,
+    `فئة الخدمة: ${finalOutboundCategoryMeta.fullLabelAr}`,
     `الفئة التمثيلية للسعة: ${alloc.representativeModelNameEn} (${alloc.representativeColorAr}) — تتولى الشركة وحدها تعيين السيارة الفعلية`
   );
 
@@ -563,13 +583,13 @@ export function buildStructuredWhatsAppBookingMessage(
     );
   }
 
-  lines.push('', `سعر الذهاب: ${formatPriceLineValue(summary.outboundPriceEgp)}`);
+  lines.push('', `سعر رحلة الذهاب: ${formatPriceLineValue(summary.outboundPriceEgp)}`);
 
   if (data.hasReturnTrip) {
-    lines.push(`سعر العودة: ${formatPriceLineValue(summary.returnPriceEgp)}`);
+    lines.push(`سعر رحلة العودة: ${formatPriceLineValue(summary.returnPriceEgp)}`);
   }
 
-  lines.push(`الإجمالي: ${formatPriceLineValue(summary.totalPriceEgp)}`);
+  lines.push(`إجمالي السعر: ${formatPriceLineValue(summary.totalPriceEgp)}`);
 
   const notes = sanitizeText(data.notes);
   if (notes) {

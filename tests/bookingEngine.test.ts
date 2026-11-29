@@ -52,41 +52,50 @@ test('sedan comfort is auto-eligible up to 3 passengers and 2 bags, and enters c
   assert.equal(quoteThreeBags.fixedPrice, null);
 });
 
-test('sedan exceeding 3 passengers or 3 bags is marked ineligible without silent conversion', () => {
+test('capacity changes replace stale Sedan selections with a suitable service category', () => {
   const fourPassengers = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 1,
     preferredCategory: 'sedan_comfort',
   });
-  assert.equal(fourPassengers.effectiveCategory, 'sedan_comfort');
-  assert.equal(fourPassengers.selectedCategoryEligible, false);
-  assert.ok(fourPassengers.capacityExceededErrorAr);
+  assert.equal(fourPassengers.effectiveCategory, 'suv_premium');
+  assert.equal(fourPassengers.selectedCategoryEligible, true);
 
   const fourBags = allocateVehicleForTrip({
     passengersCount: 2,
     luggageCount: 4,
     preferredCategory: 'sedan_comfort',
   });
-  assert.equal(fourBags.effectiveCategory, 'sedan_comfort');
-  assert.equal(fourBags.selectedCategoryEligible, false);
-  assert.ok(fourBags.capacityExceededErrorAr);
+  assert.equal(fourBags.effectiveCategory, 'mini_van');
+  assert.equal(fourBags.selectedCategoryEligible, true);
+  assert.equal(fourBags.forcedMiniVanByLuggage, true);
+  assert.equal(fourBags.requiresCapacityReview, true);
 });
 
-test('more than 3 bags opens mini_van evaluation while preserving explicit category selection', () => {
+test('more than 3 bags automatically recommends Mini Van and preserves eligible Premium Mini Van', () => {
   const fourBagsUnset = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 4,
   });
   assert.equal(fourBagsUnset.allowedCategories.includes('mini_van'), true);
-  assert.equal(fourBagsUnset.forcedMiniVan, false);
+  assert.equal(fourBagsUnset.effectiveCategory, 'mini_van');
 
-  const fourBagsPremium = allocateVehicleForTrip({
+  const fourBagsSuv = allocateVehicleForTrip({
     passengersCount: 4,
     luggageCount: 4,
     preferredCategory: 'suv_premium',
   });
-  assert.equal(fourBagsPremium.effectiveCategory, 'suv_premium');
-  assert.equal(fourBagsPremium.requiresCapacityReview, true);
+  assert.equal(fourBagsSuv.effectiveCategory, 'mini_van');
+  assert.equal(fourBagsSuv.forcedMiniVanByLuggage, true);
+  assert.equal(fourBagsSuv.requiresCapacityReview, true);
+
+  const fourBagsPremium = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 4,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(fourBagsPremium.effectiveCategory, 'mini_van_premium');
+  assert.equal(fourBagsPremium.selectedCategoryEligible, true);
   assert.equal(fourBagsPremium.forcedMiniVan, false);
 });
 
@@ -104,16 +113,57 @@ test('premium mini van is strictly limited to 4 passengers and 5 bags with no au
     luggageCount: 2,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(tooManyPassengers.effectiveCategory, 'mini_van_premium');
-  assert.equal(tooManyPassengers.selectedCategoryEligible, false);
-  assert.ok(tooManyPassengers.capacityExceededErrorAr);
+  assert.equal(tooManyPassengers.effectiveCategory, 'mini_van');
+  assert.equal(tooManyPassengers.selectedCategoryEligible, true);
+  assert.equal(tooManyPassengers.forcedMiniVanByPassengers, true);
 
   const tooManyBags = allocateVehicleForTrip({
     passengersCount: 3,
     luggageCount: 6,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(tooManyBags.effectiveCategory, 'mini_van_premium');
-  assert.equal(tooManyBags.selectedCategoryEligible, false);
-  assert.ok(tooManyBags.capacityExceededErrorAr);
+  assert.equal(tooManyBags.effectiveCategory, 'mini_van');
+  assert.equal(tooManyBags.selectedCategoryEligible, true);
+  assert.equal(tooManyBags.forcedMiniVanByLuggage, true);
+});
+
+
+test('outbound and return routes are evaluated independently when the return needs a quote', () => {
+  const outbound = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 2,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+  const returnLeg = calculateTripQuote({
+    origin: 'مطار برج العرب الدولي',
+    destination: 'عنوان غير مدرج',
+    passengersCount: 2,
+    luggageCount: 2,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+
+  assert.equal(outbound.fixedPrice, 850);
+  assert.equal(returnLeg.requiresCustomQuote, true);
+  assert.equal(returnLeg.fixedPrice, null);
+  assert.equal(returnLeg.quoteReason, 'unlisted_route');
+});
+
+test('a missing route/category price is a quote state and never a zero fare', () => {
+  const quote = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'موقع غير مدرج',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: OFFICIAL_ROUTE_PRICING,
+  });
+
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.fixedPrice, null);
+  assert.equal(quote.quoteReason, 'unlisted_route');
 });

@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { SearchCoordinator } from '../workers/place-search/worker.js';
+
+function createStorage() {
+  const values = new Map();
+  let transactionTail = Promise.resolve();
+  let alarm = null;
+  return {
+    async get(key) { return values.get(key); },
+    async put(key, value) { values.set(key, structuredClone(value)); },
+    async delete(keyOrKeys) {
+      for (const key of Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]) values.delete(key);
+    },
+    async getAlarm() { return alarm; },
+    async setAlarm(value) { alarm = value; },
+    async list({ prefix = '', limit = 1000 } = {}) {
+      return new Map([...values.entries()]
+        .filter(([key]) => key.startsWith(prefix))
+        .sort(([a], [b]) => a.localeCompare(b))
+        .slice(0, limit));
+    },
+    transaction(callback) {
+      const run = transactionTail.then(() => callback({
+        get: async (key) => values.get(key),
+        put: async (key, value) => values.set(key, structuredClone(value)),
+        delete: async (keyOrKeys) => {
+          for (const key of Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]) values.delete(key);
+        },
+      }));
+      transactionTail = run.catch(() => {});
+      return run;
+    },
+  };
+}
+
+function createEnvironment() {
+  const objects = new Map();
+
+  const env = {
+    SEARCH_COORDINATOR: {
+      idFromName(name) { return name; },
+      get(id) {
+        if (!objects.has(id)) {
+          const storage = createStorage();
+          const coordinator = new SearchCoordinator({
+            storage,
+            blockConcurrencyWhile: (callback) => callback(),
+          }, env);
+          objects.set(id, coordinator);
+        }
+        const coordinator = objects.get(id);
+        return {
+          fetch: (input, init) => coordinator.fetch(input instanceof Request ? input : new Request(input, init)),
+        };
+      },
+    },
+  };
+
+  return env;
+}
+
+function makeRequest(ip, query = 'Four Seasons Alexandria') {
+  return new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://al-wakeel-limousine.pages.dev',
+      'content-type': 'application/json',
+      'cf-connecting-ip': ip,
+    },
+    body: JSON.stringify({ query, lang: 'en' }),
+  });
+}
+
+test('100 simultaneous users share exactly one provider request for the same destination', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return new Response(JSON.stringify({
+      features: [{
+        properties: {
+          osm_type: 'R',
+          osm_id: 123,
+          name: 'Four Seasons Hotel',
+          city: 'Alexandria',
+          country: 'Egypt',
+        },
+        geometry: { coordinates: [29.9, 31.2] },
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const responses = await Promise.all(
+      Array.from({ length: 100 }, (_, index) => worker.fetch(
+        makeRequest(`192.0.2.${index + 1}`),
+        env,
+      )),
+    );
+
+    assert.equal(responses.every((response) => response.status === 200), true);
+    assert.equal(providerCalls, 1);
+
+    const cachedResponse = await worker.fetch(makeRequest('198.51.100.1'), env);
+    const cachedBody = await cachedResponse.json();
+    assert.equal(cachedBody.cacheHit, true);
+    assert.equal(cachedBody.providerCalls, 0);
+    assert.equal(providerCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('rejects origins outside the approved application domains', async () => {
+  const env = createEnvironment();
+  const request = new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://untrusted.example',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ query: 'Four Seasons' }),
+  });
+
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 403);
+});
+
+test('enforces per-IP rate limits without affecting other users', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
+
+  try {
+    const responses = await Promise.all(
+      Array.from({ length: 151 }, () => worker.fetch(makeRequest('203.0.113.77'), env)),
+    );
+    assert.equal(responses.filter((response) => response.status === 429).length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('scheduled cleanup removes expired cache records and preserves active records', async () => {
+  const storage = createStorage();
+  const coordinator = new SearchCoordinator({
+    storage,
+    blockConcurrencyWhile: (callback) => callback(),
+  });
+
+  const now = Date.now();
+  const expiredAt = now - 1000;
+  const activeAt = now + 60_000;
+  const expiredIndex = `place-expiry:${String(expiredAt).padStart(13, '0')}:expired`;
+  const activeIndex = `place-expiry:${String(activeAt).padStart(13, '0')}:active`;
+
+  await storage.put('place-result:expired', { expiresAt: expiredAt });
+  await storage.put(expiredIndex, 'place-result:expired');
+  await storage.put('place-result:active', { expiresAt: activeAt });
+  await storage.put(activeIndex, 'place-result:active');
+
+  await coordinator.alarm();
+
+  assert.equal(await storage.get('place-result:expired'), undefined);
+  assert.equal(await storage.get(expiredIndex), undefined);
+  assert.ok(await storage.get('place-result:active'));
+  assert.ok(await storage.get(activeIndex));
+});

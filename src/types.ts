@@ -74,7 +74,7 @@ export interface Booking {
   luggageCount: number;
   notes: string;
   status: BookingStatus;
-  estimatedPrice: number;
+  estimatedPrice: number | null;
   finalAgreedPrice?: number;
   priceNotes?: string;
   paymentStatus: PaymentStatus;
@@ -99,6 +99,13 @@ export interface Booking {
   returnServiceCategory?: ServiceCategoryKey | null;
   returnServiceCategoryLabel?: string;
   requiresCapacityReview?: boolean;
+  requiresPriceReview?: boolean;
+  outboundQuoteReason?: string | null;
+  returnQuoteReason?: string | null;
+  tripType?: string;
+  airline?: string;
+  flightNumber?: string;
+  actualArrivalTime?: string;
 }
 
 export interface Driver {

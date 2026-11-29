@@ -1,0 +1,183 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { PricingRule } from '../types';
+import {
+  formatPlaceSelectionLabel,
+  PlaceSearchFeature,
+  searchPlaces,
+} from '../lib/placeSearch';
+
+interface PlaceAutocompleteProps {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  pricingRules: PricingRule[];
+  placeholder: string;
+  className: string;
+  autoComplete?: string;
+}
+
+export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
+  id,
+  value,
+  onChange,
+  pricingRules,
+  placeholder,
+  className,
+  autoComplete = 'street-address',
+}) => {
+  const [query, setQuery] = useState('');
+  const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
+  const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
+  const requestSequence = useRef(0);
+  const lastInputValue = useRef(value);
+
+  useEffect(() => {
+    if (value !== lastInputValue.current) {
+      lastInputValue.current = value;
+      setQuery('');
+      setFeatures([]);
+      setStatus('idle');
+    }
+  }, [value]);
+
+  useEffect(() => {
+    const cleanQuery = query.trim();
+    if (cleanQuery.length < 3) {
+      setFeatures([]);
+      setStatus('idle');
+      return;
+    }
+
+    const sequence = ++requestSequence.current;
+    const controller = new AbortController();
+    setStatus('loading');
+
+    const timeoutId = window.setTimeout(async () => {
+      try {
+        const result = await searchPlaces(cleanQuery, { signal: controller.signal });
+        if (sequence !== requestSequence.current) return;
+        setFeatures(result.features.slice(0, 6));
+        setAttribution(result.attribution);
+        setStatus(result.features.length > 0 ? 'ready' : 'empty');
+      } catch (error) {
+        if (controller.signal.aborted || sequence !== requestSequence.current) return;
+        setFeatures([]);
+        setErrorMessage(
+          error instanceof Error ? error.message : 'تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.'
+        );
+        setStatus('error');
+      }
+    }, 450);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [query]);
+
+  const chooseFeature = (feature: PlaceSearchFeature) => {
+    const label = formatPlaceSelectionLabel(feature, pricingRules);
+    lastInputValue.current = label;
+    onChange(label);
+    setQuery('');
+    setFeatures([]);
+    setStatus('idle');
+  };
+
+  const confirmManualValue = () => {
+    const manualValue = query.trim();
+    if (!manualValue) return;
+    lastInputValue.current = manualValue;
+    onChange(manualValue);
+    setQuery('');
+    setFeatures([]);
+    setStatus('idle');
+  };
+
+  const showPanel = query.trim().length >= 3 && status !== 'idle';
+
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        type="text"
+        required
+        autoComplete={autoComplete}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showPanel && (status === 'ready' || status === 'loading' || status === 'empty')}
+        aria-controls={`${id}-suggestions`}
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => {
+          const nextValue = event.target.value;
+          lastInputValue.current = nextValue;
+          onChange(nextValue);
+          setQuery(nextValue);
+        }}
+        className={className}
+      />
+
+      {showPanel && (
+        <div
+          id={`${id}-suggestions`}
+          role="listbox"
+          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#101D2D] shadow-2xl shadow-black/40"
+        >
+          {status === 'loading' && (
+            <p className="px-3 py-3 text-xs text-[#91B9C8]" role="status">
+              جاري البحث عن العنوان...
+            </p>
+          )}
+
+          {status === 'empty' && (
+            <p className="px-3 py-3 text-xs text-[#91B9C8]">
+              لم نعثر على اقتراح مطابق. يمكنك اعتماد النص الذي كتبته يدويًا.
+            </p>
+          )}
+
+          {status === 'error' && (
+            <p className="px-3 py-3 text-xs text-amber-200">
+              {errorMessage}
+            </p>
+          )}
+
+          {status === 'ready' &&
+            features.map((feature) => (
+              <button
+                key={feature.id}
+                type="button"
+                role="option"
+                aria-selected="false"
+                onClick={() => chooseFeature(feature)}
+                className="block w-full border-b border-white/5 px-3 py-3 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+              >
+                <span className="block text-sm font-semibold text-white">{feature.name}</span>
+                {feature.address && (
+                  <span className="mt-1 block text-[11px] leading-5 text-[#91B9C8]">
+                    {feature.address}
+                  </span>
+                )}
+              </button>
+            ))}
+
+          {status !== 'loading' && (
+            <button
+              type="button"
+              onClick={confirmManualValue}
+              className="w-full px-3 py-3 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
+            >
+              استخدام العنوان المكتوب كما هو
+            </button>
+          )}
+
+          {attribution && (
+            <p className="px-3 pb-2 text-[10px] text-[#91B9C8]/70">{attribution}</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

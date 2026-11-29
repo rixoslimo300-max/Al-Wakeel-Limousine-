@@ -353,15 +353,13 @@ const MATRIX_VEHICLE_META: Record<
 };
 
 /**
- * Approved capacity & evaluation rules (ZERO forced auto-conversion):
- * - Sedan Comfort: strictly auto-eligible for 1..3 pax AND 0..2 bags.
- *   - 3 bags with <= 3 pax -> NOT auto-confirmed and NOT auto-converted to SUV; enters capacity review.
- *   - > 3 pax or > 3 bags -> Sedan ineligible.
- * - Premium Mini Van: strictly eligible ONLY for 1..4 pax AND 0..5 bags.
- *   - Exceeding 4 pax or 5 bags -> ineligible (no auto-conversion).
- * - > 3 bags -> opens Mini Van evaluation / capacity review without overriding customer choice.
- * - Premium (`suv_premium`) & Mini Van (`mini_van`): no unapproved hardcoded passenger caps promised;
- *   larger loads enter admin capacity review rather than silent downgrades or overrides.
+ * Capacity-led service recommendation:
+ * - Sedan Comfort is automatically eligible for 1..3 passengers and 0..2 bags.
+ * - 3 bags with up to 3 passengers triggers capacity review; it does not silently become a fixed-price booking.
+ * - More than 3 bags requires Mini Van by default, regardless of a stale Sedan/SUV selection.
+ * - 5+ passengers also requires Mini Van. Four passengers move away from Sedan to Premium.
+ * - Premium Mini Van remains selectable only within its approved 1..4 passenger / 0..5 bag capacity.
+ * - Larger or exceptional loads remain subject to admin capacity review; the app never promises a specific vehicle model.
  */
 export function allocateVehicleForTrip(params: {
   passengersCount: number;
@@ -406,7 +404,22 @@ export function allocateVehicleForTrip(params: {
     suggestedCategory = 'suv_premium';
   }
 
-  const effectiveCategory: ServiceCategoryKey = params.preferredCategory ?? suggestedCategory;
+  const preferredCategory = params.preferredCategory ?? null;
+  const validPreferredPremiumMiniVan =
+    preferredCategory === 'mini_van_premium' && premiumMiniVanEligible;
+  const forcedMiniVanByLuggage =
+    bags > 3 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan;
+  const forcedMiniVanByPassengers =
+    pax >= 5 && preferredCategory !== 'mini_van' && !validPreferredPremiumMiniVan;
+  const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
+
+  // A previously selected narrow category must not survive a capacity change.
+  // Four passengers can move from Sedan to Premium; larger groups move to Mini Van.
+  const effectiveCategory: ServiceCategoryKey = forcedMiniVan
+    ? 'mini_van'
+    : preferredCategory === 'sedan_comfort' && pax > 3
+      ? 'suv_premium'
+      : preferredCategory ?? suggestedCategory;
 
   let selectedCategoryEligible = true;
   let capacityExceededErrorAr: string | null = null;
@@ -478,9 +491,7 @@ export function allocateVehicleForTrip(params: {
 
   const meta = MATRIX_VEHICLE_META[representativeVehicleId];
 
-  const forcedMiniVan = false;
-  const forcedMiniVanByLuggage = false;
-  const forcedMiniVanByPassengers = false;
+
   const exceedsStandardVehicles = !selectedCategoryEligible;
 
   let noticeAr: string | null = null;
@@ -491,10 +502,13 @@ export function allocateVehicleForTrip(params: {
       'وجود 3 حقائب مع فئة السيدان المريحة يتجاوز الحد التلقائي (حقيبتان)؛ يدخل الطلب مراجعة السعة مع الإدارة دون تحويل تلقائي لفئة أخرى، ويمكنك اختيار فئة أوسع يدويًا.';
   } else if (bags > 3) {
     noticeAr =
-      'لتجاوز عدد الحقائب 3 حقائب، أصبحت فئة ميني فان متاحة للتقييم ضمن الخيارات، ويخضع الطلب لمراجعة السعة والتخصيص الفعلي من الإدارة.';
-  } else if (effectiveCategory === 'suv_premium' && pax > 4) {
+      'لأن عدد الحقائب أكبر من 3، تم توجيه الحجز تلقائيًا إلى فئة ميني فان المناسبة للسعة. يظل التخصيص الفعلي خاضعًا لمراجعة الإدارة.';
+  } else if (pax >= 5) {
     noticeAr =
-      'لزيادة عدد الركاب عن 4 ركاب، يخضع تخصيص المركبة لمراجعة السعة مع الإدارة حسب تفاصيل الرحلة.';
+      'لأن عدد الركاب 5 أو أكثر، تم توجيه الحجز تلقائيًا إلى فئة ميني فان. يظل التخصيص الفعلي خاضعًا لمراجعة الإدارة.';
+  } else if (preferredCategory === 'sedan_comfort' && pax === 4) {
+    noticeAr =
+      'عدد الركاب يتجاوز سعة السيدان؛ تم تحديث الترشيح تلقائيًا إلى فئة بريميوم.';
   }
 
   return {
