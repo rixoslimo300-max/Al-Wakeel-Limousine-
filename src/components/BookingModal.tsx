@@ -2115,22 +2115,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label htmlFor="bk-company" className="block font-label text-[#91B9C8] mb-1.5">
-                        جهة العمل أو الشركة (اختياري)
+                    <div className="sm:col-span-2 rounded-xl border border-[#C9A96B]/20 bg-[#101D2D]/70 p-3">
+                      <label className="flex items-center gap-2.5 text-sm text-[#E8E3D8] cursor-pointer">
+                        <input type="checkbox" checked={formData.isCompanyBooking}
+                          onChange={(e) => {
+                            updateField('isCompanyBooking', e.target.checked);
+                            if (!e.target.checked) updateField('companyName', '');
+                          }} className="h-4 w-4 accent-[#C9A96B]" />
+                        <span>الحجز لصالح شركة أو جهة عمل</span>
                       </label>
-                      <div className="relative">
-                        <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#9A9A96] pointer-events-none" />
-                        <input
-                          id="bk-company"
-                          type="text"
-                          autoComplete="organization"
-                          placeholder="في حال كان الحجز لشركة أو جهة عمل"
-                          value={formData.companyName}
-                          onChange={(e) => updateField('companyName', e.target.value)}
-                          className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                        />
-                      </div>
+                      {formData.isCompanyBooking && (
+                        <div className="relative mt-3">
+                          <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                          <input id="bk-company" type="text" autoComplete="organization" placeholder="اسم الشركة أو جهة العمل" value={formData.companyName} onChange={(e) => updateField('companyName', e.target.value)} className="w-full min-h-[48px] bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none" />
+                        </div>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
