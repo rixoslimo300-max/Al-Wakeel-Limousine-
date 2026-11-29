@@ -127,7 +127,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   };
 
   const resolveRoutePrice = (origin: string, destination: string) => {
-    const paxForQuote = spec.categoryKey === 'mini_van' ? 7 : 2;
+    const paxForQuote = spec.categoryKey === 'mini_van' || spec.categoryKey === 'van' ? 7 : 2;
     const quote = calculateTripQuote({
       origin,
       destination,
@@ -185,17 +185,25 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             <div className="lg:col-span-6 lg:order-2">
               <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#0B1522] border border-[#C9A96B]/25 shadow-2xl shadow-black/40">
-                <img
-                  src={spec.heroImageUrl}
-                  alt={spec.heroImageAltAr}
-                  width={1000}
-                  height={558}
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-center"
-                />
+                {spec.heroImageUrl ? (
+                  <img
+                    src={spec.heroImageUrl}
+                    alt={spec.heroImageAltAr}
+                    width={1000}
+                    height={558}
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-center"
+                  />
+                ) : (
+                  <div className="w-full h-full min-h-48 flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B]">
+                    <span className="font-latin text-3xl tracking-[0.25em]">{spec.categoryKey === 'luxury' ? 'LUXURY' : 'VAN'}</span>
+                    <span className="mt-3 text-base">{spec.categoryKey === 'luxury' ? 'Mercedes-Benz S-Class 2026 · Black' : 'Toyota Hiace M55 2026'}</span>
+                    <span className="mt-2 text-xs text-[#9A9A96]">الصورة التعريفية المعتمدة قيد الإضافة</span>
+                  </div>
+                )}
                 <div
                   aria-hidden="true"
                   className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B1522]/70 to-transparent pointer-events-none"
@@ -288,6 +296,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
       </section>
 
       {/* 3. Multi-Image Experience Gallery (Lazy-loaded details + Lightbox) */}
+      {spec.galleryShots.length > 0 && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-[#C9A96B]/15">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 text-right">
           <div className="space-y-1.5">
@@ -392,6 +401,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           </div>
         </div>
       </section>
+      )}
 
       {/* 4. Experience Benefits + 5. Capacity & 6. Pricing + 7. Allocation Disclosure */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-[#C9A96B]/15">

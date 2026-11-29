@@ -46,16 +46,24 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
         >
           {/* 16:9 Category Visual — Covered by the full-card accessible link */}
           <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
-            <img
-              src={spec.heroImageUrl}
-              alt={spec.heroImageAltAr}
-              width={1000}
-              height={558}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
-            />
+            {spec.heroImageUrl ? (
+              <img
+                src={spec.heroImageUrl}
+                alt={spec.heroImageAltAr}
+                width={1000}
+                height={558}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
+              />
+            ) : (
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B]">
+                <span className="font-latin text-2xl tracking-[0.25em]">{spec.categoryKey === 'luxury' ? 'LUXURY' : 'VAN'}</span>
+                <span className="mt-2 text-sm">{spec.categoryKey === 'luxury' ? 'Mercedes-Benz S-Class 2026 · Black' : 'Toyota Hiace M55 2026'}</span>
+                <span className="mt-1 text-xs text-[#9A9A96]">الصورة التعريفية المعتمدة قيد الإضافة</span>
+              </div>
+            )}
             <div
               aria-hidden="true"
               className="absolute inset-0 bg-gradient-to-t from-[#152438] via-[#152438]/15 to-transparent pointer-events-none"
@@ -156,10 +164,10 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               <span>اختيار فئة الليموزين</span>
             </div>
             <h2 className="font-section-heading text-white">
-              عدد الركاب والحقائب يحدد الاختيار… مش اسم السيارة
+              اختر فئة الليموزين وفق ركابك وحقائبك
             </h2>
             <p className="font-body text-[#9A9A96] leading-relaxed">
-              من ليموزين سيدان للمسافر الفردي إلى فئات بريميوم وميني فان للعائلات والمجموعات، قارن السعة الفعلية للركاب والحقائب واختر مستوى الخدمة المناسب لرحلتك من الإسكندرية إلى المطارات أو الوجهات المتاحة. يظهر السعر المعتمد للمسارات المسعّرة، ويمكنك طلب عرض سعر لغيرها.
+              من السيدان للرحلات الفردية والصغيرة إلى فئات بريميوم وميني فان للعائلات والمجموعات، اختر مستوى الخدمة وفق عدد الركاب والحقائب. يعرض التطبيق السعر المعتمد للمسارات المسعّرة، ويتيح طلب عرض سعر للمسارات والفئات الأخرى.
             </p>
           </div>
         </div>

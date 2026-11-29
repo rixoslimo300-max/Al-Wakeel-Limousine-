@@ -79,7 +79,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           </h1>
 
           <p className="font-body text-[#F6F5F1]/85 max-w-xl">
-            خدمات ليموزين خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس، وإلى الساحل الشمالي ووجهات أخرى حسب الطلب. اختر فئة الخدمة وفق عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.
+            من الإسكندرية إلى المطارات والوجهات التي تهمك، تبدأ الرحلة باختيار فئة الليموزين المناسبة لعدد الركاب والحقائب. راجع السعر المعروض للمسارات المعتمدة، أو اطلب عرض سعر لرحلتك الخاصة.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-1">
@@ -97,7 +97,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
               onClick={onNavigateServices}
               className="w-full sm:w-auto min-h-[48px] bg-[#152438] hover:bg-[#1c2f48] text-[#F6F5F1] border border-[#C9A96B]/35 hover:border-[#C9A96B]/70 px-6 py-3 rounded-xl font-medium transition-colors text-sm sm:text-base"
             >
-              قارن فئات الخدمة
+              استكشف فئات الخدمة
             </button>
           </div>
         </div>
@@ -146,7 +146,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
             </h1>
 
             <p className="font-body text-[#F6F5F1]/90 leading-relaxed">
-              خدمات ليموزين خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس، وإلى الساحل الشمالي ووجهات أخرى حسب الطلب. اختر فئة الخدمة وفق عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.
+              من الإسكندرية إلى المطارات والوجهات التي تهمك، تبدأ الرحلة باختيار فئة الليموزين المناسبة لعدد الركاب والحقائب. راجع السعر المعروض للمسارات المعتمدة، أو اطلب عرض سعر لرحلتك الخاصة.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -164,7 +164,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
                 onClick={onNavigateServices}
                 className="min-h-[48px] bg-[#101D2D]/80 backdrop-blur-sm hover:bg-[#152438] text-[#F6F5F1] border border-[#C9A96B]/40 hover:border-[#C9A96B]/80 px-6 py-3 rounded-xl font-medium transition-colors text-sm xl:text-base whitespace-nowrap"
               >
-                قارن فئات الخدمة
+                استكشف فئات الخدمة
               </button>
             </div>
           </div>

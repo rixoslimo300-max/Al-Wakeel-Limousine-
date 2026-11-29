@@ -27,10 +27,10 @@ export const ContactSection: React.FC = () => {
               <span>التواصل الرسمي · الوكيل لخدمات الليموزين</span>
             </div>
             <h2 className="font-section-heading text-white">
-              خلّي تفاصيل رحلتك أوضح قبل الحجز
+              تواصل لترتيب تفاصيل رحلتك
             </h2>
             <p className="font-body text-[#9A9A96]">
-              تحتاج تعرف أنسب فئة أو سعر مسارك من الإسكندرية إلى المطارات؟ تواصل مع مكتب الحجز لمراجعة تفاصيل الرحلة قبل إرسال الطلب.
+              لترتيب انتقال خاص من الإسكندرية أو الاستفسار عن فئات الليموزين والأسعار، أرسل تفاصيل وجهتك وموعدك إلى فريق الحجز.
             </p>
           </div>
 
@@ -49,9 +49,9 @@ export const ContactSection: React.FC = () => {
                   <PhoneCall className="w-5 h-5 stroke-[1.75]" />
                 </div>
                 <div>
-                  <h3 className="font-card-heading text-white">محتار بين فئتين أو محتاج عرض سعر؟</h3>
+                  <h3 className="font-card-heading text-white">استفسار عن الفئات أو عرض سعر</h3>
                   <p className="font-sub text-[#9A9A96] mt-1">
-                    اتصل لمراجعة عدد الركاب والحقائب والوجهة، ومعرفة السعر أو طلب عرض للمسار غير المدرج.
+                    تواصل مع فريق الحجز لمراجعة الفئة المناسبة وسعر المسار، أو للحصول على عرض سعر لوجهة غير مدرجة.
                   </p>
                 </div>
               </div>
@@ -82,7 +82,7 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <h3 className="font-card-heading text-white">واتساب</h3>
                   <p className="font-sub text-[#9A9A96] mt-1">
-                    أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب، لمراجعة المسار والسعر مع مكتب الحجز.
+                    أرسل تفاصيل نقطة التحرك والوجهة والموعد والركاب والحقائب، وسنراجع المسار والسعر معك.
                   </p>
                 </div>
               </div>
@@ -95,7 +95,7 @@ export const ContactSection: React.FC = () => {
                   className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
                 >
                   <WhatsAppGlyph className="w-4 h-4 shrink-0" />
-                  <span>خلّي تفاصيل رحلتك أوضح قبل الحجز عبر واتساب</span>
+                  <span>تواصل لترتيب تفاصيل رحلتك عبر واتساب</span>
                 </a>
               </div>
             </LuxuryTiltCard>
@@ -114,7 +114,7 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <h3 className="font-card-heading text-white">عنواننا</h3>
                   <p className="font-sub text-[#9A9A96] mt-1">
-                    عنوان مكتب الوكيل لخدمات الليموزين في رشدي، الإسكندرية.
+                    مكتب الوكيل لخدمات الليموزين في منطقة رشدي بالإسكندرية.
                   </p>
                 </div>
               </div>

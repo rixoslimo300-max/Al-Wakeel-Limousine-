@@ -108,6 +108,30 @@ function injectServiceCategorySeoHtml(
   return html;
 }
 
+
+function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
+  const pageUrl = siteOrigin + '/book';
+  const imageUrl = siteOrigin + '/og/al-wakeel-home.jpg';
+  const title = 'احجز تجربتك مع Al Wakeel Limousine | استمارة حجز مباشرة';
+  const description =
+    'حدد وجهتك وموعد رحلتك وعدد الركاب والحقائب، واستكشف فئة الليموزين المناسبة. استمارة حجز مباشرة لرحلات المطارات والتنقل الخاص من Al Wakeel Limousine.';
+  let html = baseHtml;
+  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlAttr(title) + '</title>');
+  html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, '<meta name="description" content="' + escapeHtmlAttr(description) + '" />');
+  html = replaceTagAttr(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, '<link rel="canonical" href="' + escapeHtmlAttr(pageUrl) + '" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:type" content="website" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:title" content="' + escapeHtmlAttr(title) + '" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:description" content="' + escapeHtmlAttr(description) + '" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:url" content="' + escapeHtmlAttr(pageUrl) + '" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:image" content="' + escapeHtmlAttr(imageUrl) + '" />');
+  html = replaceTagAttr(html, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:image:alt" content="مشهد سينمائي لخدمة الليموزين التنفيذي من Al Wakeel Limousine" />');
+  html = replaceTagAttr(html, /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i, '<meta name="twitter:card" content="summary_large_image" />');
+  html = replaceTagAttr(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, '<meta name="twitter:title" content="' + escapeHtmlAttr(title) + '" />');
+  html = replaceTagAttr(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, '<meta name="twitter:description" content="' + escapeHtmlAttr(description) + '" />');
+  html = replaceTagAttr(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, '<meta name="twitter:image" content="' + escapeHtmlAttr(imageUrl) + '" />');
+  return html;
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const siteOrigin = resolveSiteOrigin(env.VITE_SITE_URL);
@@ -204,17 +228,16 @@ export default defineConfig(({ mode }) => {
             const [pathnameOnly, queryOnly] = rawUrl.split('?');
             if (
               req.method !== 'GET' ||
-              !pathnameOnly.startsWith('/services/') ||
-              pathnameOnly.includes('.')
+              (pathnameOnly !== '/book' && (!pathnameOnly.startsWith('/services/') || pathnameOnly.includes('.')))
             ) {
               next();
               return;
             }
-            const slug = parseServiceSlugFromLocation(
-              pathnameOnly,
-              queryOnly ? `?${queryOnly}` : ''
-            );
-            if (!slug) {
+
+            const slug = pathnameOnly === '/book'
+              ? null
+              : parseServiceSlugFromLocation(pathnameOnly, queryOnly ? `?${queryOnly}` : '');
+            if (pathnameOnly !== '/book' && !slug) {
               next();
               return;
             }
@@ -226,7 +249,9 @@ export default defineConfig(({ mode }) => {
               const reqOrigin = req.headers.host
                 ? `http://${req.headers.host}`
                 : siteOrigin;
-              const finalHtml = injectServiceCategorySeoHtml(transformed, slug, reqOrigin);
+              const finalHtml = pathnameOnly === '/book'
+                ? injectBookingSeoHtml(transformed, reqOrigin)
+                : injectServiceCategorySeoHtml(transformed, slug!, reqOrigin);
               res.statusCode = 200;
               res.setHeader('Content-Type', 'text/html; charset=utf-8');
               res.end(finalHtml);
@@ -245,6 +270,14 @@ export default defineConfig(({ mode }) => {
             return;
           }
           const baseHtml = fs.readFileSync(baseIndexPath, 'utf-8');
+
+          const bookingRouteDir = path.resolve(distDir, 'book');
+          fs.mkdirSync(bookingRouteDir, { recursive: true });
+          fs.writeFileSync(
+            path.resolve(bookingRouteDir, 'index.html'),
+            injectBookingSeoHtml(baseHtml, siteOrigin),
+            'utf-8'
+          );
 
           for (const slug of ALL_SERVICE_SLUGS) {
             const routeDir = path.resolve(distDir, 'services', slug);
