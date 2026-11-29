@@ -1,5 +1,60 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+interface CinematicSectionIntroProps {
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+}
+
+/** One-shot editorial reveal for section introductions with a visible fallback. */
+export const CinematicSectionIntro: React.FC<CinematicSectionIntroProps> = ({
+  children,
+  className = '',
+  delayMs = 0,
+}) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) ||
+      typeof IntersectionObserver === 'undefined';
+  });
+
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || visible) return;
+    if (element.getBoundingClientRect().top < window.innerHeight * 0.92) {
+      const frame = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -8% 0px' });
+    observer.observe(element);
+    const fallback = window.setTimeout(() => {
+      setVisible(true);
+      observer.disconnect();
+    }, 2400);
+    return () => {
+      window.clearTimeout(fallback);
+      observer.disconnect();
+    };
+  }, [visible]);
+
+  return (
+    <div
+      ref={ref}
+      data-section-reveal={visible ? 'visible' : 'hidden'}
+      style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
+      className={`aw-section-intro ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
 interface RevealBlockProps {
   children: React.ReactNode;
   className?: string;
