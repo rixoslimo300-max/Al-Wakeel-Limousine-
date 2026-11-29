@@ -2027,20 +2027,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="bg-[#101D2D] border border-[#C9A96B]/30 rounded-2xl overflow-hidden">
                           <div className="grid grid-cols-1 sm:grid-cols-12 items-center">
                             <div className="sm:col-span-5 relative aspect-video w-full overflow-hidden bg-[#0B1522]">
-                              <img
-                                key={pricingSummary.outboundAllocation.representativeVehicleId}
-                                src={
-                                  REPRESENTATIVE_IMAGES_BY_MODEL_ID[
-                                    pricingSummary.outboundAllocation.representativeVehicleId
-                                  ]
-                                }
-                                alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
-                                width={1000}
-                                height={558}
-                                loading="eager"
-                                decoding="async"
-                                className="w-full h-full object-cover object-center"
-                              />
+                              {REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId] ? (
+                                <img
+                                  key={pricingSummary.outboundAllocation.representativeVehicleId}
+                                  src={REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId]}
+                                  alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                                  width={1000}
+                                  height={558}
+                                  loading="eager"
+                                  decoding="async"
+                                  className="w-full h-full object-cover object-center"
+                                />
+                              ) : (
+                                <div className="w-full h-full min-h-32 flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B] text-center p-3">
+                                  <span className="font-latin text-sm tracking-[0.2em]">LUXURY</span>
+                                  <span className="mt-2 text-xs">Mercedes-Benz S-Class 2026 · Black</span>
+                                  <span className="mt-1 text-[10px] text-[#9A9A96]">الصورة التعريفية قيد الإضافة</span>
+                                </div>
+                              )}
                             </div>
                             <div className="sm:col-span-7 p-4 space-y-2 text-right">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2359,20 +2363,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {pricingSummary.outboundAllocation && (
                         <div className="flex items-center gap-3 pt-1">
                           <div className="w-24 aspect-video rounded-lg overflow-hidden bg-[#0B1522] shrink-0 border border-[#C9A96B]/25">
-                            <img
-                              key={pricingSummary.outboundAllocation.representativeVehicleId}
-                              src={
-                                REPRESENTATIVE_IMAGES_BY_MODEL_ID[
-                                  pricingSummary.outboundAllocation.representativeVehicleId
-                                ]
-                              }
-                              alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
-                              width={1000}
-                              height={558}
-                              loading="eager"
-                              decoding="async"
-                              className="w-full h-full object-cover object-center"
-                            />
+                            {REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId] ? (
+                              <img
+                                key={pricingSummary.outboundAllocation.representativeVehicleId}
+                                src={REPRESENTATIVE_IMAGES_BY_MODEL_ID[pricingSummary.outboundAllocation.representativeVehicleId]}
+                                alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                                width={1000}
+                                height={558}
+                                loading="eager"
+                                decoding="async"
+                                className="w-full h-full object-cover object-center"
+                              />
+                            ) : (
+                              <div className="w-full h-full min-h-16 flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#101D2D] to-[#080F19] text-[#DFC89B] text-center p-1">
+                                <span className="font-latin text-[10px] tracking-[0.15em]">LUXURY</span>
+                                <span className="mt-1 text-[9px]">S-Class 2026</span>
+                              </div>
+                            )}
                           </div>
                           <p className="text-xs text-[#91B9C8] leading-relaxed">
                             {VEHICLE_ALLOCATION_DISCLAIMER_AR}
