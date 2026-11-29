@@ -1315,6 +1315,43 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
+                  {shouldShowOccasionContext(formData.tripType) && (
+                    <div className="rounded-xl border border-[#C9A96B]/20 bg-[#101D2D]/70 p-3.5 space-y-3">
+                      <label className="flex items-center gap-2.5 text-sm text-[#E8E3D8] cursor-pointer">
+                        <input type="checkbox" checked={formData.isSpecialOccasionBooking}
+                          onChange={(e) => {
+                            updateField('isSpecialOccasionBooking', e.target.checked);
+                            if (!e.target.checked) {
+                              updateField('occasionType', '');
+                              updateField('occasionDetails', '');
+                            }
+                          }} className="h-4 w-4 accent-[#C9A96B]" />
+                        <span>هل ترتبط الرحلة بمناسبة خاصة؟</span>
+                      </label>
+                      {formData.isSpecialOccasionBooking && (
+                        <div className="space-y-2.5">
+                          <div>
+                            <label htmlFor="bk-occasion-type" className="block text-xs text-[#91B9C8] mb-1">طبيعة المناسبة</label>
+                            <select id="bk-occasion-type" value={formData.occasionType} onChange={(e) => updateField('occasionType', e.target.value)}
+                              className="w-full min-h-[46px] bg-[#152438] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none">
+                              <option value="">اختر طبيعة المناسبة (اختياري)</option>
+                              <option value="زفاف أو مناسبة عائلية">زفاف أو مناسبة عائلية</option>
+                              <option value="عشاء خاص">عشاء خاص</option>
+                              <option value="مناسبة شخصية">مناسبة شخصية</option>
+                              <option value="أخرى">أخرى</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="bk-occasion-details" className="block text-xs text-[#91B9C8] mb-1">تفاصيل إضافية (اختياري)</label>
+                            <input id="bk-occasion-details" type="text" value={formData.occasionDetails} onChange={(e) => updateField('occasionDetails', e.target.value)}
+                              placeholder="أي تفاصيل تساعدنا في تجهيز التجربة المناسبة"
+                              className="w-full min-h-[46px] bg-[#152438] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Origin & Destination */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
