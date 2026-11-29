@@ -57,6 +57,7 @@ import {
   hasConfirmedPaxAndLuggage,
   isCoreOutboundTripReady,
   normalizeTripType,
+  shouldShowAirportFlightFields,
   validateSectionA,
   validateSectionB,
   validateSectionC,
@@ -1415,7 +1416,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   {/* Flight Fields: Shown ONLY when service is Airport Pickup */}
-                  {formData.tripType === 'استقبال من المطار' && (
+                  {shouldShowAirportFlightFields(formData.tripType) && (
                     <div className="bg-[#101D2D]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3">
                       <div className="flex items-center gap-2 font-label text-[#91B9C8]">
                         <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
