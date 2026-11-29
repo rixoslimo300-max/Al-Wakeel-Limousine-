@@ -115,7 +115,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
   'luxury': {
     key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجيري', nameEn: 'Luxury',
     seoTitle: 'ليموزين لاكجيري ومرسيدس S-Class 2026 | الوكيل',
-    metaDescription: 'فئة لاكجيري للانتقالات التنفيذية الخاصة، مع مرسيدس S-Class 2026 باللون الأسود. يتم تأكيد السعة والسعر بعد مراجعة تفاصيل الرحلة.',
+    metaDescription: 'فئة لاكجيري للانتقالات التنفيذية الخاصة، ترتبط تشغيليًا بمرسيدس S-Class 2026 السوداء، مع خضوع السيارة الفعلية للتوافر ومراجعة السعة والسعر.',
     ogTitle: 'فئة لاكجيري | Al Wakeel Limousine',
     ogDescription: 'حضور تنفيذي راقٍ وتجربة انتقال خاصة؛ السعة والسعر يخضعان لمراجعة تفاصيل الرحلة.',
     ogImagePath: '/og/luxury.jpg', ogImageAltAr: 'فئة لاكجيري للانتقالات التنفيذية الخاصة',
