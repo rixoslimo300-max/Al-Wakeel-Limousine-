@@ -4,7 +4,6 @@ import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 import { ServiceCategoryKey } from '../types';
 import {
   ORDERED_SERVICE_CATEGORY_SPECS,
-  SERVICE_CATEGORY_CARD_DISCLAIMER_AR,
   ServiceCategoryMarketingSpec,
 } from '../data/serviceCategoriesContent';
 import { ServiceCategorySlug, getServiceCategoryPath } from '../data/seoCatalog';
@@ -168,11 +167,6 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           {ORDERED_SERVICE_CATEGORY_SPECS.map((spec, idx) => renderCategoryCard(spec, idx))}
         </div>
 
-        <div className="bg-[#152438]/70 border border-[#C9A96B]/20 rounded-2xl p-4 sm:p-5 text-right">
-          <p className="font-sub text-[#91B9C8] leading-relaxed">
-            {SERVICE_CATEGORY_CARD_DISCLAIMER_AR}
-          </p>
-        </div>
       </div>
     </section>
   );
