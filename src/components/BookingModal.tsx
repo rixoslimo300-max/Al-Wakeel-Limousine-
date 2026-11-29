@@ -1987,7 +1987,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                         luggageCount: pricingSummary.luggageCount ?? 0,
                                       });
                                       return (
-                                        <div className="rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.07] px-3 py-2.5 space-y-1">
+                                        <div className="premium-upgrade-advice rounded-xl border border-[#C9A96B]/25 bg-[#C9A96B]/[0.07] px-3 py-2.5 space-y-1" data-premium-advice="true">
                                           <p className="text-[11px] font-bold text-[#DFC89B]">
                                             {premiumAdvice.headline}
                                           </p>
