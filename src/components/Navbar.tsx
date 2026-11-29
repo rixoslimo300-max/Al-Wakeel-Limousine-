@@ -29,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(() => typeof window !== 'undefined' && window.scrollY > 16);
 
   useEffect(() => {
     let active = true;
@@ -90,6 +91,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 16);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
   }, []);
 
   useEffect(() => {
@@ -192,7 +200,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#101D2D]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
+      <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#101D2D]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-2 md:gap-6">
           
           {/* Brand Logo & Title */}
@@ -262,7 +270,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             <button
               type="button"
               onClick={onOpenBooking}
-              className="bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0 animate-pulse-gold"
+              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
             >
               احجز رحلتك
             </button>
