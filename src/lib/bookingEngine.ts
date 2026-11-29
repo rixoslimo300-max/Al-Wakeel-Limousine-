@@ -507,19 +507,19 @@ export function allocateVehicleForTrip(params: {
   const preferredCategory = params.preferredCategory ?? null;
   const validPreferredPremiumMiniVan =
     preferredCategory === 'mini_van_premium' && premiumMiniVanEligible;
-  const forcedMiniVanByLuggage =
-    bags > 5 && !vanEligible && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
-  const forcedMiniVanByPassengers =
-    pax > 5 && !vanEligible && preferredCategory !== 'mini_van' && preferredCategory !== 'van' && !validPreferredPremiumMiniVan;
-  const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
+  // A load above three bags must leave Sedan/SUV. Prefer Mini Van only
+  // when its approved capacity matrix fits; otherwise use the full Van.
+  const forcedByLuggage = bags > 3;
+  const forcedByPassengers = pax > 5;
+  const forcedMiniVan = (forcedByLuggage || forcedByPassengers) && miniVanEligible;
 
   // A previously selected narrow category must not survive a capacity change.
   // Four passengers can move from Sedan to Premium; larger groups move to Mini Van.
   const effectiveCategory: ServiceCategoryKey = preferredCategory === 'luxury'
     ? 'luxury'
-    : preferredCategory === 'van' && vanEligible
-      ? 'van'
-      : vanEligible && (pax > 5 || bags > 5)
+    : forcedByLuggage || forcedByPassengers
+      ? (miniVanEligible ? 'mini_van' : vanEligible ? 'van' : 'mini_van')
+      : preferredCategory === 'van' && vanEligible
         ? 'van'
         : forcedMiniVan
           ? 'mini_van'
