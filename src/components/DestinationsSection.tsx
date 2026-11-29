@@ -1,7 +1,7 @@
 import React from 'react';
 import { Service, PricingRule } from '../types';
 import { MapPin, ArrowUpLeft, PhoneCall } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 
 import { calculateTripQuote } from '../lib/bookingEngine';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
@@ -86,7 +86,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
       <section className="section-shell bg-[#152438]/60 border-t border-[#C9A96B]/15 text-[#F6F5F1]" id="destinations">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
-            <div className="space-y-2 max-w-2xl text-right">
+            <CinematicSectionIntro className="space-y-2 max-w-2xl text-right">
               <div className="flex items-center gap-2 text-[#C9A96B] font-label">
                 <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
                 <span>نطاق التغطية والمسارات</span>
@@ -97,7 +97,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
               <p className="font-body text-[#9A9A96]">
                 اختر وجهتك لرحلة ليموزين خاصة من الإسكندرية: مطار برج العرب، أو مطار القاهرة، أو مطار سفنكس، أو مدن الساحل الشمالي. تظهر الأسعار للمسارات المعتمدة، ويمكنك طلب عرض سعر للوجهات الأخرى.
               </p>
-            </div>
+            </CinematicSectionIntro>
             <CatalogRefreshNotice
               isLoading={isCatalogLoading}
               isRefreshing={isCatalogRefreshing}
@@ -187,7 +187,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 <button
                   type="button"
                   onClick={onOpenBooking}
-                  className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm sm:text-base shadow-lg shadow-black/25 transition-all active:scale-[0.98] animate-pulse-gold"
+                  className="aw-premium-cta w-full min-h-[48px] px-6 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm sm:text-base shadow-lg shadow-black/25 transition-all active:scale-[0.98]"
                 >
                   احجز رحلتك الآن
                 </button>
