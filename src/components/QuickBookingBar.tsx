@@ -5,6 +5,7 @@ import {
   STANDARD_JOURNEY_LOCATIONS,
   UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
   calculateTripQuote,
+  evaluateVehicleCapacity,
   getLocalDateInputValue,
   SERVICE_CATEGORIES,
 } from '../lib/bookingEngine';
@@ -15,6 +16,7 @@ export interface QuickBookingPreset {
   travelDate?: string;
   travelTime?: string;
   passengersCount?: number;
+  luggageCount?: number;
   serviceCategory?: ServiceCategoryKey | null;
   service?: Service | null;
 }
@@ -26,6 +28,7 @@ interface QuickBookingBarProps {
 
 const CUSTOM_VALUE = '__custom__';
 const PASSENGER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+const LUGGAGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   pricingRules,
@@ -37,77 +40,35 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   const [customDest, setCustomDest] = useState<string>('');
   const [travelDate, setTravelDate] = useState<string>('');
   const [passengersCount, setPassengersCount] = useState<number>(2);
+  const [luggageCount, setLuggageCount] = useState<number>(0);
 
   const effectiveOrigin = originSelect === CUSTOM_VALUE ? customOrigin.trim() : originSelect;
   const effectiveDestination = destSelect === CUSTOM_VALUE ? customDest.trim() : destSelect;
 
   const livePreview = useMemo(() => {
     if (!effectiveOrigin || !effectiveDestination) return null;
-
-    if (passengersCount >= 5) {
-      const vanQuote = calculateTripQuote({
-        origin: effectiveOrigin,
-        destination: effectiveDestination,
-        passengersCount,
-        luggageCount: 0,
-        serviceCategory: 'mini_van',
-        pricingRules,
-      });
-      if (!vanQuote.valid && vanQuote.quoteReason === 'same_location') {
-        return { type: 'error' as const, text: vanQuote.messageAr || '' };
-      }
-      return {
-        type: 'minivan' as const,
-        text:
-          vanQuote.fixedPrice !== null
-            ? `${SERVICE_CATEGORIES.mini_van.fullLabelAr}: ${vanQuote.fixedPrice.toLocaleString('en-US')} جنيه`
-            : `${SERVICE_CATEGORIES.mini_van.fullLabelAr} (${passengersCount} ركاب) — السعر والسعة بعد مراجعة تفاصيل الرحلة`,
-      };
-    }
-
-    const suvQuote = calculateTripQuote({
+    const allocation = evaluateVehicleCapacity({ passengersCount, luggageCount });
+    const quote = calculateTripQuote({
       origin: effectiveOrigin,
       destination: effectiveDestination,
       passengersCount,
-      luggageCount: 0,
-      serviceCategory: 'suv_premium',
+      luggageCount,
+      serviceCategory: allocation.effectiveCategory,
       pricingRules,
     });
-
-    if (!suvQuote.valid && suvQuote.quoteReason === 'same_location') {
-      return { type: 'error' as const, text: suvQuote.messageAr || '' };
+    if (!quote.valid && quote.quoteReason === 'same_location') {
+      return { type: 'error' as const, text: quote.messageAr || '' };
     }
-
-    if (passengersCount <= 3) {
-      const sedanQuote = calculateTripQuote({
-        origin: effectiveOrigin,
-        destination: effectiveDestination,
-        passengersCount,
-        luggageCount: 0,
-        serviceCategory: 'sedan_comfort',
-        pricingRules,
-      });
-      if (sedanQuote.fixedPrice !== null && suvQuote.fixedPrice !== null) {
-        return {
-          type: 'fixed' as const,
-          text: `سعر الرحلة (اتجاه واحد): ${SERVICE_CATEGORIES.sedan_comfort.titleAr} (حتى حقيبتين) ${sedanQuote.fixedPrice.toLocaleString('en-US')} جنيه · ${SERVICE_CATEGORIES.suv_premium.titleAr} ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه`,
-        };
-      }
-    } else if (passengersCount === 4) {
-      return {
-        type: suvQuote.fixedPrice !== null ? ('fixed' as const) : ('quote' as const),
-        text:
-          suvQuote.fixedPrice !== null
-            ? `${SERVICE_CATEGORIES.suv_premium.titleAr}: ${suvQuote.fixedPrice.toLocaleString('en-US')} جنيه · أو ميني فان بريميوم (حتى 4 ركاب و5 حقائب) / ميني فان حسب المراجعة`
-            : UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
-      };
+    if (!allocation.allocation.selectedCategoryEligible) {
+      return { type: 'quote' as const, text: 'تفاصيل الحمولة تتطلب مراجعة خاصة قبل اعتماد الفئة والسعر.' };
     }
-
     return {
-      type: 'quote' as const,
-      text: UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
+      type: quote.fixedPrice !== null ? ('fixed' as const) : ('quote' as const),
+      text: quote.fixedPrice !== null
+        ? `${SERVICE_CATEGORIES[allocation.effectiveCategory].titleAr}: ${quote.fixedPrice.toLocaleString('en-US')} جنيه — اتجاه واحد`
+        : `${SERVICE_CATEGORIES[allocation.effectiveCategory].titleAr}: السعر بعد مراجعة تفاصيل الرحلة`,
     };
-  }, [effectiveOrigin, effectiveDestination, passengersCount, pricingRules]);
+  }, [effectiveOrigin, effectiveDestination, passengersCount, luggageCount, pricingRules]);
 
   const handleSwapDirection = () => {
     const prevOriginSelect = originSelect;
@@ -125,6 +86,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
       destination: effectiveDestination || 'مطار برج العرب الدولي',
       travelDate,
       passengersCount,
+      luggageCount,
       serviceCategory: null,
     });
   };
@@ -214,7 +176,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Passengers Count (1..10) */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-1">
               <label htmlFor="qb-passengers" className="block font-label text-[#91B9C8] mb-1.5">
                 عدد الركاب
               </label>
@@ -233,6 +195,14 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* Luggage Count */}
+            <div className="lg:col-span-1">
+              <label htmlFor="qb-luggage" className="block font-label text-[#91B9C8] mb-1.5">عدد الحقائب</label>
+              <select id="qb-luggage" value={luggageCount} onChange={(e) => setLuggageCount(Number(e.target.value))} className="w-full min-h-[46px] bg-[#101D2D] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+                {LUGGAGE_OPTIONS.map((count) => <option key={count} value={count}>{count}</option>)}
+              </select>
             </div>
 
             {/* Preferred Date */}
@@ -278,7 +248,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             >
               <span>{livePreview.text}</span>
               <span className="text-[11px] text-[#9A9A96]">
-                يتم تحديد الفئة والصورة التمثيلية تلقائيًا عند إدخال عدد الحقائب، وتتولى الشركة تعيين السيارة الفعلية
+                يتم تقييم الفئة وفق عدد الركاب والحقائب
               </span>
             </div>
           )}
