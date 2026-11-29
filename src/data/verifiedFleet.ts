@@ -19,7 +19,6 @@ export interface VerifiedFleetModel {
     | 'toyota-hiace-m55'
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
-    | 'kia-grand-cerato'
     | 'mercedes-s-class'
     | 'jetour-x70'
     | 'hyundai-tucson'
