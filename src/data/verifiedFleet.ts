@@ -39,7 +39,7 @@ export interface VerifiedFleetModel {
 }
 
 export const REPRESENTATIVE_IMAGES_BY_MODEL_ID: Record<
-  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla',
+  'soueast-s07' | 'kia-sportage' | 'kia-carnival' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'hyundai-elantra-cn7' | 'toyota-corolla' | 'mercedes-s-class',
   string
 > = {
   'soueast-s07': soueastS07Img,
