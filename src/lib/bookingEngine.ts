@@ -43,13 +43,13 @@ export function getPremiumUpgradeAdvice(input: PremiumUpgradeAdviceInput): Premi
     const occasion = input.occasionType?.trim();
     return {
       headline: occasion ? `رحلتك مرتبطة بـ${occasion}` : 'تفاصيل المناسبة تبدأ من أول المشوار',
-      body: 'إذا كانت المناسبة تتطلب مستوى خدمة مختلفًا، يمكنك مقارنة فئة Premium بالفئة الأساسية واختيار الأنسب لاحتياجك. تظل الفئة الأساسية خيارًا كاملًا متى كانت سعتها مناسبة.',
+      body: 'إذا كانت المناسبة تتطلب مستوى خدمة مختلفًا، قارن فئة Premium بالفئة الأساسية واختر الأنسب لاحتياجك. تظل الفئة الأساسية خيارًا كاملًا متى كانت سعتها مناسبة.',
     };
   }
 
   if (shouldShowAirportFlightFields(input.tripType) || shouldShowAirportFlightFieldsForRoute(input.pickupLocation)) {
     return {
-      headline: 'اختر الفئة التي تناسب بداية رحلتك',
+      headline: 'بداية رحلتك من المطار تستحق اختيارًا مناسبًا',
       body: 'إذا كنت تفضّل مساحة أوسع من السيدان، قارن فئة Premium بتفاصيلها واختر وفق احتياجك الفعلي.',
     };
   }
@@ -57,7 +57,7 @@ export function getPremiumUpgradeAdvice(input: PremiumUpgradeAdviceInput): Premi
   if (input.passengersCount >= 3 || input.luggageCount >= 3) {
     return {
       headline: 'راجع المساحة المتاحة قبل تثبيت اختيارك',
-      body: 'تختلف سعة Premium عن السيدان، ويُراجع النظام عدد الركاب والحقائب معًا قبل اعتماد الفئة. اختر وفق تفاصيل رحلتك الفعلية.',
+      body: 'تستوعب فئة Premium حتى 4 ركاب و4 حقائب، بينما تناسب السيدان حتى 3 ركاب وحقيبتين. ويُراجع النظام عدد الركاب والحقائب معًا قبل اعتماد الفئة.',
     };
   }
 
