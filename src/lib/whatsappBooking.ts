@@ -13,6 +13,7 @@ import {
   getLocalDateInputValue,
   normalizeLocationKey,
   shouldShowAirportFlightFields,
+  shouldShowAirportFlightFieldsForRoute,
 } from './bookingEngine';
 
 export const WHATSAPP_COMPANY_PHONE_DISPLAY = '+201000053774';
@@ -587,7 +588,7 @@ export function buildStructuredWhatsAppBookingMessage(
       `فئة الخدمة للعودة: ${finalReturnCategoryMeta.fullLabelAr}`
     );
 
-    if (shouldShowAirportFlightFields(inferTripTypeFromRoute(data.returnPickupLocation, data.returnDropoffLocation))) {
+    if (shouldShowAirportFlightFieldsForRoute(data.returnPickupLocation)) {
       const returnAirline = sanitizeText(data.returnAirline);
       const returnFlightNumber = sanitizeText(data.returnFlightNumber);
       const returnArrival = sanitizeText(data.returnActualArrivalTime);
