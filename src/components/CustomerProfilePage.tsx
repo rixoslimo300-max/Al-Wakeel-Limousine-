@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, updateProfile, User, signOut } from 'firebase/auth';
 import {
-  AlertCircle, ArrowLeft, ArrowUpRight, Bookmark, CalendarDays, CarFront,
+  AlertCircle, ArrowLeft, ArrowLeftRight, ArrowUpRight, Bookmark, CalendarDays, CarFront,
   Check, CheckCircle2, ChevronLeft, Clock3, Compass, CreditCard, Home,
   LogIn, Mail, MapPin, MapPinned, MoreHorizontal, Pencil, Plus, RefreshCw,
   Save, Settings2, ShieldCheck, Sparkles, Trash2, UserRound, Wallet, X
