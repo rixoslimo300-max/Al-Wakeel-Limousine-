@@ -81,7 +81,7 @@ export const initialVehicles: Vehicle[] = [
     descriptionAr: 'خدمة انتقال خاصة للأفراد والرحلات الصغيرة، دون مشاركة السيارة مع ركاب آخرين.',
     descriptionEn: 'Comfortable practical sedan service for up to 3 passengers.',
     imageUrl: '',
-    features: ['انتقال خاص دون مشاركة الركوب', 'حتى 3 ركاب', 'حتى حقيبتين', 'مناسبة للرحلات الفردية والصغيرة']
+    features: ['انتقال خاص دون مشاركة الركوب', 'حتى 3 أفراد', 'حتى 3 حقائب', 'مناسبة للرحلات الفردية والصغيرة']
   },
   {
     id: 'vip-suv',
