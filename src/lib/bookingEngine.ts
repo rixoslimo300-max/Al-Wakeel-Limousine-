@@ -156,6 +156,18 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     maxLuggage: 5,
     capacitySummaryAr: '3 أفراد مع 5 حقائب أو أقل · 5 أفراد مع حقيبة واحدة أو بدون',
   },
+  van: {
+    key: 'van', code: 'VAN', titleAr: 'فان', titleEn: 'Van', fullLabelAr: 'Van — فان',
+    descriptionAr: 'فئة Toyota Hiace M55 2026 حتى 10 أفراد و10 حقائب كحد أقصى.',
+    legacyVehicleCategoryId: 'family-van', minPassengers: 1, maxPassengers: 10, maxLuggage: 10,
+    capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب',
+  },
+  luxury: {
+    key: 'luxury', code: 'LUXURY', titleAr: 'لاكجري', titleEn: 'Luxury', fullLabelAr: 'Luxury — لاكجري',
+    descriptionAr: 'فئة Mercedes-Benz S-Class 2026 السوداء؛ تُراجع ملاءمة السعة والسعر وفق تفاصيل الرحلة.',
+    legacyVehicleCategoryId: 'sedan-luxury', minPassengers: 1, maxPassengers: null, maxLuggage: null,
+    capacitySummaryAr: 'السعة والسعر بعد مراجعة تفاصيل الرحلة',
+  },
 };
 
 export const AIRPORT_TRANSFER_ADVANTAGES: string[] = [
@@ -371,7 +383,7 @@ export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 
 export interface VehicleAllocationResult {
   passengersCount: number;
   luggageCount: number;
-  matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   matrixVehicleId: MatrixVehicleId;
   representativeVehicleId: RepresentativeVehicleId;
   representativeModelNameAr: string;
