@@ -5,7 +5,15 @@ import {
   calculateTripQuote,
   getLocalDateInputValue,
   OFFICIAL_ROUTE_PRICING,
+  shouldShowAirportFlightFields,
 } from '../src/lib/bookingEngine.ts';
+
+test('airport flight fields are shown only for airport pickup bookings', () => {
+  assert.equal(shouldShowAirportFlightFields('استقبال من المطار'), true);
+  assert.equal(shouldShowAirportFlightFields('توصيل إلى المطار'), false);
+  assert.equal(shouldShowAirportFlightFields('انتقال داخلي'), false);
+  assert.equal(shouldShowAirportFlightFields('رحلة خاصة أو سياحية'), false);
+});
 
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
