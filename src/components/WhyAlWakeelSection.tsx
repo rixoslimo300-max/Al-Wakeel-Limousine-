@@ -39,7 +39,7 @@ export const WhyAlWakeelSection: React.FC = () => {
   return (
     <section
       id="why-al-wakeel"
-      className="section-shell bg-[#101D2D] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
+      className="section-shell bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
@@ -68,8 +68,8 @@ export const WhyAlWakeelSection: React.FC = () => {
                   delayMs={idx * 55}
                   className={idx === PILLARS.length - 1 ? 'sm:col-span-2' : ''}
                 >
-                  <div className="h-full bg-[#152438]/80 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex items-start gap-4 text-right hover:border-[#C9A96B]/45 transition-colors">
-                    <div className="w-10 h-10 rounded-xl bg-[#101D2D] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0 mt-0.5">
+                  <div className="h-full bg-[#252525]/80 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex items-start gap-4 text-right hover:border-[#C9A96B]/45 transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-[#171717] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B] shrink-0 mt-0.5">
                       <Icon className="w-5 h-5 stroke-[1.75]" />
                     </div>
                     <div className="space-y-1.5">
