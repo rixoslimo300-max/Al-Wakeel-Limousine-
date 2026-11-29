@@ -47,6 +47,7 @@ service cloud.firestore {
           'hasReturnTrip', 'outboundPrice', 'outboundPricingType',
           'returnPrice', 'returnPricingType', 'returnPickupLocation',
           'returnDropoffLocation', 'returnPickupDateTime',
+          'returnAirline', 'returnFlightNumber', 'returnActualArrivalTime',
           'returnServiceCategory', 'returnServiceCategoryLabel',
           'requiresCapacityReview', 'requiresPriceReview',
           'outboundQuoteReason', 'returnQuoteReason',
@@ -90,7 +91,10 @@ service cloud.firestore {
         (!('tripType' in data) || (data.tripType is string && data.tripType.size() <= 80)) &&
         (!('airline' in data) || (data.airline is string && data.airline.size() <= 120)) &&
         (!('flightNumber' in data) || (data.flightNumber is string && data.flightNumber.size() <= 40)) &&
-        (!('actualArrivalTime' in data) || (data.actualArrivalTime is string && data.actualArrivalTime.size() <= 10));
+        (!('actualArrivalTime' in data) || (data.actualArrivalTime is string && data.actualArrivalTime.size() <= 10)) &&
+        (!('returnAirline' in data) || (data.returnAirline is string && data.returnAirline.size() <= 120)) &&
+        (!('returnFlightNumber' in data) || (data.returnFlightNumber is string && data.returnFlightNumber.size() <= 40)) &&
+        (!('returnActualArrivalTime' in data) || (data.returnActualArrivalTime is string && data.returnActualArrivalTime.size() <= 10));
     }
 
     function isValidBookingAdminUpdate() {
