@@ -511,7 +511,9 @@ export function allocateVehicleForTrip(params: {
   // when its approved capacity matrix fits; otherwise use the full Van.
   const forcedByLuggage = bags > 3;
   const forcedByPassengers = pax > 5;
-  const forcedMiniVan = (forcedByLuggage || forcedByPassengers) && miniVanEligible;
+  const forcedMiniVanByLuggage = forcedByLuggage && miniVanEligible;
+  const forcedMiniVanByPassengers = forcedByPassengers && miniVanEligible;
+  const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
 
   // A previously selected narrow category must not survive a capacity change.
   // Four passengers can move from Sedan to Premium; larger groups move to Mini Van.
