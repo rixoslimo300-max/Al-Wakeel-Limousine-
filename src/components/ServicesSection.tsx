@@ -10,7 +10,7 @@ import {
   PlaneLanding,
   ArrowLeftRight,
 } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 import {
   AIRPORT_TRANSFER_ADVANTAGES,
   OFFICIAL_ROUTE_PRICING,
@@ -139,7 +139,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
 
         {/* Section 1 Heading: Airport Transfers */}
-        <div className="max-w-3xl space-y-2.5 text-right">
+        <CinematicSectionIntro className="max-w-3xl space-y-2.5 text-right">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-[#C9A96B] font-label">
               <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
@@ -158,7 +158,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           <p className="font-body text-[#9A9A96] leading-relaxed">
             من الإسكندرية إلى برج العرب أو القاهرة أو سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. ستجد سعر المسار المعتمد قبل إرسال الطلب، ويمكنك طلب عرض سعر إذا كانت وجهتك أو فئتك غير مدرجة.
           </p>
-        </div>
+        </CinematicSectionIntro>
 
         {/* Two Approved Airport Transfer Categories: Comfort Sedan & Premium SUV */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
