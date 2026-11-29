@@ -77,7 +77,7 @@ export const initialVehicles: Vehicle[] = [
     nameEn: 'Comfort Sedan',
     category: 'sedan',
     passengers: 3,
-    luggage: 2,
+    luggage: 3,
     descriptionAr: 'خدمة انتقال خاصة للأفراد والرحلات الصغيرة، دون مشاركة السيارة مع ركاب آخرين.',
     descriptionEn: 'Comfortable practical sedan service for up to 3 passengers.',
     imageUrl: '',
