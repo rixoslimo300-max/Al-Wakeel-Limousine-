@@ -206,7 +206,7 @@ test('Premium advice changes for airport pickup and never implies urgency', () =
     luggageCount: 1,
   });
   assert.match(advice.headline, /المطار/);
-  assert.match(advice.body, /قارن Premium/);
+  assert.match(advice.body, /قارن فئة Premium/);
   assert.doesNotMatch(advice.body, /ينفد|احجز الآن فورًا|آخر فرصة/);
 });
 
