@@ -719,3 +719,86 @@ footer[id] {
 :where([class*="text-slate-"]) { color: #A3A3A3 !important; }
 :where([class*="bg-slate-"]) { background-color: #222222 !important; }
 :where([class*="border-slate-"]) { border-color: rgba(255,255,255,.12) !important; }
+
+
+/* Booking form surface — metallic black 3D card (inputs remain independent) */
+.booking-modal-premium .booking-flow-form,
+.booking-modal-premium .booking-daily-form {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid rgba(212, 180, 119, .34);
+  border-radius: 22px;
+  padding: clamp(14px, 2.4vw, 22px);
+  background-color: #090909;
+  background-image:
+    radial-gradient(ellipse 78% 30% at 50% 0%, rgba(255,255,255,.19), transparent 72%),
+    radial-gradient(ellipse 48% 26% at 100% 8%, rgba(212,180,119,.12), transparent 76%),
+    linear-gradient(118deg, transparent 15%, rgba(255,255,255,.025) 31%, rgba(255,255,255,.11) 40%, rgba(255,255,255,.018) 49%, transparent 66%),
+    repeating-linear-gradient(112deg, rgba(255,255,255,.012) 0 1px, transparent 1px 4px),
+    linear-gradient(148deg, #383838 0%, #202020 18%, #101010 48%, #060606 76%, #242424 100%);
+  background-blend-mode: screen, screen, screen, normal, normal;
+  box-shadow:
+    0 24px 48px rgba(0,0,0,.42),
+    0 8px 18px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.2),
+    inset 0 -1px 0 rgba(212,180,119,.16),
+    inset 1px 0 0 rgba(255,255,255,.045),
+    inset -1px 0 0 rgba(255,255,255,.035);
+  transform: perspective(1100px) translateZ(0);
+  transform-style: preserve-3d;
+}
+
+.booking-modal-premium .booking-flow-form::before,
+.booking-modal-premium .booking-daily-form::before {
+  content: "";
+  position: absolute;
+  inset: 0 12% auto;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), rgba(234,211,162,.42), transparent);
+  opacity: .75;
+}
+
+.booking-modal-premium .booking-flow-form > *,
+.booking-modal-premium .booking-daily-form > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .booking-modal-premium .booking-flow-form,
+  .booking-modal-premium .booking-daily-form {
+    transition: transform 320ms cubic-bezier(.2,.75,.25,1), box-shadow 320ms ease, border-color 320ms ease !important;
+  }
+  .booking-modal-premium .booking-flow-form:hover,
+  .booking-modal-premium .booking-daily-form:hover {
+    transform: perspective(1100px) translateY(-3px) rotateX(.35deg);
+    border-color: rgba(234,211,162,.52);
+    box-shadow:
+      0 30px 58px rgba(0,0,0,.48),
+      0 12px 24px rgba(0,0,0,.3),
+      0 0 0 1px rgba(212,180,119,.09),
+      inset 0 1px 0 rgba(255,255,255,.22),
+      inset 0 -1px 0 rgba(212,180,119,.18);
+  }
+}
+
+@media (max-width: 639px) {
+  .booking-modal-premium .booking-flow-form,
+  .booking-modal-premium .booking-daily-form {
+    border-radius: 19px;
+    padding: 12px;
+    box-shadow:
+      0 16px 34px rgba(0,0,0,.38),
+      inset 0 1px 0 rgba(255,255,255,.17),
+      inset 0 -1px 0 rgba(212,180,119,.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-modal-premium .booking-flow-form,
+  .booking-modal-premium .booking-daily-form {
+    transform: none !important;
+    transition: none !important;
+  }
+}
