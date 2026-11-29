@@ -317,5 +317,54 @@ describe("Firestore booking rules", () => {
       setDoc(doc(verifiedAdminDb(), "pricingRules/admin-write"), { baseRate: 1 }),
     );
   });
+  it("allows customers to manage only their own profile document with approved fields", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "customers/customer-uid-1"), {
+      displayName: "Test Customer",
+      phone: "+201000000000",
+      preferences: {
+        preferredCategory: "sedan_comfort",
+        passengers: 2,
+        luggage: 2,
+        defaultAddressId: "home",
+        frequentDestination: "Borg El Arab Airport",
+      },
+      updatedAt: "2026-11-29T10:00:00.000Z",
+    }));
+    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1")));
+    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-1"), {
+      admin: true,
+    }));
+    await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1"), {
+      displayName: "Spoofed",
+    }));
+  });
+
+  it("allows a customer to create, update and delete only their own saved addresses", async () => {
+    const address = {
+      label: "المنزل",
+      formattedAddress: "شارع تجريبي، الإسكندرية",
+      city: "الإسكندرية",
+      district: "رشدي",
+      street: "طريق الجيش",
+      landmark: "بجوار محطة الترام",
+      mapsUrl: "",
+      createdAt: "2026-11-29T10:00:00.000Z",
+      updatedAt: "2026-11-29T10:00:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home"), address));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home"), {
+      ...address,
+      formattedAddress: "عنوان تم تعديله، الإسكندرية",
+      updatedAt: "2026-11-29T11:00:00.000Z",
+    }));
+    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1/addresses/home")));
+    await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1/addresses/other"), address));
+    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/bad"), {
+      ...address,
+      adminNotes: "forbidden",
+    }));
+    await assertSucceeds(deleteDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home")));
+  });
+
 });
 
