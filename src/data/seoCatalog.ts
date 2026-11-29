@@ -18,7 +18,7 @@ export interface ServiceSeoEntry {
   metaDescription: string;
   ogTitle: string;
   ogDescription: string;
-  ogImagePath: `/og/${ServiceCategorySlug}.jpg`;
+  ogImagePath: string;
   ogImageAltAr: string;
 }
 
@@ -110,7 +110,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     metaDescription: 'خدمة فان خاصة من الإسكندرية للمجموعات الكبيرة باستخدام فئة Toyota Hiace M55 2026، حتى 10 أفراد و10 حقائب كحد أقصى. السعر بعد مراجعة تفاصيل الرحلة.',
     ogTitle: 'فان للمجموعات حتى 10 أفراد و10 حقائب | Al Wakeel Limousine',
     ogDescription: 'فئة فان للمجموعات الكبيرة والانتقالات الخاصة، مع مراجعة السعر وفق الوجهة وتفاصيل الرحلة.',
-    ogImagePath: '/og/van.jpg', ogImageAltAr: 'فئة فان للمجموعات الكبيرة من الوكيل لخدمات الليموزين',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان للمجموعات الكبيرة من الوكيل لخدمات الليموزين',
   },
   luxury: {
     key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'لاكجري', nameEn: 'Luxury',
@@ -118,7 +118,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     metaDescription: 'خدمة ليموزين Luxury بسيارة Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع ملاءمة السعة وتفاصيل الرحلة والسعر قبل تأكيد الحجز.',
     ogTitle: 'ليموزين Luxury مرسيدس S-Class | Al Wakeel Limousine',
     ogDescription: 'فئة Luxury للانتقالات الخاصة بسيارة Mercedes-Benz S-Class 2026 السوداء، بعرض سعر وفق تفاصيل الطلب.',
-    ogImagePath: '/og/luxury.jpg', ogImageAltAr: 'فئة لاكجري من الوكيل لخدمات الليموزين',
+    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة لاكجري من الوكيل لخدمات الليموزين',
   },
 };
 
