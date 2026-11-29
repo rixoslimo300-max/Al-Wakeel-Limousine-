@@ -74,11 +74,9 @@ export interface ServiceCategoryMarketingSpec {
   geoFaqItems: CategoryQaItem[];
 }
 
-export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR =
-  'اختيارك يحدد فئة الخدمة، أما السيارة الفعلية فيتم تخصيصها بواسطة الشركة وفقًا لاحتياجات الرحلة والتوافر. الصور المعروضة توضيحية لطبيعة فئة الخدمة.';
+export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR = '';
 
-export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR =
-  'الصور المعروضة توضيحية لطبيعة فئة الخدمة، ويتم تحديد السيارة الفعلية بواسطة الشركة وفقًا لتفاصيل الحجز والتوافر ومتطلبات الرحلة.';
+export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR = '';
 
 export const SERVICE_CATEGORIES_CONTENT: Record<
   ServiceCategorySlug,
@@ -603,13 +601,13 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
   luxury: {
     slug: 'luxury',
     categoryKey: 'luxury',
-    titleAr: 'لاكجري',
+    titleAr: 'الفئة الملكية',
     titleEn: 'Luxury',
     cardHeadlineAr: 'حضور استثنائي لرحلاتك الخاصة',
-    cardSummaryAr: 'فئة Luxury بسيارة Mercedes-Benz S-Class 2026 باللون الأسود. تُراجع السعة والسعر وفق تفاصيل الرحلة قبل تأكيد الحجز.',
-    heroEyebrowAr: 'ليموزين فاخر · Mercedes-Benz S-Class 2026',
+    cardSummaryAr: 'Mercedes-Benz S-Class 2026 باللون الأسود؛ عنوانٌ للحضور الرفيع والتجربة الاستثنائية.',
+    heroEyebrowAr: 'الفئة الملكية · Mercedes-Benz S-Class 2026',
     heroTitleAr: 'تفاصيل حضور تليق بوجهتك',
-    heroSubtitleAr: 'فئة Luxury الممثلة بسيارة Mercedes-Benz S-Class 2026 السوداء. أرسل تفاصيل رحلتك لمراجعة التوافر وملاءمة السعة وعرض السعر قبل التأكيد.',
+    heroSubtitleAr: 'Mercedes-Benz S-Class 2026 باللون الأسود؛ أناقة هادئة وحضور يليق باللحظات الاستثنائية.',
     heroImageUrl: 'https://content.presspage.com/uploads/2891/d02b6433-e3ff-43f1-ad52-b32652dfd0fe/1920_mercedes-benz_new_s-class_8.jpg',
     heroImageAltAr: 'Mercedes-Benz S-Class 2026 سوداء، لقطة فوتوغرافية أمامية جانبية تُظهر الشبكة والمصابيح الأمامية',
     capacitySummaryAr: 'تُراجع وفق تفاصيل الرحلة',
@@ -619,14 +617,14 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     pricingHeadlineAr: 'عرض سعر خاص قبل التأكيد',
     supportsAirportFixedPricing: false,
     editorialIntro: {
-      natureAr: 'فئة Luxury مخصصة لمن يختار مستوى مختلفًا من الحضور في انتقالاته الخاصة.',
-      audienceAr: 'تناسب الاستقبالات الخاصة ورحلات الأعمال والمناسبات التي تتطلب فئة ليموزين فاخرة، وفق التوافر.',
+      natureAr: 'اختيار لمن يقدّر التفاصيل الرفيعة والحضور الذي لا يحتاج إلى تعريف.',
+      audienceAr: 'للاستقبالات الرفيعة ورحلات الأعمال والمناسبات الخاصة.',
       tripTypesAr: 'يمكن طلبها لانتقالات المطارات والرحلات الخاصة من الإسكندرية إلى الوجهات المتاحة بعد مراجعة تفاصيل الرحلة.',
-      customerValueAr: 'تحدد الوجهة والموعد وعدد الركاب والحقائب، ثم يصلك رد واضح بشأن التوافر وملاءمة السعة والسعر.',
+      customerValueAr: 'تجربة انتقال بمستوى استثنائي، تبدأ من اختيار الفئة المناسبة.',
     },
     experienceBenefits: [
-      { titleAr: 'فئة Luxury مستقلة', detailAr: 'خيار منفصل عن فئات السيدان وSUV والميني فان.' },
-      { titleAr: 'Mercedes-Benz S-Class 2026', detailAr: 'السيارة التمثيلية للفئة باللون الأسود، مع خضوع التخصيص للتوافر.' },
+      { titleAr: 'حضور ملكي', detailAr: 'تفاصيل تصميم راقية وحضور يلفت الانتباه دون مبالغة.' },
+      { titleAr: 'Mercedes-Benz S-Class 2026', detailAr: 'أيقونة الفخامة الألمانية باللون الأسود.' },
       { titleAr: 'مراجعة قبل اعتماد الطلب', detailAr: 'تُراجع السعة وتفاصيل الرحلة قبل قبول الحجز.' },
       { titleAr: 'عرض سعر وفق الرحلة', detailAr: 'يُحدد السعر وفق الوجهة والموعد وتوافر الفئة، قبل التأكيد.' },
     ],
