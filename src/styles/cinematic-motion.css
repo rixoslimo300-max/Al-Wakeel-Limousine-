@@ -39,17 +39,17 @@
 
 .aw-hero-image-enter {
   animation: aw-image-reveal 1250ms cubic-bezier(.16, 1, .3, 1) both;
-  will-change: scale, opacity;
+  will-change: transform, opacity;
 }
 
 @keyframes aw-image-reveal {
   from {
     opacity: .35;
-    scale: 1.10;
+    transform: scale(1.10);
   }
   to {
     opacity: 1;
-    scale: 1;
+    transform: scale(1);
   }
 }
 
@@ -160,4 +160,95 @@
   .luxury-card-surface::after {
     transition: none !important;
   }
+}
+
+
+/* Editorial section reveals, frosted navigation, and conversion-focused micro-interactions */
+.aw-section-intro {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 760ms cubic-bezier(.16, 1, .3, 1), transform 760ms cubic-bezier(.16, 1, .3, 1);
+}
+.aw-section-intro[data-section-reveal="hidden"] { opacity: 0; transform: translate3d(0, 22px, 0); }
+.aw-section-intro[data-section-reveal="visible"] { opacity: 1; transform: translate3d(0, 0, 0); }
+
+.aw-site-header {
+  transition: background-color 360ms ease, border-color 360ms ease, box-shadow 360ms ease, backdrop-filter 360ms ease;
+  background: rgba(12, 25, 40, .76);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+.aw-site-header[data-scrolled="true"] {
+  background: rgba(8, 19, 32, .88);
+  border-bottom-color: rgba(201, 169, 107, .32);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255,255,255,.035);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+}
+
+.aw-booking-panel {
+  animation: aw-booking-panel-enter 780ms cubic-bezier(.16, 1, .3, 1) 180ms both;
+  box-shadow: 0 24px 64px rgba(0,0,0,.34), 0 1px 0 rgba(255,255,255,.045) inset;
+}
+@keyframes aw-booking-panel-enter {
+  from { opacity: 0; transform: translate3d(0, 18px, 0) scale(.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+.aw-premium-cta {
+  color: #101D2D;
+  background-image: linear-gradient(112deg, #b99454 0%, #ead3a2 38%, #d4b679 64%, #b99454 100%);
+  background-size: 210% 100%;
+  background-position: 0 50%;
+  box-shadow: 0 8px 24px rgba(166,127,62,.19), inset 0 1px 0 rgba(255,255,255,.46);
+  transition: background-position 720ms cubic-bezier(.16,1,.3,1), box-shadow 320ms ease, transform 320ms cubic-bezier(.16,1,.3,1), filter 320ms ease;
+}
+.aw-premium-cta::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(-135%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.42), transparent);
+  transition: transform 850ms cubic-bezier(.16,1,.3,1);
+}
+.aw-premium-cta:hover {
+  background-position: 100% 50%;
+  box-shadow: 0 13px 32px rgba(166,127,62,.28), inset 0 1px 0 rgba(255,255,255,.55);
+  filter: saturate(1.04) brightness(1.025);
+  transform: translateY(-2px);
+}
+.aw-premium-cta:hover::after { transform: translateX(135%) skewX(-18deg); }
+.aw-premium-cta:active { transform: translateY(0) scale(.985); }
+.aw-premium-cta:focus-visible { outline: 2px solid #ead3a2; outline-offset: 4px; }
+
+.luxury-card-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transform: translateX(-125%) skewX(-14deg);
+  background: linear-gradient(100deg, transparent 32%, rgba(234,211,162,.12) 48%, rgba(255,255,255,.09) 52%, transparent 68%);
+}
+@media (hover: hover) and (pointer: fine) {
+  .luxury-card-surface:hover::after {
+    opacity: 1;
+    transform: translateX(125%) skewX(-14deg);
+    transition: transform 900ms cubic-bezier(.16,1,.3,1), opacity 180ms ease;
+  }
+  .luxury-card-surface:hover { transform: translateY(-3px); }
+}
+@media (max-width: 639px) {
+  .aw-site-header[data-scrolled="true"] { box-shadow: 0 6px 22px rgba(0,0,0,.2); }
+  .aw-booking-panel { animation-duration: 620ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-section-intro, .aw-booking-panel, .aw-premium-cta, .aw-site-header, .luxury-card-surface::after {
+    animation: none !important; transition: none !important; transform: none !important;
+  }
+  .aw-section-intro[data-section-reveal="hidden"] { opacity: 1 !important; }
 }
