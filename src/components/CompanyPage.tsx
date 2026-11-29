@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ArrowRight, ShieldCheck, Eye, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, CalendarClock, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
 
 export type CompanyPageSlug =
   | 'about' | 'vision' | 'privacy-policy' | 'company-policy'
