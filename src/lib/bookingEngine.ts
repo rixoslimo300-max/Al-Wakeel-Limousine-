@@ -163,7 +163,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب',
   },
   luxury: {
-    key: 'luxury', code: 'LUXURY', titleAr: 'لاكجري', titleEn: 'Luxury', fullLabelAr: 'Luxury — لاكجري',
+    key: 'luxury', code: 'LUXURY', titleAr: 'الفئة الفاخرة', titleEn: 'Luxury', fullLabelAr: 'Luxury — الفئة الفاخرة',
     descriptionAr: 'فئة Mercedes-Benz S-Class 2026 السوداء؛ تُراجع ملاءمة السعة والسعر وفق تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'mercedes-s-class', minPassengers: 1, maxPassengers: null, maxLuggage: null,
     capacitySummaryAr: 'السعة والسعر بعد مراجعة تفاصيل الرحلة',
@@ -377,7 +377,7 @@ export function normalizeLocationKey(raw: string): string {
 export const QUOTE_REVIEW_MESSAGE_AR = 'السعر بعد مراجعة تفاصيل الرحلة';
 
 export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
-  'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
+  '';
 
 export type MatrixVehicleId = 'soueast-s07' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'kia-carnival' | 'mercedes-s-class';
 export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 'kia-carnival';
