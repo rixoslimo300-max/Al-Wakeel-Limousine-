@@ -385,4 +385,5 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
     },
   ],
   'kia-grand-cerato': [],
+  'mercedes-s-class': [],
 };
