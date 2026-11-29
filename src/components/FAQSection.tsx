@@ -270,7 +270,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
               <button
                 type="button"
                 onClick={onOpenBooking}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap animate-pulse-gold"
+                className="aw-premium-cta min-h-[44px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap"
               >
                 <span>احجز رحلتك الآن</span>
                 <ArrowUpLeft className="w-4 h-4 shrink-0" />
