@@ -7,6 +7,11 @@ export const OFFICIAL_TEL_HREF = 'tel:+201000053774';
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
 export const CAPACITY_REVIEW_QUOTE_MESSAGE_AR = 'السعر بعد مراجعة السعة وتفاصيل الرحلة';
 
+/** Flight details are relevant only when the customer is being picked up from an airport. */
+export function shouldShowAirportFlightFields(tripType: string | undefined | null): boolean {
+  return tripType?.trim() === 'استقبال من المطار';
+}
+
 /**
  * Returns a date-input value in the user's local timezone.
  * Avoids UTC date shifts around midnight in regions ahead of UTC.
