@@ -400,7 +400,7 @@ export function allocateVehicleForTrip(params: {
     Number.isInteger(params.luggageCount) && params.luggageCount >= 0 ? params.luggageCount : 0;
 
   const exceedsStandardVehicles = pax > 10 || bags > 10;
-  const forceMiniVanForLuggage = pax <= 3 && bags > 3 && !exceedsStandardVehicles;
+  const forceMiniVanForLuggage = pax <= 3 && bags > 3 && bags <= 5 && !exceedsStandardVehicles;
   const sedanEligible = pax <= 3 && bags <= 3;
   const suvEligible = (pax <= 3 && bags <= 4) || (pax === 5 && bags <= 1);
   const miniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
