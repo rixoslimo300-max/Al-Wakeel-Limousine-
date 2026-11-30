@@ -195,9 +195,9 @@ export function getEligibleInternalAssignmentPool(
   if (!capacity.allowedCategories.includes(category)) return [];
   if (category !== 'suv_premium') return pool;
 
-  // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
-  // and 5 passengers / 1 bag. Tucson and Sportage are limited to 3 / 3.
-  if ((passengersCount === 3 && luggageCount === 4) || (passengersCount === 5 && luggageCount <= 1)) {
+  // S07 and Jetour X70 are the approved SUV options for 5 passengers / 1 bag.
+  // Three passengers with more than three bags are routed to Mini Van.
+  if (passengersCount === 5 && luggageCount <= 1) {
     return pool.filter((model) => /Soueast S07|Jetour X70/i.test(model));
   }
   return pool;
@@ -400,6 +400,7 @@ export function allocateVehicleForTrip(params: {
     Number.isInteger(params.luggageCount) && params.luggageCount >= 0 ? params.luggageCount : 0;
 
   const exceedsStandardVehicles = pax > 10 || bags > 10;
+  const forceMiniVanForLuggage = pax <= 3 && bags > 3 && bags <= 5 && !exceedsStandardVehicles;
   const sedanEligible = pax <= 3 && bags <= 3;
   const suvEligible = (pax <= 3 && bags <= 4) || (pax === 5 && bags <= 1);
   const miniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
@@ -409,11 +410,17 @@ export function allocateVehicleForTrip(params: {
   const vanEligible = !exceedsStandardVehicles && !smallerCategoryEligible;
 
   const allowedCategories: ServiceCategoryKey[] = [];
-  if (sedanEligible) allowedCategories.push('sedan_comfort');
-  if (suvEligible) allowedCategories.push('suv_premium');
-  if (miniVanEligible) allowedCategories.push('mini_van');
-  if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
-  if (vanEligible) allowedCategories.push('van');
+  if (forceMiniVanForLuggage) {
+    // More than three bags for up to three passengers immediately moves the
+    // customer to the Mini Van service tier; smaller categories are not offered.
+    allowedCategories.push('mini_van');
+  } else {
+    if (sedanEligible) allowedCategories.push('sedan_comfort');
+    if (suvEligible) allowedCategories.push('suv_premium');
+    if (miniVanEligible) allowedCategories.push('mini_van');
+    if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
+    if (vanEligible) allowedCategories.push('van');
+  }
 
   let defaultCategory: ServiceCategoryKey;
   let matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6;
@@ -423,7 +430,7 @@ export function allocateVehicleForTrip(params: {
   } else if (vanEligible) {
     defaultCategory = 'van';
     matchedRuleNumber = pax > 3 ? 2 : 3;
-  } else if (pax <= 3 && bags > 3) {
+  } else if (forceMiniVanForLuggage) {
     defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
   } else if (pax === 5) {
@@ -435,9 +442,11 @@ export function allocateVehicleForTrip(params: {
   }
 
   const effectiveCategory =
-    params.preferredCategory && allowedCategories.includes(params.preferredCategory)
-      ? params.preferredCategory
-      : defaultCategory;
+    forceMiniVanForLuggage
+      ? 'mini_van'
+      : params.preferredCategory && allowedCategories.includes(params.preferredCategory)
+        ? params.preferredCategory
+        : defaultCategory;
 
   const representativeVehicleId: RepresentativeVehicleId =
     effectiveCategory === 'sedan_comfort'
@@ -604,9 +613,9 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allowed.includes('suv_premium'),
-        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و3 حقائب، أو 5 ركاب وحقيبة واحدة. عند تجاوز 3 حقائب لثلاثة ركاب، تتحول الرحلة إلى Mini Van.'),
         maxPassengers: 5,
-        maxLuggage: 4,
+        maxLuggage: 3,
       },
       mini_van: {
         allowed: allowed.includes('mini_van'),

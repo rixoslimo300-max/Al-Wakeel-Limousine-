@@ -124,16 +124,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         <div
           id={`${id}-suggestions`}
           role="listbox"
-          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#101D2D] shadow-2xl shadow-black/40"
+          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
         >
           {status === 'loading' && (
-            <p className="px-3 py-3 text-xs text-[#91B9C8]" role="status">
+            <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
               جاري البحث عن العنوان...
             </p>
           )}
 
           {status === 'empty' && (
-            <p className="px-3 py-3 text-xs text-[#91B9C8]">
+            <p className="px-3 py-3 text-xs text-[#B7B7B7]">
               لم نعثر على اقتراح مطابق. يمكنك اعتماد النص الذي كتبته يدويًا.
             </p>
           )}
@@ -156,7 +156,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               >
                 <span className="block text-sm font-semibold text-white">{feature.name}</span>
                 {feature.address && (
-                  <span className="mt-1 block text-[11px] leading-5 text-[#91B9C8]">
+                  <span className="mt-1 block text-[11px] leading-5 text-[#B7B7B7]">
                     {feature.address}
                   </span>
                 )}
@@ -174,7 +174,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           )}
 
           {attribution && (
-            <p className="px-3 pb-2 text-[10px] text-[#91B9C8]/70">{attribution}</p>
+            <p className="px-3 pb-2 text-[10px] text-[#B7B7B7]/70">{attribution}</p>
           )}
         </div>
       )}

@@ -21,12 +21,15 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 
   const threePassengersFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
   assert.equal(threePassengersFourBags.effectiveCategory, 'mini_van');
-  assert.ok(threePassengersFourBags.allowedCategories.includes('suv_premium'));
+  assert.deepEqual(threePassengersFourBags.allowedCategories, ['mini_van']);
   assert.equal(threePassengersFourBags.representativeVehicleId, 'mitsubishi-xpander');
+  const preferredSuvWithFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4, preferredCategory: 'suv_premium' });
+  assert.equal(preferredSuvWithFourBags.effectiveCategory, 'mini_van');
+  assert.deepEqual(preferredSuvWithFourBags.allowedCategories, ['mini_van']);
 
   const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5 });
   assert.equal(threePassengersFiveBags.effectiveCategory, 'mini_van');
-  assert.ok(threePassengersFiveBags.allowedCategories.includes('mini_van_premium'));
+  assert.deepEqual(threePassengersFiveBags.allowedCategories, ['mini_van']);
 
   const threePassengersSixBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 6 });
   assert.equal(threePassengersSixBags.effectiveCategory, 'van');
@@ -54,7 +57,7 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 
 test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
   const threePassengersFourBags = getEligibleInternalAssignmentPool('suv_premium', 3, 4);
-  assert.deepEqual(threePassengersFourBags, ['Soueast S07 2027', 'Jetour X70']);
+  assert.deepEqual(threePassengersFourBags, []);
 
   const threePassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 3, 3);
   assert.ok(threePassengersThreeBags.includes('Hyundai Tucson 2026'));
@@ -79,8 +82,9 @@ test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacit
     luggageCount: 5,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(eligibleThreeAndFive.effectiveCategory, 'mini_van_premium');
-  assert.equal(eligibleThreeAndFive.representativeVehicleId, 'kia-carnival');
+  assert.equal(eligibleThreeAndFive.effectiveCategory, 'mini_van');
+  assert.equal(eligibleThreeAndFive.representativeVehicleId, 'mitsubishi-xpander');
+  assert.deepEqual(eligibleThreeAndFive.allowedCategories, ['mini_van']);
 
   const eligibleFiveAndOne = allocateVehicleForTrip({
     passengersCount: 5,
