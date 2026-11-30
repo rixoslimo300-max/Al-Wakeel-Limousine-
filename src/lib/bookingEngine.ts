@@ -170,7 +170,7 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   ],
   suv_premium: [
     'Soueast S07 2027',
-    'Kia Sportage 2027',
+    'Kia Sportage 2026',
     'Hyundai Tucson 2026',
     'Jetour X70',
   ],
@@ -184,6 +184,22 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
     'Toyota Hiace M55 2027',
   ],
 };
+
+export function getEligibleInternalAssignmentPool(
+  category: ServiceCategoryKey,
+  passengersCount: number,
+  luggageCount: number
+): string[] {
+  const pool = INTERNAL_ASSIGNMENT_POOLS[category] || [];
+  if (category !== 'suv_premium') return pool;
+
+  // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
+  // and 5 passengers / 1 bag. Tucson and Sportage are limited to 3 / 3.
+  if ((passengersCount === 3 && luggageCount === 4) || (passengersCount === 5 && luggageCount <= 1)) {
+    return pool.filter((model) => /Soueast S07|Jetour X70/i.test(model));
+  }
+  return pool;
+}
 
 export interface JourneyLocationOption {
   id: string;
