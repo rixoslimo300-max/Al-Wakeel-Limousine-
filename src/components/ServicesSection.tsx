@@ -231,7 +231,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                   {route.routeTitleAr}
                                 </span>
                                 <span className="shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap">
-                                  {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر خاص'}
+                                  {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر بعد مراجعة التفاصيل'}
                                 </span>
                               </button>
                             );
