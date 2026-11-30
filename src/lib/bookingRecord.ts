@@ -32,7 +32,7 @@ export function buildTransferBookingRecord(
     customerEmail,
     serviceId: 'transfer-booking',
     serviceName: `${data.tripType}: ${data.pickupLocation} إلى ${data.dropoffLocation}`,
-    vehicleCategoryId: vehicleCategory,
+    vehicleCategoryId: categoryMeta?.legacyVehicleCategoryId || vehicleCategory,
     pickupLocation: data.pickupLocation.trim(),
     dropoffLocation: data.dropoffLocation.trim(),
     pickupDateTime: `${data.tripDate}T${data.tripTime || '00:00'}`,
