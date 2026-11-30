@@ -4,11 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "Choose validation only, or an explicitly authorized production deployment"
+        description: "Run tests, verify Google authentication without deployment, or explicitly deploy to production"
         required: true
         type: choice
         options:
           - validate
+          - verify-auth
           - deploy
         default: validate
 
@@ -18,7 +19,7 @@ permissions:
 jobs:
   deploy-firestore-rules:
     name: Validate and Deploy Firestore Rules
-    if: ${{ inputs.operation == 'validate' || inputs.operation == 'deploy' }}
+    if: ${{ inputs.operation == 'validate' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,13 +44,22 @@ jobs:
         run: npm run test:firestore
 
       - name: Authenticate to Google Cloud via Service Account
-        if: ${{ inputs.operation == 'deploy' }}
+        if: ${{ inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
         id: google-auth
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           create_credentials_file: true
           export_environment_variables: true
+
+      - name: Verify service account credentials without deploying
+        if: ${{ inputs.operation == 'verify-auth' }}
+        run: |
+          if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            echo "::error::Google authentication did not create a valid temporary credentials file."
+            exit 1
+          fi
+          echo "Google service account authentication succeeded. No production resources were changed."
 
       - name: Deploy only the explicitly configured Firestore database rules
         if: ${{ inputs.operation == 'deploy' }}
