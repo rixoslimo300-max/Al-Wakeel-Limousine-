@@ -424,16 +424,16 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                           <div className="flex justify-between font-sub text-xs">
                             <span className="text-[#9A9A96]">سعر الذهاب:</span>
                             <span className="text-slate-200 font-semibold tabular-nums">
-                              {booking.outboundPricingType === 'fixed' && typeof booking.outboundPrice === 'number' && booking.outboundPrice > 0
-                                ? `${booking.outboundPrice} ج.م`
+                              {(booking.outboundPricingType || booking.pricingType) === 'fixed' && typeof (booking.outboundPrice ?? booking.estimatedPrice) === 'number' && (booking.outboundPrice ?? booking.estimatedPrice)! > 0
+                                ? `${booking.outboundPrice ?? booking.estimatedPrice} ج.م`
                                 : 'عرض سعر خاص'}
                             </span>
                           </div>
                           <div className="flex justify-between font-sub text-xs">
                             <span className="text-[#9A9A96]">سعر العودة:</span>
                             <span className="text-slate-200 font-semibold tabular-nums">
-                              {booking.returnPricingType === 'fixed' && typeof booking.returnPrice === 'number' && booking.returnPrice > 0
-                                ? `${booking.returnPrice} ج.م`
+                              {booking.returnPricingType === 'fixed' && typeof (booking.returnPrice ?? booking.returnEstimatedPrice) === 'number' && (booking.returnPrice ?? booking.returnEstimatedPrice)! > 0
+                                ? `${booking.returnPrice ?? booking.returnEstimatedPrice} ج.م`
                                 : 'عرض سعر خاص'}
                             </span>
                           </div>
