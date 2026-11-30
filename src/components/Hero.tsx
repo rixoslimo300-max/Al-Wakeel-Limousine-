@@ -69,7 +69,6 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           />
           <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#101010]/95 via-[#101010]/62 via-38% to-transparent to-68%" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#111111] via-[#111111]/35 to-transparent" />
-          <div aria-hidden="true" className="aw-royal-image-caption">AL WAKEEL <span>•</span> LIMOUSINE</div>
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full px-8 py-24 flex justify-end">
