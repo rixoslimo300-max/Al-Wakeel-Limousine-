@@ -38,6 +38,7 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
   if (booking.vehicleCategoryId === 'premium-minivan') {
     return 'mini_van_premium';
   }
+  if (booking.vehicleCategoryId === 'hiace-van') return 'van';
   if (booking.vehicleCategoryId === 'family-van') {
     return booking.passengersCount > 3 || booking.luggageCount > 5 ? 'van' : 'mini_van';
   }
