@@ -88,7 +88,7 @@ describe("Firestore booking rules", () => {
   it("allows the new independent Van category for outbound and return legs", async () => {
     const booking = {
       ...validBooking(),
-      vehicleCategoryId: "family-van",
+      vehicleCategoryId: "hiace-van",
       passengersCount: 7,
       luggageCount: 6,
       serviceCategory: "van",
