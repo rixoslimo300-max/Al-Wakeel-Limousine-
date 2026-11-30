@@ -2,12 +2,12 @@
 
 @layer base {
   :root {
-    --bg-midnight: #101D2D;
-    --bg-executive: #152438;
+    --bg-midnight: #101010;
+    --bg-executive: #242424;
     --gold-champagne: #C9A96B;
     --gold-light: #DFC89B;
     --ivory-warm: #F6F5F1;
-    --coastal-blue: #91B9C8;
+    --coastal-blue: #DFC89B;
     --charcoal: #24282D;
     --muted-grey: #9A9A96;
   }
@@ -35,11 +35,11 @@
 }
 
 .bg-midnight {
-  background-color: #101D2D;
+  background-color: #101010;
 }
 
 .bg-executive {
-  background-color: #152438;
+  background-color: #242424;
 }
 
 .text-gold {
@@ -206,10 +206,10 @@ footer[id] {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #101D2D;
+  background: #101010;
 }
 ::-webkit-scrollbar-thumb {
-  background: #152438;
+  background: #242424;
   border-radius: 4px;
   border: 1px solid rgba(201, 169, 107, 0.22);
 }
