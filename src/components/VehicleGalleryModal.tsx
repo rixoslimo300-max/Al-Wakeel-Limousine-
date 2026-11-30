@@ -89,7 +89,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
               <h3 id="vehicle-gallery-title" className="font-card-heading text-white truncate">
                 {model.nameAr}
               </h3>
-              <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full bg-[#152438] border border-[#C9A96B]/30 text-[#DFC89B]">
+              <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full bg-[#252525] border border-[#C9A96B]/30 text-[#DFC89B]">
                 <span
                   className="w-2.5 h-2.5 rounded-full border border-[#C9A96B]/60 shrink-0"
                   style={{ backgroundColor: model.colorSwatchHex }}
@@ -107,7 +107,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق المعرض"
-            className="w-10 h-10 rounded-xl bg-[#152438] hover:bg-[#1D3048] border border-[#C9A96B]/25 text-[#F6F5F1] flex items-center justify-center shrink-0 transition-colors"
+            className="w-10 h-10 rounded-xl bg-[#252525] hover:bg-[#303030] border border-[#C9A96B]/25 text-[#F6F5F1] flex items-center justify-center shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -183,7 +183,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
                   </div>
                   <span
                     className={`hidden sm:block px-2 py-1.5 text-[11px] truncate font-medium ${
-                      isActive ? 'text-[#DFC89B] bg-[#152438]' : 'text-[#9A9A96]'
+                      isActive ? 'text-[#DFC89B] bg-[#252525]' : 'text-[#9A9A96]'
                     }`}
                   >
                     {shot.labelAr}

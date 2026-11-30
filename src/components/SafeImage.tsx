@@ -53,7 +53,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   if (unavailableTextAr) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#17283D] via-[#101B2A] to-[#0D1623] text-[#C9A96B]/85 px-5 text-center ${className}`}
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#252525] via-[#171717] to-[#101010] text-[#C9A96B]/85 px-5 text-center ${className}`}
         role="img"
         aria-label={alt}
       >
@@ -77,7 +77,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   if (failedCompletely) {
     return (
       <div
-        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#17283D] via-[#101B2A] to-[#0D1623] text-[#C6A66B]/70 ${className}`}
+        className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#252525] via-[#171717] to-[#101010] text-[#C6A66B]/70 ${className}`}
         role="img"
         aria-label={alt}
       >
