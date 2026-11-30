@@ -1720,7 +1720,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 { ...formData, serviceCategory: catKey },
                                 pricingRules
                               ).outboundPriceEgp;
-                              const capSpec = pricingSummary.outboundCapacity?.categorySpecs[catKey];
 
                               return (
                                 <button
