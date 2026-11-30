@@ -202,13 +202,13 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       case 'pending_review':
         return <span className="bg-[#C6A66B]/10 text-[#C6A66B] border border-[#C6A66B]/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><Clock className="w-3.5 h-3.5 shrink-0" /> قيد المراجعة والتحقق</span>;
       case 'quote_provided':
-        return <span className="bg-blue-500/10 text-blue-400 border border-blue-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><DollarSign className="w-3.5 h-3.5 shrink-0" /> تم إصدار عرض السعر</span>;
+        return <span className="bg-[#C9A96B]/10 text-[#DFC89B] border border-[#C9A96B]/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><DollarSign className="w-3.5 h-3.5 shrink-0" /> تم إصدار عرض السعر</span>;
       case 'pending_customer_approval':
         return <span className="bg-purple-500/10 text-purple-400 border border-purple-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><RefreshCw className="w-3.5 h-3.5 shrink-0" /> بانتظار موافقة العميل</span>;
       case 'confirmed':
         return <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><CheckCircle className="w-3.5 h-3.5 shrink-0" /> حجز مؤكد هاتفياً</span>;
       case 'in_progress':
-        return <span className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin" /> الرحلة قيد التنفيذ حالياً</span>;
+        return <span className="bg-[#252525] text-[#B7B7B7] border border-white/10 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin" /> الرحلة قيد التنفيذ حالياً</span>;
       case 'completed':
         return <span className="bg-green-500/10 text-green-400 border border-green-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><CheckCircle className="w-3.5 h-3.5 shrink-0" /> رحلة مكتملة (تم الدفع)</span>;
       case 'cancelled':
