@@ -243,6 +243,41 @@ test('does not emit return-leg fields for a one-way booking', () => {
   assert.equal('returnPickupLocation' in record, false);
 });
 
+test('stores distinct legacy vehicle category IDs for all five service categories', () => {
+  const cases = [
+    { category: 'sedan_comfort', passengers: 2, bags: 1, legacyId: 'sedan-luxury' },
+    { category: 'suv_premium', passengers: 3, bags: 4, legacyId: 'vip-suv' },
+    { category: 'mini_van', passengers: 3, bags: 5, legacyId: 'family-van' },
+    { category: 'mini_van_premium', passengers: 3, bags: 5, legacyId: 'premium-minivan' },
+    { category: 'van', passengers: 7, bags: 6, legacyId: 'hiace-van' },
+  ] as const;
+
+  for (const item of cases) {
+    const form = baseTransferForm();
+    form.hasReturnTrip = false;
+    form.passengersCount = String(item.passengers);
+    form.luggageCount = String(item.bags);
+    form.serviceCategory = item.category;
+    const summary = {
+      passengersCount: item.passengers,
+      luggageCount: item.bags,
+      outboundAllocation: { effectiveCategory: item.category },
+      outboundPriceEgp: null,
+      returnPriceEgp: null,
+      totalPriceEgp: null,
+    } as unknown as ComputedBookingPricingSummary;
+    const record = buildTransferBookingRecord(
+      form,
+      summary,
+      'customer-uid',
+      '',
+      '2026-11-30T12:00:00.000Z'
+    );
+    assert.equal(record.serviceCategory, item.category);
+    assert.equal(record.vehicleCategoryId, item.legacyId);
+  }
+});
+
 test('stores Hiace Van with its own legacy category ID and quote-required pricing', () => {
   const form = baseTransferForm();
   form.hasReturnTrip = false;
