@@ -3,8 +3,7 @@ export type ServiceCategoryKey =
   | 'suv_premium'
   | 'mini_van'
   | 'mini_van_premium'
-  | 'van'
-  | 'luxury';
+  | 'van';
 
 export interface Service {
   id: string;
@@ -46,7 +45,6 @@ export interface PricingRule {
   miniVanPrice?: number | null;
   miniVanPremiumPrice?: number | null;
   vanPrice?: number | null;
-  luxuryPrice?: number | null;
   isActive?: boolean;
   bidirectional?: boolean;
 }
@@ -78,7 +76,7 @@ export interface Booking {
   luggageCount: number;
   notes: string;
   status: BookingStatus;
-  estimatedPrice: number | null;
+  estimatedPrice: number;
   finalAgreedPrice?: number;
   priceNotes?: string;
   paymentStatus: PaymentStatus;
@@ -91,28 +89,15 @@ export interface Booking {
   assignedVehicleModel?: string;
   assignedDriverName?: string;
   assignmentStatus?: 'unassigned' | 'assigned';
-  // Split Outbound / Return & Capacity Review fields
+  // Structured return leg; optional to keep older booking documents compatible.
   hasReturnTrip?: boolean;
-  outboundPrice?: number | null;
-  outboundPricingType?: 'fixed' | 'quote_required';
-  returnPrice?: number | null;
-  returnPricingType?: 'fixed' | 'quote_required' | null;
   returnPickupLocation?: string;
   returnDropoffLocation?: string;
   returnPickupDateTime?: string;
-  returnAirline?: string;
-  returnFlightNumber?: string;
-  returnActualArrivalTime?: string;
-  returnServiceCategory?: ServiceCategoryKey | null;
+  returnServiceCategory?: ServiceCategoryKey;
   returnServiceCategoryLabel?: string;
-  requiresCapacityReview?: boolean;
-  requiresPriceReview?: boolean;
-  outboundQuoteReason?: string | null;
-  returnQuoteReason?: string | null;
-  tripType?: string;
-  airline?: string;
-  flightNumber?: string;
-  actualArrivalTime?: string;
+  returnEstimatedPrice?: number | null;
+  returnPricingType?: 'fixed' | 'quote_required';
 }
 
 export interface Driver {
@@ -122,18 +107,3 @@ export interface Driver {
   vehicleAssigned: string;
   status: 'available' | 'on_trip' | 'offline';
 }
-
-export type AuditEntityType = 'booking' | 'pricingRule' | 'driver' | 'vehicle';
-
-export interface AuditLog {
-  id: string;
-  action: string;
-  entityType: AuditEntityType;
-  entityId: string;
-  adminUid: string;
-  adminEmail: string;
-  summary: string;
-  details?: string;
-  createdAt: string;
-}
-

@@ -5,74 +5,6 @@ export const OFFICIAL_WHATSAPP_BASE_URL = 'https://wa.me/201000053774';
 export const OFFICIAL_TEL_HREF = 'tel:+201000053774';
 
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
-export const CAPACITY_REVIEW_QUOTE_MESSAGE_AR = 'السعر بعد مراجعة السعة وتفاصيل الرحلة';
-
-/** Flight details are relevant only when the customer is being picked up from an airport. */
-export function shouldShowAirportFlightFields(tripType: string | undefined | null): boolean {
-  return tripType?.trim() === 'استقبال من المطار';
-}
-
-/** Return-leg flight details are shown only when the return pickup point is an airport. */
-export function shouldShowAirportFlightFieldsForRoute(origin: string | undefined | null): boolean {
-  return typeof origin === 'string' && origin.trim().includes('مطار');
-}
-
-/** Special-occasion details are relevant only for private or tourist trips. */
-export function shouldShowOccasionContext(tripType: string | undefined | null): boolean {
-  return tripType?.trim() === 'رحلة خاصة أو سياحية';
-}
-
-export interface PremiumUpgradeAdviceInput {
-  tripType: string;
-  isSpecialOccasionBooking: boolean;
-  occasionType?: string;
-  hasReturnTrip: boolean;
-  pickupLocation: string;
-  passengersCount: number;
-  luggageCount: number;
-}
-
-export interface PremiumUpgradeAdvice {
-  headline: string;
-  body: string;
-}
-
-/** Contextual, truthful Premium guidance. It never invents scarcity or service features. */
-export function getPremiumUpgradeAdvice(input: PremiumUpgradeAdviceInput): PremiumUpgradeAdvice {
-  if (input.isSpecialOccasionBooking && shouldShowOccasionContext(input.tripType)) {
-    const occasion = input.occasionType?.trim();
-    return {
-      headline: occasion ? `رحلتك مرتبطة بـ${occasion}` : 'تفاصيل المناسبة تبدأ من أول المشوار',
-      body: 'إذا كانت المناسبة تتطلب مستوى خدمة مختلفًا، قارن فئة Premium بالفئة الأساسية واختر الأنسب لاحتياجك. تظل الفئة الأساسية خيارًا كاملًا متى كانت سعتها مناسبة.',
-    };
-  }
-
-  if (shouldShowAirportFlightFields(input.tripType) || shouldShowAirportFlightFieldsForRoute(input.pickupLocation)) {
-    return {
-      headline: 'بداية رحلتك من المطار تستحق اختيارًا مناسبًا',
-      body: 'إذا كنت تفضّل مساحة أوسع من السيدان، قارن فئة Premium بتفاصيلها واختر وفق احتياجك الفعلي.',
-    };
-  }
-
-  if (input.passengersCount >= 3 || input.luggageCount >= 3) {
-    return {
-      headline: 'راجع المساحة المتاحة قبل تثبيت اختيارك',
-      body: 'تختلف سعة SUV بريميوم حسب السيارة: سوايست S07 وجيتور X70 حتى 3 أفراد مع 4 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون؛ وتوسان وسبورتاج حتى 3 أفراد و3 حقائب. أما السيدان فتناسب حتى 3 أفراد و3 حقائب.',
-    };
-  }
-
-  if (input.hasReturnTrip) {
-    return {
-      headline: 'فكّر في مستوى التجربة خلال الرحلتين',
-      body: 'عند ترتيب الذهاب والعودة معًا، يمكنك مقارنة الفئتين واختيار المستوى الذي تفضّله في مشوارك. لا يلزم اختيار Premium؛ المهم أن يناسبك القرار.',
-    };
-  }
-
-  return {
-    headline: 'قارن ما تحصل عليه، لا السعر وحده',
-    body: 'إذا كانت سعة أكبر وفئة SUV أقرب لتوقعاتك، فقد تكون Premium اختيارًا أنسب. أما إذا كانت السيدان تفي باحتياجك، فاحتفظ بها دون تردد.',
-  };
-}
 
 /**
  * Returns a date-input value in the user's local timezone.
@@ -94,9 +26,7 @@ export interface ServiceCategoryMeta {
   descriptionAr: string;
   legacyVehicleCategoryId: string;
   minPassengers: number;
-  maxPassengers: number | null;
-  maxLuggage: number | null;
-  capacitySummaryAr: string;
+  maxPassengers: number;
 }
 
 export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta> = {
@@ -107,12 +37,10 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Comfort Sedan',
     fullLabelAr: 'Comfort Sedan — سيدان مريحة',
     descriptionAr:
-      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 أفراد و3 حقائب.',
+      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 ركاب و3 حقائب؛ مناسب لمشاوير الإسكندرية إلى المطارات عندما تريد سيارة مخصصة لك ولرفاقك.',
     legacyVehicleCategoryId: 'sedan-luxury',
     minPassengers: 1,
     maxPassengers: 3,
-    maxLuggage: 3,
-    capacitySummaryAr: 'حتى 3 أفراد · حتى 3 حقائب',
   },
   suv_premium: {
     key: 'suv_premium',
@@ -121,12 +49,10 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium',
     fullLabelAr: 'Premium — بريميوم',
     descriptionAr:
-      'فئة SUV تضم سيارات تختلف سعتها حسب الطراز؛ تُراجع ملاءمة عدد الركاب والحقائب وفق السيارة المتاحة.',
+      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
-    maxPassengers: null,
-    maxLuggage: null,
-    capacitySummaryAr: 'تختلف حسب السيارة · تُراجع وفق الطراز والحمولة',
+    maxPassengers: 5,
   },
   mini_van: {
     key: 'mini_van',
@@ -135,38 +61,34 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة Mitsubishi Xpander 2026، وتناسب حتى 3 أفراد مع 5 حقائب أو أقل، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.',
+      'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: 5,
-    maxLuggage: 5,
-    capacitySummaryAr: '3 أفراد مع 5 حقائب أو أقل · 5 أفراد مع حقيبة واحدة أو بدون',
   },
   mini_van_premium: {
     key: 'mini_van_premium',
     code: 'PREMIUM MINI VAN',
-    titleAr: 'ميني فان بريميوم',
+    titleAr: 'ميني فان فخمة',
     titleEn: 'Premium Mini Van',
-    fullLabelAr: 'Premium Mini Van — ميني فان بريميوم',
+    fullLabelAr: 'Premium Mini Van — ميني فان فخمة',
     descriptionAr:
-      'فئة Kia Carnival 2026، وتناسب حتى 3 أفراد مع 5 حقائب أو أقل، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.',
+      'فئة ضيافة مستقلة بمقصورة أوسع، متاحة حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'premium-minivan',
     minPassengers: 1,
     maxPassengers: 5,
-    maxLuggage: 5,
-    capacitySummaryAr: '3 أفراد مع 5 حقائب أو أقل · 5 أفراد مع حقيبة واحدة أو بدون',
   },
   van: {
-    key: 'van', code: 'VAN', titleAr: 'فان', titleEn: 'Van', fullLabelAr: 'Van — فان',
-    descriptionAr: 'فئة Toyota Hiace M55 2026 حتى 10 أفراد و10 حقائب كحد أقصى.',
-    legacyVehicleCategoryId: 'toyota-hiace-m55', minPassengers: 1, maxPassengers: 10, maxLuggage: 10,
-    capacitySummaryAr: 'حتى 10 أفراد · حتى 10 حقائب',
-  },
-  luxury: {
-    key: 'luxury', code: 'LUXURY', titleAr: 'الفئة الفاخرة', titleEn: 'Luxury', fullLabelAr: 'Luxury — الفئة الفاخرة',
-    descriptionAr: 'فئة Mercedes-Benz S-Class 2026 السوداء؛ تُراجع ملاءمة السعة والسعر وفق تفاصيل الرحلة.',
-    legacyVehicleCategoryId: 'mercedes-s-class', minPassengers: 1, maxPassengers: null, maxLuggage: null,
-    capacitySummaryAr: 'السعة والسعر بعد مراجعة تفاصيل الرحلة',
+    key: 'van',
+    code: 'VAN',
+    titleAr: 'فان',
+    titleEn: 'Van',
+    fullLabelAr: 'Van — فان',
+    descriptionAr:
+      'فئة فان للمجموعات والحمولات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
+    legacyVehicleCategoryId: 'hiace-van',
+    minPassengers: 1,
+    maxPassengers: 10,
   },
 };
 
@@ -238,29 +160,48 @@ export function getDailyRentalPackage(packageId?: string | null): DailyRentalPac
 /**
  * Internal operational fleet options used EXCLUSIVELY inside AdminDashboard.
  * Never exposed to customers during booking selection.
+ * Mini Van, Premium Mini Van, and Van are separate pools; Hiace is assigned only to Van.
  */
 export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   sedan_comfort: [
-    'Hyundai Elantra CN7 2026',
-    'Toyota Corolla 2026',
-    'Kia K4 2026',
+    'Hyundai Elantra CN7 2027',
+    'Toyota Corolla 2027',
+    'Kia Grand Cerato 2027',
   ],
   suv_premium: [
-    'Soueast S07 Premium 2027',
-    'Jetour X70 2027',
-    'Hyundai Tucson 2026',
+    'Soueast S07 2027',
     'Kia Sportage 2026',
+    'Hyundai Tucson 2026',
+    'Jetour X70',
   ],
   mini_van: [
-    'Mitsubishi Xpander 2026',
+    'Mitsubishi Xpander 2027',
   ],
   mini_van_premium: [
-    'Kia Carnival 2026',
+    'Kia Carnival 2027',
   ],
-  van: ['Toyota Hiace M55 2026'],
-  luxury: ['Mercedes-Benz S-Class 2026'],
-
+  van: [
+    'Toyota Hiace M55 2027',
+  ],
 };
+
+export function getEligibleInternalAssignmentPool(
+  category: ServiceCategoryKey,
+  passengersCount: number,
+  luggageCount: number
+): string[] {
+  const pool = INTERNAL_ASSIGNMENT_POOLS[category] || [];
+  const capacity = allocateVehicleForTrip({ passengersCount, luggageCount });
+  if (!capacity.allowedCategories.includes(category)) return [];
+  if (category !== 'suv_premium') return pool;
+
+  // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
+  // and 5 passengers / 1 bag. Tucson and Sportage are limited to 3 / 3.
+  if ((passengersCount === 3 && luggageCount === 4) || (passengersCount === 5 && luggageCount <= 1)) {
+    return pool.filter((model) => /Soueast S07|Jetour X70/i.test(model));
+  }
+  return pool;
+}
 
 export interface JourneyLocationOption {
   id: string;
@@ -377,28 +318,29 @@ export function normalizeLocationKey(raw: string): string {
 export const QUOTE_REVIEW_MESSAGE_AR = 'السعر بعد مراجعة تفاصيل الرحلة';
 
 export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
-  '';
+  'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
 
-export type MatrixVehicleId = 'soueast-s07' | 'mitsubishi-xpander' | 'toyota-hiace-m55' | 'kia-carnival' | 'mercedes-s-class';
-export type RepresentativeVehicleId = MatrixVehicleId | 'hyundai-elantra-cn7' | 'kia-carnival';
+export type MatrixVehicleId =
+  | 'soueast-s07'
+  | 'mitsubishi-xpander'
+  | 'toyota-hiace-m55'
+  | 'hyundai-elantra-cn7'
+  | 'kia-carnival';
+export type RepresentativeVehicleId = MatrixVehicleId;
 
 export interface VehicleAllocationResult {
   passengersCount: number;
   luggageCount: number;
-  matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6;
   matrixVehicleId: MatrixVehicleId;
   representativeVehicleId: RepresentativeVehicleId;
   representativeModelNameAr: string;
   representativeModelNameEn: string;
-  representativeColorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' | 'غير محدد';
+  representativeColorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)';
   effectiveCategory: ServiceCategoryKey;
   allowedCategories: ServiceCategoryKey[];
   sedanEligible: boolean;
-  sedanNeedsCapacityReview: boolean;
   premiumMiniVanEligible: boolean;
-  selectedCategoryEligible: boolean;
-  requiresCapacityReview: boolean;
-  capacityExceededErrorAr: string | null;
   forcedMiniVan: boolean;
   forcedMiniVanByLuggage: boolean;
   forcedMiniVanByPassengers: boolean;
@@ -410,45 +352,38 @@ export interface VehicleAllocationResult {
 
 const MATRIX_VEHICLE_META: Record<
   RepresentativeVehicleId,
-  { nameAr: string; nameEn: string; colorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' | 'غير محدد' }
+  { nameAr: string; nameEn: string; colorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)' }
 > = {
-  'soueast-s07': { nameAr: 'سوايست S07 Premium 2027', nameEn: 'Soueast S07 Premium 2027', colorAr: 'أسود' },
+  'soueast-s07': { nameAr: 'سوايست S07 2027', nameEn: 'Soueast S07 2027', colorAr: 'أسود' },
   'mitsubishi-xpander': {
-    nameAr: 'ميتسوبيشي إكسباندر 2026',
-    nameEn: 'Mitsubishi Xpander 2026',
+    nameAr: 'ميتسوبيشي إكسباندر 2027',
+    nameEn: 'Mitsubishi Xpander 2027',
     colorAr: 'فيراني (رمادي معدني)',
   },
   'toyota-hiace-m55': {
-    nameAr: 'تويوتا هاي إيس M55 2026',
-    nameEn: 'Toyota Hiace M55 2026',
-    colorAr: 'غير محدد',
+    nameAr: 'تويوتا هاي إيس M55 2027',
+    nameEn: 'Toyota Hiace M55 2027',
+    colorAr: 'أبيض لؤلؤي',
   },
   'hyundai-elantra-cn7': {
-    nameAr: 'هيونداي إلنترا CN7 2026',
-    nameEn: 'Hyundai Elantra CN7 2026',
-    colorAr: 'غير محدد',
+    nameAr: 'سيدان مريحة',
+    nameEn: 'Comfort Sedan',
+    colorAr: 'فيراني (رمادي معدني)',
   },
   'kia-carnival': {
-    nameAr: 'كيا كارنيفال 2026',
-    nameEn: 'Kia Carnival 2026',
-    colorAr: 'غير محدد',
-  },
-  'mercedes-s-class': {
-    nameAr: 'مرسيدس-بنز S-Class 2026',
-    nameEn: 'Mercedes-Benz S-Class 2026',
+    nameAr: 'كيا كارنيفال 2027',
+    nameEn: 'Kia Carnival 2027',
     colorAr: 'أسود',
   },
-
 };
 
 /**
- * Capacity-led service recommendation:
- * - Sedan Comfort is automatically eligible for 1..3 passengers and 0..3 bags.
- * - Premium SUV supports up to 4 passengers and 4 bags; 4 bags do not force a Mini Van.
- * - More than 4 bags or 4 passengers requires a Mini Van recommendation, unless Premium Mini Van is explicitly selected within capacity.
- * - 5+ passengers require Mini Van. Four passengers move away from Sedan to Premium.
- * - Premium Mini Van remains selectable only within its approved 1..4 passenger / 0..5 bag capacity.
- * - Larger or exceptional loads remain subject to admin capacity review; the app never promises a specific vehicle model.
+ * Approved vehicle capacity matrix. The booking category is a service level, not a customer-selected model.
+ * Sedan: up to 3 passengers / 3 bags.
+ * Premium SUV (S07 / Jetour): up to 3 passengers / 4 bags OR 5 passengers / 1 bag.
+ * Mini Van (Xpander) and Premium Mini Van (Carnival): up to 3 passengers / 5 bags OR 5 passengers / 1 bag.
+ * Van (Hiace): up to 10 passengers / 10 bags.
+ * Any combination outside these explicit limits is not automatically assigned.
  */
 export function allocateVehicleForTrip(params: {
   passengersCount: number;
@@ -462,183 +397,78 @@ export function allocateVehicleForTrip(params: {
   const bags =
     Number.isInteger(params.luggageCount) && params.luggageCount >= 0 ? params.luggageCount : 0;
 
+  const exceedsStandardVehicles = pax > 10 || bags > 10;
   const sedanEligible = pax <= 3 && bags <= 3;
-  const sedanNeedsCapacityReview = false;
-  const suvPremiumEligible = (pax <= 3 && bags <= 4) || (pax <= 5 && bags <= 1);
-  const miniVanEligible = (pax <= 3 && bags <= 5) || (pax <= 5 && bags <= 1);
+  const suvEligible = (pax <= 3 && bags <= 4) || (pax === 5 && bags <= 1);
+  const miniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
   const premiumMiniVanEligible = miniVanEligible;
-  const vanEligible = pax >= 1 && pax <= 10 && bags >= 0 && bags <= 10 && !miniVanEligible && !sedanEligible && !suvPremiumEligible;
-  const opensMiniVanEvaluation = miniVanEligible && !sedanEligible;
+  const smallerCategoryEligible =
+    sedanEligible || suvEligible || miniVanEligible || premiumMiniVanEligible;
+  const vanEligible = !exceedsStandardVehicles && !smallerCategoryEligible;
 
-  // Categories presented as selectable options to the customer:
   const allowedCategories: ServiceCategoryKey[] = [];
-  if (sedanEligible || sedanNeedsCapacityReview) {
-    allowedCategories.push('sedan_comfort');
-  }
-  if (suvPremiumEligible) {
-    allowedCategories.push('suv_premium');
-  }
-  if (opensMiniVanEvaluation) {
-    allowedCategories.push('mini_van');
-  }
-  if (premiumMiniVanEligible) {
-    allowedCategories.push('mini_van_premium');
-  }
-  if (vanEligible || (params.preferredCategory === 'van' && pax <= 10 && bags <= 10)) allowedCategories.push('van');
-  allowedCategories.push('luxury');
+  if (sedanEligible) allowedCategories.push('sedan_comfort');
+  if (suvEligible) allowedCategories.push('suv_premium');
+  if (miniVanEligible) allowedCategories.push('mini_van');
+  if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
+  if (vanEligible) allowedCategories.push('van');
 
-  // Default suggested category ONLY when no preferredCategory was chosen by the user.
-  // Never silently convert an explicit preferredCategory into another category.
-  let suggestedCategory: ServiceCategoryKey;
-  if (sedanEligible) {
-    suggestedCategory = 'sedan_comfort';
-  } else if (sedanNeedsCapacityReview) {
-    suggestedCategory = 'sedan_comfort';
-  } else if (suvPremiumEligible) {
-    suggestedCategory = 'suv_premium';
-  } else if (vanEligible) {
-    suggestedCategory = 'van';
-  } else if (opensMiniVanEvaluation) {
-    suggestedCategory = 'mini_van';
-  } else {
-    suggestedCategory = 'suv_premium';
-  }
-
-  const preferredCategory = params.preferredCategory ?? null;
-  const validPreferredPremiumMiniVan =
-    preferredCategory === 'mini_van_premium' && premiumMiniVanEligible;
-  // A load above three bags must leave Sedan/SUV. Prefer Mini Van only
-  // when its approved capacity matrix fits; otherwise use the full Van.
-  const forcedByLuggage = bags > 3;
-  const forcedByPassengers = pax > 5;
-  const forcedMiniVanByLuggage = forcedByLuggage && miniVanEligible;
-  const forcedMiniVanByPassengers = forcedByPassengers && miniVanEligible;
-  const forcedMiniVan = forcedMiniVanByLuggage || forcedMiniVanByPassengers;
-
-  // A previously selected narrow category must not survive a capacity change.
-  // Four passengers can move from Sedan to Premium; larger groups move to Mini Van.
-  const effectiveCategory: ServiceCategoryKey = preferredCategory === 'luxury'
-    ? 'luxury'
-    : forcedByLuggage || forcedByPassengers
-      ? (miniVanEligible ? 'mini_van' : vanEligible ? 'van' : 'mini_van')
-      : preferredCategory === 'van' && vanEligible
-        ? 'van'
-        : forcedMiniVan
-          ? 'mini_van'
-          : preferredCategory === 'sedan_comfort' && (pax > 3 || bags > 3)
-            ? 'suv_premium'
-            : preferredCategory === 'suv_premium' && !suvPremiumEligible
-              ? (vanEligible ? 'van' : 'mini_van')
-              : preferredCategory === 'mini_van' && !opensMiniVanEvaluation
-                ? (vanEligible ? 'van' : 'suv_premium')
-                : preferredCategory ?? suggestedCategory;
-
-  let selectedCategoryEligible = true;
-  let capacityExceededErrorAr: string | null = null;
-  let requiresCapacityReview = false;
-
-  if (effectiveCategory === 'sedan_comfort') {
-    if (pax > 3) {
-      selectedCategoryEligible = false;
-      requiresCapacityReview = true;
-      capacityExceededErrorAr =
-        'سعة فئة السيدان المريحة لا تتجاوز 3 أفراد؛ يرجى اختيار فئة أخرى مناسبة أو تعديل عدد الركاب.';
-    } else if (bags > 3) {
-      selectedCategoryEligible = false;
-      requiresCapacityReview = true;
-      capacityExceededErrorAr =
-        'عدد الحقائب يتجاوز سعة فئة السيدان المريحة (3 حقائب)؛ يرجى اختيار فئة أخرى مناسبة.';
-    } else if (sedanNeedsCapacityReview) {
-      selectedCategoryEligible = true;
-      requiresCapacityReview = true;
-    }
-  } else if (effectiveCategory === 'mini_van_premium' || effectiveCategory === 'mini_van') {
-    if (!miniVanEligible) {
-      selectedCategoryEligible = false;
-      requiresCapacityReview = true;
-      capacityExceededErrorAr = 'سعة هذه الفئة: حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
-    } else {
-      requiresCapacityReview = true;
-    }
-  } else if (effectiveCategory === 'van') {
-    if (!vanEligible && !(pax <= 10 && bags <= 10)) {
-      selectedCategoryEligible = false;
-      requiresCapacityReview = true;
-      capacityExceededErrorAr = 'فئة Van متاحة حتى 10 أفراد و10 حقائب كحد أقصى.';
-    }
-  } else if (effectiveCategory === 'luxury') {
-    requiresCapacityReview = true;
-  } else if (effectiveCategory === 'suv_premium') {
-    if (!suvPremiumEligible) {
-      selectedCategoryEligible = false;
-      requiresCapacityReview = true;
-      capacityExceededErrorAr = 'لا تتوافق تفاصيل الركاب والحقائب مع سعة سيارات SUV بريميوم المتاحة؛ يرجى مراجعة الفئة المناسبة.';
-    }
-  } else if (effectiveCategory === 'mini_van') {
-    requiresCapacityReview = true;
-  }
-
-  if (effectiveCategory === 'mini_van' || effectiveCategory === 'mini_van_premium') requiresCapacityReview = true;
-
-  let matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 5;
-  let matrixVehicleId: MatrixVehicleId = 'soueast-s07';
-  if (effectiveCategory === 'luxury') {
-    matchedRuleNumber = 7;
-    matrixVehicleId = 'mercedes-s-class';
-  } else if (effectiveCategory === 'van' || pax > 5 || bags > 5) {
+  let defaultCategory: ServiceCategoryKey;
+  let matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  if (exceedsStandardVehicles) {
+    defaultCategory = 'van';
     matchedRuleNumber = 1;
-    matrixVehicleId = 'toyota-hiace-m55';
-  } else if (effectiveCategory === 'mini_van_premium') {
-    matchedRuleNumber = 6;
-    matrixVehicleId = 'kia-carnival';
-  } else if (effectiveCategory === 'mini_van') {
+  } else if (vanEligible) {
+    defaultCategory = 'van';
+    matchedRuleNumber = pax > 3 ? 2 : 3;
+  } else if (pax <= 3 && bags > 3) {
+    defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
-    matrixVehicleId = 'mitsubishi-xpander';
+  } else if (pax === 5) {
+    defaultCategory = 'suv_premium';
+    matchedRuleNumber = 6;
   } else {
+    defaultCategory = 'sedan_comfort';
     matchedRuleNumber = 5;
-    matrixVehicleId = 'soueast-s07';
   }
+
+  const effectiveCategory =
+    params.preferredCategory && allowedCategories.includes(params.preferredCategory)
+      ? params.preferredCategory
+      : defaultCategory;
 
   const representativeVehicleId: RepresentativeVehicleId =
-    effectiveCategory === 'luxury'
-      ? 'mercedes-s-class'
-      : effectiveCategory === 'van'
-        ? 'toyota-hiace-m55'
-        : effectiveCategory === 'mini_van_premium'
-      ? 'kia-carnival'
-      : effectiveCategory === 'sedan_comfort'
-        ? 'hyundai-elantra-cn7'
+    effectiveCategory === 'sedan_comfort'
+      ? 'hyundai-elantra-cn7'
+      : effectiveCategory === 'suv_premium'
+        ? 'soueast-s07'
         : effectiveCategory === 'mini_van'
-        ? 'mitsubishi-xpander'
-        : 'soueast-s07';
+          ? 'mitsubishi-xpander'
+          : effectiveCategory === 'mini_van_premium'
+            ? 'kia-carnival'
+            : 'toyota-hiace-m55';
 
   const meta = MATRIX_VEHICLE_META[representativeVehicleId];
-
-
-  const exceedsStandardVehicles = !selectedCategoryEligible;
+  const forcedMiniVan = defaultCategory === 'mini_van' || defaultCategory === 'van';
+  const forcedMiniVanByLuggage = pax <= 3 && bags > 3 && defaultCategory === 'mini_van';
+  const forcedMiniVanByPassengers = pax > 3 && defaultCategory === 'van';
 
   let noticeAr: string | null = null;
-  if (capacityExceededErrorAr) {
-    noticeAr = capacityExceededErrorAr;
-  } else if (effectiveCategory === 'sedan_comfort' && sedanNeedsCapacityReview) {
-    noticeAr =
-      'وجود 3 حقائب مع فئة السيدان المريحة يتجاوز الحد التلقائي (حقيبتان)؛ يدخل الطلب مراجعة السعة مع الإدارة دون تحويل تلقائي لفئة أخرى، ويمكنك اختيار فئة أوسع يدويًا.';
-  } else if (effectiveCategory === 'van') {
-    noticeAr = 'تفاصيل الحمولة تناسب فئة Van بسيارة Toyota Hiace M55 2026، بسعة حتى 10 أفراد و10 حقائب.';
-  } else if (bags > 4) {
-    noticeAr = 'تفاصيل السعة تتطلب مراجعة الإدارة قبل تحديد المركبة المناسبة.';
-  } else if (effectiveCategory === 'mini_van' || effectiveCategory === 'mini_van_premium') {
-    noticeAr = 'تم ترشيح فئة الميني فان وفق عدد الركاب والحقائب معًا، ويُراجع التخصيص والسعر قبل التأكيد.';
-  } else if (preferredCategory === 'sedan_comfort' && pax === 4) {
-    noticeAr =
-      'عدد الركاب يتجاوز سعة السيدان؛ تم تحديث الترشيح تلقائيًا إلى فئة بريميوم.';
+  if (exceedsStandardVehicles) {
+    noticeAr = 'تتجاوز الحمولة الحد الأقصى المعتمد (10 ركاب أو 10 حقائب). أرسل التفاصيل لمراجعة ترتيب خاص قبل تأكيد الطلب.';
+  } else if (params.preferredCategory && !allowedCategories.includes(params.preferredCategory)) {
+    noticeAr = 'الفئة المختارة لا تستوعب هذا العدد من الركاب والحقائب. تم تحديد الفئة المتاحة وفق حدود السعة المعتمدة.';
+  } else if (defaultCategory === 'van') {
+    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Van بسعة تصل إلى 10 ركاب و10 حقائب.';
+  } else if (defaultCategory === 'mini_van') {
+    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Mini Van.';
   }
 
   return {
     passengersCount: pax,
     luggageCount: bags,
     matchedRuleNumber,
-    matrixVehicleId,
+    matrixVehicleId: representativeVehicleId,
     representativeVehicleId,
     representativeModelNameAr: meta.nameAr,
     representativeModelNameEn: meta.nameEn,
@@ -646,26 +476,25 @@ export function allocateVehicleForTrip(params: {
     effectiveCategory,
     allowedCategories,
     sedanEligible,
-    sedanNeedsCapacityReview,
     premiumMiniVanEligible,
-    selectedCategoryEligible,
-    requiresCapacityReview,
-    capacityExceededErrorAr,
     forcedMiniVan,
     forcedMiniVanByLuggage,
     forcedMiniVanByPassengers,
     exceedsStandardVehicles,
     requiresAdminVehicleReview:
-      requiresCapacityReview ||
       effectiveCategory === 'mini_van' ||
       effectiveCategory === 'mini_van_premium' ||
-      effectiveCategory === 'luxury' ||
-      !selectedCategoryEligible,
+      effectiveCategory === 'van' ||
+      exceedsStandardVehicles,
     noticeAr,
     disclaimerAr: VEHICLE_ALLOCATION_DISCLAIMER_AR,
   };
 }
 
+/**
+ * Resolves the representative vehicle and eligible service categories from the approved capacity matrix.
+ * Service categories remain customer-facing; vehicle model assignment is internal.
+ */
 export function calculateRepresentativeVehicle(params: {
   passengersCount: number;
   luggageCount: number;
@@ -704,7 +533,6 @@ export interface CapacityEvaluationResult {
   forcedMiniVanByLuggage: boolean;
   forcedMiniVanByPassengers: boolean;
   exceedsMaxCapacity: boolean;
-  requiresCapacityReview: boolean;
   requiresAdminVehicleReview: boolean;
   noticeAr: string | null;
   categorySpecs: Record<
@@ -712,9 +540,8 @@ export interface CapacityEvaluationResult {
     {
       allowed: boolean;
       disabledReasonAr: string | null;
-      maxPassengers: number | null;
-      maxLuggage: number | null;
-      capacitySummaryAr: string;
+      maxPassengers: number;
+      maxLuggage: number;
     }
   >;
 }
@@ -747,78 +574,58 @@ export function evaluateVehicleCapacity(params: {
   preferredCategory?: ServiceCategoryKey | null;
 }): CapacityEvaluationResult {
   const allocation = allocateVehicleForTrip(params);
+  const allowed = allocation.allowedCategories;
   const pax = allocation.passengersCount;
   const bags = allocation.luggageCount;
+  const outOfRange = allocation.exceedsStandardVehicles;
 
-  const sedanDisabledReason =
-    pax > 3
-      ? 'سعة السيدان المريحة لا تتجاوز 3 أفراد.'
-      : bags > 3
-        ? 'سعة السيدان المريحة لا تتجاوز 3 حقائب.'
-        : null;
-
-  const miniVanDisabledReason =
-    allocation.allowedCategories.includes('mini_van')
-      ? null
-      : 'تُتاح عند توافق الحمولة مع سعة Xpander: حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
-
-  const miniVanPremiumDisabledReason =
-    allocation.allowedCategories.includes('mini_van_premium')
-      ? null
-      : 'سعة الفئة حتى 3 أفراد مع 5 حقائب، أو حتى 5 أفراد مع حقيبة واحدة أو بدون.';
+  const unavailable = (category: ServiceCategoryKey, reason: string) =>
+    allowed.includes(category) ? null : reason;
 
   return {
-    allowedCategories: allocation.allowedCategories,
+    allowedCategories: allowed,
     effectiveCategory: allocation.effectiveCategory,
     allocation,
     forcedMiniVanByLuggage: allocation.forcedMiniVanByLuggage,
     forcedMiniVanByPassengers: allocation.forcedMiniVanByPassengers,
-    exceedsMaxCapacity: allocation.exceedsStandardVehicles,
-    requiresCapacityReview: allocation.requiresCapacityReview,
+    exceedsMaxCapacity: outOfRange,
     requiresAdminVehicleReview: allocation.requiresAdminVehicleReview,
     noticeAr: allocation.noticeAr,
     categorySpecs: {
       sedan_comfort: {
-        allowed: allocation.allowedCategories.includes('sedan_comfort'),
-        disabledReasonAr: sedanDisabledReason,
+        allowed: allowed.includes('sedan_comfort'),
+        disabledReasonAr: unavailable('sedan_comfort', 'سعة السيدان حتى 3 ركاب و3 حقائب.'),
         maxPassengers: 3,
         maxLuggage: 3,
-        capacitySummaryAr: SERVICE_CATEGORIES.sedan_comfort.capacitySummaryAr,
       },
       suv_premium: {
-        allowed: allocation.allowedCategories.includes('suv_premium'),
-        disabledReasonAr: allocation.allowedCategories.includes('suv_premium') ? null : 'تُراجع ملاءمة السعة وفق السيارة المتاحة وعدد الركاب والحقائب.',
-        maxPassengers: null,
-        maxLuggage: null,
-        capacitySummaryAr: SERVICE_CATEGORIES.suv_premium.capacitySummaryAr,
+        allowed: allowed.includes('suv_premium'),
+        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        maxPassengers: 5,
+        maxLuggage: 4,
       },
       mini_van: {
-        allowed: allocation.allowedCategories.includes('mini_van'),
-        disabledReasonAr: miniVanDisabledReason,
-        maxPassengers: null,
-        maxLuggage: null,
-        capacitySummaryAr: SERVICE_CATEGORIES.mini_van.capacitySummaryAr,
-      },
-      mini_van_premium: {
-        allowed: allocation.allowedCategories.includes('mini_van_premium'),
-        disabledReasonAr: miniVanPremiumDisabledReason,
+        allowed: allowed.includes('mini_van'),
+        disabledReasonAr: unavailable('mini_van', 'السعة المعتمدة: حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة.'),
         maxPassengers: 5,
         maxLuggage: 5,
-        capacitySummaryAr: SERVICE_CATEGORIES.mini_van_premium.capacitySummaryAr,
+      },
+      mini_van_premium: {
+        allowed: allowed.includes('mini_van_premium'),
+        disabledReasonAr: unavailable('mini_van_premium', 'السعة المعتمدة: حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        maxPassengers: 5,
+        maxLuggage: 5,
       },
       van: {
-        allowed: allocation.allowedCategories.includes('van'),
-        disabledReasonAr: pax > 10 || bags > 10 ? 'الحد الأقصى لفئة Van هو 10 أفراد و10 حقائب.' : null,
+        allowed: allowed.includes('van'),
+        disabledReasonAr: unavailable(
+          'van',
+          outOfRange
+            ? 'تجاوزت الحمولة القصوى المعتمدة: 10 ركاب و10 حقائب.'
+            : 'تظهر فئة Van عندما تتجاوز الرحلة حدود سعة الفئات الأصغر.'
+        ),
         maxPassengers: 10,
         maxLuggage: 10,
-        capacitySummaryAr: SERVICE_CATEGORIES.van.capacitySummaryAr,
-      },
-      luxury: {
-        allowed: true,
-        disabledReasonAr: null,
-        maxPassengers: null,
-        maxLuggage: null,
-        capacitySummaryAr: SERVICE_CATEGORIES.luxury.capacitySummaryAr,
       },
     },
   };
@@ -842,8 +649,6 @@ export interface TripQuoteResult {
     | 'minivan_unconfigured'
     | 'minivan_premium_unconfigured'
     | 'van_unconfigured'
-    | 'luxury_unconfigured'
-    | 'capacity_review'
     | 'unlisted_route'
     | 'invalid_passengers'
     | 'same_location'
@@ -891,16 +696,14 @@ export function calculateTripQuote(params: {
     preferredCategory: serviceCategory,
   });
 
-  if (!allocation.selectedCategoryEligible) {
+  if (allocation.exceedsStandardVehicles) {
     return {
-      valid: false,
+      valid: true,
       requiresSpecialArrangement: true,
       requiresCustomQuote: true,
-      quoteReason: 'category_mismatch',
+      quoteReason: 'invalid_passengers',
       fixedPrice: null,
-      messageAr:
-        allocation.capacityExceededErrorAr ||
-        'يرجى اختيار فئة الخدمة المتوافقة مع عدد الركاب والأمتعة.',
+      messageAr: QUOTE_REVIEW_MESSAGE_AR,
     };
   }
 
@@ -930,21 +733,15 @@ export function calculateTripQuote(params: {
   }
 
   const resolvedCategory = serviceCategory ?? allocation.effectiveCategory;
-
-  // Capacity review gate:
-  // - Sedan Comfort with 3 bags -> does not auto-confirm fixed price; enters capacity review
-  // - Loads requiring admin capacity review (e.g., > 4 bags or > 4 passengers) -> enters review
-  if (
-    (resolvedCategory === 'sedan_comfort' && allocation.sedanNeedsCapacityReview) ||
-    (resolvedCategory === 'suv_premium' && allocation.requiresCapacityReview)
-  ) {
+  if (!allocation.allowedCategories.includes(resolvedCategory)) {
     return {
-      valid: true,
-      requiresSpecialArrangement: true,
-      requiresCustomQuote: true,
-      quoteReason: 'capacity_review',
+      valid: false,
+      requiresSpecialArrangement: false,
+      requiresCustomQuote: false,
+      quoteReason: 'category_mismatch',
       fixedPrice: null,
-      messageAr: CAPACITY_REVIEW_QUOTE_MESSAGE_AR,
+      messageAr:
+        allocation.noticeAr || 'يرجى اعتماد فئة الخدمة المتوافقة مع عدد الركاب والأمتعة.',
     };
   }
 
@@ -994,9 +791,10 @@ export function calculateTripQuote(params: {
         ? matchedRule.miniVanPremiumPrice
         : null;
   } else if (resolvedCategory === 'van') {
-    priceForCategory = typeof matchedRule.vanPrice === 'number' && matchedRule.vanPrice > 0 ? matchedRule.vanPrice : null;
-  } else if (resolvedCategory === 'luxury') {
-    priceForCategory = typeof matchedRule.luxuryPrice === 'number' && matchedRule.luxuryPrice > 0 ? matchedRule.luxuryPrice : null;
+    priceForCategory =
+      typeof matchedRule.vanPrice === 'number' && matchedRule.vanPrice > 0
+        ? matchedRule.vanPrice
+        : null;
   }
 
   if (priceForCategory === null) {
@@ -1011,9 +809,7 @@ export function calculateTripQuote(params: {
             ? 'minivan_unconfigured'
             : resolvedCategory === 'van'
               ? 'van_unconfigured'
-              : resolvedCategory === 'luxury'
-                ? 'luxury_unconfigured'
-                : 'unlisted_route',
+              : 'unlisted_route',
       fixedPrice: null,
       matchedRuleId: matchedRule.id,
       matchedRouteName: matchedRule.routeName,
@@ -1082,7 +878,6 @@ export function buildDailyRentalWhatsAppMessage(params: {
   pkg: DailyRentalPackage;
   usageDate: string;
   startTime: string;
-  passengersCount?: number;
   notes?: string;
 }): string {
   const lines = [
@@ -1096,7 +891,6 @@ export function buildDailyRentalWhatsAppMessage(params: {
     `مدة الاستخدام: ${params.pkg.durationLabelAr}`,
     `المسافة المسموحة: ${params.pkg.distanceLabelAr}`,
     `نطاق الخدمة: ${params.pkg.scopeLabelAr}`,
-    ...(params.passengersCount ? [`عدد الركاب: ${params.passengersCount}`] : []),
     '',
     `تاريخ الاستخدام: ${params.usageDate || 'غير محدد'}`,
     `وقت البدء: ${params.startTime || 'غير محدد'}`,

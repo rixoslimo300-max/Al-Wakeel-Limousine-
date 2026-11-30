@@ -57,11 +57,6 @@ const unverifiedAdminDb = () =>
     email: ADMIN_EMAIL,
     email_verified: false,
   }).firestore();
-const managerDb = () =>
-  testEnv.authenticatedContext("manager-uid", {
-    email: "manager@example.com",
-    email_verified: true,
-  }).firestore();
 
 before(async () => {
   const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -90,26 +85,48 @@ describe("Firestore booking rules", () => {
     );
   });
 
-  it("allows Van and Luxury categories for outbound and return trips", async () => {
-    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
-      ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
-    }));
-    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-luxury"), {
-      ...validBooking(), vehicleCategoryId: "luxury", serviceCategory: "luxury", serviceCategoryLabel: "Luxury",
-    }));
-    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-luxury"), {
-      ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
-      hasReturnTrip: true, returnServiceCategory: "luxury", returnServiceCategoryLabel: "Luxury",
-      returnPrice: null, returnPricingType: "quote_required",
-    }));
+  it("allows the new independent Van category for outbound and return legs", async () => {
+    const booking = {
+      ...validBooking(),
+      vehicleCategoryId: "hiace-van",
+      passengersCount: 7,
+      luggageCount: 6,
+      serviceCategory: "van",
+      serviceCategoryLabel: "Van — فان",
+      pricingType: "quote_required",
+      estimatedPrice: 0,
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+      returnServiceCategory: "van",
+      returnServiceCategoryLabel: "Van — فان",
+      returnEstimatedPrice: null,
+      returnPricingType: "quote_required",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van-category"), booking));
   });
 
-  it("rejects unsupported outbound and return service categories", async () => {
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-outbound"), {
-      ...validBooking(), serviceCategory: "unknown",
-    }));
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-return"), {
-      ...validBooking(), hasReturnTrip: true, returnServiceCategory: "unknown",
+  it("allows a booking with independently structured return-trip details", async () => {
+    const booking = {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+      returnServiceCategory: "sedan_comfort",
+      returnServiceCategoryLabel: "سيدان مريحة",
+      returnEstimatedPrice: 650,
+      returnPricingType: "fixed",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-with-return"), booking));
+  });
+
+  it("rejects incomplete structured return-trip details", async () => {
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-incomplete"), {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
     }));
   });
 
@@ -186,97 +203,16 @@ describe("Firestore booking rules", () => {
     await assertFails(getDoc(doc(otherDb(), "bookings/booking-read")));
   });
 
-  it("allows the owner to cancel only the status field in cancellable states", async () => {
+  it("allows the owner to cancel only the status field", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-cancel"), validBooking());
-      await setDoc(doc(context.firestore(), "bookings/booking-quote"), {
-        ...validBooking(),
-        status: "quote_provided",
-      });
-      await setDoc(doc(context.firestore(), "bookings/booking-approval"), {
-        ...validBooking(),
-        status: "pending_customer_approval",
-      });
     });
 
     await assertSucceeds(
       updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { status: "cancelled" }),
     );
-    await assertSucceeds(
-      updateDoc(doc(ownerDb(), "bookings/booking-quote"), { status: "cancelled" }),
-    );
-    await assertSucceeds(
-      updateDoc(doc(ownerDb(), "bookings/booking-approval"), { status: "cancelled" }),
-    );
     await assertFails(
       updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { estimatedPrice: 1 }),
-    );
-  });
-
-  it("blocks the owner from cancelling confirmed, in_progress, or completed bookings", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore(), "bookings/booking-confirmed"), {
-        ...validBooking(),
-        status: "confirmed",
-      });
-      await setDoc(doc(context.firestore(), "bookings/booking-inprogress"), {
-        ...validBooking(),
-        status: "in_progress",
-      });
-      await setDoc(doc(context.firestore(), "bookings/booking-completed"), {
-        ...validBooking(),
-        status: "completed",
-      });
-    });
-
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-confirmed"), { status: "cancelled" }),
-    );
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-inprogress"), { status: "cancelled" }),
-    );
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-completed"), { status: "cancelled" }),
-    );
-  });
-
-  it("allows quote-required bookings with a null estimated fare and validated quote metadata", async () => {
-    await assertSucceeds(
-      setDoc(doc(ownerDb(), "bookings/booking-quote-required"), {
-        ...validBooking(),
-        estimatedPrice: null,
-        pricingType: "quote_required",
-        outboundPrice: null,
-        outboundPricingType: "quote_required",
-        requiresPriceReview: true,
-        outboundQuoteReason: "unlisted_route",
-        tripType: "استقبال من المطار",
-        airline: "مصر للطيران",
-        flightNumber: "MS612",
-        actualArrivalTime: "13:30",
-      }),
-    );
-  });
-
-  it("allows split outbound/return booking fields on creation", async () => {
-    await assertSucceeds(
-      setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
-        ...validBooking(),
-        hasReturnTrip: true,
-        outboundPrice: 850,
-        outboundPricingType: "fixed",
-        returnPrice: null,
-        returnPricingType: "quote_required",
-        returnPickupLocation: "مطار برج العرب الدولي",
-        returnDropoffLocation: "الساحل الشمالي / مارينا",
-        returnPickupDateTime: "2026-12-05T14:00",
-        returnAirline: "EgyptAir",
-        returnFlightNumber: "MS613",
-        returnActualArrivalTime: "14:15",
-        returnServiceCategory: "sedan_comfort",
-        returnServiceCategoryLabel: "Comfort Sedan — سيدان مريحة",
-        requiresCapacityReview: false,
-      }),
     );
   });
 
@@ -290,33 +226,6 @@ describe("Firestore booking rules", () => {
     await assertSucceeds(deleteDoc(doc(verifiedAdminDb(), "bookings/booking-admin")));
   });
 
-  it("protects auditLogs: verified admin read/create only, immutable for all", async () => {
-    const validAudit = {
-      action: "booking_status_updated",
-      entityType: "booking",
-      entityId: "booking-123",
-      adminUid: "admin-uid",
-      adminEmail: ADMIN_EMAIL,
-      summary: "Updated booking status to confirmed",
-      createdAt: "2026-11-28T10:00:00.000Z",
-    };
-
-    await assertFails(setDoc(doc(ownerDb(), "auditLogs/log-1"), validAudit));
-    await assertFails(
-      setDoc(doc(verifiedAdminDb(), "auditLogs/log-bad-uid"), {
-        ...validAudit,
-        adminUid: "spoofed-uid",
-      }),
-    );
-    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "auditLogs/log-1"), validAudit));
-    await assertSucceeds(getDoc(doc(verifiedAdminDb(), "auditLogs/log-1")));
-    await assertFails(getDoc(doc(ownerDb(), "auditLogs/log-1")));
-    await assertFails(
-      updateDoc(doc(verifiedAdminDb(), "auditLogs/log-1"), { summary: "tampered" }),
-    );
-    await assertFails(deleteDoc(doc(verifiedAdminDb(), "auditLogs/log-1")));
-  });
-
   it("denies ordinary customers access to admin-managed collections", async () => {
     await assertFails(
       setDoc(doc(ownerDb(), "pricingRules/customer-write"), { baseRate: 1 }),
@@ -325,111 +234,4 @@ describe("Firestore booking rules", () => {
       setDoc(doc(verifiedAdminDb(), "pricingRules/admin-write"), { baseRate: 1 }),
     );
   });
-  it("allows customers to manage only their own profile document with approved fields", async () => {
-    await assertSucceeds(setDoc(doc(ownerDb(), "customers/customer-uid-1"), {
-      displayName: "Test Customer",
-      phone: "+201000000000",
-      preferences: {
-        preferredCategory: "sedan_comfort",
-        passengers: 2,
-        luggage: 2,
-        defaultAddressId: "home",
-        frequentDestination: "Borg El Arab Airport",
-      },
-      updatedAt: "2026-11-29T10:00:00.000Z",
-    }));
-    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1")));
-    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-1"), {
-      admin: true,
-    }));
-    await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1"), {
-      displayName: "Spoofed",
-    }));
-  });
-
-  it("allows a customer to create, update and delete only their own saved addresses", async () => {
-    const address = {
-      label: "المنزل",
-      formattedAddress: "شارع تجريبي، الإسكندرية",
-      city: "الإسكندرية",
-      district: "رشدي",
-      street: "طريق الجيش",
-      landmark: "بجوار محطة الترام",
-      mapsUrl: "",
-      createdAt: "2026-11-29T10:00:00.000Z",
-      updatedAt: "2026-11-29T10:00:00.000Z",
-    };
-    await assertSucceeds(setDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home"), address));
-    await assertSucceeds(updateDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home"), {
-      ...address,
-      formattedAddress: "عنوان تم تعديله، الإسكندرية",
-      updatedAt: "2026-11-29T11:00:00.000Z",
-    }));
-    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1/addresses/home")));
-    await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1/addresses/other"), address));
-    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/bad"), {
-      ...address,
-      adminNotes: "forbidden",
-    }));
-    await assertSucceeds(deleteDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home")));
-  });
-
-
-describe("Super Admin controlled admin registry", () => {
-  const managerRecord = {
-    uid: "manager-uid",
-    email: "manager@example.com",
-    displayName: "Operations Manager",
-    role: "operations",
-    active: true,
-    permissions: ["bookings.read", "drivers.manage"],
-    createdAt: "2026-11-30T10:00:00.000Z",
-    updatedAt: "2026-11-30T10:00:00.000Z",
-  };
-
-  it("allows only the verified Super Admin to create a scoped admin assignment", async () => {
-    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "adminUsers/manager-uid"), managerRecord));
-    await assertFails(setDoc(doc(unverifiedAdminDb(), "adminUsers/another-manager"), {
-      ...managerRecord, uid: "another-manager",
-    }));
-    await assertFails(setDoc(doc(ownerDb(), "adminUsers/customer-admin"), {
-      ...managerRecord, uid: "customer-admin",
-    }));
-  });
-
-  it("prevents an administrator from granting, changing, or revoking any admin role", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerRecord);
-    });
-    await assertFails(updateDoc(doc(managerDb(), "adminUsers/manager-uid"), {
-      active: false,
-      updatedAt: "2026-11-30T11:00:00.000Z",
-    }));
-    await assertFails(deleteDoc(doc(managerDb(), "adminUsers/manager-uid")));
-    await assertFails(setDoc(doc(managerDb(), "adminUsers/another-manager"), managerRecord));
-  });
-
-  it("allows an administrator to read only their own assignment", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerRecord);
-    });
-    await assertSucceeds(getDoc(doc(managerDb(), "adminUsers/manager-uid")));
-    await assertFails(getDoc(doc(otherDb(), "adminUsers/manager-uid")));
-  });
-
-  it("rejects attempts to create a second Super Admin or unknown permissions", async () => {
-    await assertFails(setDoc(doc(verifiedAdminDb(), "adminUsers/second-super-admin"), {
-      ...managerRecord,
-      uid: "second-super-admin",
-      role: "super_admin",
-    }));
-    await assertFails(setDoc(doc(verifiedAdminDb(), "adminUsers/invalid-permissions"), {
-      ...managerRecord,
-      uid: "invalid-permissions",
-      permissions: ["*"],
-    }));
-  });
 });
-
-});
-

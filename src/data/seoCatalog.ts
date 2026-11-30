@@ -5,8 +5,7 @@ export type ServiceCategorySlug =
   | 'premium'
   | 'mini-van'
   | 'mini-van-premium'
-  | 'van'
-  | 'luxury';
+  | 'van';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -33,9 +32,9 @@ export function resolveSiteOrigin(explicitOrigin?: string | null): string {
 }
 
 export const HOME_SEO = {
-  title: 'ليموزين الإسكندرية للمطارات والرحلات الخاصة | Al Wakeel Limousine',
+  title: 'ليموزين خاص من الإسكندرية للمطارات والرحلات | Al Wakeel Limousine',
   metaDescription:
-    'خدمات ليموزين خاصة من الإسكندرية إلى مطار برج العرب ومطار القاهرة ومطار سفنكس، ورحلات إلى الساحل الشمالي والوجهات المتاحة. اختر فئة الخدمة وفق عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الطلب.',
+    'خدمات ليموزين خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس، وإلى الساحل الشمالي ووجهات أخرى حسب الطلب. اختر فئة الخدمة وفق عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.',
   ogTitle: 'ليموزين خاص من الإسكندرية إلى المطارات والوجهات | Al Wakeel Limousine',
   ogDescription:
     'من الإسكندرية إلى المطارات والوجهات الرئيسية، اختر فئة الليموزين الملائمة لعدد الركاب والحقائب. راجع السعر المعتمد أو اطلب عرض سعر للمسارات غير المدرجة قبل إرسال الحجز.',
@@ -52,10 +51,10 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Comfort Sedan',
     seoTitle: 'ليموزين سيدان من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 أفراد و3 حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
-    ogTitle: 'ليموزين سيدان حتى 3 أفراد و3 حقائب | Al Wakeel Limousine',
+      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 ركاب و3 حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
+    ogTitle: 'سيدان خاصة للمطار حتى 3 ركاب | Al Wakeel Limousine',
     ogDescription:
-      'رحلة سيدان خاصة من الإسكندرية إلى المطارات، حتى 3 أفراد و3 حقائب، مع سعر واضح للمسارات المعتمدة قبل إرسال الطلب.',
+      'رحلة خاصة للأفراد والمجموعات الصغيرة من الإسكندرية إلى المطارات، مع سعة واضحة وسعر للمسارات المعتمدة قبل تأكيد الطلب.',
     ogImagePath: '/og/sedan-comfort.jpg',
     ogImageAltAr: 'فئة سيدان مريحة للتنقل الخاص من الوكيل لخدمات الليموزين',
   },
@@ -65,9 +64,9 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     path: '/services/premium',
     nameAr: 'بريميوم',
     nameEn: 'Premium',
-    seoTitle: 'ليموزين بريميوم من الإسكندرية للمطارات | الوكيل',
+    seoTitle: 'ليموزين بريميوم من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'فئة بريميوم لانتقالات الليموزين الخاصة من الإسكندرية إلى المطارات والوجهات المتاحة. تُراجع السعة وفق عدد الركاب والحقائب معًا، ويظهر السعر المعتمد للمسارات المسعّرة قبل إرسال الطلب.',
+      'اختر ليموزين بريميوم من الإسكندرية إلى المطارات لمساحة تناسب حتى 3 ركاب و4 حقائب، أو 5 ركاب مع حقيبة واحدة. راجع سعر المسار المعتمد قبل إرسال الحجز.',
     ogTitle: 'فئة بريميوم بمساحة أوسع للركاب والحقائب | Al Wakeel Limousine',
     ogDescription:
       'اختر فئة بريميوم لرحلتك الخاصة من الإسكندرية إلى المطارات أو بين المدن، وفق حدود السعة المعتمدة وسعر المسار الظاهر بالتطبيق.',
@@ -82,7 +81,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Mini Van',
     seoTitle: 'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية | الوكيل',
     metaDescription:
-      'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات المتاحة. يحدد النظام التقييم وفق عدد الركاب والحقائب معًا مع مراجعة السعة قبل التأكيد.',
+      'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات المتاحة. يحدد النظام التخصيص وفق عدد الركاب والحقائب معًا، حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة وفق حدود السعة.',
     ogTitle: 'ميني فان للعائلات والمجموعات | Al Wakeel Limousine',
     ogDescription:
       'اجمع مجموعتك في رحلة واحدة عندما تسمح السعة. يوازن نظام الحجز بين عدد الركاب والحقائب ويعرض السعر بعد مراجعة تفاصيل المسار.',
@@ -93,32 +92,31 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     key: 'mini_van_premium',
     slug: 'mini-van-premium',
     path: '/services/mini-van-premium',
-    nameAr: 'ميني فان بريميوم',
+    nameAr: 'ميني فان فخمة',
     nameEn: 'Premium Mini Van',
-    seoTitle: 'ليموزين ميني فان بريميوم للرحلات الخاصة | الوكيل',
+    seoTitle: 'ليموزين ميني فان فخمة من الإسكندرية | الوكيل',
     metaDescription:
-      'ميني فان بريميوم فئة مستقلة للرحلات الخاصة واستقبال الضيوف. تُراجع ملاءمة السعة وفق عدد الركاب والحقائب، ويُحدد السعر وفق تفاصيل المسار.',
-    ogTitle: 'ميني فان بريميوم لضيافة خاصة | Al Wakeel Limousine',
+      'ليموزين ميني فان فخمة من الإسكندرية للرحلات الخاصة 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
+    ogTitle: 'ميني فان فخمة لضيافة خاصة | Al Wakeel Limousine',
     ogDescription:
-      'فئة مستقلة للرحلات الخاصة بميني فان بريميوم، مع مراجعة ملاءمة السعة والسعر وفق تفاصيل الرحلة.',
+      'مقصورة ضيافة مستقلة بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
     ogImagePath: '/og/mini-van-premium.jpg',
-    ogImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
+    ogImageAltAr: 'فئة ميني فان فخمة الفاخرة من الوكيل لخدمات الليموزين',
   },
   van: {
-    key: 'van', slug: 'van', path: '/services/van', nameAr: 'فان', nameEn: 'Van',
-    seoTitle: 'ليموزين فان تويوتا هاي إيس من الإسكندرية | الوكيل',
-    metaDescription: 'خدمة فان خاصة للمجموعات حتى 10 أفراد و10 حقائب، مع عرض السعر وفق تفاصيل الرحلة والمسار.',
-    ogTitle: 'فان للمجموعات حتى 10 أفراد و10 حقائب | Al Wakeel Limousine',
-    ogDescription: 'فئة فان للرحلات العائلية والمجموعات والانتقالات الخاصة من الإسكندرية.',
-    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'فئة فان من الوكيل لخدمات الليموزين',
-  },
-  luxury: {
-    key: 'luxury', slug: 'luxury', path: '/services/luxury', nameAr: 'الفئة الفاخرة', nameEn: 'Luxury',
-    seoTitle: 'ليموزين فاخر مرسيدس S-Class من الإسكندرية | الوكيل',
-    metaDescription: 'خدمة انتقال خاصة بالفئة الفاخرة مع Mercedes-Benz S-Class 2026 السوداء. يُحدد السعر وفق تفاصيل الرحلة.',
-    ogTitle: 'الفئة الفاخرة — Mercedes-Benz S-Class | Al Wakeel Limousine',
-    ogDescription: 'انتقالات خاصة بالفئة الفاخرة من مرسيدس S-Class السوداء، بعرض سعر وفق تفاصيل الطلب.',
-    ogImagePath: '/og/al-wakeel-home.jpg', ogImageAltAr: 'الفئة الفاخرة من الوكيل لخدمات الليموزين',
+    key: 'van',
+    slug: 'van',
+    path: '/services/van',
+    nameAr: 'فان',
+    nameEn: 'Van',
+    seoTitle: 'ليموزين فان للمجموعات من الإسكندرية | الوكيل',
+    metaDescription:
+      'خدمة فان خاصة من الإسكندرية للمطارات والرحلات الجماعية، بسعة تصل إلى 10 ركاب و10 حقائب. أرسل تفاصيل المسار للحصول على عرض سعر.',
+    ogTitle: 'فان للمجموعات | Al Wakeel Limousine',
+    ogDescription:
+      'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
+    ogImagePath: '/og/al-wakeel-home.jpg',
+    ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
   },
 };
 
@@ -128,7 +126,6 @@ export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlu
   mini_van: 'mini-van',
   mini_van_premium: 'mini-van-premium',
   van: 'van',
-  luxury: 'luxury',
 };
 
 export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
@@ -137,7 +134,6 @@ export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
   'mini-van',
   'mini-van-premium',
   'van',
-  'luxury',
 ];
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
