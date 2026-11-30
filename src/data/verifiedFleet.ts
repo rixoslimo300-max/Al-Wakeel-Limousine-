@@ -19,7 +19,7 @@ export interface VerifiedFleetModel {
     | 'toyota-corolla'
     | 'kia-grand-cerato';
   modelYear: 2026 | 2027;
-  bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'sedan-luxury';
+  bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'hiace-van' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
   nameEn: string;
