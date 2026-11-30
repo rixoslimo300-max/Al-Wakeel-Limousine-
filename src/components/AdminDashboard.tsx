@@ -150,8 +150,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   if (authChecked && !isAdmin) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-5 py-10 bg-[#101D2D] text-[#F6F5F1]">
-        <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-3xl p-8 max-w-md text-center space-y-4 shadow-2xl">
+      <div className="min-h-[70vh] flex items-center justify-center px-5 py-10 bg-[#101010] text-[#F6F5F1]">
+        <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-3xl p-8 max-w-md text-center space-y-4 shadow-2xl">
           <ShieldAlert className="w-12 h-12 text-[#C9A96B] mx-auto" />
           <h2 className="font-section-heading text-white">صلاحية الإدارة مطلوبة</h2>
           <p className="font-body text-[#9A9A96]">
@@ -344,7 +344,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     : INTERNAL_ASSIGNMENT_POOLS[selectedBookingCategoryKey] || [];
 
   return (
-    <div className="min-h-screen bg-[#101D2D] text-[#F6F5F1] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#101010] text-[#F6F5F1] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Header */}
@@ -358,11 +358,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-3 sm:gap-4">
-            <div className="bg-[#152438] border border-[#C9A96B]/20 px-4 sm:px-5 py-3 rounded-xl text-center shadow-lg">
+            <div className="bg-[#242424] border border-[#C9A96B]/20 px-4 sm:px-5 py-3 rounded-xl text-center shadow-lg">
               <span className="font-label text-[#9A9A96] block mb-0.5">إجمالي الطلبات</span>
               <span className="text-lg sm:text-xl font-bold text-white tabular-nums">{bookings.length}</span>
             </div>
-            <div className="bg-[#152438] border border-[#C9A96B]/20 px-4 sm:px-5 py-3 rounded-xl text-center shadow-lg">
+            <div className="bg-[#242424] border border-[#C9A96B]/20 px-4 sm:px-5 py-3 rounded-xl text-center shadow-lg">
               <span className="font-label text-[#9A9A96] block mb-0.5">العائد المتوقع / المحصل</span>
               <span className="text-lg sm:text-xl font-bold text-[#C9A96B] tabular-nums">{totalRevenue} ج.م</span>
             </div>
@@ -370,7 +370,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {offlineNotice && (
-          <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C9A96B]">
+          <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C9A96B]">
             <WifiOff className="w-5 h-5 shrink-0" />
             <span className="font-sub">الاتصال بالخادم غير متوفر حالياً. يتم عرض البيانات المتاحة محلياً.</span>
           </div>
@@ -393,7 +393,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             onClick={() => setActiveTab('bookings')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-              activeTab === 'bookings' ? 'bg-[#C9A96B] text-[#101D2D] shadow-xl' : 'bg-[#152438] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+              activeTab === 'bookings' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             إدارة الطلبات والتخصيص ({bookings.length})
@@ -401,7 +401,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             onClick={() => setActiveTab('pricing')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-              activeTab === 'pricing' ? 'bg-[#C9A96B] text-[#101D2D] shadow-xl' : 'bg-[#152438] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+              activeTab === 'pricing' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             إدارة تسعير المسارات ({structuredRules.length})
@@ -409,7 +409,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <button
             onClick={() => setActiveTab('fleet')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
-              activeTab === 'fleet' ? 'bg-[#C9A96B] text-[#101D2D] shadow-xl' : 'bg-[#152438] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+              activeTab === 'fleet' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             الأسطول الداخلي وفئات الخدمة ({vehicles.length})
@@ -422,7 +422,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {loading ? (
               <div className="text-center py-20 font-body text-[#9A9A96]">جاري تحميل الطلبات...</div>
             ) : bookings.length === 0 ? (
-              <div className="bg-[#152438] border border-[#C9A96B]/20 p-14 text-center rounded-3xl font-body text-[#9A9A96] shadow-xl">
+              <div className="bg-[#242424] border border-[#C9A96B]/20 p-14 text-center rounded-3xl font-body text-[#9A9A96] shadow-xl">
                 لا توجد طلبات حجز مسجلة حتى الآن.
               </div>
             ) : (
@@ -431,12 +431,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   const categoryKey = resolveBookingCategoryKey(booking);
                   const categoryLabel = booking.serviceCategoryLabel || SERVICE_CATEGORIES[categoryKey].fullLabelAr;
                   return (
-                    <div key={booking.id} className="bg-[#152438] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 text-right">
+                    <div key={booking.id} className="bg-[#242424] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 text-right">
                       
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#C9A96B]/20 pb-4">
                         <div>
                           <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <span className="text-xs bg-[#101D2D] px-2.5 py-1 rounded-lg text-[#C9A96B] font-mono border border-[#C9A96B]/20">
+                            <span className="text-xs bg-[#101010] px-2.5 py-1 rounded-lg text-[#C9A96B] font-mono border border-[#C9A96B]/20">
                               #{booking.id.slice(0, 8)}
                             </span>
                             <span className="text-xs bg-[#C9A96B]/15 text-[#DFC89B] px-2.5 py-1 rounded-lg border border-[#C9A96B]/30">
@@ -453,7 +453,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <select
                             value={booking.status}
                             onChange={(e) => handleUpdateStatus(booking.id, e.target.value as BookingStatus)}
-                            className="bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2 text-xs text-[#C9A96B] font-semibold focus:outline-none"
+                            className="bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2 text-xs text-[#C9A96B] font-semibold focus:outline-none"
                           >
                             <option value="pending_review">قيد المراجعة</option>
                             <option value="quote_provided">تم تقديم عرض سعر</option>
@@ -481,20 +481,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </p>
                         </div>
 
-                        <div className="bg-[#101D2D] p-4 rounded-2xl border border-[#C9A96B]/20 space-y-1">
+                        <div className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 space-y-1">
                           <span className="font-label text-[#9A9A96] block">التخصيص التشغيلي الداخلي:</span>
                           <p className="font-medium text-white">
                             {booking.assignedVehicleModel || 'لم يتم تعيين سيارة بعد'}
                           </p>
                           {booking.assignedDriverName && (
-                            <p className="font-sub text-[#91B9C8]">السائق: {booking.assignedDriverName}</p>
+                            <p className="font-sub text-[#DFC89B]">السائق: {booking.assignedDriverName}</p>
                           )}
                           <span className={`inline-block text-[11px] font-medium ${booking.assignmentStatus === 'assigned' ? 'text-emerald-400' : 'text-[#C9A96B]'}`}>
                             {booking.assignmentStatus === 'assigned' ? 'تم التخصيص' : 'قيد التخصيص'}
                           </span>
                         </div>
 
-                        <div className="bg-[#101D2D] p-4 rounded-2xl border border-[#C9A96B]/20 flex flex-col justify-between">
+                        <div className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 flex flex-col justify-between">
                           <div>
                             <span className="font-label text-[#9A9A96] block mb-1">التسعير:</span>
                             <span className="font-sub text-slate-300">
@@ -525,7 +525,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
 
                       {booking.notes && (
-                        <div className="bg-[#101D2D] p-4 rounded-2xl border border-[#C9A96B]/20 font-sub text-[#F6F5F1]/90">
+                        <div className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 font-sub text-[#F6F5F1]/90">
                           <span className="font-bold text-[#C9A96B] block mb-1">ملاحظات العميل: </span>
                           <p>{booking.notes}</p>
                         </div>
@@ -543,7 +543,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'pricing' && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
-            <div className="bg-[#152438] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 space-y-5 text-right shadow-xl">
+            <div className="bg-[#242424] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 space-y-5 text-right shadow-xl">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-card-heading text-white flex items-center gap-2.5">
                   <Plus className="w-5 h-5 text-[#C9A96B]" />
@@ -553,7 +553,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={resetRuleForm}
-                    className="text-xs text-[#91B9C8] hover:text-white"
+                    className="text-xs text-[#DFC89B] hover:text-white"
                   >
                     إلغاء التعديل
                   </button>
@@ -569,7 +569,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     placeholder="مثال: الإسكندرية ↔ مطار برج العرب الدولي"
                     value={ruleRouteName}
                     onChange={(e) => setRuleRouteName(e.target.value)}
-                    className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                    className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   />
                 </div>
 
@@ -582,7 +582,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="الإسكندرية"
                       value={ruleOrigin}
                       onChange={(e) => setRuleOrigin(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                   <div>
@@ -593,7 +593,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="مطار برج العرب الدولي"
                       value={ruleDestination}
                       onChange={(e) => setRuleDestination(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                 </div>
@@ -607,7 +607,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="850"
                       value={ruleSedanPrice}
                       onChange={(e) => setRuleSedanPrice(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                   <div>
@@ -618,7 +618,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="1200"
                       value={ruleSuvPrice}
                       onChange={(e) => setRuleSuvPrice(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                   <div>
@@ -629,7 +629,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="غير محدد"
                       value={ruleMiniVanPrice}
                       onChange={(e) => setRuleMiniVanPrice(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                   <div>
@@ -640,7 +640,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="غير محدد"
                       value={ruleMiniVanPremiumPrice}
                       onChange={(e) => setRuleMiniVanPremiumPrice(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                   <div>
@@ -651,7 +651,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       placeholder="غير محدد"
                       value={ruleVanPrice}
                       onChange={(e) => setRuleVanPrice(e.target.value)}
-                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                      className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
                 </div>
@@ -673,13 +673,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     placeholder="ملاحظات تشغيلية..."
                     value={ruleNotes}
                     onChange={(e) => setRuleNotes(e.target.value)}
-                    className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white focus:border-[#C9A96B]"
+                    className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white focus:border-[#C9A96B]"
                   />
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 rounded-xl shadow-lg text-sm"
+                  className="w-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 rounded-xl shadow-lg text-sm"
                 >
                   {editingRuleId ? 'حفظ التعديلات' : 'حفظ وإضافة المسار'}
                 </button>
@@ -692,7 +692,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {structuredRules.map((rule) => (
                   <div
                     key={rule.id}
-                    className="bg-[#152438] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
+                    className="bg-[#242424] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col gap-4 shadow-xl"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="space-y-1">
@@ -708,7 +708,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             {rule.isActive !== false ? 'مفعل' : 'معطل'}
                           </span>
                         </div>
-                        <p className="font-sub text-[#91B9C8]">
+                        <p className="font-sub text-[#DFC89B]">
                           {rule.origin} ↔ {rule.destination}
                         </p>
                       </div>
@@ -717,14 +717,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => handleToggleRuleActive(rule)}
-                          className="px-3 py-1.5 rounded-lg bg-[#101D2D] border border-[#C9A96B]/25 text-xs text-[#DFC89B] hover:border-[#C9A96B]"
+                          className="px-3 py-1.5 rounded-lg bg-[#101010] border border-[#C9A96B]/25 text-xs text-[#DFC89B] hover:border-[#C9A96B]"
                         >
                           {rule.isActive !== false ? 'تعطيل' : 'تفعيل'}
                         </button>
                         <button
                           type="button"
                           onClick={() => startEditRule(rule)}
-                          className="p-2 rounded-xl bg-[#101D2D] border border-[#C9A96B]/25 text-[#C9A96B] hover:text-white"
+                          className="p-2 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-[#C9A96B] hover:text-white"
                           title="تعديل الأسعار"
                         >
                           <Edit3 className="w-4 h-4" />
@@ -741,7 +741,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteRuleId(null)}
-                              className="bg-[#101D2D] text-[#9A9A96] px-2 py-1.5 rounded-lg text-xs"
+                              className="bg-[#101010] text-[#9A9A96] px-2 py-1.5 rounded-lg text-xs"
                             >
                               إلغاء
                             </button>
@@ -750,7 +750,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteRuleId(rule.id)}
-                            className="p-2 rounded-xl bg-[#101D2D] border border-[#C9A96B]/20 text-slate-400 hover:text-red-400"
+                            className="p-2 rounded-xl bg-[#101010] border border-[#C9A96B]/20 text-slate-400 hover:text-red-400"
                             title="حذف المسار"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -760,33 +760,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-3 border-t border-[#C9A96B]/15 font-sub tabular-nums">
-                      <div className="bg-[#101D2D] rounded-xl p-3">
+                      <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">سيدان مريحة</span>
                         <span className="text-[#C9A96B] font-bold">
                           {rule.sedanPrice ? `${rule.sedanPrice.toLocaleString('en-US')} ج.م` : 'غير محدد'}
                         </span>
                       </div>
-                      <div className="bg-[#101D2D] rounded-xl p-3">
+                      <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">SUV بريميوم</span>
                         <span className="text-[#C9A96B] font-bold">
                           {rule.suvPrice ? `${rule.suvPrice.toLocaleString('en-US')} ج.م` : 'غير محدد'}
                         </span>
                       </div>
-                      <div className="bg-[#101D2D] rounded-xl p-3">
+                      <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">ميني فان — Mitsubishi Xpander</span>
-                        <span className={rule.miniVanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
+                        <span className={rule.miniVanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
                           {rule.miniVanPrice ? `${rule.miniVanPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
                         </span>
                       </div>
-                      <div className="bg-[#101D2D] rounded-xl p-3">
+                      <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">ميني فان فخمة (Carnival)</span>
-                        <span className={rule.miniVanPremiumPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
+                        <span className={rule.miniVanPremiumPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
                           {rule.miniVanPremiumPrice ? `${rule.miniVanPremiumPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
                         </span>
                       </div>
-                      <div className="bg-[#101D2D] rounded-xl p-3">
+                      <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">Van — Toyota Hiace</span>
-                        <span className={rule.vanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
+                        <span className={rule.vanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
                           {rule.vanPrice ? `${rule.vanPrice.toLocaleString('en-US')} ج.م` : 'عرض سعر'}
                         </span>
                       </div>
@@ -806,7 +806,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <h3 className="font-section-heading text-white">موديلات الأسطول الداخلي للتخصيص التشغيلي</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                 {VERIFIED_FLEET_MODELS.map((m) => (
-                  <div key={m.id} className="bg-[#152438] border border-[#C9A96B]/20 rounded-2xl overflow-hidden shadow-xl">
+                  <div key={m.id} className="bg-[#242424] border border-[#C9A96B]/20 rounded-2xl overflow-hidden shadow-xl">
                     <div className="aspect-video w-full overflow-hidden bg-[#0B1522]">
                       <SafeImage
                         src={m.imageUrl}
@@ -868,10 +868,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Pricing & Internal Vehicle Assignment Modal */}
       {selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/85 backdrop-blur-md overflow-y-auto">
-          <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 text-right shadow-2xl text-[#F6F5F1] my-6">
+          <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 text-right shadow-2xl text-[#F6F5F1] my-6">
             <div>
               <h3 className="font-card-heading text-white">التسعير النهائي والتخصيص الداخلي للمركبة</h3>
-              <p className="font-sub text-[#91B9C8] mt-1">
+              <p className="font-sub text-[#DFC89B] mt-1">
                 الفئة المطلوبة: {SERVICE_CATEGORIES[selectedBookingCategoryKey].fullLabelAr}
               </p>
             </div>
@@ -887,7 +887,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     setAssignedVehicleInput(e.target.value);
                     if (e.target.value) setAssignmentStatusInput('assigned');
                   }}
-                  className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                  className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 >
                   <option value="">-- اختر من قائمة الفئة المعتمدة --</option>
                   {selectedBookingPool.map((modelName) => (
@@ -909,7 +909,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   placeholder="أو أدخل اسم المركبة / رقم اللوحة يدوياً..."
                   value={assignedVehicleInput}
                   onChange={(e) => setAssignedVehicleInput(e.target.value)}
-                  className="mt-2 w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                  className="mt-2 w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 />
               </div>
 
@@ -921,7 +921,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     placeholder="اسم الكابتن..."
                     value={assignedDriverInput}
                     onChange={(e) => setAssignedDriverInput(e.target.value)}
-                    className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                    className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   />
                 </div>
                 <div>
@@ -929,7 +929,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <select
                     value={assignmentStatusInput}
                     onChange={(e) => setAssignmentStatusInput(e.target.value as 'unassigned' | 'assigned')}
-                    className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                    className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   >
                     <option value="unassigned">غير معين بعد</option>
                     <option value="assigned">تم التخصيص والتأكيد</option>
@@ -944,7 +944,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   required
                   value={finalPriceInput}
                   onChange={(e) => setFinalPriceInput(Number(e.target.value))}
-                  className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                  className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 />
               </div>
 
@@ -955,7 +955,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={priceNotesInput}
                   onChange={(e) => setPriceNotesInput(e.target.value)}
                   placeholder="ملاحظات إضافية للعميل..."
-                  className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white focus:border-[#C9A96B]"
+                  className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white focus:border-[#C9A96B]"
                 />
               </div>
 
@@ -963,13 +963,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedBooking(null)}
-                  className="px-5 py-2.5 rounded-xl bg-[#101D2D] text-[#9A9A96] text-sm border border-[#C9A96B]/20"
+                  className="px-5 py-2.5 rounded-xl bg-[#101010] text-[#9A9A96] text-sm border border-[#C9A96B]/20"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="px-7 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm"
+                  className="px-7 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm"
                 >
                   حفظ التغييرات
                 </button>

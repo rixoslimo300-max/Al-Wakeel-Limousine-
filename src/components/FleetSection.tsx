@@ -41,7 +41,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       <RevealBlock key={spec.slug} delayMs={Math.min(idx * 60, 180)} className="h-full">
         <LuxuryTiltCard
           enableTilt={true}
-          className="relative cursor-pointer h-full bg-[#152438] border border-[#C9A96B]/25 hover:border-[#C9A96B]/75 hover:shadow-xl hover:shadow-black/35 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
+          className="relative cursor-pointer h-full bg-[#242424] border border-[#C9A96B]/25 hover:border-[#C9A96B]/75 hover:shadow-xl hover:shadow-black/35 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
         >
           {/* 16:9 Category Visual — Covered by the full-card accessible link */}
           <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
@@ -57,7 +57,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#152438] via-[#152438]/15 to-transparent pointer-events-none"
+              className="absolute inset-0 bg-gradient-to-t from-[#242424] via-[#242424]/15 to-transparent pointer-events-none"
             />
           </div>
 
@@ -99,7 +99,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                 {spec.cardSummaryAr}
               </p>
 
-              <p className="text-xs text-[#91B9C8] font-medium tabular-nums">
+              <p className="text-xs text-[#DFC89B] font-medium tabular-nums">
                 {spec.pricingHeadlineAr}
               </p>
             </div>
@@ -112,7 +112,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                   e.stopPropagation();
                   onSelectCategory(spec.categoryKey);
                 }}
-                className="flex-1 min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] text-sm sm:text-base whitespace-nowrap"
+                className="flex-1 min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-4 rounded-xl shadow-md transition-all active:scale-[0.98] text-sm sm:text-base whitespace-nowrap"
               >
                 احجز هذه الفئة
               </button>
@@ -121,7 +121,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                 type="button"
                 onClick={(e) => handleCardShare(e, spec.slug)}
                 aria-label={`مشاركة فئة ${spec.titleAr}`}
-                className="min-h-[46px] px-4 rounded-xl bg-[#101D2D] hover:bg-[#192C44] border border-[#C9A96B]/30 hover:border-[#C9A96B]/65 text-[#DFC89B] inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[46px] px-4 rounded-xl bg-[#101010] hover:bg-[#303030] border border-[#C9A96B]/30 hover:border-[#C9A96B]/65 text-[#DFC89B] inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
               >
                 {isShared ? (
                   <>
@@ -144,7 +144,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
   return (
     <section
-      className="section-shell bg-[#101D2D] text-[#F6F5F1] border-t border-[#C9A96B]/15"
+      className="section-shell bg-[#101010] text-[#F6F5F1] border-t border-[#C9A96B]/15"
       id="fleet"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">

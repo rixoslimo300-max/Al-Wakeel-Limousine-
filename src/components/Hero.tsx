@@ -42,7 +42,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
   }, []);
 
   return (
-    <section className="aw-royal-welcome relative bg-[#101D2D] text-[#F6F5F1] overflow-hidden">
+    <section className="aw-royal-welcome relative bg-[#101010] text-[#F6F5F1] overflow-hidden">
       <div aria-hidden="true" className="aw-royal-frame" />
 
       {/* MOBILE & TABLET: image first, concise copy and actions below */}
@@ -61,7 +61,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
               className={`w-full h-full object-cover object-[66%_52%] sm:object-[62%_50%] transition-all duration-700 ease-out ${heroReady ? 'opacity-100 scale-100' : 'opacity-90 scale-[1.03]'}`}
             />
           </picture>
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/45 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#101010] via-[#101010]/45 to-transparent" />
           <div aria-hidden="true" className="aw-royal-image-caption">AL WAKEEL <span>•</span> LIMOUSINE</div>
         </div>
 
@@ -114,8 +114,8 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
             className={`w-full h-full object-cover object-[72%_54%] transition-opacity duration-700 ease-out will-change-transform ${heroReady ? 'opacity-100' : 'opacity-85'}`}
             style={{ transform: 'translate3d(0, 0, 0) scale(1.03)' }}
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#101D2D]/95 via-[#101D2D]/62 via-38% to-transparent to-68%" />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#101D2D] via-[#101D2D]/35 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#101010]/95 via-[#101010]/62 via-38% to-transparent to-68%" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#101010] via-[#101010]/35 to-transparent" />
           <div aria-hidden="true" className="aw-royal-image-caption">AL WAKEEL <span>•</span> LIMOUSINE</div>
         </div>
 
