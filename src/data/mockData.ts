@@ -97,12 +97,12 @@ export const initialVehicles: Vehicle[] = [
   },
   {
     id: 'premium-minivan',
-    nameAr: 'ميني فان بريميوم (Premium Mini Van)',
+    nameAr: 'ميني فان فخمة (Premium Mini Van)',
     nameEn: 'Premium Mini Van',
     category: 'van',
     passengers: 5,
     luggage: 5,
-    descriptionAr: 'فئة ميني فان بريميوم مستقلة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+    descriptionAr: 'فئة ميني فان فخمة مستقلة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
     descriptionEn: 'Independent Premium Mini Van category for 3 passengers with 5 bags or 5 passengers with 1 bag.',
     imageUrl: '',
     features: ['3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة', 'فئة مستقلة', 'السعر بعد المراجعة']
