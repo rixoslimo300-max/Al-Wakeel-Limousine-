@@ -417,7 +417,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
             <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-[#C9A96B] font-label">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>تأكد من السعة قبل اختيار الفئة</span>
+                <span>المساحة المناسبة لرحلتك</span>
               </div>
 
               <div className="space-y-2.5 text-sm border-y border-[#C9A96B]/20 py-3.5 tabular-nums">
@@ -430,8 +430,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   <span className="font-bold text-white">{spec.luggageSummaryAr}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#91B9C8]">آلية التخصيص:</span>
-                  <span className="font-medium text-[#DFC89B]">{spec.allocationModeLabelAr}</span>
+                  
                 </div>
               </div>
 
@@ -475,7 +474,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   <div className="bg-[#101D2D]/85 border border-[#C9A96B]/25 rounded-xl p-4 space-y-1.5">
                     <p className="font-bold text-[#DFC89B] text-sm">{QUOTE_REVIEW_MESSAGE_AR}</p>
                     <p className="font-sub text-[#9A9A96] leading-relaxed">
-                      يتم مراجعة مسار وتوقيت الرحلة وتأكيد السعر النهائي معك قبل تنفيذ الطلب دون أي دفع إلكتروني مسبق.
+                      أرسل تفاصيل رحلتك للحصول على عرض سعر مناسب.
                     </p>
                   </div>
                 )}
