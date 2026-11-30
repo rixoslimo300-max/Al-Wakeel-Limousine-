@@ -1,5 +1,4 @@
 import { ServiceCategoryKey } from '../types.ts';
-import vanOgImage from '../assets/images/fleet_toyota_hiace_m55.webp';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -116,7 +115,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogTitle: 'فان للمجموعات | Al Wakeel Limousine',
     ogDescription:
       'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
-    ogImagePath: vanOgImage,
+    ogImagePath: '/og/al-wakeel-home.jpg',
     ogImageAltAr: 'فئة فان Toyota Hiace M55 من الوكيل لخدمات الليموزين',
   },
 };
