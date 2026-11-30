@@ -77,8 +77,8 @@ export const initialVehicles: Vehicle[] = [
     nameEn: 'Comfort Sedan',
     category: 'sedan',
     passengers: 3,
-    luggage: 2,
-    descriptionAr: 'تجربة انتقال خاصة تجمع بين الراحة والعملية، مع خصوصية كاملة طوال الرحلة، لتصل إلى وجهتك بسهولة وهدوء.',
+    luggage: 3,
+    descriptionAr: 'فئة سيدان خاصة حتى 3 ركاب و3 حقائب، للمسارات المعتمدة والانتقالات الخاصة.',
     descriptionEn: 'Comfortable practical sedan service for up to 3 passengers.',
     imageUrl: '',
     features: ['تكييف هواء ممتاز', 'صالون مريح وهادئ', 'ثبات على الطرق السريعة', 'حتى 3 ركاب']
@@ -88,36 +88,48 @@ export const initialVehicles: Vehicle[] = [
     nameAr: 'SUV بريميوم (Premium SUV)',
     nameEn: 'Premium SUV',
     category: 'suv',
-    passengers: 6,
+    passengers: 5,
     luggage: 4,
-    descriptionAr: 'ارتقِ بتجربة انتقالك مع سيارة SUV خاصة (Soueast S07 / Kia Sportage 2027) مناسبة لـ 1–4 ركاب بالأمتعة أو 5–6 ركاب بدون حقائب.',
-    descriptionEn: 'Elevated SUV executive comfort (Soueast S07 / Kia Sportage 2027) for up to 4 passengers with luggage or 5-6 without luggage.',
+    descriptionAr: 'فئة بريميوم بمساحة أوسع، بسعة تصل إلى 3 ركاب مع 4 حقائب أو 5 ركاب مع حقيبة واحدة وفق التخصيص المتاح.',
+    descriptionEn: 'Premium service category for up to 3 passengers with 4 bags or 5 passengers with 1 bag, subject to the allocated vehicle.',
     imageUrl: '',
-    features: ['رحابة أكبر للأمتعة', 'تحكم مناخي مستقل', 'عزل صوتي متطور', 'حتى 4 حقائب']
+    features: ['رحابة أكبر للأمتعة', 'تحكم مناخي مستقل', 'عزل صوتي متطور', 'سعة مرتبطة بعدد الركاب والحقائب']
   },
   {
     id: 'premium-minivan',
     nameAr: 'ميني فان بريميوم (Premium Mini Van)',
     nameEn: 'Premium Mini Van',
     category: 'van',
-    passengers: 4,
+    passengers: 5,
     luggage: 5,
-    descriptionAr: 'فئة ميني فان بريميوم مستقلة فاخرة (Kia Carnival 2027) متاحة عند الطلب حتى 4 ركاب و5 حقائب كحد أقصى.',
-    descriptionEn: 'Independent Luxury Premium Mini Van (Kia Carnival 2027) available on request for up to 4 passengers and 5 bags.',
+    descriptionAr: 'فئة ميني فان بريميوم مستقلة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+    descriptionEn: 'Independent Premium Mini Van category for 3 passengers with 5 bags or 5 passengers with 1 bag.',
     imageUrl: '',
-    features: ['1–4 ركاب كحد أقصى', 'حتى 5 حقائب كحد أقصى', 'فئة مستقلة فاخرة', 'السعر بعد المراجعة']
+    features: ['3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة', 'فئة مستقلة', 'السعر بعد المراجعة']
   },
   {
     id: 'family-van',
     nameAr: 'ميني فان (Mini Van)',
     nameEn: 'Mini Van',
     category: 'van',
-    passengers: 10,
-    luggage: 7,
-    descriptionAr: 'فئة عائلية وجماعية رحبة تُخصَّص تلقائيًا عند وجود 5 حقائب فأكثر أو أكثر من 4 ركاب مع أمتعة أو 7–10 ركاب.',
-    descriptionEn: 'Dedicated group and luggage capacity (Mitsubishi Xpander 2027 / Toyota Hiace M55 2027) for up to 10 passengers.',
+    passengers: 5,
+    luggage: 5,
+    descriptionAr: 'فئة ميني فان للمجموعات الصغيرة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+    descriptionEn: 'Mini Van category for 3 passengers with 5 bags or 5 passengers with 1 bag.',
     imageUrl: '',
-    features: ['حتى 10 ركاب', 'مساحة كبيرة للأمتعة', 'تكييف خلفي مستقل', 'تخصيص تلقائي']
+    features: ['3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة', 'مساحة عائلية مرنة', 'السعر بعد المراجعة']
+  },
+  {
+    id: 'hiace-van',
+    nameAr: 'فان للمجموعات (Van)',
+    nameEn: 'Van',
+    category: 'van',
+    passengers: 10,
+    luggage: 10,
+    descriptionAr: 'فئة Van مستقلة للمجموعات والحمولات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب.',
+    descriptionEn: 'Dedicated Van category for groups and large luggage loads, up to 10 passengers and 10 bags.',
+    imageUrl: '',
+    features: ['حتى 10 ركاب', 'حتى 10 حقائب', 'ترتيب خاص للمجموعات الكبيرة', 'السعر بعد المراجعة']
   }
 ];
 
