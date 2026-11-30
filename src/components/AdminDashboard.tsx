@@ -497,7 +497,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 flex flex-col justify-between">
                           <div>
                             <span className="font-label text-[#9A9A96] block mb-1">التسعير:</span>
-                            <span className="font-sub text-slate-300">
+                            <span className="font-sub text-[#B7B7B7]">
                               {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0
                                 ? 'عرض سعر خاص'
                                 : `مبدئي: ${booking.estimatedPrice} ج.م`}
@@ -750,7 +750,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteRuleId(rule.id)}
-                            className="p-2 rounded-xl bg-[#101010] border border-[#C9A96B]/20 text-slate-400 hover:text-red-400"
+                            className="p-2 rounded-xl bg-[#101010] border border-[#C9A96B]/20 text-[#9A9A96] hover:text-red-400"
                             title="حذف المسار"
                           >
                             <Trash2 className="w-4 h-4" />
