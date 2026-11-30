@@ -69,9 +69,9 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
   mini_van_premium: {
     key: 'mini_van_premium',
     code: 'PREMIUM MINI VAN',
-    titleAr: 'ميني فان بريميوم',
+    titleAr: 'ميني فان فخمة',
     titleEn: 'Premium Mini Van',
-    fullLabelAr: 'Premium Mini Van — ميني فان بريميوم',
+    fullLabelAr: 'Premium Mini Van — ميني فان فخمة',
     descriptionAr:
       'فئة ضيافة مستقلة بمقصورة أوسع، متاحة حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'premium-minivan',
