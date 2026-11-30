@@ -72,7 +72,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#070E17]/90 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#101010]/90 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="vehicle-gallery-title"
@@ -80,10 +80,10 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-[#101D2D] border border-[#C9A96B]/35 rounded-2xl shadow-2xl flex flex-col"
+        className="w-full max-w-4xl max-h-[94vh] overflow-y-auto bg-[#171717] border border-[#C9A96B]/35 rounded-2xl shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#C9A96B]/20 bg-[#0B1522]/60">
+        <div className="flex items-center justify-between gap-4 px-5 py-4 border-b border-[#C9A96B]/20 bg-[#171717]/60">
           <div className="text-right min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h3 id="vehicle-gallery-title" className="font-card-heading text-white truncate">
@@ -114,7 +114,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
         </div>
 
         <div className="p-4 sm:p-6 space-y-4">
-          <div className="relative bg-[#070E17] rounded-xl border border-[#C9A96B]/20 overflow-hidden flex items-center justify-center">
+          <div className="relative bg-[#101010] rounded-xl border border-[#C9A96B]/20 overflow-hidden flex items-center justify-center">
             <div className="w-full max-w-[740px] mx-auto aspect-[4/3] sm:max-h-[52vh] flex items-center justify-center">
               <img
                 src={activeShot.imageUrl}
@@ -131,7 +131,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
               type="button"
               onClick={handlePrev}
               aria-label="الصورة السابقة"
-              className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
+              className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#171717]/85 hover:bg-[#C9A96B] text-white hover:text-[#171717] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -140,7 +140,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
               type="button"
               onClick={handleNext}
               aria-label="الصورة التالية"
-              className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
+              className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#171717]/85 hover:bg-[#C9A96B] text-white hover:text-[#171717] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -164,7 +164,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setActiveIndex(idx)}
-                  className={`group text-right rounded-xl overflow-hidden border transition-all bg-[#0B1522] ${
+                  className={`group text-right rounded-xl overflow-hidden border transition-all bg-[#171717] ${
                     isActive
                       ? 'border-[#C9A96B] ring-2 ring-[#C9A96B]/40'
                       : 'border-[#C9A96B]/20 hover:border-[#C9A96B]/55 opacity-75 hover:opacity-100'
@@ -194,7 +194,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
           </div>
         </div>
 
-        <div className="px-5 py-4 border-t border-[#C9A96B]/20 bg-[#0B1522]/75 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="px-5 py-4 border-t border-[#C9A96B]/20 bg-[#171717]/75 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-4 text-xs sm:text-sm text-[#F6F5F1]/90 tabular-nums">
             <div className="flex items-center gap-1.5">
               <Users className="w-4 h-4 text-[#C9A96B] shrink-0" />
@@ -215,7 +215,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
               onClose();
               onBookCategory(bookingCategory);
             }}
-            className="min-h-[46px] px-5 py-2.5 bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base"
+            className="min-h-[46px] px-5 py-2.5 bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base"
           >
             <span>
               {bookingCategory ? 'احجز رحلة بهذه الفئة' : 'ابدأ الحجز — تخصيص تلقائي للسيارة'}
