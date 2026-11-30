@@ -457,9 +457,9 @@ export function allocateVehicleForTrip(params: {
   } else if (params.preferredCategory && !allowedCategories.includes(params.preferredCategory)) {
     noticeAr = 'الفئة المختارة لا تستوعب هذا العدد من الركاب والحقائب. تم تحديد الفئة المتاحة وفق حدود السعة المعتمدة.';
   } else if (defaultCategory === 'van') {
-    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Van (Toyota Hiace M55) بسعة تصل إلى 10 ركاب و10 حقائب.';
+    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Van بسعة تصل إلى 10 ركاب و10 حقائب.';
   } else if (defaultCategory === 'mini_van') {
-    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Mini Van (Mitsubishi Xpander).';
+    noticeAr = 'وفق عدد الركاب والحقائب، الفئة المناسبة هي Mini Van.';
   }
 
   return {
@@ -490,13 +490,8 @@ export function allocateVehicleForTrip(params: {
 }
 
 /**
- * Calculates the representative vehicle and allowed service categories using the unified priority matrix:
- * 1. luggageCount > 5 -> Toyota Hiace M55
- * 2. passengersCount > 4 && luggageCount >= 1 -> Toyota Hiace M55
- * 3. passengersCount > 6 -> Toyota Hiace M55
- * 4. 1–3 passengers with 4–5 bags -> Mini Van (Xpander) is the default; Premium SUV and Premium Mini Van remain selectable where their exact limits allow.
- * 5. 1–3 passengers with up to 3 bags -> Sedan is the default; Premium and larger categories are available only within their own limits.
- * 6. 5 passengers with 0–1 bag -> Premium SUV is the default; Mini Van and Premium Mini Van are also capacity-eligible.
+ * Resolves the representative vehicle and eligible service categories from the approved capacity matrix.
+ * Service categories remain customer-facing; vehicle model assignment is internal.
  */
 export function calculateRepresentativeVehicle(params: {
   passengersCount: number;
