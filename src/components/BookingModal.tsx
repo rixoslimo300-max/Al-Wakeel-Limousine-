@@ -84,6 +84,7 @@ interface BookingModalProps {
   preselectedDate?: string | null;
   preselectedTime?: string | null;
   preselectedPassengers?: number | null;
+  preselectedLuggage?: number | null;
   preselectedCategory?: ServiceCategoryKey | null;
   preselectedService?: Service | null;
   openedFromQuickBar?: boolean;
@@ -204,6 +205,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   preselectedDate,
   preselectedTime,
   preselectedPassengers,
+  preselectedLuggage,
   preselectedCategory,
   openedFromQuickBar = false,
   openTriggerNonce = 0,
@@ -267,6 +269,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       Boolean(preselectedDate) ||
       Boolean(preselectedTime) ||
       Boolean(preselectedPassengers) ||
+      preselectedLuggage !== null && preselectedLuggage !== undefined ||
       Boolean(preselectedCategory);
 
     if (openedFromQuickBar && returnToStepAfterEdit) {
@@ -306,7 +309,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       if (paxNum !== null && paxNum >= 1 && bagsNum !== null && bagsNum >= 0) {
         nextCategory = evaluateVehicleCapacity({
           passengersCount: paxNum,
-          luggageCount: bagsNum,
+          luggageCount: preselectedLuggage ?? bagsNum ?? 0,
           preferredCategory: nextCategory,
         }).effectiveCategory;
       }
@@ -319,6 +322,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         tripDate: preselectedDate || prev.tripDate,
         tripTime: preselectedTime || prev.tripTime,
         passengersCount: nextPaxStr,
+        luggageCount: preselectedLuggage !== null && preselectedLuggage !== undefined ? String(preselectedLuggage) : prev.luggageCount,
         passengersFromQuickBar: nextFromQuickBar,
         serviceCategory: nextCategory,
       };
@@ -341,6 +345,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     preselectedDate,
     preselectedTime,
     preselectedPassengers,
+    preselectedLuggage,
     preselectedCategory,
   ]);
 
