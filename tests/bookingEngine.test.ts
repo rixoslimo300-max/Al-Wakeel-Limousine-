@@ -14,44 +14,75 @@ test('pads single-digit months and days for date inputs', () => {
   assert.equal(getLocalDateInputValue(localDate), '2026-01-05');
 });
 
-test('vehicle allocation follows passenger and luggage capacity together', () => {
-  const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
-  assert.equal(fourPassengersFourBags.effectiveCategory, 'suv_premium');
+test('approved vehicle categories stay separate and follow the exact capacity matrix', () => {
+  const threePassengersThreeBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 3 });
+  assert.equal(threePassengersThreeBags.effectiveCategory, 'sedan_comfort');
+  assert.ok(threePassengersThreeBags.allowedCategories.includes('sedan_comfort'));
 
-  const fourPassengersFiveBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 5 });
-  assert.equal(fourPassengersFiveBags.effectiveCategory, 'mini_van');
-  assert.equal(fourPassengersFiveBags.matrixVehicleId, 'mitsubishi-xpander');
+  const threePassengersFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
+  assert.equal(threePassengersFourBags.effectiveCategory, 'mini_van');
+  assert.ok(threePassengersFourBags.allowedCategories.includes('suv_premium'));
+  assert.equal(threePassengersFourBags.representativeVehicleId, 'mitsubishi-xpander');
 
-  const fourPassengersSixBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 6 });
-  assert.equal(fourPassengersSixBags.effectiveCategory, 'mini_van');
-  assert.equal(fourPassengersSixBags.matrixVehicleId, 'toyota-hiace-m55');
+  const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5 });
+  assert.equal(threePassengersFiveBags.effectiveCategory, 'mini_van');
+  assert.ok(threePassengersFiveBags.allowedCategories.includes('mini_van_premium'));
+
+  const threePassengersSixBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 6 });
+  assert.equal(threePassengersSixBags.effectiveCategory, 'van');
+  assert.equal(threePassengersSixBags.representativeVehicleId, 'toyota-hiace-m55');
+
+  const fourPassengersOneBag = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 1 });
+  assert.equal(fourPassengersOneBag.effectiveCategory, 'van');
+  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['van']);
 
   const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
-  assert.equal(fivePassengersOneBag.effectiveCategory, 'mini_van');
-  assert.equal(fivePassengersOneBag.matrixVehicleId, 'toyota-hiace-m55');
+  assert.equal(fivePassengersOneBag.effectiveCategory, 'suv_premium');
+  assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van'));
+  assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van_premium'));
+
+  const sixPassengersNoBags = allocateVehicleForTrip({ passengersCount: 6, luggageCount: 0 });
+  assert.equal(sixPassengersNoBags.effectiveCategory, 'van');
+
+  const tenPassengersTenBags = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10 });
+  assert.equal(tenPassengersTenBags.effectiveCategory, 'van');
+
+  const elevenPassengers = allocateVehicleForTrip({ passengersCount: 11, luggageCount: 0 });
+  assert.equal(elevenPassengers.exceedsStandardVehicles, true);
+  assert.deepEqual(elevenPassengers.allowedCategories, []);
 });
 
-test('premium mini van is available only within its stated capacity', () => {
-  const eligible = allocateVehicleForTrip({
-    passengersCount: 4,
+test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacity', () => {
+  const eligibleThreeAndFive = allocateVehicleForTrip({
+    passengersCount: 3,
     luggageCount: 5,
     preferredCategory: 'mini_van_premium',
   });
-  assert.equal(eligible.effectiveCategory, 'mini_van_premium');
+  assert.equal(eligibleThreeAndFive.effectiveCategory, 'mini_van_premium');
+  assert.equal(eligibleThreeAndFive.representativeVehicleId, 'kia-carnival');
 
-  const tooManyPassengers = allocateVehicleForTrip({
+  const eligibleFiveAndOne = allocateVehicleForTrip({
     passengersCount: 5,
-    luggageCount: 2,
+    luggageCount: 1,
     preferredCategory: 'mini_van_premium',
   });
-  assert.notEqual(tooManyPassengers.effectiveCategory, 'mini_van_premium');
+  assert.equal(eligibleFiveAndOne.effectiveCategory, 'mini_van_premium');
 
-  const tooManyBags = allocateVehicleForTrip({
+  const fourPassengers = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 1,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(fourPassengers.effectiveCategory, 'van');
+  assert.ok(!fourPassengers.allowedCategories.includes('mini_van_premium'));
+
+  const sixBags = allocateVehicleForTrip({
     passengersCount: 3,
     luggageCount: 6,
     preferredCategory: 'mini_van_premium',
   });
-  assert.notEqual(tooManyBags.effectiveCategory, 'mini_van_premium');
+  assert.equal(sixBags.effectiveCategory, 'van');
+  assert.ok(!sixBags.allowedCategories.includes('mini_van_premium'));
 });
 
 
@@ -189,4 +220,29 @@ test('does not emit return-leg fields for a one-way booking', () => {
   const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
   assert.equal(record.hasReturnTrip, false);
   assert.equal('returnPickupLocation' in record, false);
+});
+
+test('Van is priced only when an explicit Van route price exists', () => {
+  const unpriced = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 7,
+    luggageCount: 6,
+    serviceCategory: 'van',
+    pricingRules,
+  });
+  assert.equal(unpriced.fixedPrice, null);
+  assert.equal(unpriced.requiresCustomQuote, true);
+  assert.equal(unpriced.quoteReason, 'van_unconfigured');
+
+  const priced = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 7,
+    luggageCount: 6,
+    serviceCategory: 'van',
+    pricingRules: [{ ...pricingRules[0], vanPrice: 2400 }],
+  });
+  assert.equal(priced.fixedPrice, 2400);
+  assert.equal(priced.requiresCustomQuote, false);
 });
