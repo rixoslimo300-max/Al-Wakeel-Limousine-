@@ -19,8 +19,7 @@ import {
   calculateTripQuote,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
-import soueastSuvImg from '../assets/images/fleet_soueast_s07.webp';
-import elantraBlackImg from '../assets/images/fleet_elantra_cn7.webp';
+import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
 
 import {
   ServiceCategorySlug,
@@ -94,31 +93,26 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     [pricingRules]
   );
 
-  const transferCategories: Array<{
-    key: 'sedan_comfort' | 'suv_premium';
-    image: string;
-    alt: string;
-    capacityBadge: string;
-  }> = [
-    {
-      key: 'sedan_comfort',
-      image: elantraBlackImg,
-      alt: 'فئة سيدان مريحة لانتقالات المطارات الخاصة',
-      capacityBadge: '1–3 ركاب · حتى حقيبتين',
-    },
-    {
-      key: 'suv_premium',
-      image: soueastSuvImg,
-      alt: 'فئة بريميوم لانتقالات المطارات الخاصة',
-      capacityBadge: 'حتى 4 ركاب بالأمتعة · أو 5–6 بدون حقائب',
-    },
-  ];
+  const transferCategories = ORDERED_SERVICE_CATEGORY_SPECS.map((spec) => ({
+    key: spec.categoryKey,
+    image: spec.heroImageUrl,
+    alt: spec.heroImageAltAr,
+    capacityBadge:
+      spec.categoryKey === 'sedan_comfort' || spec.categoryKey === 'van'
+        ? `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`
+        : spec.capacitySummaryAr,
+    headline: spec.cardHeadlineAr,
+    summary: spec.cardSummaryAr,
+  }));
 
   const resolvePrice = (origin: string, destination: string, category: ServiceCategoryKey) => {
+    const passengersCount =
+      category === 'van' ? 7 : category === 'mini_van' || category === 'mini_van_premium' ? 3 : 2;
     const result = calculateTripQuote({
       origin,
       destination,
-      passengersCount: 2,
+      passengersCount,
+      luggageCount: 0,
       serviceCategory: category,
       pricingRules: effectiveRules,
     });
@@ -146,8 +140,8 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           </p>
         </div>
 
-        {/* Two Approved Airport Transfer Categories: Comfort Sedan & Premium SUV */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+        {/* All five airport-transfer service categories */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7 items-stretch">
           {transferCategories.map((item, idx) => {
             const meta = SERVICE_CATEGORIES[item.key];
             const categorySlug = CATEGORY_KEY_TO_SLUG[item.key];
@@ -197,13 +191,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           className="block group-hover:text-[#DFC89B] transition-colors focus-visible:outline-none after:absolute after:inset-0 after:z-10"
                         >
                           <h3 className="font-section-heading text-white leading-snug group-hover:text-[#DFC89B] transition-colors">
-                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — انتقال خاص حتى 3 ركاب' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
+                            {item.headline}
                           </h3>
                         </a>
                       </div>
 
                       <p className="font-body text-[#9A9A96] leading-relaxed">
-                        {item.key === 'sedan_comfort' ? 'لرحلة فردية أو مع مرافقين: سيارة خاصة حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الحجز.' : 'لما تحتاج مساحة أوسع: فئة بريميوم حتى 4 ركاب و4 حقائب، أو 5–6 ركاب دون حقائب، وفق حدود السعة المعتمدة.'}
+                        {item.summary}
                       </p>
 
                       {/* Official Airport Routes & Fixed Prices */}
@@ -213,7 +207,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B]" />
                             <span>المسار المعتمد (ذهاب أو عودة)</span>
                           </span>
-                          <span>السعر الثابت</span>
+                          <span>السعر المعتمد / عرض سعر</span>
                         </div>
 
                         <div className="divide-y divide-[#C9A96B]/15">
