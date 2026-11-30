@@ -3,10 +3,14 @@ name: Deploy Firestore Security Rules
 on:
   workflow_dispatch:
     inputs:
-      confirm_production:
-        description: "Type DEPLOY to publish the Firestore rules to the configured production database"
+      operation:
+        description: "Choose validation only, or an explicitly authorized production deployment"
         required: true
-        type: string
+        type: choice
+        options:
+          - validate
+          - deploy
+        default: validate
 
 permissions:
   contents: read
@@ -14,7 +18,7 @@ permissions:
 jobs:
   deploy-firestore-rules:
     name: Validate and Deploy Firestore Rules
-    if: ${{ inputs.confirm_production == 'DEPLOY' }}
+    if: ${{ inputs.operation == 'validate' || inputs.operation == 'deploy' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,6 +43,7 @@ jobs:
         run: npm run test:firestore
 
       - name: Authenticate to Google Cloud via Service Account
+        if: ${{ inputs.operation == 'deploy' }}
         id: google-auth
         uses: google-github-actions/auth@v2
         with:
@@ -47,6 +52,7 @@ jobs:
           export_environment_variables: true
 
       - name: Deploy only the explicitly configured Firestore database rules
+        if: ${{ inputs.operation == 'deploy' }}
         run: |
           if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
             echo "::error::GOOGLE_APPLICATION_CREDENTIALS must point to an existing temporary credentials file created from FIREBASE_SERVICE_ACCOUNT_JSON."
