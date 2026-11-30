@@ -301,7 +301,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'premium-interior',
         titleAr: 'أجواء المقصورة الداخلية',
-        captionAr: 'خامات جلدية وهدوء داخلي يمنح الركاب راحة واضحة طوال الرحلة.',
+        captionAr: 'خامات جلدية وتفاصيل داخلية منتقاة تضيف طابعًا راقيًا إلى الرحلة.',
         altAr: 'أجواء المقصورة الداخلية لفئة بريميوم',
         imageUrl: premiumInterior,
         aspect: '4:3',
