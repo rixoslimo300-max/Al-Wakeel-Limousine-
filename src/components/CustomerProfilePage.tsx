@@ -75,10 +75,10 @@ const statusLabel = (status: string) => ({
 
 const statusTone = (status: string) => ({
   pending_review: 'text-amber-200 bg-amber-300/10 border-amber-200/20',
-  quote_provided: 'text-sky-200 bg-sky-300/10 border-sky-200/20',
+  quote_provided: 'text-[#DFC89B] bg-[#C9A96B]/10 border-[#C9A96B]/20',
   pending_customer_approval: 'text-violet-200 bg-violet-300/10 border-violet-200/20',
   confirmed: 'text-emerald-200 bg-emerald-300/10 border-emerald-200/20',
-  in_progress: 'text-cyan-200 bg-cyan-300/10 border-cyan-200/20',
+  in_progress: 'text-[#B7B7B7] bg-[#252525] border-white/10',
   completed: 'text-emerald-200 bg-emerald-300/10 border-emerald-200/20',
   cancelled: 'text-rose-200 bg-rose-300/10 border-rose-200/20'
 }[status] || 'text-slate-200 bg-white/5 border-white/10');
