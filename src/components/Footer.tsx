@@ -40,7 +40,7 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Group 1: Brand Identity & Description */}
           <div className="md:col-span-4 space-y-3.5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#C9A96B] flex items-center justify-center text-[#101D2D] shadow-lg shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#C9A96B] flex items-center justify-center text-[#101010] shadow-lg shrink-0">
                 <Car className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -202,7 +202,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         <div className="border-t border-[#C9A96B]/15 pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between font-sub text-[#9A9A96] gap-3">
           <p>© {new Date().getFullYear()} Al Wakeel Limousine – الوكيل لخدمات الليموزين. جميع الحقوق محفوظة.</p>
-          <p className="flex items-center gap-2 text-[#91B9C8]">
+          <p className="flex items-center gap-2 text-[#DFC89B]">
             <Shield className="w-4 h-4 text-[#C9A96B] shrink-0" />
             <span>طلبات حجز مباشرة دون دفع إلكتروني مسبق · مراجعة تفاصيل الرحلة</span>
           </p>
