@@ -684,7 +684,7 @@ footer[id] {
 .reveal-item,.aw-section-intro,.luxury-card-surface,.luxury-card-sheen,.booking-modal-premium input,.booking-modal-premium select,.booking-modal-premium textarea,.booking-modal-premium button { transition: none !important; }
 
 
-/* Brand palette enforcement: no navy/blue surfaces anywhere in the application. */
+/* Brand palette enforcement: legacy navy and blue surfaces are rendered in charcoal. */
 :root {
   color-scheme: dark;
   --aw-ink: #101010;
@@ -695,26 +695,37 @@ footer[id] {
   --bg-executive: #252525;
   --coastal-blue: #B7B7B7;
 }
-:where([class*="bg-[#171717]"],[class*="bg-[#101010]"],[class*="bg-[#222222]"],[class*="bg-[#292929]"],[class*="bg-[#1B2B40]"],[class*="bg-[#080F19]"],[class*="bg-[#08101A]"],[class*="bg-[#252525]"],[class*="bg-[#1C1C1C]"],[class*="bg-[#171717]"],[class*="bg-[#222222]"],[class*="bg-[#181818]"],[class*="bg-[#203750]"],[class*="bg-[#14283E]"],[class*="bg-[#0D1928]"],[class*="bg-[#222222]"],[class*="bg-[#1B3048]"],[class*="bg-[#13243A]"],[class*="bg-[#0D1B2B]"],[class*="bg-[#1B3046]"],[class*="bg-[#111F30]"],[class*="bg-[#122237]"],[class*="bg-[#1D3048]"],[class*="bg-[#0E1A29]"],[class*="bg-[#070E17]"],[class*="bg-[#192C44]"]) {
-  background-color: #171717 !important;
+:where(
+ [class*="bg-[#101D2D]" i],[class*="bg-[#0B1522]" i],[class*="bg-[#152438]" i],
+ [class*="bg-[#1C2F48]" i],[class*="bg-[#1B2B40]" i],[class*="bg-[#080F19]" i],
+ [class*="bg-[#08101A]" i],[class*="bg-[#192D43]" i],[class*="bg-[#122236]" i],
+ [class*="bg-[#101B2A]" i],[class*="bg-[#17283D]" i],[class*="bg-[#0A1421]" i],
+ [class*="bg-[#203750]" i],[class*="bg-[#14283E]" i],[class*="bg-[#0D1928]" i],
+ [class*="bg-[#101E2E]" i],[class*="bg-[#1B3048]" i],[class*="bg-[#13243A]" i],
+ [class*="bg-[#0D1B2B]" i],[class*="bg-[#1B3046]" i],[class*="bg-[#111F30]" i],
+ [class*="bg-[#122237]" i],[class*="bg-[#1D3048]" i],[class*="bg-[#0E1A29]" i],
+ [class*="bg-[#070E17]" i],[class*="bg-[#192C44]" i],[class*="bg-[#14243A]" i],
+ [class*="bg-[#1B304B]" i]
+) { background-color: #171717 !important; background-image: none !important; }
+:where(
+ [class*="from-[#101D2D]" i],[class*="from-[#0B1522]" i],[class*="from-[#152438]" i],
+ [class*="from-[#192D43]" i],[class*="from-[#122236]" i],[class*="to-[#101D2D]" i],
+ [class*="to-[#0B1522]" i],[class*="to-[#152438]" i],[class*="to-[#192D43]" i],
+ [class*="to-[#122236]" i]
+) {
+ --tw-gradient-from: #252525 var(--tw-gradient-from-position) !important;
+ --tw-gradient-to: rgb(37 37 37 / 0) var(--tw-gradient-to-position) !important;
 }
-:where([class*="from-[#171717]"],[class*="from-[#101010]"],[class*="from-[#222222]"],[class*="from-[#252525]"],[class*="from-[#1C1C1C]"],[class*="to-[#171717]"],[class*="to-[#101010]"],[class*="to-[#222222]"],[class*="to-[#252525]"],[class*="to-[#1C1C1C]"]) {
-  --tw-gradient-from: #252525 var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(37 37 37 / 0) var(--tw-gradient-to-position) !important;
-  background-image: none !important;
-  background-color: #252525 !important;
-}
-:where([class*="text-[#171717]"],[class*="text-[#171717]"]) { color: #171717 !important; }
-:where([class*="text-[#B7B7B7]"]) { color: #B7B7B7 !important; }
-:where([class*="border-[#171717]"],[class*="border-[#222222]"],[class*="border-[#292929]"]) { border-color: rgba(201,169,107,.22) !important; }
+:where([class*="text-[#101D2D]" i],[class*="text-[#101B2A]" i]) { color: #171717 !important; }
+:where([class*="text-[#91B9C8]" i],[class*="text-[#AEBBC6]" i],[class*="text-[#B7C1CA]" i],[class*="text-[#C8D0D7]" i],[class*="text-[#C8D2DA]" i]) { color: #B7B7B7 !important; }
+:where([class*="border-[#101D2D]" i],[class*="border-[#152438]" i],[class*="border-[#1C2F48]" i]) { border-color: rgba(201,169,107,.22) !important; }
 :where([class*="bg-blue-"],[class*="bg-sky-"],[class*="bg-cyan-"]) { background-color: rgba(201,169,107,.10) !important; }
 :where([class*="text-blue-"],[class*="text-sky-"]) { color: #DFC89B !important; }
 :where([class*="text-cyan-"]) { color: #B7B7B7 !important; }
 :where([class*="border-blue-"],[class*="border-sky-"],[class*="border-cyan-"]) { border-color: rgba(201,169,107,.30) !important; }
 :where([class*="from-blue-"],[class*="to-blue-"],[class*="from-sky-"],[class*="to-sky-"],[class*="from-cyan-"],[class*="to-cyan-"]) {
-  --tw-gradient-from: #252525 var(--tw-gradient-from-position) !important;
-  --tw-gradient-to: rgb(37 37 37 / 0) var(--tw-gradient-to-position) !important;
-  background-image: none !important;
+ --tw-gradient-from: #252525 var(--tw-gradient-from-position) !important;
+ --tw-gradient-to: rgb(37 37 37 / 0) var(--tw-gradient-to-position) !important;
 }
 :where([class*="text-slate-"]) { color: #A3A3A3 !important; }
 :where([class*="bg-slate-"]) { background-color: #222222 !important; }
@@ -789,24 +800,3 @@ footer[id] {
 @media (prefers-reduced-motion: reduce) {
   .booking-modal-premium { transform: none !important; }
 }
-
-
-/* Final legacy-palette guard: neutralize every previously used navy surface. */
-:where(
-  [class*="bg-[#101D2D]"],[class*="bg-[#0B1522]"],[class*="bg-[#152438]"],
-  [class*="bg-[#1C2F48]"],[class*="bg-[#1B2B40]"],[class*="bg-[#080F19]"],
-  [class*="bg-[#08101A]"],[class*="bg-[#192D43]"],[class*="bg-[#122236]"],
-  [class*="bg-[#101B2A]"],[class*="bg-[#17283D]"],[class*="bg-[#0A1421]"],
-  [class*="bg-[#203750]"],[class*="bg-[#14283E]"],[class*="bg-[#0D1928]"],
-  [class*="bg-[#101E2E]"],[class*="bg-[#1B3048]"],[class*="bg-[#13243A]"],
-  [class*="bg-[#0D1B2B]"],[class*="bg-[#1B3046]"],[class*="bg-[#111F30]"],
-  [class*="bg-[#1D3048]"],[class*="bg-[#0E1A29]"],[class*="bg-[#070E17]"],
-  [class*="bg-[#192C44]"],[class*="bg-[#14243A]"],[class*="bg-[#1B304B]"]
-) { background-color: #171717 !important; background-image: none !important; }
-:where(
-  [class*="from-[#101D2D]"],[class*="from-[#0B1522]"],[class*="from-[#152438]"],
-  [class*="from-[#192D43]"],[class*="from-[#122236]"],[class*="to-[#101D2D]"],
-  [class*="to-[#0B1522]"],[class*="to-[#152438]"],[class*="to-[#192D43]"],
-  [class*="to-[#122236]"]
-) { --tw-gradient-from: #252525 var(--tw-gradient-from-position) !important; --tw-gradient-to: rgb(37 37 37 / 0) var(--tw-gradient-to-position) !important; background-image: none !important; background-color: #252525 !important; }
-:where([class*="text-[#91B9C8]"],[class*="text-[#AEBBC6]"],[class*="text-[#B7C1CA]"],[class*="text-[#C8D0D7]"],[class*="text-[#C8D2DA]"]) { color: #B7B7B7 !important; }
