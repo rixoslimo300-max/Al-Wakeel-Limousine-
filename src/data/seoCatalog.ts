@@ -92,16 +92,16 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     key: 'mini_van_premium',
     slug: 'mini-van-premium',
     path: '/services/mini-van-premium',
-    nameAr: 'ميني فان بريميوم',
+    nameAr: 'ميني فان فخمة',
     nameEn: 'Premium Mini Van',
-    seoTitle: 'ليموزين ميني فان بريميوم من الإسكندرية | الوكيل',
+    seoTitle: 'ليموزين ميني فان فخمة من الإسكندرية | الوكيل',
     metaDescription:
-      'ليموزين ميني فان بريميوم من الإسكندرية للرحلات الخاصة 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
-    ogTitle: 'ميني فان بريميوم لضيافة خاصة | Al Wakeel Limousine',
+      'ليموزين ميني فان فخمة من الإسكندرية للرحلات الخاصة 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
+    ogTitle: 'ميني فان فخمة لضيافة خاصة | Al Wakeel Limousine',
     ogDescription:
       'مقصورة ضيافة مستقلة بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
     ogImagePath: '/og/mini-van-premium.jpg',
-    ogImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
+    ogImageAltAr: 'فئة ميني فان فخمة الفاخرة من الوكيل لخدمات الليموزين',
   },
   van: {
     key: 'van',
