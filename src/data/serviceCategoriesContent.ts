@@ -15,12 +15,12 @@ import premiumInterior from '../assets/images/details/soueast_interior.webp';
 import premiumSeating from '../assets/images/details/soueast_seating.webp';
 import premiumFinish from '../assets/images/details/soueast_wheel.webp';
 
-import miniVanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
-import miniVanGroupHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
+import miniVanHero from '../assets/images/fleet_mitsubishi_xpander_2027.webp';
 import miniVanFront from '../assets/images/details/xpander_front.webp';
 import miniVanFamilySeating from '../assets/images/details/xpander_seating.webp';
-import miniVanGroupSeating from '../assets/images/details/hiace_seating.webp';
 import miniVanFinish from '../assets/images/details/xpander_wheel.webp';
+import vanHero from '../assets/images/fleet_toyota_hiace_m55.webp';
+import vanSeating from '../assets/images/details/hiace_seating.webp';
 
 import carnivalHero from '../assets/images/fleet_kia_carnival_2027.webp';
 import carnivalFront from '../assets/images/details/carnival_front.webp';
@@ -91,11 +91,11 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     titleEn: 'Comfort Sedan',
     cardHeadlineAr: 'ليموزين سيدان من الإسكندرية… مشوار خاص يناسب سفرك',
     cardSummaryAr:
-      'لو مسافر بمفردك أو مع مرافقين، اختر سيارة خاصة حتى 3 ركاب وحقيبتين. راجع سعر المسار المعتمد إلى مطار برج العرب أو مطار القاهرة قبل إرسال الحجز.',
+      'لو مسافر بمفردك أو مع مرافقين، اختر سيارة خاصة حتى 3 ركاب و3 حقائب. راجع سعر المسار المعتمد إلى مطار برج العرب أو مطار القاهرة قبل إرسال الحجز.',
     heroEyebrowAr: 'ليموزين سيدان للرحلات الفردية والصغيرة · Comfort Sedan',
     heroTitleAr: 'مسافر للمطار؟ اختَر ليموزين سيدان يناسب عددكم وحقائبكم',
     heroSubtitleAr:
-      'خدمة ليموزين سيدان خاصة من الإسكندرية إلى مطار برج العرب أو مطار القاهرة، مناسبة من راكب واحد حتى 3 ركاب وحقيبتين. أدخل تفاصيل رحلتك لمراجعة السعر المعتمد قبل إرسال الحجز.',
+      'خدمة ليموزين سيدان خاصة من الإسكندرية إلى مطار برج العرب أو مطار القاهرة، مناسبة من راكب واحد حتى 3 ركاب و3 حقائب. أدخل تفاصيل رحلتك لمراجعة السعر المعتمد قبل إرسال الحجز.',
     heroImageUrl: sedanHero,
     heroImageAltAr: 'سيارة فئة سيدان مريحة من الوكيل لخدمات الليموزين',
     capacitySummaryAr: '1–3 ركاب',
@@ -217,7 +217,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     titleEn: 'Premium',
     cardHeadlineAr: 'مساحة أوسع لركابك وحقائبك… من غير تخمين قبل الحجز',
     cardSummaryAr:
-      'لفريق صغير أو عائلة تحتاج مساحة أكبر: حتى 4 ركاب مع 4 حقائب، أو 5–6 ركاب دون حقائب. راجع تفاصيل السعة وسعر المسار قبل إرسال الحجز.',
+      'لفريق صغير أو عائلة تحتاج مساحة أكبر: حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة. راجع تفاصيل السعة وسعر المسار قبل إرسال الحجز.',
     heroEyebrowAr: 'ليموزين بريميوم للمساحة الأوسع · Premium',
     heroTitleAr: 'لما تحتاج مساحة أكبر… اختَر ليموزين بريميوم من الإسكندرية',
     heroSubtitleAr:
@@ -227,7 +227,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: '1–4 ركاب بالأمتعة · أو 5–6 بدون حقائب',
     luggageSummaryAr: 'حتى 4 حقائب (مع حتى 4 ركاب)',
     capacityRuleSummaryAr:
-      'تُخصَّص تلقائيًا حتى 4 ركاب مع 0–4 حقائب، أو 5–6 ركاب عند عدم وجود حقائب.',
+      'تُخصَّص تلقائيًا حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر والتخصيص الذكي',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
     supportsAirportFixedPricing: true,
@@ -244,7 +244,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     experienceBenefits: [
       {
         titleAr: 'مساحة تناسب الركاب والحقائب',
-        detailAr: 'تستوعب حتى 4 ركاب مع 4 حقائب، أو 5–6 ركاب دون حقائب، وفق حدود الفئة.',
+        detailAr: 'تستوعب حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق حدود الفئة.',
       },
       {
         titleAr: 'اختيار مناسب للمجموعات الصغيرة',
@@ -322,7 +322,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         questionAr: 'متى أختار فئة بريميوم لرحلتي؟',
         answerAr:
-          'تناسب بريميوم حتى 4 ركاب مع 0–4 حقائب، أو 5–6 ركاب دون حقائب. إذا زاد عدد الركاب عن 4 ووجدت حقيبة واحدة فأكثر، يوجّهك النظام إلى فئة ميني فان المناسبة.',
+          'تناسب بريميوم حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة. إذا زاد عدد الركاب عن 4 ووجدت حقيبة واحدة فأكثر، يوجّهك النظام إلى فئة ميني فان المناسبة.',
       },
       {
         questionAr: 'ماذا يحدث إذا كان مع 5 ركاب حقائب في فئة بريميوم؟',
@@ -342,104 +342,82 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     categoryKey: 'mini_van',
     titleAr: 'ميني فان',
     titleEn: 'Mini Van',
-    cardHeadlineAr: 'مجموعة أكبر أو حقائب أكثر؟ خلّي السعة تحدد الفئة المناسبة',
+    cardHeadlineAr: 'مساحة عائلية مرنة للركاب والحقائب',
     cardSummaryAr:
-      'فئة ميني فان للعائلات والمجموعات عندما تتجاوز حمولة الرحلة سعة الفئات الأصغر. يوازن النظام بين عدد الركاب والحقائب معًا قبل تخصيص المركبة.',
-    heroEyebrowAr: 'ليموزين ميني فان للعائلات والمجموعات · Mini Van',
-    heroTitleAr: 'لما تكبر المجموعة أو تزيد الحقائب… اختَر ميني فان وفق السعة',
+      'فئة Mitsubishi Xpander للمجموعات الصغيرة: حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. السعر بعد مراجعة تفاصيل الرحلة.',
+    heroEyebrowAr: 'ليموزين ميني فان للعائلات · Mini Van',
+    heroTitleAr: 'مساحة أوسع لرحلتك مع Mitsubishi Xpander',
     heroSubtitleAr:
-      'خدمة ميني فان من الإسكندرية للمطارات والوجهات المتاحة، للمجموعات والحمولات الأكبر. يحدد النظام الفئة وفق عدد الركاب والحقائب معًا، ويُراجع السعر بعد إدخال تفاصيل الرحلة.',
+      'فئة ميني فان مستقلة بسيارة تمثيلية Mitsubishi Xpander، بسعة معتمدة حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار لمراجعة السعر.',
     heroImageUrl: miniVanHero,
-    heroImageAltAr: 'فئة ميني فان للعائلات والمجموعات من الوكيل لخدمات الليموزين',
-    capacitySummaryAr: 'حتى 10 ركاب وفق قواعد السعة',
-    luggageSummaryAr: 'تُحدد مع عدد الركاب',
+    heroImageAltAr: 'سيارة Mitsubishi Xpander تمثل فئة ميني فان من الوكيل',
+    capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
+    luggageSummaryAr: 'حتى 5 حقائب وفق عدد الركاب',
     capacityRuleSummaryAr:
-      'تُخصَّص عند تجاوز سعة الفئات الأصغر: أكثر من 6 ركاب، أو أكثر من 4 ركاب مع حقيبة فأكثر، أو 5 حقائب فأكثر مع 4 ركاب أو أقل.',
-    allocationModeLabelAr: 'تخصيص تلقائي وفق عدد الركاب والأمتعة',
+      'السعة المعتمدة: 1–3 ركاب مع 0–5 حقائب، أو 5 ركاب مع 0–1 حقيبة.',
+    allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
     editorialIntro: {
       natureAr:
-        'عندما لا تكفي سعة الفئات الأصغر، يساعدك خيار ميني فان على ترتيب انتقال المجموعة في مركبة مناسبة، وفق قواعد السعة الفعلية للركاب والحقائب معًا.',
+        'فئة عائلية مستقلة تمنحك مساحة إضافية عندما تحتاج إلى ترتيب الركاب والحقائب في مركبة واحدة ضمن حدود سعة واضحة.',
       audienceAr:
-        'تناسب العائلات والمجموعات والوفود التي تتجاوز حمولتها حدود الفئات الأصغر. لا يعتمد التخصيص على عدد الركاب أو الحقائب منفردًا، بل على الاثنين معًا.',
+        'تناسب حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. لا تُعتمد التركيبات الأخرى تلقائيًا.',
       tripTypesAr:
-        'يمكن طلبها لاستقبال المجموعات من مطار برج العرب أو مطار القاهرة، وللرحلات الخاصة بين الإسكندرية والساحل الشمالي والمدن والوجهات المتاحة.',
+        'يمكن طلبها لرحلات المطارات والانتقالات الخاصة بين الإسكندرية والمدن والوجهات المتاحة.',
       customerValueAr:
-        'بدل تقسيم المجموعة أو التخمين في مساحة الأمتعة، أدخل عدد الركاب والحقائب ليحدد النظام الفئة المناسبة، ثم أرسل تفاصيل المسار لمراجعة السعر قبل التأكيد.',
+        'تظهر ملاءمة الفئة وفق عدد الركاب والحقائب معًا، ويُراجع السعر حسب المسار والموعد قبل تأكيد الطلب.',
     },
     experienceBenefits: [
       {
-        titleAr: 'السعة تحسب الركاب والحقائب معًا',
-        detailAr: 'لا يختار النظام الفئة بعدد الحقائب وحده؛ بل يوازن بين الركاب والحقائب وفق مصفوفة السعة المعتمدة.',
+        titleAr: 'فئة عائلية مستقلة',
+        detailAr: 'تمثلها سيارة Mitsubishi Xpander ضمن فئة Mini Van.',
       },
       {
-        titleAr: 'رتّب انتقال المجموعة في مركبة مناسبة',
-        detailAr: 'عندما تسمح السعة، يساعدك التخصيص على جمع المجموعة في مركبة واحدة بدل توزيعها على أكثر من سيارة.',
+        titleAr: 'سعة محددة بوضوح',
+        detailAr: 'حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة.',
       },
       {
-        titleAr: 'تعرّف على التخصيص قبل التأكيد',
-        detailAr: 'أدخل العددين ليظهر التخصيص المناسب، ثم أرسل المسار والموعد لمراجعة السعر قبل التأكيد.',
+        titleAr: 'اختيار مبني على الحمولة',
+        detailAr: 'يراجع النظام عدد الركاب والحقائب معًا قبل إتاحة الفئة.',
       },
       {
-        titleAr: 'تفاصيل الصعود والمساحة',
-        detailAr: 'راجع صور المقصورة وتفاصيل الفئة لتقدير ملاءمتها لاحتياجات مجموعتك.',
+        titleAr: 'تسعير حسب تفاصيل الرحلة',
+        detailAr: 'يظهر السعر بعد مراجعة المسار والموعد وتفاصيل الحمولة.',
       },
     ],
     galleryShots: [
       {
-        id: 'minivan-hero-family',
-        titleAr: 'رحابة للعائلات والأمتعة',
-        captionAr: 'مركبة عائلية رحبة مهيأة لاستيعاب 5 حقائب مع حتى 4 ركاب براحة تامة.',
-        altAr: 'فئة ميني فان العائلية لحمل 5 حقائب',
+        id: 'xpander-hero',
+        titleAr: 'التصميم الخارجي',
+        altAr: 'Mitsubishi Xpander تمثل فئة ميني فان',
         imageUrl: miniVanHero,
         aspect: '16:9',
         width: 1000,
         height: 562,
       },
       {
-        id: 'minivan-hero-group',
-        titleAr: 'مساحة رحبة للمجموعات الكبيرة',
-        captionAr: 'مساحة للمجموعات الكبيرة مع تخصيص يراعي عدد الركاب والحقائب معًا.',
-        altAr: 'فئة ميني فان الجماعية للمجموعات الكبيرة',
-        imageUrl: miniVanGroupHero,
-        aspect: '16:9',
-        width: 960,
-        height: 540,
-      },
-      {
-        id: 'minivan-family-seating',
-        titleAr: 'تجربة الجلوس والرحابة',
-        captionAr: 'ترتيب مقاعد مريح مع فتحات تكييف سقفي مستقل للعائلات.',
-        altAr: 'المقاعد الداخلية المريحة في فئة ميني فان العائلية',
-        imageUrl: miniVanFamilySeating,
-        aspect: '4:3',
-        width: 1200,
-        height: 900,
-      },
-      {
-        id: 'minivan-group-seating',
-        titleAr: 'المساحة الداخلية',
-        captionAr: 'صفوف مقاعد متعددة بسقف مرتفع وممر مريح للرحلات الجماعية.',
-        altAr: 'المساحة الداخلية الواسعة في فئة ميني فان الجماعية',
-        imageUrl: miniVanGroupSeating,
-        aspect: '4:3',
-        width: 1200,
-        height: 900,
-      },
-      {
-        id: 'minivan-front',
-        titleAr: 'أناقة التصميم الخارجي',
-        altAr: 'تفاصيل التصميم الخارجي لفئة ميني فان',
+        id: 'xpander-front',
+        titleAr: 'تفاصيل التصميم',
+        altAr: 'التصميم الأمامي لفئة ميني فان',
         imageUrl: miniVanFront,
         aspect: '4:3',
         width: 1200,
         height: 900,
       },
       {
-        id: 'minivan-finish',
-        titleAr: 'تفاصيل تعكس مستوى الفئة',
-        altAr: 'تفاصيل المظهر الخارجي لفئة ميني فان',
+        id: 'xpander-seating',
+        titleAr: 'المقاعد والمساحة الداخلية',
+        altAr: 'مقاعد Mitsubishi Xpander',
+        imageUrl: miniVanFamilySeating,
+        aspect: '4:3',
+        width: 1200,
+        height: 900,
+      },
+      {
+        id: 'xpander-finish',
+        titleAr: 'تفاصيل المركبة',
+        altAr: 'تفاصيل Mitsubishi Xpander',
         imageUrl: miniVanFinish,
         aspect: '4:3',
         width: 1200,
@@ -448,19 +426,107 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     ],
     geoFaqItems: [
       {
-        questionAr: 'متى يخصص تطبيق الوكيل فئة ميني فان؟',
+        questionAr: 'ما السعة المعتمدة لفئة Mini Van؟',
         answerAr:
-          'يحدد النظام فئة ميني فان عندما تتجاوز الحمولة سعة الفئات الأصغر: أكثر من 6 ركاب، أو أكثر من 4 ركاب مع حقيبة فأكثر، أو 5 حقائب فأكثر مع 4 ركاب أو أقل. أما 5–6 ركاب دون حقائب فيمكن تخصيص بريميوم لهم.',
+          'تستوعب حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. وتُراجع التركيبات الأخرى قبل إتاحة الفئة.',
       },
       {
-        questionAr: 'كيف يتم حساب سعر رحلة ميني فان؟',
+        questionAr: 'هل Mini Van هي Toyota Hiace؟',
         answerAr:
-          'نظرًا لاختلاف طبيعة الحمولة والمسارات في فئة ميني فان، لا يظهر سعر آلي ثابت؛ بل يُعرض «السعر بعد مراجعة تفاصيل الرحلة» لتزويدك بعرض السعر الدقيق قبل تأكيد الحجز.',
+          'لا. فئة Mini Van تمثلها Mitsubishi Xpander، أما Toyota Hiace M55 فلها فئة مستقلة باسم Van بسعة تصل إلى 10 ركاب و10 حقائب.',
       },
       {
-        questionAr: 'ما الفرق بين فئة ميني فان وفئة ميني فان بريميوم؟',
+        questionAr: 'كيف أعرف السعر؟',
         answerAr:
-          'ميني فان تُحدد وفق مصفوفة السعة للمجموعات والحمولات الأكبر حتى 10 ركاب. أما ميني فان بريميوم فهي فئة مستقلة متاحة حتى 4 ركاب و5 حقائب كحد أقصى.',
+          'يُحدد السعر بعد مراجعة تفاصيل المسار والموعد والحمولة، ثم يظهر لك قبل تأكيد الحجز.',
+      },
+    ],
+  },
+
+  van: {
+    slug: 'van',
+    categoryKey: 'van',
+    titleAr: 'فان',
+    titleEn: 'Van',
+    cardHeadlineAr: 'حل مخصص للمجموعات والحمولات الكبيرة',
+    cardSummaryAr:
+      'فئة Toyota Hiace M55 للمجموعات حتى 10 ركاب و10 حقائب. أرسل تفاصيل الرحلة لمراجعة السعر.',
+    heroEyebrowAr: 'نقل جماعي خاص · Van',
+    heroTitleAr: 'مساحة واسعة للمجموعات مع Toyota Hiace M55',
+    heroSubtitleAr:
+      'فئة Van مستقلة تمثلها Toyota Hiace M55، بسعة تصل إلى 10 ركاب و10 حقائب. يُراجع السعر وفق المسار والموعد وتفاصيل الرحلة.',
+    heroImageUrl: vanHero,
+    heroImageAltAr: 'Toyota Hiace M55 تمثل فئة Van من الوكيل لخدمات الليموزين',
+    capacitySummaryAr: 'حتى 10 ركاب',
+    luggageSummaryAr: 'حتى 10 حقائب',
+    capacityRuleSummaryAr:
+      'السعة القصوى المعتمدة تصل إلى 10 ركاب و10 حقائب، وأي حمولة تتجاوز ذلك تحتاج إلى ترتيب خاص.',
+    allocationModeLabelAr: 'تخصيص وفق سعة المجموعات الكبيرة',
+    pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
+    supportsAirportFixedPricing: false,
+    editorialIntro: {
+      natureAr:
+        'فئة مستقلة للرحلات الجماعية والحمولات الكبيرة، مع مساحة داخلية واسعة وتنظيم يناسب انتقال المجموعة معًا.',
+      audienceAr:
+        'تناسب المجموعات حتى 10 ركاب و10 حقائب، وفق الحد الأقصى المعتمد للفئة.',
+      tripTypesAr:
+        'يمكن طلبها لانتقالات المطارات والرحلات الخاصة بين الإسكندرية والمدن والساحل الشمالي والوجهات المتاحة.',
+      customerValueAr:
+        'تُراجع تفاصيل الحمولة والمسار والموعد لتحديد السعر المناسب قبل إرسال تأكيد الحجز.',
+    },
+    experienceBenefits: [
+      {
+        titleAr: 'فئة مستقلة للمجموعات',
+        detailAr: 'تمثلها Toyota Hiace M55 وليست ضمن فئة Mini Van.',
+      },
+      {
+        titleAr: 'سعة تصل إلى 10 ركاب',
+        detailAr: 'تستوعب حتى 10 ركاب و10 حقائب وفق حدود الفئة.',
+      },
+      {
+        titleAr: 'مساحة مخصصة للأمتعة',
+        detailAr: 'تُراجع أعداد الحقائب مع عدد الركاب لضمان ملاءمة الحمولة.',
+      },
+      {
+        titleAr: 'عرض سعر قبل التأكيد',
+        detailAr: 'يُحدد السعر وفق خط السير وتوقيت الرحلة وتفاصيل المجموعة.',
+      },
+    ],
+    galleryShots: [
+      {
+        id: 'hiace-hero',
+        titleAr: 'Toyota Hiace M55',
+        altAr: 'سيارة Toyota Hiace M55 تمثل فئة Van',
+        imageUrl: vanHero,
+        aspect: '16:9',
+        width: 1000,
+        height: 562,
+      },
+      {
+        id: 'hiace-seating',
+        titleAr: 'المقصورة الداخلية',
+        altAr: 'المقاعد الداخلية في Toyota Hiace M55',
+        imageUrl: vanSeating,
+        aspect: '4:3',
+        width: 1200,
+        height: 900,
+      },
+    ],
+    geoFaqItems: [
+      {
+        questionAr: 'ما الفرق بين Van وMini Van؟',
+        answerAr:
+          'Van هي فئة Toyota Hiace M55 بسعة تصل إلى 10 ركاب و10 حقائب. أما Mini Van فهي فئة Mitsubishi Xpander بسعة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
+      },
+      {
+        questionAr: 'هل يمكن حجز Van لأكثر من 10 ركاب أو 10 حقائب؟',
+        answerAr:
+          'الحد الأقصى المعتمد هو 10 ركاب و10 حقائب. أي زيادة تحتاج إلى مراجعة وترتيب خاص قبل التأكيد.',
+      },
+      {
+        questionAr: 'كيف يتم تحديد سعر رحلة Van؟',
+        answerAr:
+          'يظهر السعر بعد مراجعة المسار والموعد وعدد الركاب والحقائب، ولا يتم افتراض سعر غير مسجل.',
       },
     ],
   },
@@ -590,4 +656,5 @@ export const ORDERED_SERVICE_CATEGORY_SPECS: ServiceCategoryMarketingSpec[] = [
   SERVICE_CATEGORIES_CONTENT.premium,
   SERVICE_CATEGORIES_CONTENT['mini-van'],
   SERVICE_CATEGORIES_CONTENT['mini-van-premium'],
+  SERVICE_CATEGORIES_CONTENT.van,
 ];
