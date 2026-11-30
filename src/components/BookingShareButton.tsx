@@ -50,7 +50,7 @@ export const BookingShareButton: React.FC = () => {
       type="button"
       onClick={handleShare}
       aria-label="مشاركة رابط الحجز المباشر"
-      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#C9A96B]/45 bg-[#14243A] px-4 py-2 text-xs font-bold text-[#E8D3A7] shadow-lg shadow-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9BC82] hover:bg-[#1B304B] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A96B]"
+      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#C9A96B]/45 bg-[#222222] px-4 py-2 text-xs font-bold text-[#E8D3A7] shadow-lg shadow-black/15 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D9BC82] hover:bg-[#2A2A2A] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A96B]"
     >
       {feedback === 'copied' ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
       <span>{feedback === 'copied' ? 'تم نسخ رابط الحجز' : 'مشاركة الحجز'}</span>
