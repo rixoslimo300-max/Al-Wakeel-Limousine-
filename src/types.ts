@@ -100,6 +100,7 @@ export interface Booking {
   returnServiceCategory?: ServiceCategoryKey;
   returnServiceCategoryLabel?: string;
   returnEstimatedPrice?: number | null;
+  returnPrice?: number | null;
   returnPricingType?: 'fixed' | 'quote_required';
 }
 
