@@ -76,7 +76,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </button>
               </div>
 
-              <div className="space-y-3 text-sm text-[#E2E8F0] leading-relaxed">
+              <div className="space-y-3 text-sm text-[#F6F5F1] leading-relaxed">
                 <div className="flex items-start gap-2.5">
                   <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[#C9A96B]/20 text-[#DFC89B] text-xs font-bold shrink-0 mt-0.5">
                     1
