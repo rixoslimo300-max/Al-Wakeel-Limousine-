@@ -768,7 +768,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#0B1522]/85 backdrop-blur-md overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#171717]/85 backdrop-blur-md overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
@@ -1714,7 +1714,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[#242424] hover:bg-[#1D3048] border border-[#C9A96B]/45 text-[#DFC89B] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                          className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/45 text-[#DFC89B] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
                         >
                           <ExternalLink className="w-4 h-4 shrink-0" />
                           طلب ترتيب خاص للحمولة
@@ -1799,7 +1799,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {pricingSummary.outboundAllocation && (
                         <div className="bg-[#101010] border border-[#C9A96B]/30 rounded-2xl overflow-hidden">
                           <div className="grid grid-cols-1 sm:grid-cols-12 items-center">
-                            <div className="sm:col-span-5 relative aspect-video w-full overflow-hidden bg-[#0B1522]">
+                            <div className="sm:col-span-5 relative aspect-video w-full overflow-hidden bg-[#171717]">
                               <img
                                 key={pricingSummary.outboundAllocation.representativeVehicleId}
                                 src={
@@ -2107,7 +2107,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                       {pricingSummary.outboundAllocation && (
                         <div className="flex items-center gap-3 pt-1">
-                          <div className="w-24 aspect-video rounded-lg overflow-hidden bg-[#0B1522] shrink-0 border border-[#C9A96B]/25">
+                          <div className="w-24 aspect-video rounded-lg overflow-hidden bg-[#171717] shrink-0 border border-[#C9A96B]/25">
                             <img
                               key={pricingSummary.outboundAllocation.representativeVehicleId}
                               src={
