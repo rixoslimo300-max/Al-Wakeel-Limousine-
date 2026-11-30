@@ -188,7 +188,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     { id: 'fleet', label: 'فئات الخدمة' },
     { id: 'contact', label: 'تواصل معنا' },
     ...(user ? [{ id: 'my-bookings' as const, label: 'سجل الحجوزات', icon: Calendar }] : []),
-    ...(isGoogleUser ? [{ id: 'profile' as const, label: 'بروفايل العميل', icon: UserIcon }] : []),
     ...(isAdmin ? [{ id: 'admin' as const, label: 'الإدارة', icon: Wrench, isAdmin: true }] : []),
   ];
 
