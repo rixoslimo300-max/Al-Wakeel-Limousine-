@@ -10,7 +10,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices }) => {
   return (
-    <section className="aw-royal-welcome relative isolate min-h-[680px] h-[min(88svh,900px)] max-h-[900px] overflow-hidden bg-[#101010] text-[#F6F5F1]" aria-labelledby="welcome-title">
+    <section className="aw-royal-welcome relative isolate min-h-[540px] h-[min(72svh,680px)] max-h-[680px] lg:min-h-[620px] lg:h-[min(78svh,780px)] lg:max-h-[780px] overflow-hidden bg-[#101010] text-[#F6F5F1]" aria-labelledby="welcome-title">
       <picture className="absolute inset-0 -z-20 block">
         <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
         <img
