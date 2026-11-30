@@ -31,7 +31,7 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#0B1522] border border-amber-500/50 px-3.5 py-2 text-xs font-medium text-amber-200 shadow-xl backdrop-blur-md"
+      className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#171717] border border-amber-500/50 px-3.5 py-2 text-xs font-medium text-amber-200 shadow-xl backdrop-blur-md"
     >
       <span className="relative flex h-2 w-2">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
