@@ -52,7 +52,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
       'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
-    maxPassengers: 6,
+    maxPassengers: 5,
   },
   mini_van: {
     key: 'mini_van',
@@ -64,7 +64,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
       'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
-    maxPassengers: 10,
+    maxPassengers: 5,
   },
   mini_van_premium: {
     key: 'mini_van_premium',
