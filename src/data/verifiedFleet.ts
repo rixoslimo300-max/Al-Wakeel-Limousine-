@@ -6,7 +6,7 @@ import hiaceM55WhiteImg from '../assets/images/fleet_toyota_hiace_m55.webp';
 import elantraGrey2027Img from '../assets/images/fleet_elantra_cn7.webp';
 import corollaGrey2027Img from '../assets/images/fleet_toyota_corolla.webp';
 
-export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'sedan';
+export type FleetGroupKey = 'suv-family' | 'mini-van-premium' | 'mini-van' | 'van' | 'sedan';
 
 export interface VerifiedFleetModel {
   id:
@@ -81,7 +81,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
     descriptionAr:
-      'سيارة SUV رياضية فاخرة بتحديث 2027 وباللون الأسود المعتمد ضمن أسطول الشركة، تُخصَّص تشغيليًا وفق متطلبات الرحلة.',
+      'سيارة SUV رياضية فاخرة باللون الأسود المعتمد ضمن أسطول الشركة، وتُخصَّص تشغيليًا وفق حدود السعة المعتمدة لفئة Premium.',
     features: ['تصميم 2027 المحدث', 'حتى 4 ركاب و4 حقائب', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
     imageUrl: kiaSportageImg,
   },
@@ -99,7 +99,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
     descriptionAr:
-      'فئة «ميني فان بريميوم» المستقلة موديل 2027 باللون الأسود الفاخر، متاحة حصريًا للرحلات حتى 4 ركاب و5 حقائب كحد أقصى.',
+      'فئة «ميني فان بريميوم» المستقلة موديل 2027 باللون الأسود الفاخر، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
     features: ['1–4 ركاب بحد أقصى', 'حتى 5 حقائب كحد أقصى', 'أبواب منزلقة فاخرة', 'سعر بعد مراجعة الرحلة'],
     imageUrl: kiaCarnivalImg,
   },
@@ -117,7 +117,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'مركبة عائلية حديثة موديل 2027 باللون الفيراني (رمادي معدني)، مخصصة تلقائيًا للرحلات التي تضم حتى 4 ركاب مع 5 حقائب.',
+      'مركبة Mini Van عائلية موديل 2027 باللون الفيراني (رمادي معدني)، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
     features: ['حتى 4 ركاب', 'تستوعب 5 حقائب', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
     imageUrl: xpanderGray2027Img,
   },
@@ -125,18 +125,18 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     id: 'toyota-hiace-m55',
     modelYear: 2027,
     bookingVehicleCategoryId: 'family-van',
-    group: 'mini-van',
+    group: 'van',
     nameAr: 'تويوتا هاي إيس M55 2027',
     nameEn: 'Toyota Hiace M55 2027',
     passengers: 10,
-    luggage: 7,
+    luggage: 10,
     colorConfirmed: true,
     colorLabelAr: 'أبيض لؤلؤي',
     colorLabelEn: 'Pearl White',
     colorSwatchHex: '#F4F5F7',
     descriptionAr:
-      'ميني فان تنفيذية فسيحة موديل 2027 باللون الأبيض اللؤلؤي المعتمد، مخصصة للمجموعات (7–10 ركاب) أو أكثر من 4 ركاب مع حقائب أو أكثر من 5 حقائب.',
-    features: ['سعة حتى 10 ركاب', 'مساحة أمتعة كبيرة (+6 حقائب)', 'تكييف مركزي قوي', 'مقاعد سياحية مريحة'],
+      'فان Toyota Hiace M55 موديل 2027 باللون الأبيض اللؤلؤي المعتمد، مخصصة للمجموعات والحمولات الكبيرة حتى 10 ركاب و10 حقائب.',
+    features: ['سعة حتى 10 ركاب', 'سعة حتى 10 حقائب', 'تكييف مركزي قوي', 'مقاعد سياحية مريحة'],
     imageUrl: hiaceM55WhiteImg,
   },
   {
