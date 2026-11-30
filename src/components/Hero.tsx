@@ -10,8 +10,8 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices }) => {
   return (
-    <section className="aw-royal-welcome relative isolate min-h-[540px] h-[min(72svh,680px)] max-h-[680px] lg:min-h-[620px] lg:h-[min(78svh,780px)] lg:max-h-[780px] overflow-hidden bg-[#101010] text-[#F6F5F1]" aria-labelledby="welcome-title">
-      <picture className="absolute inset-0 -z-20 block">
+    <section className="aw-royal-welcome relative isolate overflow-hidden bg-[#101010] text-[#F6F5F1]" aria-labelledby="welcome-title">
+      <picture className="relative z-0 block aspect-video w-full overflow-hidden bg-[#171717]">
         <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
         <img
           src={heroSuvImg}
@@ -21,18 +21,18 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           loading="eager"
           decoding="async"
           fetchPriority="high"
-          className="h-full w-full object-cover object-[64%_center] lg:object-[70%_center]"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
       </picture>
 
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(16,16,16,.99)_0%,rgba(16,16,16,.88)_27%,rgba(16,16,16,.30)_68%,rgba(16,16,16,.12)_100%)] lg:bg-[linear-gradient(90deg,rgba(16,16,16,.98)_0%,rgba(16,16,16,.91)_27%,rgba(16,16,16,.48)_55%,rgba(16,16,16,.08)_100%)]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_12%_78%,rgba(201,169,107,.15),transparent_40%)]" />
-      <div aria-hidden="true" className="absolute inset-5 sm:inset-7 lg:inset-9 border border-[#DFC89B]/25 pointer-events-none">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video bg-[linear-gradient(0deg,rgba(16,16,16,.76)_0%,rgba(16,16,16,.28)_48%,rgba(16,16,16,.06)_100%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-video bg-[radial-gradient(ellipse_at_12%_78%,rgba(201,169,107,.15),transparent_40%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-5 top-5 z-20 aspect-video border border-[#DFC89B]/25 sm:inset-x-7 sm:top-7 lg:inset-x-9 lg:top-9">
         <span className="absolute -top-px right-0 h-12 w-12 border-r border-t border-[#DFC89B]/80" />
         <span className="absolute -bottom-px left-0 h-12 w-12 border-b border-l border-[#DFC89B]/80" />
       </div>
 
-      <div className="relative mx-auto flex h-full w-full max-w-7xl flex-col justify-end px-7 pb-12 pt-28 sm:px-10 sm:pb-16 lg:justify-center lg:px-16 lg:py-20">
+      <div className="relative z-30 mx-auto flex w-full max-w-7xl flex-col justify-center bg-[#101010] px-7 py-9 sm:px-10 sm:py-12 lg:px-16 lg:py-14">
         <div className="max-w-[620px] text-right">
           <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#C9A96B]/40 bg-[#171717]/75 px-4 py-2 text-[#DFC89B] shadow-lg backdrop-blur-md">
             <Crown className="h-4 w-4" aria-hidden="true" />
