@@ -5,15 +5,54 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 1 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // The verified owner account is the sole Super Admin.
+    // Admin roles are stored by UID and can only be managed by this owner.
+    function isSuperAdmin() {
       return isAuthenticated() &&
         request.auth.token.email == 'eyad.marine30@gmail.com' &&
         request.auth.token.email_verified == true;
     }
 
+    // Backward-compatible alias: existing operational writes remain owner-only
+    // until each feature is explicitly migrated to granular permissions.
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function isValidAdminUserPayload(adminUid) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
+        data.uid == adminUid &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role in ['manager', 'operations', 'content_editor', 'viewer'] &&
+        data.active is bool &&
+        data.permissions is list && data.permissions.size() <= 20 &&
+        data.permissions.hasOnly([
+          'bookings.read', 'bookings.manage',
+          'pricing.manage', 'fleet.manage', 'drivers.manage',
+          'content.manage', 'media.manage',
+          'members.manage', 'analytics.read', 'presence.read', 'audit.read'
+        ]) &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
     function isBookingOwner(resData) {
       return isAuthenticated() &&
         resData.customerId == request.auth.uid;
+    }
+
+    function isCancellableByOwner(status) {
+      return status in ['pending_review', 'quote_provided', 'pending_customer_approval'];
     }
 
     function isValidBookingPayload() {
@@ -32,9 +71,14 @@ service cloud.firestore {
           'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
           'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus',
-          'hasReturnTrip', 'returnPickupLocation', 'returnDropoffLocation',
-          'returnPickupDateTime', 'returnServiceCategory', 'returnServiceCategoryLabel',
-          'returnEstimatedPrice', 'returnPricingType'
+          'hasReturnTrip', 'outboundPrice', 'outboundPricingType',
+          'returnPrice', 'returnPricingType', 'returnPickupLocation',
+          'returnDropoffLocation', 'returnPickupDateTime',
+          'returnAirline', 'returnFlightNumber', 'returnActualArrivalTime',
+          'returnServiceCategory', 'returnServiceCategoryLabel',
+          'requiresCapacityReview', 'requiresPriceReview',
+          'outboundQuoteReason', 'returnQuoteReason',
+          'tripType', 'airline', 'flightNumber', 'actualArrivalTime'
         ]) &&
         data.customerId == request.auth.uid &&
         data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 120 &&
@@ -50,59 +94,183 @@ service cloud.firestore {
         data.luggageCount is number && data.luggageCount >= 0 && data.luggageCount <= 50 &&
         data.notes is string && data.notes.size() <= 2000 &&
         data.status == 'pending_review' &&
-        data.estimatedPrice is number && data.estimatedPrice >= 0 && data.estimatedPrice <= 1000000 &&
+        (data.estimatedPrice == null || (data.estimatedPrice is number && data.estimatedPrice >= 0 && data.estimatedPrice <= 1000000)) &&
         data.paymentStatus == 'unpaid' &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
-        data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van'] &&
+        data.serviceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van', 'luxury'] &&
         data.serviceCategoryLabel is string && data.serviceCategoryLabel.size() > 0 && data.serviceCategoryLabel.size() <= 120 &&
         data.pricingType in ['fixed', 'quote_required'] &&
         data.assignmentStatus == 'unassigned' &&
-        (!data.keys().hasAny(['hasReturnTrip']) || data.hasReturnTrip is bool) &&
-        (!data.keys().hasAny(['hasReturnTrip']) || data.hasReturnTrip == false || (
-          data.returnPickupLocation is string && data.returnPickupLocation.size() > 0 && data.returnPickupLocation.size() <= 250 &&
-          data.returnDropoffLocation is string && data.returnDropoffLocation.size() > 0 && data.returnDropoffLocation.size() <= 250 &&
-          data.returnPickupDateTime is string && data.returnPickupDateTime.size() >= 10 && data.returnPickupDateTime.size() <= 40 &&
-          data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van'] &&
-          data.returnServiceCategoryLabel is string && data.returnServiceCategoryLabel.size() > 0 && data.returnServiceCategoryLabel.size() <= 120 &&
-          (data.returnEstimatedPrice == null || (data.returnEstimatedPrice is number && data.returnEstimatedPrice >= 0 && data.returnEstimatedPrice <= 1000000)) &&
-          data.returnPricingType in ['fixed', 'quote_required']
-        ));
+        (!('hasReturnTrip' in data) || data.hasReturnTrip is bool) &&
+        (!('outboundPrice' in data) || data.outboundPrice == null || (data.outboundPrice is number && data.outboundPrice >= 0 && data.outboundPrice <= 1000000)) &&
+        (!('outboundPricingType' in data) || data.outboundPricingType in ['fixed', 'quote_required']) &&
+        (!('returnPrice' in data) || data.returnPrice == null || (data.returnPrice is number && data.returnPrice >= 0 && data.returnPrice <= 1000000)) &&
+        (!('returnPricingType' in data) || data.returnPricingType == null || data.returnPricingType in ['fixed', 'quote_required']) &&
+        (!('returnPickupLocation' in data) || (data.returnPickupLocation is string && data.returnPickupLocation.size() <= 250)) &&
+        (!('returnDropoffLocation' in data) || (data.returnDropoffLocation is string && data.returnDropoffLocation.size() <= 250)) &&
+        (!('returnPickupDateTime' in data) || (data.returnPickupDateTime is string && data.returnPickupDateTime.size() <= 40)) &&
+        (!('returnServiceCategory' in data) || data.returnServiceCategory == null || data.returnServiceCategory in ['sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van', 'luxury']) &&
+        (!('returnServiceCategoryLabel' in data) || (data.returnServiceCategoryLabel is string && data.returnServiceCategoryLabel.size() <= 120)) &&
+        (!('requiresCapacityReview' in data) || data.requiresCapacityReview is bool) &&
+        (!('requiresPriceReview' in data) || data.requiresPriceReview is bool) &&
+        (!('outboundQuoteReason' in data) || data.outboundQuoteReason == null || (data.outboundQuoteReason is string && data.outboundQuoteReason.size() <= 80)) &&
+        (!('returnQuoteReason' in data) || data.returnQuoteReason == null || (data.returnQuoteReason is string && data.returnQuoteReason.size() <= 80)) &&
+        (!('tripType' in data) || (data.tripType is string && data.tripType.size() <= 80)) &&
+        (!('airline' in data) || (data.airline is string && data.airline.size() <= 120)) &&
+        (!('flightNumber' in data) || (data.flightNumber is string && data.flightNumber.size() <= 40)) &&
+        (!('actualArrivalTime' in data) || (data.actualArrivalTime is string && data.actualArrivalTime.size() <= 10)) &&
+        (!('returnAirline' in data) || (data.returnAirline is string && data.returnAirline.size() <= 120)) &&
+        (!('returnFlightNumber' in data) || (data.returnFlightNumber is string && data.returnFlightNumber.size() <= 40)) &&
+        (!('returnActualArrivalTime' in data) || (data.returnActualArrivalTime is string && data.returnActualArrivalTime.size() <= 10));
+    }
+
+    function isValidBookingAdminUpdate() {
+      let data = request.resource.data;
+      return data.status in [
+          'pending_review', 'quote_provided', 'pending_customer_approval',
+          'confirmed', 'in_progress', 'completed', 'cancelled'
+        ] &&
+        data.paymentStatus in ['unpaid', 'cash_collected'] &&
+        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'assigned']) &&
+        data.customerId == resource.data.customerId &&
+        data.createdAt == resource.data.createdAt;
+    }
+
+    function isValidAuditLogPayload() {
+      let data = request.resource.data;
+      return isAdmin() &&
+        data.keys().hasAll([
+          'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'details', 'createdAt'
+        ]) &&
+        data.action is string && data.action.size() > 0 && data.action.size() <= 80 &&
+        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle'] &&
+        data.entityId is string && data.entityId.size() > 0 && data.entityId.size() <= 128 &&
+        data.adminUid == request.auth.uid &&
+        data.adminEmail == request.auth.token.email &&
+        data.summary is string && data.summary.size() > 0 && data.summary.size() <= 500 &&
+        (!('details' in data) || (data.details is string && data.details.size() <= 2000)) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    // Only the verified Super Admin can grant, change, or revoke admin access.
+    // Each admin can read only their own assignment; the owner can list all assignments.
+    match /adminUsers/{adminUid} {
+      allow get: if isSuperAdmin() || (isAuthenticated() && request.auth.uid == adminUid);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(adminUid) && isValidAdminUserPayload(adminUid);
+      allow update: if isSuperAdmin() && isValidId(adminUid) &&
+        isValidAdminUserPayload(adminUid) &&
+        request.resource.data.uid == resource.data.uid &&
+        resource.data.role != 'super_admin';
+      allow delete: if isSuperAdmin() && resource.data.role != 'super_admin';
     }
 
     match /services/{serviceId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(serviceId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(serviceId) && isAdmin();
     }
 
     match /vehicles/{vehicleId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(vehicleId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(vehicleId) && isAdmin();
     }
 
     match /pricingRules/{ruleId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(ruleId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(ruleId) && isAdmin();
     }
 
     match /drivers/{driverId} {
-      allow read, write: if isAdmin();
+      allow get, create, update, delete: if isValidId(driverId) && isAdmin();
+      allow list: if isAdmin();
     }
 
     match /test/{docId} {
-      allow read: if true;
-      allow write: if isAdmin();
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update, delete: if isValidId(docId) && isAdmin();
+    }
+
+    function isValidCustomerProfile() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['displayName', 'phone', 'preferences', 'updatedAt']) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 35)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40)) &&
+        (!('preferences' in data) || (
+          data.preferences is map &&
+          data.preferences.keys().hasOnly(['preferredCategory', 'passengers', 'luggage', 'defaultAddressId', 'frequentDestination']) &&
+          (!('preferredCategory' in data.preferences) || data.preferences.preferredCategory in ['', 'sedan_comfort', 'suv_premium', 'mini_van', 'mini_van_premium', 'van', 'luxury']) &&
+          (!('passengers' in data.preferences) || (data.preferences.passengers is number && data.preferences.passengers >= 1 && data.preferences.passengers <= 50)) &&
+          (!('luggage' in data.preferences) || (data.preferences.luggage is number && data.preferences.luggage >= 0 && data.preferences.luggage <= 50)) &&
+          (!('defaultAddressId' in data.preferences) || (data.preferences.defaultAddressId is string && data.preferences.defaultAddressId.size() <= 128)) &&
+          (!('frequentDestination' in data.preferences) || (data.preferences.frequentDestination is string && data.preferences.frequentDestination.size() <= 200))
+        ));
+    }
+
+    function isValidCustomerAddress() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['label', 'formattedAddress', 'city', 'district', 'street', 'landmark', 'mapsUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasAll(['label', 'formattedAddress', 'city', 'district', 'street', 'landmark', 'mapsUrl', 'createdAt', 'updatedAt']) &&
+        data.label is string && data.label.size() > 0 && data.label.size() <= 80 &&
+        data.formattedAddress is string && data.formattedAddress.size() > 0 && data.formattedAddress.size() <= 500 &&
+        data.city is string && data.city.size() <= 80 &&
+        data.district is string && data.district.size() <= 100 &&
+        data.street is string && data.street.size() <= 160 &&
+        data.landmark is string && data.landmark.size() <= 160 &&
+        data.mapsUrl is string && data.mapsUrl.size() <= 500 &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    match /customers/{customerId} {
+      allow get: if isAuthenticated() && request.auth.uid == customerId;
+      allow list: if false;
+      allow create, update: if isAuthenticated() && request.auth.uid == customerId && isValidCustomerProfile();
+      allow delete: if false;
+
+      match /addresses/{addressId} {
+        allow get, list: if isAuthenticated() && request.auth.uid == customerId;
+        allow create: if isAuthenticated() && request.auth.uid == customerId && isValidId(addressId) && isValidCustomerAddress();
+        allow update: if isAuthenticated() && request.auth.uid == customerId && isValidId(addressId) &&
+          isValidCustomerAddress() && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isAuthenticated() && request.auth.uid == customerId && isValidId(addressId);
+      }
     }
 
     match /bookings/{bookingId} {
-      allow create: if isValidBookingPayload();
-      allow read: if isAdmin() || isBookingOwner(resource.data);
-      allow update: if isAdmin() || (
-        isBookingOwner(resource.data) &&
-        resource.data.status != 'cancelled' &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
-        request.resource.data.status == 'cancelled'
+      allow create: if isValidId(bookingId) && isValidBookingPayload();
+      allow get: if isValidId(bookingId) && (isAdmin() || isBookingOwner(resource.data));
+      allow list: if isAdmin() || isBookingOwner(resource.data);
+      allow update: if isValidId(bookingId) && (
+        (isAdmin() && isValidBookingAdminUpdate()) ||
+        (
+          isBookingOwner(resource.data) &&
+          isCancellableByOwner(resource.data.status) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          request.resource.data.status == 'cancelled' &&
+          request.resource.data.customerId == resource.data.customerId &&
+          request.resource.data.createdAt == resource.data.createdAt
+        )
       );
-      allow delete: if isAdmin();
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isValidAuditLogPayload();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
