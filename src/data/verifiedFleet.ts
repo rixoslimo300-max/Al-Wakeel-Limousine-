@@ -18,7 +18,7 @@ export interface VerifiedFleetModel {
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
     | 'kia-grand-cerato';
-  modelYear: 2027;
+  modelYear: 2026 | 2027;
   bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
@@ -69,11 +69,11 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
   },
   {
     id: 'kia-sportage',
-    modelYear: 2027,
+    modelYear: 2026,
     bookingVehicleCategoryId: 'vip-suv',
     group: 'suv-family',
-    nameAr: 'كيا سبورتاج 2027',
-    nameEn: 'Kia Sportage 2027',
+    nameAr: 'كيا سبورتاج 2026',
+    nameEn: 'Kia Sportage 2026',
     passengers: 3,
     luggage: 3,
     colorConfirmed: true,
