@@ -68,6 +68,9 @@ test('admin assignment pool filters Premium SUV models by the approved vehicle-s
     getEligibleInternalAssignmentPool('van', 7, 10),
     ['Toyota Hiace M55 2027']
   );
+  assert.deepEqual(getEligibleInternalAssignmentPool('sedan_comfort', 3, 4), []);
+  assert.deepEqual(getEligibleInternalAssignmentPool('mini_van', 4, 1), []);
+  assert.deepEqual(getEligibleInternalAssignmentPool('van', 3, 2), []);
 });
 
 test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacity', () => {
