@@ -1,0 +1,39 @@
+name: Deploy Firestore Security Rules
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type DEPLOY to publish the Firestore rules to the configured production database"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-firestore-rules:
+    if: ${{ inputs.confirm_production == 'DEPLOY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Firestore rules in emulator
+        run: npm run test:firestore
+
+      - name: Deploy only the explicitly configured Firestore database rules
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          test -n "$FIREBASE_TOKEN" || { echo "::error::Missing repository secret FIREBASE_TOKEN"; exit 1; }
+          npx firebase-tools deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851 --non-interactive
