@@ -4,7 +4,8 @@ export type ServiceCategorySlug =
   | 'sedan-comfort'
   | 'premium'
   | 'mini-van'
-  | 'mini-van-premium';
+  | 'mini-van-premium'
+  | 'van';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -102,6 +103,21 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogImagePath: '/og/mini-van-premium.jpg',
     ogImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
   },
+  van: {
+    key: 'van',
+    slug: 'van',
+    path: '/services/van',
+    nameAr: 'فان',
+    nameEn: 'Van',
+    seoTitle: 'ليموزين فان Toyota Hiace من الإسكندرية للمجموعات | الوكيل',
+    metaDescription:
+      'خدمة فان Toyota Hiace M55 من الإسكندرية للمطارات والرحلات الجماعية، بسعة تصل إلى 10 ركاب و10 حقائب. أرسل تفاصيل المسار للحصول على عرض سعر.',
+    ogTitle: 'فان Toyota Hiace للمجموعات | Al Wakeel Limousine',
+    ogDescription:
+      'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
+    ogImagePath: '/og/van.jpg',
+    ogImageAltAr: 'فئة فان Toyota Hiace M55 من الوكيل لخدمات الليموزين',
+  },
 };
 
 export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = {
@@ -109,6 +125,7 @@ export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlu
   suv_premium: 'premium',
   mini_van: 'mini-van',
   mini_van_premium: 'mini-van-premium',
+  van: 'van',
 };
 
 export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
@@ -116,6 +133,7 @@ export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
   'premium',
   'mini-van',
   'mini-van-premium',
+  'van',
 ];
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
