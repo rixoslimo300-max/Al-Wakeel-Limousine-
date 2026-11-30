@@ -158,12 +158,12 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
               عدد الركاب والحقائب يحدد الاختيار… مش اسم السيارة
             </h2>
             <p className="font-body text-[#9A9A96] leading-relaxed">
-              من ليموزين سيدان للمسافر الفردي إلى فئات بريميوم وميني فان للعائلات والمجموعات، قارن السعة الفعلية للركاب والحقائب واختر مستوى الخدمة المناسب لرحلتك من الإسكندرية إلى المطارات أو الوجهات المتاحة. يظهر السعر المعتمد للمسارات المسعّرة، ويمكنك طلب عرض سعر لغيرها.
+              من السيدان للمسافر الفردي إلى بريميوم وميني فان للعائلات وفان للمجموعات الكبيرة، قارن السعة المعتمدة للركاب والحقائب واختر فئة الخدمة المناسبة لرحلتك من الإسكندرية إلى المطارات والوجهات المتاحة. يظهر السعر المعتمد للمسارات المسعّرة، ويمكنك طلب عرض سعر لغيرها.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 lg:gap-7">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-7">
           {ORDERED_SERVICE_CATEGORY_SPECS.map((spec, idx) => renderCategoryCard(spec, idx))}
         </div>
 
