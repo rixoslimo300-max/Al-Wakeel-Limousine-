@@ -1760,7 +1760,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     <span className="font-bold text-[#C9A96B] tabular-nums">
                                       {catQuote !== null
                                         ? `${catQuote.toLocaleString('en-US')} ج.م`
-                                        : 'بعد المراجعة'}
+                                        : 'عرض سعر بعد مراجعة التفاصيل'}
                                     </span>
                                   </div>
                                 </button>
