@@ -86,7 +86,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     fullLabelAr: 'Van — فان',
     descriptionAr:
       'فئة فان للمجموعات والحمولات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
-    legacyVehicleCategoryId: 'family-van',
+    legacyVehicleCategoryId: 'hiace-van',
     minPassengers: 1,
     maxPassengers: 10,
   },
