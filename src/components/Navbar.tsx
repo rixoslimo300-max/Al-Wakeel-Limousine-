@@ -265,7 +265,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               onClick={onOpenBooking}
               className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
             >
-              احجز رحلتك
+              <span className="sm:hidden">احجز</span>
+              <span className="hidden sm:inline">احجز رحلتك</span>
             </button>
 
             {/* Desktop Auth */}
