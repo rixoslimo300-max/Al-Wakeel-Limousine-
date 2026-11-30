@@ -422,52 +422,49 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               </div>
             </div>
 
-            {/* Drawer Account Footer */}
+            {/* Customer Account Footer */}
             <div className="p-5 border-t border-[#C9A96B]/20 bg-[#252525]/40">
-              {isGoogleUser && user ? (
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {profilePhoto && !avatarError ? (
-                      <img
-                        src={profilePhoto || undefined}
-                        alt={profileName}
-                        referrerPolicy="no-referrer"
-                        onError={() => setAvatarError(true)}
-                        className="w-9 h-9 rounded-full object-cover border border-[#C9A96B]/60 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#171717] border border-[#C9A96B]/40 flex items-center justify-center shrink-0">
-                        <UserIcon className="w-4 h-4 text-[#C9A96B]" />
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{profileName}</p>
-                      <p className="text-xs text-[#9A9A96] truncate" dir="ltr">{user.email}</p>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleNav('profile')}
+                  aria-label="فتح حسابي"
+                  aria-current={activeTab === 'profile' ? 'page' : undefined}
+                  className="flex-1 min-w-0 min-h-[58px] rounded-xl px-3 py-2 bg-[#252525] hover:bg-[#303030] border border-[#C9A96B]/25 hover:border-[#C9A96B]/50 flex items-center gap-3 text-right transition-colors"
+                >
+                  {isGoogleUser && profilePhoto && !avatarError ? (
+                    <img
+                      src={profilePhoto}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarError(true)}
+                      className="w-10 h-10 rounded-full object-cover border border-[#C9A96B]/60 shrink-0"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-[#171717] border border-[#C9A96B]/40 flex items-center justify-center shrink-0">
+                      <UserIcon className="w-4 h-4 text-[#C9A96B]" />
                     </div>
-                  </div>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-white">حسابي</span>
+                    <span className="block text-[11px] text-[#9A9A96] truncate">
+                      {isGoogleUser && user ? profileName : 'الملف الشخصي وإدارة حساب العميل'}
+                    </span>
+                  </span>
+                  <ChevronLeft className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                </button>
+                {isGoogleUser && (
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-xs text-red-300 hover:text-red-200 flex items-center gap-1.5 shrink-0"
+                    title="تسجيل الخروج"
+                    aria-label="تسجيل الخروج"
+                    className="w-10 h-10 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-[#9A9A96] hover:text-red-300 flex items-center justify-center shrink-0"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>خروج</span>
+                    <LogOut className="w-4 h-4" />
                   </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleLogin}
-                  className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 text-sm font-medium text-white flex items-center justify-center gap-2"
-                >
-                  {user?.isAnonymous ? (
-                    <Link2 className="w-4 h-4 text-[#C9A96B]" />
-                  ) : (
-                    <UserIcon className="w-4 h-4 text-[#C9A96B]" />
-                  )}
-                  <span>{user?.isAnonymous ? 'ربط جلسة الحجز بحساب جوجل' : 'تسجيل الدخول بحساب جوجل'}</span>
-                </button>
-              )}
+                )}
+              </div>
             </div>
 
           </div>
