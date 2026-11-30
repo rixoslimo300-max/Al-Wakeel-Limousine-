@@ -290,7 +290,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
               );
             })}
           </div>
-          <p className="font-body text-xs text-[#8996A3] leading-7 mt-7">هذه الصفحة تعرض الإطار العام للخدمة. وتُراجع التفاصيل الخاصة بكل رحلة وتُعتمد عند تأكيد الحجز.</p>
+          <p className="font-body text-xs text-[#9A9A96] leading-7 mt-7">هذه الصفحة تعرض الإطار العام للخدمة. وتُراجع التفاصيل الخاصة بكل رحلة وتُعتمد عند تأكيد الحجز.</p>
         </section>
       ) : (
         <section className="max-w-5xl mx-auto px-5 sm:px-8 py-9 sm:py-12">
