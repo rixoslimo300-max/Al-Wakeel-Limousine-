@@ -1695,6 +1695,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <p className="leading-relaxed">{pricingSummary.outboundCapacity.noticeAr}</p>
                         </div>
                       )}
+                      {pricingSummary.outboundCapacity?.exceedsMaxCapacity && (
+                        <a
+                          href={`https://wa.me/${OFFICIAL_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                            `مرحبًا، أحتاج إلى مراجعة ترتيب خاص لرحلة تتجاوز السعة القياسية. عدد الركاب: ${formData.passengersCount}، وعدد الحقائب: ${formData.luggageCount}. أرجو مراجعة إمكانية التنفيذ.`
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full min-h-[46px] px-4 py-3 rounded-xl bg-[#152438] hover:bg-[#1D3048] border border-[#C9A96B]/45 text-[#DFC89B] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <ExternalLink className="w-4 h-4 shrink-0" />
+                          طلب ترتيب خاص للحمولة
+                        </a>
+                      )}
 
                       {/* Render only capacity-eligible service categories; customers choose a service tier, never a vehicle model. */}
                       {allowedCategories.length > 0 && (
