@@ -166,7 +166,7 @@ export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   sedan_comfort: [
     'Hyundai Elantra CN7 2027',
     'Toyota Corolla 2027',
-    'Kia K4',
+    'Kia Grand Cerato 2027',
   ],
   suv_premium: [
     'Soueast S07 2027',
