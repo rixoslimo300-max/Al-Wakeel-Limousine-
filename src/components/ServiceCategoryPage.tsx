@@ -146,7 +146,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   return (
     <main className="bg-[#171717] text-[#F6F5F1] min-h-screen pb-14">
       {/* Top Breadcrumb & Direct Share Bar */}
-      <div className="bg-[#0B1522]/85 border-b border-[#C9A96B]/15">
+      <div className="bg-[#171717]/85 border-b border-[#C9A96B]/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="مسار التنقل" className="flex items-center gap-2 text-xs sm:text-sm text-[#9A9A96] min-w-0">
             <a
@@ -184,11 +184,11 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
       </div>
 
       {/* 1. Category Hero Section */}
-      <section className="border-b border-[#C9A96B]/15 bg-gradient-to-b from-[#0E1A29] to-[#171717]">
+      <section className="border-b border-[#C9A96B]/15 bg-gradient-to-b from-[#252525] to-[#171717]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             <div className="lg:col-span-6 lg:order-2">
-              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#0B1522] border border-[#C9A96B]/25 shadow-2xl shadow-black/40">
+              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#171717] border border-[#C9A96B]/25 shadow-2xl shadow-black/40">
                 {spec.heroImageUrl ? (
                   <img
                     src={spec.heroImageUrl}
@@ -210,7 +210,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B1522]/70 to-transparent pointer-events-none"
+                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#171717]/70 to-transparent pointer-events-none"
                 />
               </div>
             </div>
@@ -317,7 +317,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
         </div>
 
         <div className="bg-[#252525]/60 border border-[#C9A96B]/25 rounded-2xl p-3.5 sm:p-5 space-y-4">
-          <div className="relative bg-[#0B1522] rounded-xl overflow-hidden border border-[#C9A96B]/15">
+          <div className="relative bg-[#171717] rounded-xl overflow-hidden border border-[#C9A96B]/15">
             <div className="w-full max-w-4xl mx-auto aspect-[4/3] sm:max-h-[460px] flex items-center justify-center">
               <img
                 src={activeShot.imageUrl}
@@ -378,7 +378,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   aria-selected={isSelected}
                   aria-label={shot.titleAr || shot.altAr}
                   onClick={() => setActiveShotIdx(idx)}
-                  className={`rounded-xl overflow-hidden border transition-all bg-[#0B1522] ${
+                  className={`rounded-xl overflow-hidden border transition-all bg-[#171717] ${
                     isSelected
                       ? 'border-[#C9A96B] ring-2 ring-[#C9A96B]/40'
                       : 'border-[#C9A96B]/20 opacity-75 hover:opacity-100 hover:border-[#C9A96B]/55'
@@ -628,7 +628,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
             className="w-full max-w-5xl bg-[#171717] border border-[#C9A96B]/35 rounded-2xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#C9A96B]/20 bg-[#0B1522]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#C9A96B]/20 bg-[#171717]">
               <span className="text-sm font-semibold text-[#DFC89B]">
                 {activeShot.titleAr
                   ? `فئة ${spec.titleAr} · ${activeShot.titleAr}`
