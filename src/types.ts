@@ -86,6 +86,9 @@ export interface Booking {
   serviceCategory?: ServiceCategoryKey;
   serviceCategoryLabel?: string;
   pricingType?: 'fixed' | 'quote_required';
+  requiresCapacityReview?: boolean;
+  outboundPricingType?: 'fixed' | 'quote_required';
+  outboundPrice?: number | null;
   assignedVehicleModel?: string;
   assignedDriverName?: string;
   assignmentStatus?: 'unassigned' | 'assigned';
