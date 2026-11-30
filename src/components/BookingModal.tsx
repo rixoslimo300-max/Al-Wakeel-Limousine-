@@ -1680,8 +1680,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <Info className="w-4 h-4 text-[#C9A96B] shrink-0" />
                       <span>
                         {formData.passengersFromQuickBar
-                          ? 'حدد عدد الحقائب أولًا لعرض السيارات المناسبة والسعر المعتمد.'
-                          : 'حدد عدد الركاب وعدد الحقائب أولًا لعرض السيارات المناسبة والسعر المعتمد.'}
+                          ? 'حدد عدد الحقائب أولًا لعرض فئات الخدمة المناسبة والسعر المعتمد.'
+                          : 'حدد عدد الركاب وعدد الحقائب أولًا لعرض فئات الخدمة المناسبة والسعر المعتمد.'}
                       </span>
                     </div>
                   ) : (
@@ -1696,12 +1696,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                       )}
 
-                      {/* Render Eligible Service Categories Only (no Mini Van initially; never show model selectors) */}
+                      {/* Render only capacity-eligible service categories; customers choose a service tier, never a vehicle model. */}
                       {allowedCategories.length > 0 && (
                         <div className="space-y-2.5">
                           <label className="font-label text-[#91B9C8] flex items-center gap-1.5">
                             <Car className="w-4 h-4 text-[#C9A96B]" />
-                            <span>الفئة المخصصة المتاحة</span>
+                            <span>فئات الخدمة المناسبة لرحلتك</span>
                           </label>
 
                           <div
@@ -1751,11 +1751,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                         <Check className="w-3.5 h-3.5" />
                                       </span>
                                     </div>
-                                    {capSpec && (
-                                      <p className="text-[11px] text-[#91B9C8] tabular-nums">
-                                        حتى {capSpec.maxPassengers} ركاب · حتى {capSpec.maxLuggage} حقائب
-                                      </p>
-                                    )}
+                                    <p className="text-[11px] text-[#91B9C8] leading-relaxed">
+                                      {meta.descriptionAr}
+                                    </p>
                                   </div>
 
                                   <div className="pt-2 border-t border-[#C9A96B]/15 w-full flex items-center justify-between text-xs">
