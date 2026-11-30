@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allocateVehicleForTrip, calculateTripQuote, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
 import { buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
@@ -50,6 +50,24 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   const elevenPassengers = allocateVehicleForTrip({ passengersCount: 11, luggageCount: 0 });
   assert.equal(elevenPassengers.exceedsStandardVehicles, true);
   assert.deepEqual(elevenPassengers.allowedCategories, []);
+});
+
+test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
+  const threePassengersFourBags = getEligibleInternalAssignmentPool('suv_premium', 3, 4);
+  assert.deepEqual(threePassengersFourBags, ['Soueast S07 2027', 'Jetour X70']);
+
+  const threePassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 3, 3);
+  assert.ok(threePassengersThreeBags.includes('Hyundai Tucson 2026'));
+  assert.ok(threePassengersThreeBags.includes('Kia Sportage 2026'));
+
+  assert.deepEqual(
+    getEligibleInternalAssignmentPool('mini_van', 3, 5),
+    ['Mitsubishi Xpander 2027']
+  );
+  assert.deepEqual(
+    getEligibleInternalAssignmentPool('van', 7, 10),
+    ['Toyota Hiace M55 2027']
+  );
 });
 
 test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacity', () => {
