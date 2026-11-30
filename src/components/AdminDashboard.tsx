@@ -633,7 +633,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block font-label text-[#9A9A96] mb-1.5 text-xs">ميني فان بريميوم (ج.م)</label>
+                    <label className="block font-label text-[#9A9A96] mb-1.5 text-xs">ميني فان فخمة (ج.م)</label>
                     <input
                       type="number"
                       min={0}
@@ -779,7 +779,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                       <div className="bg-[#101D2D] rounded-xl p-3">
-                        <span className="text-[#9A9A96] block text-xs">ميني فان بريميوم (Carnival)</span>
+                        <span className="text-[#9A9A96] block text-xs">ميني فان فخمة (Carnival)</span>
                         <span className={rule.miniVanPremiumPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
                           {rule.miniVanPremiumPrice ? `${rule.miniVanPremiumPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
                         </span>
