@@ -235,7 +235,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       natureAr:
         'عندما لا تكفيك حدود السيدان، تمنحك فئة بريميوم مساحة أوسع وارتفاع جلوس أكبر، مع بيان واضح لما تستوعبه من ركاب وحقائب قبل اتخاذ القرار.',
       audienceAr:
-        'تناسب S07 وJetour X70 حتى 3 ركاب مع 4 حقائب أو 5 ركاب مع حقيبة واحدة. وتُخصص Tucson وSportage حتى 3 ركاب و3 حقائب.',
+        'تتفاوت السعة داخل فئة بريميوم وفق الفئة الفرعية المتاحة؛ ويعرض الحجز الخيارات المتوافقة فقط مع عدد الركاب والحقائب.',
       tripTypesAr:
         'اخترها لانتقالات الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو سفنكس، وكذلك للرحلات الخاصة بين المدن والوجهات المتاحة وفق تفاصيل المسار.',
       customerValueAr:
@@ -346,11 +346,11 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     cardSummaryAr:
       'فئة ميني فان للمجموعات الصغيرة: حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. السعر بعد مراجعة تفاصيل الرحلة.',
     heroEyebrowAr: 'ليموزين ميني فان للعائلات · Mini Van',
-    heroTitleAr: 'مساحة أوسع لرحلتك مع Mitsubishi Xpander',
+    heroTitleAr: 'مساحة عائلية أوسع لرحلتك',
     heroSubtitleAr:
       'فئة ميني فان مستقلة بمساحة عائلية عملية، بسعة معتمدة حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار لمراجعة السعر.',
     heroImageUrl: miniVanHero,
-    heroImageAltAr: 'سيارة Mitsubishi Xpander تمثل فئة ميني فان من الوكيل',
+    heroImageAltAr: 'الصورة التمثيلية لفئة ميني فان من الوكيل',
     capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 5 حقائب وفق عدد الركاب',
     capacityRuleSummaryAr:
@@ -390,7 +390,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'xpander-hero',
         titleAr: 'التصميم الخارجي',
-        altAr: 'Mitsubishi Xpander تمثل فئة ميني فان',
+        altAr: 'الصورة التمثيلية لفئة ميني فان',
         imageUrl: miniVanHero,
         aspect: '16:9',
         width: 1000,
@@ -408,7 +408,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'xpander-seating',
         titleAr: 'المقاعد والمساحة الداخلية',
-        altAr: 'مقاعد Mitsubishi Xpander',
+        altAr: 'المقاعد الداخلية لفئة ميني فان',
         imageUrl: miniVanFamilySeating,
         aspect: '4:3',
         width: 1200,
@@ -417,7 +417,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'xpander-finish',
         titleAr: 'تفاصيل المركبة',
-        altAr: 'تفاصيل Mitsubishi Xpander',
+        altAr: 'تفاصيل مركبة فئة ميني فان',
         imageUrl: miniVanFinish,
         aspect: '4:3',
         width: 1200,
@@ -431,7 +431,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
           'تستوعب حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. وتُراجع التركيبات الأخرى قبل إتاحة الفئة.',
       },
       {
-        questionAr: 'هل Mini Van هي Toyota Hiace؟',
+        questionAr: 'ما الفرق بين فئة Mini Van وفئة Van؟',
         answerAr:
           'لا. Mini Van فئة مستقلة للمجموعات الصغيرة، أما Van فهي فئة للمجموعات الأكبر بسعة تصل إلى 10 ركاب و10 حقائب.',
       },
@@ -452,7 +452,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     cardSummaryAr:
       'فئة Van للمجموعات حتى 10 ركاب و10 حقائب. أرسل تفاصيل الرحلة لمراجعة السعر.',
     heroEyebrowAr: 'نقل جماعي خاص · Van',
-    heroTitleAr: 'مساحة واسعة للمجموعات مع Toyota Hiace M55',
+    heroTitleAr: 'مساحة واسعة للمجموعات والرحلات الجماعية',
     heroSubtitleAr:
       'فئة Van مستقلة للمجموعات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب. يُراجع السعر وفق المسار والموعد وتفاصيل الرحلة.',
     heroImageUrl: vanHero,
@@ -495,7 +495,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     galleryShots: [
       {
         id: 'hiace-hero',
-        titleAr: 'Toyota Hiace M55',
+        titleAr: 'مساحة Van للمجموعات',
         altAr: 'صورة تمثيلية لمركبة فئة Van',
         imageUrl: vanHero,
         aspect: '16:9',
@@ -505,7 +505,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'hiace-seating',
         titleAr: 'المقصورة الداخلية',
-        altAr: 'المقاعد الداخلية في Toyota Hiace M55',
+        altAr: 'المقاعد الداخلية لفئة Van',
         imageUrl: vanSeating,
         aspect: '4:3',
         width: 1200,
