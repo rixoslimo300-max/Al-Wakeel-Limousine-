@@ -816,7 +816,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               {categoryLabel}
                             </span>
                             {booking.hasReturnTrip && (
-                              <span className="text-xs bg-blue-500/15 text-blue-300 px-2.5 py-1 rounded-lg border border-blue-500/30 inline-flex items-center gap-1">
+                              <span className="text-xs bg-[#C9A96B]/10 text-[#DFC89B] px-2.5 py-1 rounded-lg border border-[#C9A96B]/30 inline-flex items-center gap-1">
                                 <ArrowLeftRight className="w-3 h-3" />
                                 ذهاب وعودة
                               </span>
@@ -1285,7 +1285,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             driver.status === 'available'
                               ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
                               : driver.status === 'on_trip'
-                                ? 'bg-blue-500/10 text-blue-300 border-blue-500/30'
+                                ? 'bg-[#C9A96B]/10 text-[#DFC89B] border-[#C9A96B]/30'
                                 : 'bg-slate-500/10 text-slate-300 border-slate-500/30'
                           }`}
                         >
