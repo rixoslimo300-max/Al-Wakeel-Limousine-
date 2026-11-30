@@ -774,7 +774,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       aria-labelledby="booking-modal-title"
       dir="rtl"
     >
-      <div className="relative w-full max-w-3xl bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
+      <div className="relative w-full max-w-3xl h-[92dvh] max-h-[92dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-7 py-4 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
@@ -801,7 +801,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        <div className="p-4 sm:p-7 space-y-5 max-h-[86vh] overflow-y-auto">
+        <div className="flex-1 min-h-0 p-4 sm:p-7 space-y-5 overflow-y-auto overscroll-contain">
 
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
