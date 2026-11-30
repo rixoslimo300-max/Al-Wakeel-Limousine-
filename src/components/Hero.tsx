@@ -47,7 +47,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
 
       {/* MOBILE & TABLET: image first, concise copy and actions below */}
       <div className="lg:hidden relative z-10">
-        <div className="aw-royal-media relative w-full aspect-[16/10] overflow-hidden bg-[#0B1522]">
+        <div className="aw-royal-media relative w-full aspect-[16/10] overflow-hidden bg-[#171717]">
           <picture>
             <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
             <img
@@ -101,7 +101,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
 
       {/* DESKTOP: cinematic vehicle image with restrained editorial framing */}
       <div className="hidden lg:flex relative z-10 min-h-[78vh] max-h-[860px] items-center">
-        <div className="absolute inset-0 z-0 overflow-hidden bg-[#0B1522]">
+        <div className="absolute inset-0 z-0 overflow-hidden bg-[#171717]">
           <img
             ref={imageRef}
             src={heroSuvImg}

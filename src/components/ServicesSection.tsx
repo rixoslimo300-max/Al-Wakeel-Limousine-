@@ -153,7 +153,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   className="relative cursor-pointer h-full bg-[#101010] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
                 >
                   {/* Clean 16:9 Category Visual — Covered by the card's accessible stretched link */}
-                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
+                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#171717]">
                     <img
                       src={item.image}
                       alt={item.alt}
@@ -282,7 +282,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   category: 'sedan_comfort',
                 })
               }
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#242424] hover:bg-[#1c2f48] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
             >
               طلب عرض سعر لمسار آخر
             </button>

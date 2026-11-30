@@ -30,7 +30,7 @@ export const Footer: React.FC<FooterProps> = ({
   return (
     <footer
       id="contact-footer"
-      className="bg-[#0B1522] text-[#F6F5F1] border-t border-[#C9A96B]/20 pt-10 pb-8 sm:pt-14 sm:pb-10"
+      className="bg-[#171717] text-[#F6F5F1] border-t border-[#C9A96B]/20 pt-10 pb-8 sm:pt-14 sm:pb-10"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
         

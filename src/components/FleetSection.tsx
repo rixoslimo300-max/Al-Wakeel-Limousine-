@@ -44,7 +44,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
           className="relative cursor-pointer h-full bg-[#242424] border border-[#C9A96B]/25 hover:border-[#C9A96B]/75 hover:shadow-xl hover:shadow-black/35 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
         >
           {/* 16:9 Category Visual — Covered by the full-card accessible link */}
-          <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
+          <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#171717]">
             <img
               src={spec.heroImageUrl}
               alt={spec.heroImageAltAr}

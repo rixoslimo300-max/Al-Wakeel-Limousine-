@@ -138,9 +138,9 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   };
 
   return (
-    <main className="bg-[#101D2D] text-[#F6F5F1] min-h-screen pb-14">
+    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
       {/* Top Breadcrumb & Direct Share Bar */}
-      <div className="bg-[#0B1522]/85 border-b border-[#C9A96B]/15">
+      <div className="bg-[#171717]/85 border-b border-[#C9A96B]/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="مسار التنقل" className="flex items-center gap-2 text-xs sm:text-sm text-[#9A9A96] min-w-0">
             <a
@@ -168,7 +168,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
             <button
               type="button"
               onClick={handleShare}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#152438] hover:bg-[#1D3048] border border-[#C9A96B]/30 text-xs sm:text-sm text-[#F6F5F1] font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/30 text-xs sm:text-sm text-[#F6F5F1] font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <Share2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
               <span>مشاركة الفئة</span>
@@ -178,11 +178,11 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
       </div>
 
       {/* 1. Category Hero Section */}
-      <section className="border-b border-[#C9A96B]/15 bg-gradient-to-b from-[#0E1A29] to-[#101D2D]">
+      <section className="border-b border-[#C9A96B]/15 bg-gradient-to-b from-[#171717] to-[#101010]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
             <div className="lg:col-span-6 lg:order-2">
-              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#0B1522] border border-[#C9A96B]/25 shadow-2xl shadow-black/40">
+              <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-[#171717] border border-[#C9A96B]/25 shadow-2xl shadow-black/40">
                 <img
                   src={spec.heroImageUrl}
                   alt={spec.heroImageAltAr}
@@ -196,7 +196,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 />
                 <div
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0B1522]/70 to-transparent pointer-events-none"
+                  className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#171717]/70 to-transparent pointer-events-none"
                 />
               </div>
             </div>
@@ -226,14 +226,14 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   <span>{spec.luggageSummaryAr}</span>
                 </span>
                 <span className="text-[#C9A96B]/40" aria-hidden="true">·</span>
-                <span className="text-[#91B9C8]">{spec.pricingHeadlineAr}</span>
+                <span className="text-[#DFC89B]">{spec.pricingHeadlineAr}</span>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => onBookCategory(spec.categoryKey)}
-                  className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm sm:text-base shadow-lg transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <span>احجز هذه الفئة</span>
                   <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -242,7 +242,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 <button
                   type="button"
                   onClick={handleShare}
-                  className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl bg-[#152438] hover:bg-[#1C2F48] border border-[#C9A96B]/30 text-[#F6F5F1] font-medium text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="w-full sm:w-auto min-h-[48px] px-5 py-3 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/30 text-[#F6F5F1] font-medium text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Copy className="w-4 h-4 text-[#C9A96B] shrink-0" />
                   <span>مشاركة الفئة</span>
@@ -263,19 +263,19 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 text-right">
-          <article className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
+          <article className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
             <h3 className="font-subheading text-[#DFC89B]">ما المشكلة التي تحلها لك؟</h3>
             <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{spec.editorialIntro.natureAr}</p>
           </article>
-          <article className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
+          <article className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
             <h3 className="font-subheading text-[#DFC89B]">هل تستوعب رحلتكم؟</h3>
             <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{spec.editorialIntro.audienceAr}</p>
           </article>
-          <article className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
+          <article className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
             <h3 className="font-subheading text-[#DFC89B]">إلى أين تناسبك الرحلة؟</h3>
             <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{spec.editorialIntro.tripTypesAr}</p>
           </article>
-          <article className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
+          <article className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2">
             <h3 className="font-subheading text-[#DFC89B]">ما القيمة التي تحصل عليها؟</h3>
             <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{spec.editorialIntro.customerValueAr}</p>
           </article>
@@ -294,15 +294,15 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
-            className="self-start sm:self-end min-h-[42px] px-4 py-2 rounded-xl bg-[#152438] hover:bg-[#1C2F48] border border-[#C9A96B]/30 text-xs sm:text-sm text-[#DFC89B] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+            className="self-start sm:self-end min-h-[42px] px-4 py-2 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/30 text-xs sm:text-sm text-[#DFC89B] inline-flex items-center gap-2 transition-colors whitespace-nowrap"
           >
             <Maximize2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
             <span>عرض بالحجم الكامل</span>
           </button>
         </div>
 
-        <div className="bg-[#152438]/60 border border-[#C9A96B]/25 rounded-2xl p-3.5 sm:p-5 space-y-4">
-          <div className="relative bg-[#0B1522] rounded-xl overflow-hidden border border-[#C9A96B]/15">
+        <div className="bg-[#242424]/60 border border-[#C9A96B]/25 rounded-2xl p-3.5 sm:p-5 space-y-4">
+          <div className="relative bg-[#171717] rounded-xl overflow-hidden border border-[#C9A96B]/15">
             <div className="w-full max-w-4xl mx-auto aspect-[4/3] sm:max-h-[460px] flex items-center justify-center">
               <img
                 src={activeShot.imageUrl}
@@ -324,7 +324,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 )
               }
               aria-label="الصورة السابقة"
-              className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
+              className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101010]/85 hover:bg-[#C9A96B] text-white hover:text-[#101010] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -335,7 +335,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 setActiveShotIdx((prev) => (prev + 1) % spec.galleryShots.length)
               }
               aria-label="الصورة التالية"
-              className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
+              className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101010]/85 hover:bg-[#C9A96B] text-white hover:text-[#101010] border border-[#C9A96B]/35 flex items-center justify-center transition-colors shadow-lg"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -363,7 +363,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   aria-selected={isSelected}
                   aria-label={shot.titleAr || shot.altAr}
                   onClick={() => setActiveShotIdx(idx)}
-                  className={`rounded-xl overflow-hidden border transition-all bg-[#0B1522] ${
+                  className={`rounded-xl overflow-hidden border transition-all bg-[#171717] ${
                     isSelected
                       ? 'border-[#C9A96B] ring-2 ring-[#C9A96B]/40'
                       : 'border-[#C9A96B]/20 opacity-75 hover:opacity-100 hover:border-[#C9A96B]/55'
@@ -403,7 +403,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               {spec.experienceBenefits.map((benefit) => (
                 <div
                   key={benefit.titleAr}
-                  className="bg-[#152438]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2"
+                  className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2"
                 >
                   <h3 className="font-subheading text-white">{benefit.titleAr}</h3>
                   <p className="font-sub text-[#9A9A96] leading-relaxed">{benefit.detailAr}</p>
@@ -414,7 +414,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
 
           <div className="lg:col-span-5 space-y-5 text-right">
             {/* Capacity & Allocation Rules */}
-            <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-2 text-[#C9A96B] font-label">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>المساحة المناسبة لرحلتك</span>
@@ -422,11 +422,11 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
 
               <div className="space-y-2.5 text-sm border-y border-[#C9A96B]/20 py-3.5 tabular-nums">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#91B9C8]">سعة الركاب:</span>
+                  <span className="text-[#DFC89B]">سعة الركاب:</span>
                   <span className="font-bold text-white">{spec.capacitySummaryAr}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#91B9C8]">سعة الحقائب:</span>
+                  <span className="text-[#DFC89B]">سعة الحقائب:</span>
                   <span className="font-bold text-white">{spec.luggageSummaryAr}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -442,7 +442,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               <div className="pt-2 space-y-3">
                 <h3 className="font-subheading text-white">اعرف تكلفة الرحلة أو اطلب عرض سعر</h3>
                 {spec.supportsAirportFixedPricing ? (
-                  <div className="divide-y divide-[#C9A96B]/15 border border-[#C9A96B]/20 rounded-xl overflow-hidden bg-[#101D2D]/70">
+                  <div className="divide-y divide-[#C9A96B]/15 border border-[#C9A96B]/20 rounded-xl overflow-hidden bg-[#101010]/70">
                     {AIRPORT_ROUTES.map((route) => {
                       const price = resolveRoutePrice(route.origin, route.destination);
                       return (
@@ -455,7 +455,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                               destination: route.destination,
                             })
                           }
-                          className="w-full px-4 py-3 hover:bg-[#152438] transition-colors flex items-center justify-between gap-3 text-right"
+                          className="w-full px-4 py-3 hover:bg-[#242424] transition-colors flex items-center justify-between gap-3 text-right"
                         >
                           <span className="text-xs sm:text-sm text-[#F6F5F1] flex items-center gap-2">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
@@ -471,7 +471,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                     })}
                   </div>
                 ) : (
-                  <div className="bg-[#101D2D]/85 border border-[#C9A96B]/25 rounded-xl p-4 space-y-1.5">
+                  <div className="bg-[#101010]/85 border border-[#C9A96B]/25 rounded-xl p-4 space-y-1.5">
                     <p className="font-bold text-[#DFC89B] text-sm">{QUOTE_REVIEW_MESSAGE_AR}</p>
                     <p className="font-sub text-[#9A9A96] leading-relaxed">
                       أرسل تفاصيل رحلتك للحصول على عرض سعر مناسب.
@@ -483,7 +483,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               <button
                 type="button"
                 onClick={() => onBookCategory(spec.categoryKey)}
-                className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
+                className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
               >
                 <span>احجز هذه الفئة</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -509,7 +509,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           {spec.geoFaqItems.map((qa) => (
             <article
               key={qa.questionAr}
-              className="bg-[#152438]/70 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2.5"
+              className="bg-[#242424]/70 border border-[#C9A96B]/20 rounded-2xl p-5 space-y-2.5"
             >
               <h3 className="font-subheading text-white leading-snug">{qa.questionAr}</h3>
               <p className="font-sub text-[#9A9A96] leading-relaxed">{qa.answerAr}</p>
@@ -531,13 +531,13 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   e.preventDefault();
                   onNavigateCategory(other.slug);
                 }}
-                className="group bg-[#152438]/80 hover:bg-[#152438] border border-[#C9A96B]/20 hover:border-[#C9A96B]/60 rounded-2xl p-4 flex items-center justify-between gap-3 transition-colors"
+                className="group bg-[#242424]/80 hover:bg-[#242424] border border-[#C9A96B]/20 hover:border-[#C9A96B]/60 rounded-2xl p-4 flex items-center justify-between gap-3 transition-colors"
               >
                 <div className="min-w-0 space-y-1">
                   <p className="font-card-heading text-white group-hover:text-[#DFC89B] truncate">
                     {other.titleAr}
                   </p>
-                  <p className="text-xs text-[#91B9C8] truncate tabular-nums">
+                  <p className="text-xs text-[#DFC89B] truncate tabular-nums">
                     {other.capacitySummaryAr}
                   </p>
                 </div>
@@ -547,7 +547,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           </div>
         </div>
 
-        <div className="bg-[#152438] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
+        <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <div className="space-y-1.5">
             <h2 className="font-section-heading text-white">هل وجدت الفئة المناسبة لرحلتك؟</h2>
             <p className="font-sub text-[#9A9A96]">
@@ -558,7 +558,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
             <button
               type="button"
               onClick={() => onBookCategory(spec.categoryKey)}
-              className="min-h-[48px] px-6 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold text-sm sm:text-base inline-flex items-center gap-2 transition-all whitespace-nowrap"
+              className="min-h-[48px] px-6 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center gap-2 transition-all whitespace-nowrap"
             >
               <span>احجز هذه الفئة</span>
               <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -567,13 +567,13 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               href={OFFICIAL_WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[48px] px-5 py-3 rounded-xl bg-[#101D2D] border border-[#C9A96B]/30 text-sm font-medium text-[#F6F5F1] hover:border-[#C9A96B] inline-flex items-center whitespace-nowrap"
+              className="min-h-[48px] px-5 py-3 rounded-xl bg-[#101010] border border-[#C9A96B]/30 text-sm font-medium text-[#F6F5F1] hover:border-[#C9A96B] inline-flex items-center whitespace-nowrap"
             >
               تواصل واتساب
             </a>
             <a
               href={OFFICIAL_TEL_HREF}
-              className="min-h-[48px] px-4 py-3 rounded-xl bg-[#101D2D] border border-[#C9A96B]/20 text-xs sm:text-sm text-[#91B9C8] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[48px] px-4 py-3 rounded-xl bg-[#101010] border border-[#C9A96B]/20 text-xs sm:text-sm text-[#DFC89B] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap"
               dir="ltr"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
@@ -586,17 +586,17 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
       {/* Lightbox Modal (only mounts when expanded by user) */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#070E17]/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-[#101010]/92 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={`معرض فئة ${spec.titleAr}`}
           onClick={() => setLightboxOpen(false)}
         >
           <div
-            className="w-full max-w-5xl bg-[#101D2D] border border-[#C9A96B]/35 rounded-2xl overflow-hidden shadow-2xl"
+            className="w-full max-w-5xl bg-[#101010] border border-[#C9A96B]/35 rounded-2xl overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#C9A96B]/20 bg-[#0B1522]">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#C9A96B]/20 bg-[#171717]">
               <span className="text-sm font-semibold text-[#DFC89B]">
                 {activeShot.titleAr
                   ? `فئة ${spec.titleAr} · ${activeShot.titleAr}`
@@ -606,12 +606,12 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 type="button"
                 onClick={() => setLightboxOpen(false)}
                 aria-label="إغلاق المعرض"
-                className="w-9 h-9 rounded-lg bg-[#152438] text-white flex items-center justify-center hover:bg-[#1D3048]"
+                className="w-9 h-9 rounded-lg bg-[#242424] text-white flex items-center justify-center hover:bg-[#303030]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="relative bg-[#070E17] flex items-center justify-center p-2 sm:p-4">
+            <div className="relative bg-[#101010] flex items-center justify-center p-2 sm:p-4">
               <img
                 src={activeShot.imageUrl}
                 alt={activeShot.altAr}
@@ -627,7 +627,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   )
                 }
                 aria-label="الصورة السابقة"
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center"
+                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101010]/85 hover:bg-[#C9A96B] text-white hover:text-[#101010] border border-[#C9A96B]/35 flex items-center justify-center"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -637,7 +637,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   setActiveShotIdx((prev) => (prev + 1) % spec.galleryShots.length)
                 }
                 aria-label="الصورة التالية"
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101D2D]/85 hover:bg-[#C9A96B] text-white hover:text-[#101D2D] border border-[#C9A96B]/35 flex items-center justify-center"
+                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#101010]/85 hover:bg-[#C9A96B] text-white hover:text-[#101010] border border-[#C9A96B]/35 flex items-center justify-center"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
