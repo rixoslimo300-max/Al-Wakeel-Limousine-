@@ -807,7 +807,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                 {VERIFIED_FLEET_MODELS.map((m) => (
                   <div key={m.id} className="bg-[#242424] border border-[#C9A96B]/20 rounded-2xl overflow-hidden shadow-xl">
-                    <div className="aspect-video w-full overflow-hidden bg-[#0B1522]">
+                    <div className="aspect-video w-full overflow-hidden bg-[#171717]">
                       <SafeImage
                         src={m.imageUrl}
                         alt={`${m.nameAr} (${m.nameEn})`}
@@ -867,7 +867,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* Pricing & Internal Vehicle Assignment Modal */}
       {selectedBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/85 backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#171717]/85 backdrop-blur-md overflow-y-auto">
           <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 text-right shadow-2xl text-[#F6F5F1] my-6">
             <div>
               <h3 className="font-card-heading text-white">التسعير النهائي والتخصيص الداخلي للمركبة</h3>
