@@ -534,17 +534,17 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
   'mini-van-premium': {
     slug: 'mini-van-premium',
     categoryKey: 'mini_van_premium',
-    titleAr: 'ميني فان بريميوم',
+    titleAr: 'ميني فان فخمة',
     titleEn: 'Premium Mini Van',
     cardHeadlineAr: 'ضيافة أرقى ومساحة محسوبة ضمن سعة معتمدة',
     cardSummaryAr:
       'لرحلة خاصة بمستوى ضيافة أعلى، ضمن سعة محددة: 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل التأكيد.',
-    heroEyebrowAr: 'ليموزين ميني فان بريميوم للضيافة الخاصة · Premium Mini Van',
-    heroTitleAr: 'استقبال يليق بضيوفك… ميني فان بريميوم',
+    heroEyebrowAr: 'ليموزين ميني فان فخمة للضيافة الخاصة · Premium Mini Van',
+    heroTitleAr: 'استقبال يليق بضيوفك… ميني فان فخمة',
     heroSubtitleAr:
       'فئة ضيافة مستقلة لرحلات الإسكندرية والمطارات، تستوعب حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة. أدخل الوجهة والموعد والحمولة لطلب مراجعة السعر قبل إرسال الحجز.',
     heroImageUrl: carnivalHero,
-    heroImageAltAr: 'فئة ميني فان بريميوم الفاخرة من الوكيل لخدمات الليموزين',
+    heroImageAltAr: 'فئة ميني فان فخمة الفاخرة من الوكيل لخدمات الليموزين',
     capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 5 حقائب كحد أقصى',
     capacityRuleSummaryAr:
@@ -585,7 +585,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         id: 'vip-van-hero',
         titleAr: 'أناقة التصميم الخارجي',
         captionAr: 'حضور فاخر يليق باستقبالات كبار الشخصيات ورحلات الضيافة الراقية.',
-        altAr: 'سيارة فئة ميني فان بريميوم من الوكيل لخدمات الليموزين',
+        altAr: 'سيارة فئة ميني فان فخمة من الوكيل لخدمات الليموزين',
         imageUrl: carnivalHero,
         aspect: '16:9',
         width: 1000,
@@ -595,7 +595,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         id: 'vip-van-seating',
         titleAr: 'تجربة الجلوس والرحابة',
         captionAr: 'مقاعد رحبة ومريحة تمنح ركاب الفئة أعلى مستويات الاسترخاء.',
-        altAr: 'مقاعد الركاب الفاخرة في فئة ميني فان بريميوم',
+        altAr: 'مقاعد الركاب الفاخرة في فئة ميني فان فخمة',
         imageUrl: carnivalVipSeating,
         aspect: '4:3',
         width: 1200,
@@ -605,7 +605,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         id: 'vip-van-front',
         titleAr: 'تفاصيل التصميم',
         captionAr: 'ملامح راقية تعكس طابع الفخامة الهادئة في كل مشوار.',
-        altAr: 'تفاصيل التصميم الخارجي لفئة ميني فان بريميوم',
+        altAr: 'تفاصيل التصميم الخارجي لفئة ميني فان فخمة',
         imageUrl: carnivalFront,
         aspect: '4:3',
         width: 1200,
@@ -615,7 +615,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         id: 'vip-van-interior',
         titleAr: 'أجواء المقصورة الداخلية',
         captionAr: 'مقصورة هادئة بتجهيزات جلدية متكاملة ومعايير ضيافة تنفيذية.',
-        altAr: 'أجواء المقصورة الداخلية في فئة ميني فان بريميوم',
+        altAr: 'أجواء المقصورة الداخلية في فئة ميني فان فخمة',
         imageUrl: carnivalInterior,
         aspect: '4:3',
         width: 1200,
@@ -624,7 +624,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'vip-van-finish',
         titleAr: 'تفاصيل تعكس مستوى الفئة',
-        altAr: 'تفاصيل تعكس الفخامة والجودة في فئة ميني فان بريميوم',
+        altAr: 'تفاصيل تعكس الفخامة والجودة في فئة ميني فان فخمة',
         imageUrl: carnivalFinish,
         aspect: '4:3',
         width: 1200,
@@ -633,17 +633,17 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     ],
     geoFaqItems: [
       {
-        questionAr: 'ما شروط أهلية حجز فئة ميني فان بريميوم؟',
+        questionAr: 'ما شروط أهلية حجز فئة ميني فان فخمة؟',
         answerAr:
-          'تتاح فئة ميني فان بريميوم حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. التركيبات الأخرى لا تُعتمد تلقائيًا.',
+          'تتاح فئة ميني فان فخمة حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. التركيبات الأخرى لا تُعتمد تلقائيًا.',
       },
       {
-        questionAr: 'هل يظهر سعر ثابت لفئة ميني فان بريميوم؟',
+        questionAr: 'هل يظهر سعر ثابت لفئة ميني فان فخمة؟',
         answerAr:
           'نظرًا للطبيعة الفاخرة والمخصصة لهذه الفئة، يتم تحديد السعر بدقة وفق المسار والتوقيت وتعرض حالة التسعير عبارة «السعر بعد مراجعة تفاصيل الرحلة».',
       },
       {
-        questionAr: 'كيف أطلب ميني فان بريميوم من الإسكندرية أو المطارات؟',
+        questionAr: 'كيف أطلب ميني فان فخمة من الإسكندرية أو المطارات؟',
         answerAr:
           'أدخل نقطة التحرك والوجهة والتاريخ والوقت، ثم عدد الركاب والحقائب ضمن الحد الأقصى للفئة. راجع السعر الذي يظهر بعد مراجعة التفاصيل، ثم أرسل طلب الحجز لتأكيده مع الإدارة.',
       },
