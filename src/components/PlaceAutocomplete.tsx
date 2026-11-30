@@ -124,7 +124,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         <div
           id={`${id}-suggestions`}
           role="listbox"
-          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#101D2D] shadow-2xl shadow-black/40"
+          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
         >
           {status === 'loading' && (
             <p className="px-3 py-3 text-xs text-[#91B9C8]" role="status">
