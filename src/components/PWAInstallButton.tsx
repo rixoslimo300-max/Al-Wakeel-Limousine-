@@ -40,9 +40,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         onClick={install}
         type="button"
         aria-label="تثبيت تطبيق الوكيل ليموزين"
-        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C9A96B] to-[#b38f52] hover:brightness-110 text-[#101D2D] text-xs font-bold shadow-md shadow-[#C9A96B]/20 transition active:scale-95 whitespace-nowrap ${className}`}
+        className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#C9A96B] to-[#b38f52] hover:brightness-110 text-[#171717] text-xs font-bold shadow-md shadow-[#C9A96B]/20 transition active:scale-95 whitespace-nowrap ${className}`}
       >
-        <Smartphone className="w-4 h-4 shrink-0 text-[#101D2D]" />
+        <Smartphone className="w-4 h-4 shrink-0 text-[#171717]" />
         <span>تثبيت التطبيق</span>
       </button>
     );
@@ -56,7 +56,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           onClick={() => setShowIOSGuide(true)}
           type="button"
           aria-label="تعليمات تثبيت التطبيق على آيفون"
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C9A96B]/35 bg-[#101D2D]/80 hover:bg-[#101D2D] text-[#DFC89B] text-xs font-medium transition ${className}`}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C9A96B]/35 bg-[#171717]/80 hover:bg-[#171717] text-[#DFC89B] text-xs font-medium transition ${className}`}
         >
           <Download className="w-3.5 h-3.5 text-[#C9A96B]" />
           <span>تثبيت على iOS</span>
@@ -64,7 +64,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
         {showIOSGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-[#101D2D] border border-[#C9A96B]/40 p-6 shadow-2xl text-white text-right">
+            <div className="w-full max-w-sm rounded-2xl bg-[#171717] border border-[#C9A96B]/40 p-6 shadow-2xl text-white text-right">
               <div className="flex items-center justify-between pb-3 border-b border-[#C9A96B]/20 mb-4">
                 <h3 className="text-base font-bold text-[#DFC89B]">تثبيت تطبيق الوكيل على iPhone / iPad</h3>
                 <button
@@ -106,7 +106,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-xl bg-[#C9A96B] py-2.5 text-sm font-bold text-[#101D2D] hover:bg-[#d4b679] transition"
+                className="mt-5 w-full rounded-xl bg-[#C9A96B] py-2.5 text-sm font-bold text-[#171717] hover:bg-[#d4b679] transition"
               >
                 فهمت ذلك
               </button>
