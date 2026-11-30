@@ -57,6 +57,11 @@ const unverifiedAdminDb = () =>
     email: ADMIN_EMAIL,
     email_verified: false,
   }).firestore();
+const managerDb = () =>
+  testEnv.authenticatedContext("manager-uid", {
+    email: "manager@example.com",
+    email_verified: true,
+  }).firestore();
 
 before(async () => {
   const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -368,6 +373,63 @@ describe("Firestore booking rules", () => {
     }));
     await assertSucceeds(deleteDoc(doc(ownerDb(), "customers/customer-uid-1/addresses/home")));
   });
+
+
+describe("Super Admin controlled admin registry", () => {
+  const managerRecord = {
+    uid: "manager-uid",
+    email: "manager@example.com",
+    displayName: "Operations Manager",
+    role: "operations",
+    active: true,
+    permissions: ["bookings.read", "drivers.manage"],
+    createdAt: "2026-11-30T10:00:00.000Z",
+    updatedAt: "2026-11-30T10:00:00.000Z",
+  };
+
+  it("allows only the verified Super Admin to create a scoped admin assignment", async () => {
+    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "adminUsers/manager-uid"), managerRecord));
+    await assertFails(setDoc(doc(unverifiedAdminDb(), "adminUsers/another-manager"), {
+      ...managerRecord, uid: "another-manager",
+    }));
+    await assertFails(setDoc(doc(ownerDb(), "adminUsers/customer-admin"), {
+      ...managerRecord, uid: "customer-admin",
+    }));
+  });
+
+  it("prevents an administrator from granting, changing, or revoking any admin role", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerRecord);
+    });
+    await assertFails(updateDoc(doc(managerDb(), "adminUsers/manager-uid"), {
+      active: false,
+      updatedAt: "2026-11-30T11:00:00.000Z",
+    }));
+    await assertFails(deleteDoc(doc(managerDb(), "adminUsers/manager-uid")));
+    await assertFails(setDoc(doc(managerDb(), "adminUsers/another-manager"), managerRecord));
+  });
+
+  it("allows an administrator to read only their own assignment", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerRecord);
+    });
+    await assertSucceeds(getDoc(doc(managerDb(), "adminUsers/manager-uid")));
+    await assertFails(getDoc(doc(otherDb(), "adminUsers/manager-uid")));
+  });
+
+  it("rejects attempts to create a second Super Admin or unknown permissions", async () => {
+    await assertFails(setDoc(doc(verifiedAdminDb(), "adminUsers/second-super-admin"), {
+      ...managerRecord,
+      uid: "second-super-admin",
+      role: "super_admin",
+    }));
+    await assertFails(setDoc(doc(verifiedAdminDb(), "adminUsers/invalid-permissions"), {
+      ...managerRecord,
+      uid: "invalid-permissions",
+      permissions: ["*"],
+    }));
+  });
+});
 
 });
 
