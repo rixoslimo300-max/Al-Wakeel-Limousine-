@@ -1,4 +1,5 @@
 import { ServiceCategoryKey } from '../types.ts';
+import vanOgImage from '../assets/images/fleet_toyota_hiace_m55.webp';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -17,7 +18,7 @@ export interface ServiceSeoEntry {
   metaDescription: string;
   ogTitle: string;
   ogDescription: string;
-  ogImagePath: `/og/${ServiceCategorySlug}.jpg`;
+  ogImagePath: string;
   ogImageAltAr: string;
 }
 
@@ -51,7 +52,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Comfort Sedan',
     seoTitle: 'ليموزين سيدان من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 ركاب وحقيبتين. راجع سعر المسار المعتمد قبل إرسال الحجز.',
+      'ليموزين سيدان خاص من الإسكندرية إلى مطار برج العرب أو مطار القاهرة أو مطار سفنكس، حتى 3 ركاب و3 حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
     ogTitle: 'سيدان خاصة للمطار حتى 3 ركاب | Al Wakeel Limousine',
     ogDescription:
       'رحلة خاصة للأفراد والمجموعات الصغيرة من الإسكندرية إلى المطارات، مع سعة واضحة وسعر للمسارات المعتمدة قبل تأكيد الطلب.',
@@ -66,7 +67,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Premium',
     seoTitle: 'ليموزين بريميوم من الإسكندرية إلى المطارات | الوكيل',
     metaDescription:
-      'اختر ليموزين بريميوم من الإسكندرية إلى المطارات لمساحة تناسب حتى 4 ركاب و4 حقائب، أو 5–6 ركاب دون حقائب. راجع سعر المسار المعتمد قبل إرسال الحجز.',
+      'اختر ليموزين بريميوم من الإسكندرية إلى المطارات لمساحة تناسب حتى 3 ركاب و4 حقائب، أو 5 ركاب مع حقيبة واحدة. راجع سعر المسار المعتمد قبل إرسال الحجز.',
     ogTitle: 'فئة بريميوم بمساحة أوسع للركاب والحقائب | Al Wakeel Limousine',
     ogDescription:
       'اختر فئة بريميوم لرحلتك الخاصة من الإسكندرية إلى المطارات أو بين المدن، وفق حدود السعة المعتمدة وسعر المسار الظاهر بالتطبيق.',
@@ -81,7 +82,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Mini Van',
     seoTitle: 'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية | الوكيل',
     metaDescription:
-      'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات المتاحة. يحدد النظام التخصيص وفق عدد الركاب والحقائب معًا، حتى 10 ركاب وفق حدود السعة.',
+      'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات المتاحة. يحدد النظام التخصيص وفق عدد الركاب والحقائب معًا، حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة وفق حدود السعة.',
     ogTitle: 'ميني فان للعائلات والمجموعات | Al Wakeel Limousine',
     ogDescription:
       'اجمع مجموعتك في رحلة واحدة عندما تسمح السعة. يوازن نظام الحجز بين عدد الركاب والحقائب ويعرض السعر بعد مراجعة تفاصيل المسار.',
@@ -94,9 +95,9 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     path: '/services/mini-van-premium',
     nameAr: 'ميني فان بريميوم',
     nameEn: 'Premium Mini Van',
-    seoTitle: 'ليموزين ميني فان بريميوم حتى 4 ركاب | الوكيل',
+    seoTitle: 'ليموزين ميني فان بريميوم 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة | الوكيل',
     metaDescription:
-      'ليموزين ميني فان بريميوم من الإسكندرية للرحلات الخاصة حتى 4 ركاب و5 حقائب. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
+      'ليموزين ميني فان بريميوم من الإسكندرية للرحلات الخاصة 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل تأكيد الحجز.',
     ogTitle: 'ميني فان بريميوم لضيافة خاصة | Al Wakeel Limousine',
     ogDescription:
       'مقصورة ضيافة مستقلة بمساحة أوسع حتى 4 ركاب و5 حقائب كحد أقصى، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
@@ -115,7 +116,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogTitle: 'فان Toyota Hiace للمجموعات | Al Wakeel Limousine',
     ogDescription:
       'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
-    ogImagePath: '/og/van.jpg',
+    ogImagePath: vanOgImage,
     ogImageAltAr: 'فئة فان Toyota Hiace M55 من الوكيل لخدمات الليموزين',
   },
 };
