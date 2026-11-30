@@ -37,7 +37,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Comfort Sedan',
     fullLabelAr: 'Comfort Sedan — سيدان مريحة',
     descriptionAr:
-      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 ركاب وحقيبتين؛ مناسب لمشاوير الإسكندرية إلى المطارات عندما تريد سيارة مخصصة لك ولرفاقك.',
+      'انتقال خاص للأفراد والرحلات الصغيرة حتى 3 ركاب و3 حقائب؛ مناسب لمشاوير الإسكندرية إلى المطارات عندما تريد سيارة مخصصة لك ولرفاقك.',
     legacyVehicleCategoryId: 'sedan-luxury',
     minPassengers: 1,
     maxPassengers: 3,
@@ -49,7 +49,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium',
     fullLabelAr: 'Premium — بريميوم',
     descriptionAr:
-      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 4 ركاب مع 4 حقائب، أو 5–6 ركاب دون حقائب، وفق قواعد السعة المعتمدة.',
+      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
     maxPassengers: 6,
@@ -61,7 +61,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة للمجموعات والحمولات الأكبر؛ يحددها النظام وفق عدد الركاب والحقائب معًا، لتجميع الرحلة في مركبة واحدة متى سمحت السعة المعتمدة.',
+      'فئة Mitsubishi Xpander للمجموعات الصغيرة؛ تناسب حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: 10,
