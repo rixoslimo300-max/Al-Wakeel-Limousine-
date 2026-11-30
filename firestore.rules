@@ -12,11 +12,38 @@ service cloud.firestore {
         id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Verified admin email check (UID allowlist not added until real Admin UID is supplied by owner).
-    function isAdmin() {
+    // The verified owner account is the sole Super Admin.
+    // Admin roles are stored by UID and can only be managed by this owner.
+    function isSuperAdmin() {
       return isAuthenticated() &&
         request.auth.token.email == 'eyad.marine30@gmail.com' &&
         request.auth.token.email_verified == true;
+    }
+
+    // Backward-compatible alias: existing operational writes remain owner-only
+    // until each feature is explicitly migrated to granular permissions.
+    function isAdmin() {
+      return isSuperAdmin();
+    }
+
+    function isValidAdminUserPayload(adminUid) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'active', 'permissions', 'createdAt', 'updatedAt']) &&
+        data.uid == adminUid &&
+        data.email is string && data.email.size() > 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.role in ['manager', 'operations', 'content_editor', 'viewer'] &&
+        data.active is bool &&
+        data.permissions is list && data.permissions.size() <= 20 &&
+        data.permissions.hasOnly([
+          'bookings.read', 'bookings.manage',
+          'pricing.manage', 'fleet.manage', 'drivers.manage',
+          'content.manage', 'media.manage',
+          'members.manage', 'analytics.read', 'presence.read', 'audit.read'
+        ]) &&
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() <= 40;
     }
 
     function isBookingOwner(resData) {
@@ -126,6 +153,19 @@ service cloud.firestore {
         data.summary is string && data.summary.size() > 0 && data.summary.size() <= 500 &&
         (!('details' in data) || (data.details is string && data.details.size() <= 2000)) &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    // Only the verified Super Admin can grant, change, or revoke admin access.
+    // Each admin can read only their own assignment; the owner can list all assignments.
+    match /adminUsers/{adminUid} {
+      allow get: if isSuperAdmin() || (isAuthenticated() && request.auth.uid == adminUid);
+      allow list: if isSuperAdmin();
+      allow create: if isSuperAdmin() && isValidId(adminUid) && isValidAdminUserPayload(adminUid);
+      allow update: if isSuperAdmin() && isValidId(adminUid) &&
+        isValidAdminUserPayload(adminUid) &&
+        request.resource.data.uid == resource.data.uid &&
+        resource.data.role != 'super_admin';
+      allow delete: if isSuperAdmin() && resource.data.role != 'super_admin';
     }
 
     match /services/{serviceId} {
