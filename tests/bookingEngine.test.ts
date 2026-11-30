@@ -243,6 +243,26 @@ test('does not emit return-leg fields for a one-way booking', () => {
   assert.equal('returnPickupLocation' in record, false);
 });
 
+test('stores Hiace Van with its own legacy category ID and quote-required pricing', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = false;
+  form.passengersCount = '7';
+  form.luggageCount = '6';
+  form.serviceCategory = 'van';
+  const summary = {
+    passengersCount: 7,
+    luggageCount: 6,
+    outboundAllocation: { effectiveCategory: 'van' },
+    outboundPriceEgp: null,
+    returnPriceEgp: null,
+    totalPriceEgp: null,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-30T12:00:00.000Z');
+  assert.equal(record.serviceCategory, 'van');
+  assert.equal(record.vehicleCategoryId, 'hiace-van');
+  assert.equal(record.pricingType, 'quote_required');
+});
+
 test('Van is priced only when an explicit Van route price exists', () => {
   const unpriced = calculateTripQuote({
     origin: 'الإسكندرية',
