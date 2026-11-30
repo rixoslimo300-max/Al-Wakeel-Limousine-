@@ -648,6 +648,7 @@ export interface TripQuoteResult {
   quoteReason?:
     | 'minivan_unconfigured'
     | 'minivan_premium_unconfigured'
+    | 'van_unconfigured'
     | 'unlisted_route'
     | 'invalid_passengers'
     | 'same_location'
