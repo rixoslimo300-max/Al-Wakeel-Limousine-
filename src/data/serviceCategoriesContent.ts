@@ -76,11 +76,9 @@ export interface ServiceCategoryMarketingSpec {
   geoFaqItems: CategoryQaItem[];
 }
 
-export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR =
-  'اختيارك يحدد فئة الخدمة، أما السيارة الفعلية فيتم تخصيصها بواسطة الشركة وفقًا لاحتياجات الرحلة والتوافر. الصور المعروضة توضيحية لطبيعة فئة الخدمة.';
+export const SERVICE_CATEGORY_ALLOCATION_NOTICE_AR = '';
 
-export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR =
-  'الصور المعروضة توضيحية لطبيعة فئة الخدمة، ويتم تحديد السيارة الفعلية بواسطة الشركة وفقًا لتفاصيل الحجز والتوافر ومتطلبات الرحلة.';
+export const SERVICE_CATEGORY_CARD_DISCLAIMER_AR = '';
 
 export const SERVICE_CATEGORIES_CONTENT: Record<
   ServiceCategorySlug,
