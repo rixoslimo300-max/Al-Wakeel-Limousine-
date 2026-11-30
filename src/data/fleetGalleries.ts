@@ -384,7 +384,4 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
       height: 600,
     },
   ],
-  'jetour-x70': [],
-  'hyundai-tucson': [],
-  'mercedes-s-class': [],
 };
