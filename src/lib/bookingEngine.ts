@@ -339,6 +339,8 @@ export interface VehicleAllocationResult {
   representativeColorAr: 'أسود' | 'أبيض لؤلؤي' | 'فيراني (رمادي معدني)';
   effectiveCategory: ServiceCategoryKey;
   allowedCategories: ServiceCategoryKey[];
+  selectedCategoryEligible: boolean;
+  capacityExceededErrorAr: string | null;
   sedanEligible: boolean;
   premiumMiniVanEligible: boolean;
   forcedMiniVan: boolean;
@@ -475,6 +477,8 @@ export function allocateVehicleForTrip(params: {
     representativeColorAr: meta.colorAr,
     effectiveCategory,
     allowedCategories,
+    selectedCategoryEligible: !params.preferredCategory || allowedCategories.includes(params.preferredCategory),
+    capacityExceededErrorAr: exceedsStandardVehicles ? 'تتجاوز الحمولة الحد الأقصى المعتمد: 10 ركاب و10 حقائب.' : noticeAr,
     sedanEligible,
     premiumMiniVanEligible,
     forcedMiniVan,
@@ -908,4 +912,16 @@ export function buildDailyRentalWhatsAppUrl(
 ): string {
   const message = buildDailyRentalWhatsAppMessage(params);
   return `${OFFICIAL_WHATSAPP_BASE_URL}?text=${encodeURIComponent(message)}`;
+}
+
+
+/** Airport flight details are relevant when either end of the route is an airport. */
+export function shouldShowAirportFlightFieldsForRoute(location: string): boolean {
+  return /مطار|airport|\b(hbe|cai|spx)\b/i.test(location || '');
+}
+export function shouldShowAirportFlightFields(tripType: string): boolean {
+  return tripType === 'استقبال من المطار';
+}
+export function shouldShowOccasionContext(tripType: string): boolean {
+  return tripType === 'رحلة خاصة أو سياحية' || tripType === 'انتقال داخلي';
 }
