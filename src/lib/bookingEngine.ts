@@ -160,17 +160,19 @@ export function getDailyRentalPackage(packageId?: string | null): DailyRentalPac
 /**
  * Internal operational fleet options used EXCLUSIVELY inside AdminDashboard.
  * Never exposed to customers during booking selection.
- * Note: Mini Van uses only operationally approved Mini Van vehicles, NEVER SUVs.
+ * Mini Van, Premium Mini Van, and Van are separate pools; Hiace is assigned only to Van.
  */
 export const INTERNAL_ASSIGNMENT_POOLS: Record<ServiceCategoryKey, string[]> = {
   sedan_comfort: [
     'Hyundai Elantra CN7 2027',
     'Toyota Corolla 2027',
-    'Kia Grand Cerato 2027',
+    'Kia K4',
   ],
   suv_premium: [
     'Soueast S07 2027',
     'Kia Sportage 2027',
+    'Hyundai Tucson 2026',
+    'Jetour X70',
   ],
   mini_van: [
     'Mitsubishi Xpander 2027',
@@ -476,9 +478,9 @@ export function allocateVehicleForTrip(params: {
  * 1. luggageCount > 5 -> Toyota Hiace M55
  * 2. passengersCount > 4 && luggageCount >= 1 -> Toyota Hiace M55
  * 3. passengersCount > 6 -> Toyota Hiace M55
- * 4. luggageCount === 5 && passengersCount <= 4 -> Mitsubishi Xpander (or Kia Carnival when mini_van_premium is selected)
- * 5. luggageCount <= 4 && passengersCount <= 4 -> Soueast S07 (sedan_comfort eligible up to 3 pax & 2 bags; Kia Carnival eligible up to 4 pax & 5 bags)
- * 6. passengersCount 5..6 && luggageCount === 0 -> Soueast S07 (Kia Carnival strictly ineligible)
+ * 4. 1–3 passengers with 4–5 bags -> Mini Van (Xpander) is the default; Premium SUV and Premium Mini Van remain selectable where their exact limits allow.
+ * 5. 1–3 passengers with up to 3 bags -> Sedan is the default; Premium and larger categories are available only within their own limits.
+ * 6. 5 passengers with 0–1 bag -> Premium SUV is the default; Mini Van and Premium Mini Van are also capacity-eligible.
  */
 export function calculateRepresentativeVehicle(params: {
   passengersCount: number;
