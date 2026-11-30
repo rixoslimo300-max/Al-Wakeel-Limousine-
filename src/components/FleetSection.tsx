@@ -63,7 +63,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                 className="w-full h-full object-cover object-center opacity-95 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#1B2B40] via-[#171717] to-[#080F19] text-[#DFC89B]">
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#252525] via-[#171717] to-[#101010] text-[#DFC89B]">
                 <span className="font-latin text-2xl tracking-[0.25em]">{spec.categoryKey === 'luxury' ? 'LUXURY' : 'VAN'}</span>
                 <span className="mt-2 text-sm">{spec.categoryKey === 'luxury' ? 'Mercedes-Benz S-Class 2026 · Black' : 'Toyota Hiace M55 2026'}</span>
                 <span className="mt-1 text-xs text-[#9A9A96]">الصورة التعريفية المعتمدة قيد الإضافة</span>
@@ -135,7 +135,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
                 type="button"
                 onClick={(e) => handleCardShare(e, spec.slug)}
                 aria-label={`مشاركة فئة ${spec.titleAr}`}
-                className="min-h-[46px] px-4 rounded-xl bg-[#171717] hover:bg-[#192C44] border border-[#C9A96B]/30 hover:border-[#C9A96B]/65 text-[#DFC89B] inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[46px] px-4 rounded-xl bg-[#171717] hover:bg-[#252525] border border-[#C9A96B]/30 hover:border-[#C9A96B]/65 text-[#DFC89B] inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0"
               >
                 {isShared ? (
                   <>
