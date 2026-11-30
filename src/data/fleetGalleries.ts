@@ -290,6 +290,7 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
       height: 600,
     },
   ],
+  'kia-grand-cerato': [],
   'hyundai-elantra-cn7': [
     {
       category: 'hero',
