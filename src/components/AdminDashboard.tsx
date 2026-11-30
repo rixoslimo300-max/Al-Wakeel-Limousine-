@@ -19,6 +19,7 @@ import { SafeImage } from './SafeImage';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
   INTERNAL_ASSIGNMENT_POOLS,
+  getEligibleInternalAssignmentPool,
   SERVICE_CATEGORIES,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
@@ -333,7 +334,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     .reduce((acc, b) => acc + (b.finalAgreedPrice || b.estimatedPrice || 0), 0);
 
   const selectedBookingCategoryKey = selectedBooking ? resolveBookingCategoryKey(selectedBooking) : 'sedan_comfort';
-  const selectedBookingPool = INTERNAL_ASSIGNMENT_POOLS[selectedBookingCategoryKey] || [];
+  const selectedBookingPool = selectedBooking
+    ? getEligibleInternalAssignmentPool(
+        selectedBookingCategoryKey,
+        selectedBooking.passengersCount,
+        selectedBooking.luggageCount
+      )
+    : INTERNAL_ASSIGNMENT_POOLS[selectedBookingCategoryKey] || [];
 
   return (
     <div className="min-h-screen bg-[#101D2D] text-[#F6F5F1] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
