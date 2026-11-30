@@ -43,11 +43,11 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           </p>
 
           <div className="aw-hero-actions flex flex-col sm:flex-row gap-3 pt-2">
-            <button type="button" onClick={onOpenBooking} className="aw-premium-cta w-full sm:w-auto min-h-[50px] font-bold px-6 py-3 rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base">
+            <button type="button" onClick={onOpenBooking} className="w-full sm:w-auto min-h-[50px] bg-[#C9A96B] hover:bg-[#DFC89B] text-[#171717] border border-[#DFC89B]/70 shadow-lg font-bold px-6 py-3 rounded-xl flex items-center justify-center gap-2 text-sm sm:text-base">
               <span>احجز رحلتك الآن</span>
               <ArrowLeft className="w-4 h-4 shrink-0" />
             </button>
-            <button type="button" onClick={onNavigateServices} className="w-full sm:w-auto min-h-[50px] px-6 py-3 rounded-xl font-medium transition-all text-sm sm:text-base">
+            <button type="button" onClick={onNavigateServices} className="w-full sm:w-auto min-h-[50px] bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/35 px-6 py-3 rounded-xl font-medium text-sm sm:text-base">
               استكشف فئات الخدمة
             </button>
           </div>
@@ -85,11 +85,11 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
             </p>
 
             <div className="aw-hero-actions flex flex-wrap items-center gap-3.5 pt-2">
-              <button type="button" onClick={onOpenBooking} className="aw-premium-cta min-h-[52px] px-7 py-3 rounded-xl font-bold transition-all active:scale-[0.98] flex items-center gap-2 text-sm xl:text-base whitespace-nowrap">
+              <button type="button" onClick={onOpenBooking} className="min-h-[52px] bg-[#C9A96B] hover:bg-[#DFC89B] text-[#171717] border border-[#DFC89B]/70 shadow-lg px-7 py-3 rounded-xl font-bold flex items-center gap-2 text-sm xl:text-base whitespace-nowrap">
                 <span>احجز رحلتك الآن</span>
                 <ArrowLeft className="w-4 h-4 shrink-0" />
               </button>
-              <button type="button" onClick={onNavigateServices} className="min-h-[52px] px-7 py-3 rounded-xl font-medium transition-all text-sm xl:text-base whitespace-nowrap">
+              <button type="button" onClick={onNavigateServices} className="min-h-[52px] bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/35 px-7 py-3 rounded-xl font-medium text-sm xl:text-base whitespace-nowrap">
                 استكشف فئات الخدمة
               </button>
             </div>
