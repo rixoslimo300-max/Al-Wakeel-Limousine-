@@ -1808,9 +1808,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 <span className="font-label text-[#C9A96B] font-semibold">
                                   الصورة التمثيلية للفئة المخصصة
                                 </span>
-                                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#152438] border border-[#C9A96B]/30 text-[#DFC89B]">
-                                  اللون المعتمد: {pricingSummary.outboundAllocation.representativeColorAr}
-                                </span>
+
                               </div>
                               <p className="text-sm font-bold text-white">
                                 {effectiveCategoryMeta?.fullLabelAr}
