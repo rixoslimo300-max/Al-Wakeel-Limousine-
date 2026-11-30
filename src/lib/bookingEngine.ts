@@ -400,6 +400,7 @@ export function allocateVehicleForTrip(params: {
     Number.isInteger(params.luggageCount) && params.luggageCount >= 0 ? params.luggageCount : 0;
 
   const exceedsStandardVehicles = pax > 10 || bags > 10;
+  const forceMiniVanForLuggage = pax <= 3 && bags > 3 && !exceedsStandardVehicles;
   const sedanEligible = pax <= 3 && bags <= 3;
   const suvEligible = (pax <= 3 && bags <= 4) || (pax === 5 && bags <= 1);
   const miniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
@@ -409,11 +410,17 @@ export function allocateVehicleForTrip(params: {
   const vanEligible = !exceedsStandardVehicles && !smallerCategoryEligible;
 
   const allowedCategories: ServiceCategoryKey[] = [];
-  if (sedanEligible) allowedCategories.push('sedan_comfort');
-  if (suvEligible) allowedCategories.push('suv_premium');
-  if (miniVanEligible) allowedCategories.push('mini_van');
-  if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
-  if (vanEligible) allowedCategories.push('van');
+  if (forceMiniVanForLuggage) {
+    // More than three bags for up to three passengers immediately moves the
+    // customer to the Mini Van service tier; smaller categories are not offered.
+    allowedCategories.push('mini_van');
+  } else {
+    if (sedanEligible) allowedCategories.push('sedan_comfort');
+    if (suvEligible) allowedCategories.push('suv_premium');
+    if (miniVanEligible) allowedCategories.push('mini_van');
+    if (premiumMiniVanEligible) allowedCategories.push('mini_van_premium');
+    if (vanEligible) allowedCategories.push('van');
+  }
 
   let defaultCategory: ServiceCategoryKey;
   let matchedRuleNumber: 1 | 2 | 3 | 4 | 5 | 6;
@@ -423,7 +430,7 @@ export function allocateVehicleForTrip(params: {
   } else if (vanEligible) {
     defaultCategory = 'van';
     matchedRuleNumber = pax > 3 ? 2 : 3;
-  } else if (pax <= 3 && bags > 3) {
+  } else if (forceMiniVanForLuggage) {
     defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
   } else if (pax === 5) {
@@ -435,9 +442,11 @@ export function allocateVehicleForTrip(params: {
   }
 
   const effectiveCategory =
-    params.preferredCategory && allowedCategories.includes(params.preferredCategory)
-      ? params.preferredCategory
-      : defaultCategory;
+    forceMiniVanForLuggage
+      ? 'mini_van'
+      : params.preferredCategory && allowedCategories.includes(params.preferredCategory)
+        ? params.preferredCategory
+        : defaultCategory;
 
   const representativeVehicleId: RepresentativeVehicleId =
     effectiveCategory === 'sedan_comfort'
