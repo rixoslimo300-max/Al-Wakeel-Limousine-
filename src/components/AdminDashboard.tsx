@@ -895,6 +895,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </option>
                   ))}
                 </select>
+                {selectedBookingPool.length === 0 && (
+                  <p
+                    role="status"
+                    className="mt-2 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200"
+                  >
+                    لا توجد مركبة معتمدة لهذه الفئة مع عدد الركاب والحقائب المسجل. راجع الحمولة قبل التخصيص، أو تعامل مع الطلب كترتيب خاص.
+                  </p>
+                )}
                 <input
                   type="text"
                   placeholder="أو أدخل اسم المركبة / رقم اللوحة يدوياً..."
