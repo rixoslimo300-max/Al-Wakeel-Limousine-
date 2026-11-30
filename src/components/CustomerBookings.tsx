@@ -214,14 +214,14 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       case 'cancelled':
         return <span className="bg-red-500/10 text-red-400 border border-red-500/30 px-3 py-1 rounded-lg font-label inline-flex items-center gap-1.5 whitespace-nowrap"><AlertCircle className="w-3.5 h-3.5 shrink-0" /> ملغى</span>;
       default:
-        return <span className="bg-[#101B2A] text-[#9A9A96] px-3 py-1 rounded-lg font-label">{status}</span>;
+        return <span className="bg-[#171717] text-[#9A9A96] px-3 py-1 rounded-lg font-label">{status}</span>;
     }
   };
 
   if (!user) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-5 py-6 bg-[#101B2A] text-[#F5F1E9]">
-        <div className="bg-[#17283D] border border-[#C6A66B]/30 p-8 sm:p-10 rounded-3xl max-w-md text-center space-y-5 shadow-2xl">
+      <div className="min-h-[70vh] flex items-center justify-center px-5 py-6 bg-[#171717] text-[#F5F1E9]">
+        <div className="bg-[#222222] border border-[#C6A66B]/30 p-8 sm:p-10 rounded-3xl max-w-md text-center space-y-5 shadow-2xl">
           <UserIcon className="w-12 h-12 text-[#C6A66B] mx-auto" />
           <h2 className="font-section-heading text-white">يرجى تسجيل الدخول لعرض حجوزاتك</h2>
           <p className="font-body text-[#9A9A96]">
@@ -231,14 +231,14 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="flex-1 min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#101B2A] font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
+              className="flex-1 min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
             >
               تسجيل الدخول بحساب جوجل
             </button>
             <button
               type="button"
               onClick={onOpenBooking}
-              className="flex-1 min-h-[44px] bg-[#101B2A] border border-[#C6A66B]/30 text-white hover:border-[#C6A66B] px-5 py-2.5 rounded-xl text-sm transition-colors"
+              className="flex-1 min-h-[44px] bg-[#171717] border border-[#C6A66B]/30 text-white hover:border-[#C6A66B] px-5 py-2.5 rounded-xl text-sm transition-colors"
             >
               طلب حجز جديد
             </button>
@@ -249,7 +249,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   }
 
   return (
-    <div className="min-h-screen bg-[#101B2A] text-[#F5F1E9] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#171717] text-[#F5F1E9] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8">
         
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#C6A66B]/20 pb-5">
@@ -260,14 +260,14 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
           <button
             type="button"
             onClick={onOpenBooking}
-            className="min-h-[44px] bg-gradient-to-r from-[#C6A66B] to-[#B08E4F] hover:from-[#d2b376] text-[#101B2A] font-bold px-5 py-2.5 rounded-xl shadow-lg text-sm self-start sm:self-auto whitespace-nowrap"
+            className="min-h-[44px] bg-gradient-to-r from-[#C6A66B] to-[#B08E4F] hover:from-[#d2b376] text-[#171717] font-bold px-5 py-2.5 rounded-xl shadow-lg text-sm self-start sm:self-auto whitespace-nowrap"
           >
             + طلب حجز جديد
           </button>
         </div>
 
         {user.isAnonymous && (
-          <div className="bg-[#17283D] border border-[#C6A66B]/35 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="bg-[#222222] border border-[#C6A66B]/35 rounded-2xl p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
                 <Link2 className="w-5 h-5 text-[#C6A66B] shrink-0 mt-0.5" />
@@ -282,14 +282,14 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                 type="button"
                 disabled={linkingAccount}
                 onClick={handleLinkGoogleAccount}
-                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#C6A66B] hover:bg-[#d2b376] text-[#101D2D] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 {linkingAccount ? 'جاري الربط...' : 'ربط الحجوزات بحساب جوجل'}
               </button>
             </div>
 
             {accountConflict && (
-              <div className="bg-[#101B2A] border border-amber-500/40 rounded-xl p-3.5 text-xs space-y-2.5">
+              <div className="bg-[#171717] border border-amber-500/40 rounded-xl p-3.5 text-xs space-y-2.5">
                 <p className="text-amber-200 leading-relaxed">
                   حساب جوجل المختار مسجل مسبقاً كحساب مستقل، ولا يمكن دمجه مع جلسة الضيف الحالية. يمكنك الانتقال إلى حسابك المسجل أو الاستمرار في جلسة الضيف الحالية للحفاظ على عرض هذه الطلبات.
                 </p>
@@ -297,14 +297,14 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                   <button
                     type="button"
                     onClick={handleSwitchToExistingGoogle}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#C6A66B] text-[#101D2D] font-bold"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#C6A66B] text-[#171717] font-bold"
                   >
                     الانتقال لحساب جوجل المسجل
                   </button>
                   <button
                     type="button"
                     onClick={() => setAccountConflict(false)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#17283D] border border-[#C6A66B]/25 text-[#9A9A96]"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#222222] border border-[#C6A66B]/25 text-[#9A9A96]"
                   >
                     البقاء في الجلسة الحالية
                   </button>
@@ -327,7 +327,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
         )}
 
         {offlineNotice && (
-          <div className="bg-[#17283D] border border-[#C6A66B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C6A66B]">
+          <div className="bg-[#222222] border border-[#C6A66B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C6A66B]">
             <WifiOff className="w-5 h-5 shrink-0" />
             <span className="font-sub">يتم عرض البيانات المحفوظة محلياً نظراً لعدم توفر اتصال مباشر بالخادم حالياً.</span>
           </div>
@@ -336,7 +336,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
         {loading ? (
           <div className="text-center py-20 font-body text-[#9A9A96]">جاري تحميل الحجوزات...</div>
         ) : bookings.length === 0 ? (
-          <div className="bg-[#17283D] border border-[#C6A66B]/20 rounded-3xl p-10 sm:p-14 text-center space-y-4 shadow-2xl">
+          <div className="bg-[#222222] border border-[#C6A66B]/20 rounded-3xl p-10 sm:p-14 text-center space-y-4 shadow-2xl">
             <Calendar className="w-14 h-14 text-[#C6A66B]/60 mx-auto" />
             <h3 className="font-section-heading text-white">لا توجد حجوزات سابقة</h3>
             <p className="font-body text-[#9A9A96] max-w-md mx-auto">
@@ -344,7 +344,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
             </p>
             <button
               onClick={onOpenBooking}
-              className="bg-[#C6A66B] hover:bg-[#d2b376] text-[#101B2A] font-bold px-7 py-3 rounded-xl text-sm transition-colors"
+              className="bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold px-7 py-3 rounded-xl text-sm transition-colors"
             >
               احجز رحلتك الأولى
             </button>
@@ -356,7 +356,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
               return (
                 <div
                   key={booking.id}
-                  className="bg-[#17283D] border border-[#C6A66B]/20 hover:border-[#C6A66B]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 transition-colors"
+                  className="bg-[#222222] border border-[#C6A66B]/20 hover:border-[#C6A66B]/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5 transition-colors"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#C6A66B]/20 pb-4">
                     <div className="space-y-1">
@@ -418,7 +418,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                       </div>
                     </div>
 
-                    <div className="bg-[#101B2A] p-4 sm:p-5 rounded-xl border border-[#C6A66B]/20 space-y-2.5 flex flex-col justify-center">
+                    <div className="bg-[#171717] p-4 sm:p-5 rounded-xl border border-[#C6A66B]/20 space-y-2.5 flex flex-col justify-center">
                       {booking.hasReturnTrip && (
                         <>
                           <div className="flex justify-between font-sub text-xs">
@@ -470,7 +470,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                   </div>
 
                   {booking.hasReturnTrip && (
-                    <div className="bg-[#101B2A]/80 border border-[#C6A66B]/20 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div className="bg-[#171717]/80 border border-[#C6A66B]/20 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                       <div>
                         <span className="text-[#9A9A96] block mb-0.5">انطلاق العودة:</span>
                         <span className="text-white font-medium">{booking.returnPickupLocation || booking.dropoffLocation}</span>
@@ -485,7 +485,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                           {booking.returnPickupDateTime ? booking.returnPickupDateTime.replace('T', ' ') : 'غير محدد'}
                         </span>
                         {booking.returnServiceCategoryLabel && (
-                          <span className="block text-[#91B9C8] mt-0.5">{booking.returnServiceCategoryLabel}</span>
+                          <span className="block text-[#B7B7B7] mt-0.5">{booking.returnServiceCategoryLabel}</span>
                         )}
                       </div>
                     </div>
@@ -515,7 +515,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                             type="button"
                             disabled={cancellingId === booking.id}
                             onClick={() => setConfirmCancelId(null)}
-                            className="px-4 py-2 rounded-xl bg-[#101B2A] border border-[#C6A66B]/25 text-[#9A9A96] text-xs"
+                            className="px-4 py-2 rounded-xl bg-[#171717] border border-[#C6A66B]/25 text-[#9A9A96] text-xs"
                           >
                             تراجع
                           </button>
@@ -524,7 +524,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                         <button
                           type="button"
                           onClick={() => setConfirmCancelId(booking.id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#101B2A] hover:bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold transition-colors"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#171717] hover:bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold transition-colors"
                         >
                           <XCircle className="w-4 h-4" />
                           <span>إلغاء الحجز</span>

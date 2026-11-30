@@ -258,8 +258,8 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   }, [pageTitle, description, slug, isPolicyIndex, detail]);
 
   return (
-    <main className="min-h-[70vh] bg-[#101D2D] text-[#F6F5F1]">
-      <section className="relative overflow-hidden border-b border-[#C9A96B]/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(201,169,107,.18),transparent_45%),linear-gradient(145deg,#152438,#101D2D_65%)]">
+    <main className="min-h-[70vh] bg-[#171717] text-[#F6F5F1]">
+      <section className="relative overflow-hidden border-b border-[#C9A96B]/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(201,169,107,.18),transparent_45%),linear-gradient(145deg,#222222,#171717_65%)]">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 text-right">
           <button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-[#C9A96B] hover:text-[#DFC89B] mb-8">
             <ArrowRight className="w-4 h-4" /> العودة للرئيسية
@@ -268,7 +268,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             <Icon className="w-4 h-4" /> {isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA'}
           </div>
           <h1 className="font-page-title text-white mb-4">{pageTitle}</h1>
-          <p className="font-body text-[#C8D0D7] max-w-3xl leading-8">{intro}</p>
+          <p className="font-body text-[#C6C6C0] max-w-3xl leading-8">{intro}</p>
           {isPolicyIndex && <p className="font-body text-[#C9A96B] text-sm mt-5">11 بندًا توضح إطار التعامل مع رحلتك، من أول طلب وحتى ما بعد التنفيذ.</p>}
         </div>
       </section>
@@ -279,11 +279,11 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             {policyItems.map((item) => {
               const ItemIcon = item.icon;
               return (
-                <a key={item.slug} href={`/${item.slug}`} className="group relative flex min-h-[150px] items-start gap-4 rounded-2xl border border-[#C9A96B]/20 bg-gradient-to-br from-[#192D43] to-[#122236] p-5 sm:p-6 text-right transition duration-300 hover:-translate-y-1 hover:border-[#C9A96B]/55 hover:shadow-[0_18px_42px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A96B]">
+                <a key={item.slug} href={`/${item.slug}`} className="group relative flex min-h-[150px] items-start gap-4 rounded-2xl border border-[#C9A96B]/20 bg-gradient-to-br from-[#252525] to-[#1C1C1C] p-5 sm:p-6 text-right transition duration-300 hover:-translate-y-1 hover:border-[#C9A96B]/55 hover:shadow-[0_18px_42px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A96B]">
                   <span className="font-latin text-xs tracking-widest text-[#C9A96B] pt-1">{item.number}</span>
                   <span className="flex-1">
                     <span className="flex items-center gap-2 text-white font-card-heading mb-2"><ItemIcon className="w-4 h-4 text-[#C9A96B]" />{item.title}</span>
-                    <span className="block font-body text-sm leading-7 text-[#B7C1CA]">{item.summary}</span>
+                    <span className="block font-body text-sm leading-7 text-[#B7B7B7]">{item.summary}</span>
                     <span className="inline-flex items-center gap-1 mt-3 text-xs text-[#C9A96B]">اقرأ التفاصيل <ChevronLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" /></span>
                   </span>
                 </a>
@@ -296,10 +296,10 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
         <section className="max-w-5xl mx-auto px-5 sm:px-8 py-9 sm:py-12">
           <div className="space-y-4">
             {sections.map(([heading, body], index) => (
-              <article key={heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#152438]/65 p-5 sm:p-7 text-right">
+              <article key={heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#222222]/65 p-5 sm:p-7 text-right">
                 <div className="flex items-start gap-3">
                   <span className="font-latin text-xs text-[#C9A96B] pt-1">{String(index + 1).padStart(2, '0')}</span>
-                  <div><h2 className="font-card-heading text-white mb-2">{heading}</h2><p className="font-body text-[#B7C1CA] leading-8">{body}</p></div>
+                  <div><h2 className="font-card-heading text-white mb-2">{heading}</h2><p className="font-body text-[#B7B7B7] leading-8">{body}</p></div>
                 </div>
               </article>
             ))}
@@ -311,9 +311,9 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       )}
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 pb-10">
-        <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#0B1522] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="text-right"><p className="font-card-heading text-white">الوكيل لخدمات الليموزين</p><p className="font-sub text-[#9A9A96] mt-1">للاستفسارات والتواصل المباشر</p></div>
-          <a href="tel:+201000053774" className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#101D2D] font-bold px-5 py-3"><Phone className="w-4 h-4" /> +201000053774</a>
+          <a href="tel:+201000053774" className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#171717] font-bold px-5 py-3"><Phone className="w-4 h-4" /> +201000053774</a>
         </div>
       </section>
     </main>
