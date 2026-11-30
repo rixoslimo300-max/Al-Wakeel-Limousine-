@@ -610,7 +610,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#101D2D] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#101D2D]" dir="rtl">
+    <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {!isStandaloneBookingPage && (
         <Navbar
@@ -629,7 +629,7 @@ export default function App() {
       {!isStandaloneBookingPage && activeTab === 'home' && activeCategorySlug && (
         <Suspense
           fallback={
-            <div className="min-h-[60vh] flex items-center justify-center bg-[#101D2D] text-[#C9A96B] text-sm">
+            <div className="min-h-[60vh] flex items-center justify-center bg-[#171717] text-[#C9A96B] text-sm">
               جاري تحميل صفحة الفئة...
             </div>
           }
@@ -740,7 +740,7 @@ export default function App() {
           fallback={
             isBookingOpen ? (
               <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1522]/85 backdrop-blur-md text-[#C9A96B] text-sm"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 backdrop-blur-md text-[#C9A96B] text-sm"
                 role="status"
                 aria-live="polite"
               >
