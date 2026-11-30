@@ -340,7 +340,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="قائمة التنقل">
           <div
-            className="fixed inset-0 bg-[#08101A]/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-[#171717]/80 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="fixed top-0 bottom-0 right-0 w-[86%] max-w-sm bg-[#171717] border-l border-[#C9A96B]/25 shadow-2xl flex flex-col justify-between overflow-y-auto">
