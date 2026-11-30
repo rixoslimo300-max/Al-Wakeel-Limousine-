@@ -78,46 +78,58 @@ export const initialVehicles: Vehicle[] = [
     category: 'sedan',
     passengers: 3,
     luggage: 3,
-    descriptionAr: 'خدمة انتقال خاصة للأفراد والرحلات الصغيرة، دون مشاركة السيارة مع ركاب آخرين.',
+    descriptionAr: 'فئة سيدان خاصة حتى 3 ركاب و3 حقائب، للمسارات المعتمدة والانتقالات الخاصة.',
     descriptionEn: 'Comfortable practical sedan service for up to 3 passengers.',
     imageUrl: '',
-    features: ['انتقال خاص دون مشاركة الركوب', 'حتى 3 أفراد', 'حتى 3 حقائب', 'مناسبة للرحلات الفردية والصغيرة']
+    features: ['تكييف هواء ممتاز', 'صالون مريح وهادئ', 'ثبات على الطرق السريعة', 'حتى 3 ركاب']
   },
   {
     id: 'vip-suv',
     nameAr: 'SUV بريميوم (Premium SUV)',
     nameEn: 'Premium SUV',
     category: 'suv',
-    passengers: 4,
+    passengers: 5,
     luggage: 4,
-    descriptionAr: 'فئة بريميوم بمساحة أوسع من السيدان، مع مراجعة السعة وفق عدد الركاب والحقائب.',
-    descriptionEn: 'Premium private transfer category with expanded space subject to passenger and luggage capacity review.',
+    descriptionAr: 'فئة بريميوم بمساحة أوسع، بسعة تصل إلى 3 ركاب مع 4 حقائب أو 5 ركاب مع حقيبة واحدة وفق التخصيص المتاح.',
+    descriptionEn: 'Premium service category for up to 3 passengers with 4 bags or 5 passengers with 1 bag, subject to the allocated vehicle.',
     imageUrl: '',
-    features: ['خيار بمساحة أوسع من السيدان', 'تخضع لمراجعة السعة', 'تحديد السيارة وفق التوافر', 'السعر وفق المسار وتفاصيل الرحلة']
+    features: ['رحابة أكبر للأمتعة', 'تحكم مناخي مستقل', 'عزل صوتي متطور', 'سعة مرتبطة بعدد الركاب والحقائب']
   },
   {
     id: 'premium-minivan',
-    nameAr: 'ميني فان بريميوم (Kia Carnival 2026)',
+    nameAr: 'ميني فان فخمة (Premium Mini Van)',
     nameEn: 'Premium Mini Van',
     category: 'van',
     passengers: 5,
-    luggage: 1,
-    descriptionAr: 'فئة Kia Carnival 2026؛ تناسب 3 أفراد مع 5 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
-    descriptionEn: 'Kia Carnival 2026; fits up to 3 passengers with up to 5 bags, or up to 5 passengers with 1 bag or none.',
+    luggage: 5,
+    descriptionAr: 'فئة ميني فان فخمة مستقلة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+    descriptionEn: 'Independent Premium Mini Van category for 3 passengers with 5 bags or 5 passengers with 1 bag.',
     imageUrl: '',
-    features: ['3 أفراد مع 5 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة ضيافة مستقلة', 'السعر بعد المراجعة']
+    features: ['3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة', 'فئة مستقلة', 'السعر بعد المراجعة']
   },
   {
     id: 'family-van',
-    nameAr: 'ميني فان (Mitsubishi Xpander 2026)',
+    nameAr: 'ميني فان (Mini Van)',
     nameEn: 'Mini Van',
     category: 'van',
     passengers: 5,
-    luggage: 1,
-    descriptionAr: 'فئة Mitsubishi Xpander 2026؛ تناسب 3 أفراد مع 5 حقائب أو أقل، أو 5 أفراد مع حقيبة واحدة أو بدون.',
-    descriptionEn: 'Mitsubishi Xpander 2026; fits up to 3 passengers with up to 5 bags, or up to 5 passengers with 1 bag or none.',
+    luggage: 5,
+    descriptionAr: 'فئة ميني فان للمجموعات الصغيرة، بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+    descriptionEn: 'Mini Van category for 3 passengers with 5 bags or 5 passengers with 1 bag.',
     imageUrl: '',
-    features: ['3 أفراد مع 5 حقائب أو أقل', '5 أفراد مع حقيبة واحدة أو بدون', 'فئة ميني فان مستقلة', 'السعر بعد المراجعة']
+    features: ['3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة', 'مساحة عائلية مرنة', 'السعر بعد المراجعة']
+  },
+  {
+    id: 'hiace-van',
+    nameAr: 'فان للمجموعات (Van)',
+    nameEn: 'Van',
+    category: 'van',
+    passengers: 10,
+    luggage: 10,
+    descriptionAr: 'فئة Van مستقلة للمجموعات والحمولات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب.',
+    descriptionEn: 'Dedicated Van category for groups and large luggage loads, up to 10 passengers and 10 bags.',
+    imageUrl: '',
+    features: ['حتى 10 ركاب', 'حتى 10 حقائب', 'ترتيب خاص للمجموعات الكبيرة', 'السعر بعد المراجعة']
   }
 ];
 

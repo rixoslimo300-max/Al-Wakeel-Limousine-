@@ -637,8 +637,6 @@ export default function App() {
           <LazyServiceCategoryPage
             slug={activeCategorySlug}
             pricingRules={pricingRules}
-            isPricingLoading={catalogSync.initialPending.pricing}
-            isPricingRefreshing={catalogSync.refreshing.pricing}
             onNavigateHome={() => handleNavigateSection('home')}
             onNavigateCategory={handleOpenCategoryPage}
             onBookCategory={handleOpenBookingWithCategory}
@@ -654,14 +652,10 @@ export default function App() {
           />
           <QuickBookingBar
             pricingRules={pricingRules}
-            isPricingLoading={catalogSync.initialPending.pricing}
-            isPricingRefreshing={catalogSync.refreshing.pricing}
             onStartBooking={handleQuickBooking}
           />
           <ServicesSection
             pricingRules={pricingRules}
-            isPricingLoading={catalogSync.initialPending.pricing}
-            isPricingRefreshing={catalogSync.refreshing.pricing}
             onSelectTransfer={handleOpenAirportTransfer}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
@@ -670,16 +664,12 @@ export default function App() {
           />
           <WhyAlWakeelSection />
           <FleetSection
-            isVehiclesLoading={catalogSync.initialPending.vehicles}
-            isVehiclesRefreshing={catalogSync.refreshing.vehicles}
             onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
           <DestinationsSection
             services={services}
             pricingRules={pricingRules}
-            isCatalogLoading={catalogSync.initialPending.services || catalogSync.initialPending.pricing}
-            isCatalogRefreshing={catalogSync.refreshing.services || catalogSync.refreshing.pricing}
             onSelectDestination={handleOpenBookingWithDestination}
             onOpenBooking={handleOpenBooking}
           />
@@ -720,8 +710,6 @@ export default function App() {
             services={services}
             vehicles={vehicles}
             pricingRules={pricingRules}
-            isCatalogLoading={catalogSync.isLoading}
-            isCatalogRefreshing={catalogSync.isRefreshing}
             onPricingRulesUpdated={handlePricingRulesUpdated}
           />
         </Suspense>
@@ -757,8 +745,6 @@ export default function App() {
         }}
         services={services}
         pricingRules={pricingRules}
-        isCatalogLoading={catalogSync.initialPending.services || catalogSync.initialPending.pricing}
-        isCatalogRefreshing={catalogSync.refreshing.services || catalogSync.refreshing.pricing}
         initialBookingMode={bookingMode}
         preselectedDailyPackageId={preselectedDailyPackageId}
         preselectedOrigin={preselectedOrigin}

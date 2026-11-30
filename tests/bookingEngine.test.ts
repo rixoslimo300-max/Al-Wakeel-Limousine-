@@ -1,34 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  allocateVehicleForTrip,
-  calculateTripQuote,
-  getLocalDateInputValue,
-  OFFICIAL_ROUTE_PRICING,
-  shouldShowAirportFlightFields,
-  shouldShowAirportFlightFieldsForRoute,
-  shouldShowOccasionContext,
-  getPremiumUpgradeAdvice,
-} from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
+import { buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
-test('airport flight fields are shown only for airport pickup bookings', () => {
-  assert.equal(shouldShowAirportFlightFields('استقبال من المطار'), true);
-  assert.equal(shouldShowAirportFlightFields('توصيل إلى المطار'), false);
-  assert.equal(shouldShowAirportFlightFields('انتقال داخلي'), false);
-  assert.equal(shouldShowAirportFlightFields('رحلة خاصة أو سياحية'), false);
-});
-
-test('return flight fields are shown only when the return pickup is an airport', () => {
-  assert.equal(shouldShowAirportFlightFieldsForRoute('مطار برج العرب الدولي'), true);
-  assert.equal(shouldShowAirportFlightFieldsForRoute('الإسكندرية'), false);
-  assert.equal(shouldShowAirportFlightFieldsForRoute('مطار القاهرة الدولي'), true);
-});
-test('occasion context appears only for private and tourist bookings', () => {
-  assert.equal(shouldShowOccasionContext('رحلة خاصة أو سياحية'), true);
-  assert.equal(shouldShowOccasionContext('استقبال من المطار'), false);
-  assert.equal(shouldShowOccasionContext('توصيل إلى المطار'), false);
-  assert.equal(shouldShowOccasionContext('انتقال داخلي'), false);
-});
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);
   assert.equal(getLocalDateInputValue(localDate), '2026-11-28');
@@ -39,223 +14,318 @@ test('pads single-digit months and days for date inputs', () => {
   assert.equal(getLocalDateInputValue(localDate), '2026-01-05');
 });
 
-test('Sedan Comfort supports up to 3 passengers and 3 bags without capacity review', () => {
-  const allocation = allocateVehicleForTrip({
-    passengersCount: 3,
-    luggageCount: 3,
-    preferredCategory: 'sedan_comfort',
-  });
-  assert.equal(allocation.effectiveCategory, 'sedan_comfort');
-  assert.equal(allocation.selectedCategoryEligible, true);
-  assert.equal(allocation.sedanEligible, true);
-  assert.equal(allocation.requiresCapacityReview, false);
+test('approved vehicle categories stay separate and follow the exact capacity matrix', () => {
+  const threePassengersThreeBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 3 });
+  assert.equal(threePassengersThreeBags.effectiveCategory, 'sedan_comfort');
+  assert.ok(threePassengersThreeBags.allowedCategories.includes('sedan_comfort'));
 
-  const quote = calculateTripQuote({
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    passengersCount: 3,
-    luggageCount: 3,
-    serviceCategory: 'sedan_comfort',
-    pricingRules: OFFICIAL_ROUTE_PRICING,
-  });
-  assert.equal(quote.valid, true);
-  assert.equal(quote.fixedPrice, 850);
-  assert.equal(quote.requiresCustomQuote, false);
-});
+  const threePassengersFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
+  assert.equal(threePassengersFourBags.effectiveCategory, 'mini_van');
+  assert.ok(threePassengersFourBags.allowedCategories.includes('suv_premium'));
+  assert.equal(threePassengersFourBags.representativeVehicleId, 'mitsubishi-xpander');
 
-test('SUV Premium eligibility follows the model-specific approved capacities', () => {
-  const soueastAndJetour = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4, preferredCategory: 'suv_premium' });
-  assert.equal(soueastAndJetour.selectedCategoryEligible, true);
-  assert.equal(soueastAndJetour.effectiveCategory, 'mini_van');
-
-  const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1, preferredCategory: 'suv_premium' });
-  assert.equal(fivePassengersOneBag.selectedCategoryEligible, true);
-
-  const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5, preferredCategory: 'suv_premium' });
+  const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5 });
   assert.equal(threePassengersFiveBags.effectiveCategory, 'mini_van');
-});
+  assert.ok(threePassengersFiveBags.allowedCategories.includes('mini_van_premium'));
 
-test('luggage and passenger thresholds force the correct larger category', () => {
-  const twoPassengersFourBags = allocateVehicleForTrip({
-    passengersCount: 2, luggageCount: 4, preferredCategory: 'suv_premium',
-  });
-  assert.equal(twoPassengersFourBags.effectiveCategory, 'mini_van');
-  assert.equal(twoPassengersFourBags.selectedCategoryEligible, true);
+  const threePassengersSixBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 6 });
+  assert.equal(threePassengersSixBags.effectiveCategory, 'van');
+  assert.equal(threePassengersSixBags.representativeVehicleId, 'toyota-hiace-m55');
 
-  const twoPassengersSixBags = allocateVehicleForTrip({
-    passengersCount: 2, luggageCount: 6, preferredCategory: 'suv_premium',
-  });
-  assert.equal(twoPassengersSixBags.effectiveCategory, 'van');
-  assert.equal(twoPassengersSixBags.selectedCategoryEligible, true);
+  const fourPassengersOneBag = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 1 });
+  assert.equal(fourPassengersOneBag.effectiveCategory, 'van');
+  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['van']);
 
-  const fivePassengersOneBag = allocateVehicleForTrip({
-    passengersCount: 5, luggageCount: 1, preferredCategory: 'suv_premium',
-  });
+  const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
   assert.equal(fivePassengersOneBag.effectiveCategory, 'suv_premium');
+  assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van'));
+  assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van_premium'));
 
-  const sixPassengersNoBags = allocateVehicleForTrip({
-    passengersCount: 6, luggageCount: 0, preferredCategory: 'suv_premium',
-  });
+  const sixPassengersNoBags = allocateVehicleForTrip({ passengersCount: 6, luggageCount: 0 });
   assert.equal(sixPassengersNoBags.effectiveCategory, 'van');
-  assert.equal(sixPassengersNoBags.selectedCategoryEligible, true);
+
+  const tenPassengersTenBags = allocateVehicleForTrip({ passengersCount: 10, luggageCount: 10 });
+  assert.equal(tenPassengersTenBags.effectiveCategory, 'van');
+
+  const elevenPassengers = allocateVehicleForTrip({ passengersCount: 11, luggageCount: 0 });
+  assert.equal(elevenPassengers.exceedsStandardVehicles, true);
+  assert.deepEqual(elevenPassengers.allowedCategories, []);
 });
 
-test('Mini Van and Premium Mini Van use the Xpander and Carnival combined capacity rule', () => {
-  const eligibleXpander = allocateVehicleForTrip({
-    passengersCount: 3, luggageCount: 5, preferredCategory: 'mini_van',
-  });
-  assert.equal(eligibleXpander.effectiveCategory, 'mini_van');
-  assert.equal(eligibleXpander.selectedCategoryEligible, true);
-  assert.equal(eligibleXpander.representativeVehicleId, 'mitsubishi-xpander');
+test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
+  const threePassengersFourBags = getEligibleInternalAssignmentPool('suv_premium', 3, 4);
+  assert.deepEqual(threePassengersFourBags, ['Soueast S07 2027', 'Jetour X70']);
 
-  const eligibleCarnival = allocateVehicleForTrip({
-    passengersCount: 5, luggageCount: 1, preferredCategory: 'mini_van_premium',
-  });
-  assert.equal(eligibleCarnival.effectiveCategory, 'mini_van_premium');
-  assert.equal(eligibleCarnival.selectedCategoryEligible, true);
-  assert.equal(eligibleCarnival.representativeVehicleId, 'kia-carnival');
+  const threePassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 3, 3);
+  assert.ok(threePassengersThreeBags.includes('Hyundai Tucson 2026'));
+  assert.ok(threePassengersThreeBags.includes('Kia Sportage 2026'));
 
-  const invalidCombination = allocateVehicleForTrip({
-    passengersCount: 5, luggageCount: 2, preferredCategory: 'mini_van_premium',
-  });
-  assert.equal(invalidCombination.selectedCategoryEligible, false);
+  assert.deepEqual(
+    getEligibleInternalAssignmentPool('mini_van', 3, 5),
+    ['Mitsubishi Xpander 2027']
+  );
+  assert.deepEqual(
+    getEligibleInternalAssignmentPool('van', 7, 10),
+    ['Toyota Hiace M55 2027']
+  );
+  assert.deepEqual(getEligibleInternalAssignmentPool('sedan_comfort', 3, 4), []);
+  assert.deepEqual(getEligibleInternalAssignmentPool('mini_van', 4, 1), []);
+  assert.deepEqual(getEligibleInternalAssignmentPool('van', 3, 2), []);
 });
 
-test('Van is a separate Hiace category for larger loads up to 10 passengers and 10 bags', () => {
-  const van = allocateVehicleForTrip({
-    passengersCount: 10, luggageCount: 10, preferredCategory: 'van',
-  });
-  assert.equal(van.effectiveCategory, 'van');
-  assert.equal(van.selectedCategoryEligible, true);
-  assert.equal(van.representativeVehicleId, 'toyota-hiace-m55');
-  assert.equal(van.allowedCategories.includes('van'), true);
-
-  const overCapacity = allocateVehicleForTrip({
-    passengersCount: 11, luggageCount: 10, preferredCategory: 'van',
-  });
-  assert.equal(overCapacity.selectedCategoryEligible, false);
-});
-
-test('Van remains selectable when explicitly requested for a smaller group within Hiace limits', () => {
-  const van = allocateVehicleForTrip({
-    passengersCount: 2, luggageCount: 1, preferredCategory: 'van',
-  });
-  assert.equal(van.effectiveCategory, 'van');
-  assert.equal(van.selectedCategoryEligible, true);
-  assert.equal(van.allowedCategories.includes('van'), true);
-});
-
-test('Luxury is selectable but requires manual capacity and price review', () => {
-  const luxury = allocateVehicleForTrip({
-    passengersCount: 2, luggageCount: 1, preferredCategory: 'luxury',
-  });
-  assert.equal(luxury.effectiveCategory, 'luxury');
-  assert.equal(luxury.selectedCategoryEligible, true);
-  assert.equal(luxury.requiresCapacityReview, true);
-  assert.equal(luxury.representativeVehicleId, 'mercedes-s-class');
-
-  const quote = calculateTripQuote({
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    passengersCount: 2,
-    luggageCount: 1,
-    serviceCategory: 'luxury',
-    pricingRules: OFFICIAL_ROUTE_PRICING,
-  });
-  assert.equal(quote.valid, true);
-  assert.equal(quote.requiresCustomQuote, true);
-  assert.equal(quote.fixedPrice, null);
-});
-
-test('outbound and return routes are evaluated independently when the return needs a quote', () => {
-  const outbound = calculateTripQuote({
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    passengersCount: 2,
-    luggageCount: 2,
-    serviceCategory: 'sedan_comfort',
-    pricingRules: OFFICIAL_ROUTE_PRICING,
-  });
-  const returnLeg = calculateTripQuote({
-    origin: 'مطار برج العرب الدولي',
-    destination: 'عنوان غير مدرج',
-    passengersCount: 2,
-    luggageCount: 2,
-    serviceCategory: 'sedan_comfort',
-    pricingRules: OFFICIAL_ROUTE_PRICING,
-  });
-
-  assert.equal(outbound.fixedPrice, 850);
-  assert.equal(returnLeg.requiresCustomQuote, true);
-  assert.equal(returnLeg.fixedPrice, null);
-  assert.equal(returnLeg.quoteReason, 'unlisted_route');
-});
-
-test('a missing route/category price is a quote state and never a zero fare', () => {
-  const quote = calculateTripQuote({
-    origin: 'الإسكندرية',
-    destination: 'موقع غير مدرج',
-    passengersCount: 2,
-    luggageCount: 1,
-    serviceCategory: 'sedan_comfort',
-    pricingRules: OFFICIAL_ROUTE_PRICING,
-  });
-
-  assert.equal(quote.valid, true);
-  assert.equal(quote.requiresCustomQuote, true);
-  assert.equal(quote.fixedPrice, null);
-  assert.equal(quote.quoteReason, 'unlisted_route');
-});
-
-test('Premium advice prioritizes a declared special occasion and uses its context', () => {
-  const advice = getPremiumUpgradeAdvice({
-    tripType: 'رحلة خاصة أو سياحية',
-    isSpecialOccasionBooking: true,
-    occasionType: 'عشاء خاص',
-    hasReturnTrip: true,
-    pickupLocation: 'الإسكندرية',
-    passengersCount: 2,
-    luggageCount: 1,
-  });
-  assert.equal(advice.headline, 'رحلتك مرتبطة بـعشاء خاص');
-  assert.match(advice.body, /قارن فئة Premium/);
-});
-
-test('Premium advice changes for airport pickup and never implies urgency', () => {
-  const advice = getPremiumUpgradeAdvice({
-    tripType: 'استقبال من المطار',
-    isSpecialOccasionBooking: false,
-    hasReturnTrip: false,
-    pickupLocation: 'مطار برج العرب الدولي',
-    passengersCount: 2,
-    luggageCount: 1,
-  });
-  assert.match(advice.headline, /المطار/);
-  assert.match(advice.body, /قارن فئة Premium/);
-  assert.doesNotMatch(advice.body, /ينفد|احجز الآن فورًا|آخر فرصة/);
-});
-
-test('Premium advice explains capacity when passenger or luggage needs make it relevant', () => {
-  const advice = getPremiumUpgradeAdvice({
-    tripType: 'انتقال داخلي',
-    isSpecialOccasionBooking: false,
-    hasReturnTrip: false,
-    pickupLocation: 'الإسكندرية',
+test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacity', () => {
+  const eligibleThreeAndFive = allocateVehicleForTrip({
     passengersCount: 3,
-    luggageCount: 3,
+    luggageCount: 5,
+    preferredCategory: 'mini_van_premium',
   });
-  assert.match(advice.body, /سوايست S07 وجيتور X70/);
-  assert.match(advice.body, /السيدان فتناسب حتى 3 أفراد و3 حقائب/);
+  assert.equal(eligibleThreeAndFive.effectiveCategory, 'mini_van_premium');
+  assert.equal(eligibleThreeAndFive.representativeVehicleId, 'kia-carnival');
+
+  const eligibleFiveAndOne = allocateVehicleForTrip({
+    passengersCount: 5,
+    luggageCount: 1,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(eligibleFiveAndOne.effectiveCategory, 'mini_van_premium');
+
+  const fourPassengers = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 1,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(fourPassengers.effectiveCategory, 'van');
+  assert.ok(!fourPassengers.allowedCategories.includes('mini_van_premium'));
+
+  const sixBags = allocateVehicleForTrip({
+    passengersCount: 3,
+    luggageCount: 6,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(sixBags.effectiveCategory, 'van');
+  assert.ok(!sixBags.allowedCategories.includes('mini_van_premium'));
 });
 
-test('Premium advice uses a separate return-trip message when no higher-priority context applies', () => {
-  const advice = getPremiumUpgradeAdvice({
-    tripType: 'انتقال داخلي',
-    isSpecialOccasionBooking: false,
-    hasReturnTrip: true,
-    pickupLocation: 'الإسكندرية',
+
+const baseTransferForm = (): WhatsAppBookingFormData => ({
+  tripType: 'توصيل إلى المطار',
+  pickupLocation: 'الإسكندرية',
+  dropoffLocation: 'مطار برج العرب الدولي',
+  tripDate: '2026-12-01',
+  tripTime: '10:00',
+  isSpecialOccasionBooking: false,
+  occasionType: '',
+  occasionDetails: '',
+  airline: '',
+  flightNumber: '',
+  actualArrivalTime: '',
+  hasReturnTrip: true,
+  returnDate: '2026-12-05',
+  returnTime: '18:30',
+  returnPickupLocation: 'مطار برج العرب الدولي',
+  returnDropoffLocation: 'الإسكندرية',
+  returnAirline: '',
+  returnFlightNumber: '',
+  returnActualArrivalTime: '',
+  returnUseDifferentCategory: false,
+  returnServiceCategory: null,
+  passengersCount: '2',
+  luggageCount: '1',
+  serviceCategory: 'sedan_comfort',
+  fullName: 'Test Customer',
+  phone: '+201000000000',
+  isCompanyBooking: false,
+  companyName: '',
+  notes: 'Test note',
+});
+
+const pricingRules = [
+  {
+    id: 'outbound-route',
+    serviceId: 'transfer-booking',
+    vehicleCategoryId: 'sedan_comfort',
+    routeName: 'Alexandria to Borg El Arab',
+    baseRate: 0,
+    notes: '',
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    sedanPrice: 500,
+    bidirectional: false,
+  },
+  {
+    id: 'return-route',
+    serviceId: 'transfer-booking',
+    vehicleCategoryId: 'sedan_comfort',
+    routeName: 'Borg El Arab to Alexandria',
+    baseRate: 0,
+    notes: '',
+    origin: 'مطار برج العرب الدولي',
+    destination: 'الإسكندرية',
+    sedanPrice: 650,
+    bidirectional: false,
+  },
+];
+
+test('calculates outbound and return prices independently for their own routes', () => {
+  const form = baseTransferForm();
+  const outbound = calculateTripQuote({
+    origin: form.pickupLocation,
+    destination: form.dropoffLocation,
     passengersCount: 2,
     luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules,
   });
-  assert.match(advice.headline, /الرحلتين/);
+  const returning = calculateTripQuote({
+    origin: form.returnPickupLocation,
+    destination: form.returnDropoffLocation,
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules,
+  });
+  assert.equal(outbound.fixedPrice, 500);
+  assert.equal(returning.fixedPrice, 650);
+  assert.equal(outbound.fixedPrice! + returning.fixedPrice!, 1150);
+});
+
+test('an unlisted return route requires a quote while outbound remains priced', () => {
+  const form = baseTransferForm();
+  const outbound = calculateTripQuote({
+    origin: form.pickupLocation,
+    destination: form.dropoffLocation,
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules,
+  });
+  const returning = calculateTripQuote({
+    origin: form.returnPickupLocation,
+    destination: 'وجهة غير مسجلة',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules,
+  });
+  assert.equal(outbound.fixedPrice, 500);
+  assert.equal(returning.fixedPrice, null);
+  assert.equal(returning.requiresCustomQuote, true);
+});
+
+test('stores return trip as structured booking fields and retains a readable legacy note', () => {
+  const form = baseTransferForm();
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: { effectiveCategory: 'sedan_comfort' },
+    returnAllocation: { effectiveCategory: 'sedan_comfort' },
+    outboundPriceEgp: 500,
+    returnPriceEgp: 650,
+    totalPriceEgp: 1150,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
+  assert.equal(record.hasReturnTrip, true);
+  assert.equal(record.returnPickupLocation, 'مطار برج العرب الدولي');
+  assert.equal(record.returnDropoffLocation, 'الإسكندرية');
+  assert.equal(record.returnPickupDateTime, '2026-12-05T18:30');
+  assert.equal(record.returnEstimatedPrice, 650);
+  assert.equal(record.returnPricingType, 'fixed');
+  assert.match(record.notes, /رحلة عودة/);
+});
+
+test('does not emit return-leg fields for a one-way booking', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = false;
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: { effectiveCategory: 'sedan_comfort' },
+    returnAllocation: { effectiveCategory: 'sedan_comfort' },
+    outboundPriceEgp: 500,
+    returnPriceEgp: null,
+    totalPriceEgp: 500,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
+  assert.equal(record.hasReturnTrip, false);
+  assert.equal('returnPickupLocation' in record, false);
+});
+
+test('stores distinct legacy vehicle category IDs for all five service categories', () => {
+  const cases = [
+    { category: 'sedan_comfort', passengers: 2, bags: 1, legacyId: 'sedan-luxury' },
+    { category: 'suv_premium', passengers: 3, bags: 4, legacyId: 'vip-suv' },
+    { category: 'mini_van', passengers: 3, bags: 5, legacyId: 'family-van' },
+    { category: 'mini_van_premium', passengers: 3, bags: 5, legacyId: 'premium-minivan' },
+    { category: 'van', passengers: 7, bags: 6, legacyId: 'hiace-van' },
+  ] as const;
+
+  for (const item of cases) {
+    const form = baseTransferForm();
+    form.hasReturnTrip = false;
+    form.passengersCount = String(item.passengers);
+    form.luggageCount = String(item.bags);
+    form.serviceCategory = item.category;
+    const summary = {
+      passengersCount: item.passengers,
+      luggageCount: item.bags,
+      outboundAllocation: { effectiveCategory: item.category },
+      outboundPriceEgp: null,
+      returnPriceEgp: null,
+      totalPriceEgp: null,
+    } as unknown as ComputedBookingPricingSummary;
+    const record = buildTransferBookingRecord(
+      form,
+      summary,
+      'customer-uid',
+      '',
+      '2026-11-30T12:00:00.000Z'
+    );
+    assert.equal(record.serviceCategory, item.category);
+    assert.equal(record.vehicleCategoryId, item.legacyId);
+  }
+});
+
+test('stores Hiace Van with its own legacy category ID and quote-required pricing', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = false;
+  form.passengersCount = '7';
+  form.luggageCount = '6';
+  form.serviceCategory = 'van';
+  const summary = {
+    passengersCount: 7,
+    luggageCount: 6,
+    outboundAllocation: { effectiveCategory: 'van' },
+    outboundPriceEgp: null,
+    returnPriceEgp: null,
+    totalPriceEgp: null,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-30T12:00:00.000Z');
+  assert.equal(record.serviceCategory, 'van');
+  assert.equal(record.vehicleCategoryId, 'hiace-van');
+  assert.equal(record.pricingType, 'quote_required');
+});
+
+test('Van is priced only when an explicit Van route price exists', () => {
+  const unpriced = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 7,
+    luggageCount: 6,
+    serviceCategory: 'van',
+    pricingRules,
+  });
+  assert.equal(unpriced.fixedPrice, null);
+  assert.equal(unpriced.requiresCustomQuote, true);
+  assert.equal(unpriced.quoteReason, 'van_unconfigured');
+
+  const priced = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 7,
+    luggageCount: 6,
+    serviceCategory: 'van',
+    pricingRules: [{ ...pricingRules[0], vanPrice: 2400 }],
+  });
+  assert.equal(priced.fixedPrice, 2400);
+  assert.equal(priced.requiresCustomQuote, false);
 });

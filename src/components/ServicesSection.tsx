@@ -10,7 +10,7 @@ import {
   PlaneLanding,
   ArrowLeftRight,
 } from 'lucide-react';
-import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
+import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 import {
   AIRPORT_TRANSFER_ADVANTAGES,
   OFFICIAL_ROUTE_PRICING,
@@ -19,15 +19,13 @@ import {
   calculateTripQuote,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
-import soueastSuvImg from '../assets/images/fleet_soueast_s07.webp';
-import elantraBlackImg from '../assets/images/fleet_elantra_cn7.webp';
+import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
 
 import {
   ServiceCategorySlug,
   CATEGORY_KEY_TO_SLUG,
   getServiceCategoryPath,
 } from '../data/seoCatalog';
-import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 
 export interface AirportTransferSelection {
   origin: string;
@@ -37,8 +35,6 @@ export interface AirportTransferSelection {
 
 interface ServicesSectionProps {
   pricingRules: PricingRule[];
-  isPricingLoading?: boolean;
-  isPricingRefreshing?: boolean;
   onSelectTransfer: (selection: AirportTransferSelection) => void;
   onOpenCategoryPage: (slug: ServiceCategorySlug) => void;
 }
@@ -89,42 +85,34 @@ const WhatsAppGlyph: React.FC<{ className?: string }> = ({ className = 'w-4 h-4'
 
 export const ServicesSection: React.FC<ServicesSectionProps> = ({
   pricingRules,
-  isPricingLoading = false,
-  isPricingRefreshing = false,
   onSelectTransfer,
   onOpenCategoryPage,
 }) => {
-  const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
   const effectiveRules = useMemo(
     () => extractStructuredRouteRules(pricingRules.length ? pricingRules : OFFICIAL_ROUTE_PRICING),
     [pricingRules]
   );
 
-  const transferCategories: Array<{
-    key: 'sedan_comfort' | 'suv_premium';
-    image: string;
-    alt: string;
-    capacityBadge: string;
-  }> = [
-    {
-      key: 'sedan_comfort',
-      image: elantraBlackImg,
-      alt: 'فئة سيدان مريحة لانتقالات المطارات الخاصة',
-      capacityBadge: '1–3 أفراد · حتى 3 حقائب',
-    },
-    {
-      key: 'suv_premium',
-      image: soueastSuvImg,
-      alt: 'فئة بريميوم لانتقالات المطارات الخاصة',
-      capacityBadge: 'مساحة أوسع · تخضع لمراجعة السعة',
-    },
-  ];
+  const transferCategories = ORDERED_SERVICE_CATEGORY_SPECS.map((spec) => ({
+    key: spec.categoryKey,
+    image: spec.heroImageUrl,
+    alt: spec.heroImageAltAr,
+    capacityBadge:
+      spec.categoryKey === 'sedan_comfort' || spec.categoryKey === 'van'
+        ? `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`
+        : spec.capacitySummaryAr,
+    headline: spec.cardHeadlineAr,
+    summary: spec.cardSummaryAr,
+  }));
 
   const resolvePrice = (origin: string, destination: string, category: ServiceCategoryKey) => {
+    const passengersCount =
+      category === 'van' ? 7 : category === 'mini_van' || category === 'mini_van_premium' ? 3 : 2;
     const result = calculateTripQuote({
       origin,
       destination,
-      passengersCount: 2,
+      passengersCount,
+      luggageCount: 0,
       serviceCategory: category,
       pricingRules: effectiveRules,
     });
@@ -133,35 +121,27 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
   return (
     <section
-      className="section-shell bg-[#252525] text-[#F6F5F1] border-t border-[#C9A96B]/15"
+      className="section-shell bg-[#152438] text-[#F6F5F1] border-t border-[#C9A96B]/15"
       id="services"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
 
         {/* Section 1 Heading: Airport Transfers */}
-        <CinematicSectionIntro className="max-w-3xl space-y-2.5 text-right">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-[#C9A96B] font-label">
-              <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
-              <span>انتقالات المطارات · Airport Transfers</span>
-            </div>
-            <CatalogRefreshNotice
-              isLoading={isPricingLoading}
-              isRefreshing={isPricingRefreshing}
-              loadingLabel="جاري مزامنة أسعار المسارات..."
-              refreshingLabel="جاري تحديث أسعار المسارات..."
-            />
+        <div className="max-w-3xl space-y-2.5 text-right">
+          <div className="flex items-center gap-2 text-[#C9A96B] font-label">
+            <span className="w-5 h-px bg-[#C9A96B]/70 shrink-0" aria-hidden="true" />
+            <span>انتقالات المطارات · Airport Transfers</span>
           </div>
           <h2 className="font-section-heading text-white">
-            ليموزين مطارات من الإسكندرية… اختيار واضح من أول خطوة
+            قبل موعد الطيران… احسم تفاصيل انتقالك من الإسكندرية
           </h2>
           <p className="font-body text-[#9A9A96] leading-relaxed">
-            من الإسكندرية إلى برج العرب أو القاهرة أو سفنكس، اختر فئة الليموزين وفق عدد الركاب والحقائب. ستجد سعر المسار المعتمد قبل إرسال الطلب، ويمكنك طلب عرض سعر إذا كانت وجهتك أو فئتك غير مدرجة.
+            سواء كانت وجهتك مطار برج العرب أو مطار القاهرة أو مطار سفنكس، أدخل تفاصيل الرحلة واختر الفئة التي تستوعب ركابك وحقائبك. يعرض التطبيق سعر المسارات المعتمدة، ويتيح طلب عرض سعر للمسارات غير المسعّرة قبل إرسال الحجز.
           </p>
-        </CinematicSectionIntro>
+        </div>
 
-        {/* Two Approved Airport Transfer Categories: Comfort Sedan & Premium SUV */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
+        {/* All five airport-transfer service categories */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 lg:gap-7 items-stretch">
           {transferCategories.map((item, idx) => {
             const meta = SERVICE_CATEGORIES[item.key];
             const categorySlug = CATEGORY_KEY_TO_SLUG[item.key];
@@ -170,10 +150,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               <RevealBlock key={item.key} delayMs={idx * 70} className="h-full">
                 <LuxuryTiltCard
                   enableTilt={false}
-                  className="relative cursor-pointer h-full bg-[#171717] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
+                  className="relative cursor-pointer h-full bg-[#101D2D] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
                 >
                   {/* Clean 16:9 Category Visual — Covered by the card's accessible stretched link */}
-                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#101010]">
+                  <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#0B1522]">
                     <img
                       src={item.image}
                       alt={item.alt}
@@ -184,7 +164,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center opacity-95 group-hover:scale-[1.02] transition-transform duration-500"
                     />
-                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#171717] to-transparent pointer-events-none" />
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#101D2D] to-transparent pointer-events-none" />
                   </div>
 
                   {/* Card Body */}
@@ -198,7 +178,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           >
                             {meta.titleEn}
                           </span>
-                          <span className="font-label text-[#B7B7B7]">
+                          <span className="font-label text-[#91B9C8]">
                             {item.capacityBadge}
                           </span>
                         </div>
@@ -211,25 +191,24 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           className="block group-hover:text-[#DFC89B] transition-colors focus-visible:outline-none after:absolute after:inset-0 after:z-10"
                         >
                           <h3 className="font-section-heading text-white leading-snug group-hover:text-[#DFC89B] transition-colors">
-                            {item.key === 'sedan_comfort' ? 'ليموزين سيدان للمطار — حتى 3 أفراد و3 حقائب' : 'فئة بريميوم للمطار — مساحة أوسع للركاب والحقائب'}
+                            {item.headline}
                           </h3>
                         </a>
                       </div>
 
                       <p className="font-body text-[#9A9A96] leading-relaxed">
-                        {item.key === 'sedan_comfort' ? 'للمسافر الفردي أو الرحلات الصغيرة: انتقال خاص حتى 3 ركاب وحقيبتين، مع إظهار سعر المسار المعتمد قبل إرسال الطلب.' : 'عندما تحتاج مساحة أوسع من السيدان، تمنحك فئة بريميوم خيارًا مناسبًا، وتُراجع السعة وفق عدد الركاب والحقائب معًا.'}
+                        {item.summary}
                       </p>
 
                       {/* Official Airport Routes & Fixed Prices */}
-                      <div className="relative z-20 pt-2 space-y-2" aria-busy={isPricingSyncBusy}>
-                        <div className="flex items-center justify-between text-xs text-[#B7B7B7] pb-1.5 border-b border-[#C9A96B]/15">
+                      <div className="relative z-20 pt-2 space-y-2">
+                        <div className="flex items-center justify-between text-xs text-[#91B9C8] pb-1.5 border-b border-[#C9A96B]/15">
                           <span className="flex items-center gap-1.5 font-medium">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B]" />
                             <span>المسار المعتمد (ذهاب أو عودة)</span>
                           </span>
-                          <span>{isPricingRefreshing ? 'جاري التحديث...' : 'السعر الثابت'}</span>
+                          <span>السعر المعتمد / عرض سعر</span>
                         </div>
-                        <CatalogRefreshBar active={isPricingSyncBusy} />
 
                         <div className="divide-y divide-[#C9A96B]/15">
                           {AIRPORT_ROUTES.map((route) => {
@@ -246,17 +225,13 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                     category: item.key,
                                   });
                                 }}
-                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#252525]/90 transition-colors flex items-center justify-between gap-3 text-right"
+                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#152438]/90 transition-colors flex items-center justify-between gap-3 text-right"
                               >
                                 <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium">
                                   {route.routeTitleAr}
                                 </span>
-                                <span
-                                  className={`shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap transition-opacity duration-300 ${
-                                    isPricingRefreshing ? 'opacity-55' : 'opacity-100'
-                                  }`}
-                                >
-                                  {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر خاص'}
+                                <span className="shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap">
+                                  {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر بعد مراجعة التفاصيل'}
                                 </span>
                               </button>
                             );
@@ -276,7 +251,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                             category: item.key,
                           });
                         }}
-                        className="aw-premium-cta w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
+                        className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
                       >
                         <span>احجز انتقال مطار ({meta.titleAr})</span>
                         <ArrowUpLeft className="w-4 h-4 shrink-0" />
@@ -290,11 +265,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         </div>
 
         {/* Unlisted Route Clear Handling Banner */}
-        <div className="bg-[#171717] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
+        <div className="bg-[#101D2D] border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <div className="space-y-1">
             <h3 className="font-subheading text-white">وجهتك مختلفة عن المسارات المعروضة؟</h3>
             <p className="font-sub text-[#9A9A96]">
-              للرحلات غير المدرجة أو الانتقالات بين المحافظات، أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب، وسنراجع التفاصيل ونوافيك بعرض السعر قبل التأكيد.
+              لأي مسار غير مدرج أو انتقال خاص بين المحافظات، أرسل تفاصيل نقطة التحرك والوجهة والموعد لتحصل على عرض سعر قبل تأكيد الرحلة.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3 shrink-0">
@@ -307,7 +282,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   category: 'sedan_comfort',
                 })
               }
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#252525] hover:bg-[#303030] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#152438] hover:bg-[#1c2f48] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium transition-colors whitespace-nowrap"
             >
               طلب عرض سعر لمسار آخر
             </button>
@@ -315,7 +290,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               href={OFFICIAL_WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#252525] hover:bg-[#C9A96B] hover:text-[#171717] border border-[#C9A96B]/30 text-[#C9A96B] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#152438] hover:bg-[#C9A96B] hover:text-[#101D2D] border border-[#C9A96B]/30 text-[#C9A96B] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <WhatsAppGlyph className="w-4 h-4 shrink-0" />
               <span>تواصل عبر واتساب</span>
@@ -326,9 +301,9 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         {/* Dedicated Airport-Only Advantages Block */}
         <div className="pt-4 border-t border-[#C9A96B]/20 space-y-6">
           <div className="space-y-1.5 text-right">
-            <h3 className="font-subheading text-white">تفاصيل خدمة انتقالات المطارات</h3>
-            <p className="font-sub text-[#B7B7B7]">
-              تعرّف على تفاصيل الخدمة وسياسة الانتظار والتسعير قبل اختيار المسار وإرسال الطلب.
+            <h3 className="font-subheading text-white">تفاصيل تجعل ترتيب انتقال المطار أوضح من البداية</h3>
+            <p className="font-sub text-[#91B9C8]">
+              راجع ما تتضمنه خدمة انتقالات المطارات قبل اختيار المسار وإرسال الحجز.
             </p>
           </div>
 
@@ -339,11 +314,11 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               return (
                 <div
                   key={index}
-                  className={`bg-[#171717]/85 border border-[#C9A96B]/20 rounded-xl p-4 flex items-start gap-3 text-right ${
+                  className={`bg-[#101D2D]/85 border border-[#C9A96B]/20 rounded-xl p-4 flex items-start gap-3 text-right ${
                     isSeventh ? 'sm:col-span-2 lg:col-span-3' : ''
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-center text-[#C9A96B] shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#152438] border border-[#C9A96B]/25 flex items-center justify-center text-[#C9A96B] shrink-0">
                     {index === AIRPORT_TRANSFER_ADVANTAGES.length - 1 ? (
                       <WhatsAppGlyph className="w-4 h-4" />
                     ) : (
