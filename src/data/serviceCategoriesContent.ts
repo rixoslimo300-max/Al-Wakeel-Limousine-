@@ -227,7 +227,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'حتى 3 ركاب مع 4 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 4 حقائب وفق عدد الركاب',
     capacityRuleSummaryAr:
-      'تُخصَّص تلقائيًا حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة.',
+      'تختلف السعة داخل فئة بريميوم وفق الفئة الفرعية المتاحة: حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر والتخصيص الذكي',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
     supportsAirportFixedPricing: true,
@@ -322,7 +322,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         questionAr: 'متى أختار فئة بريميوم لرحلتي؟',
         answerAr:
-          'تناسب بريميوم حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة. إذا لم تتوافق أعداد الركاب والحقائب مع الحدود المعتمدة، يوجّهك النظام إلى فئة Van أو يطلب مراجعة خاصة.',
+          'تناسب بريميوم تختلف السعة داخل فئة بريميوم حسب التخصيص المتاح، ويعرض النظام الفئات المتوافقة فقط مع عدد الركاب والحقائب.',
       },
       {
         questionAr: 'ما السعة المعتمدة لفئة بريميوم؟',
@@ -344,11 +344,11 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     titleEn: 'Mini Van',
     cardHeadlineAr: 'مساحة عائلية مرنة للركاب والحقائب',
     cardSummaryAr:
-      'فئة Mitsubishi Xpander للمجموعات الصغيرة: حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. السعر بعد مراجعة تفاصيل الرحلة.',
+      'فئة ميني فان للمجموعات الصغيرة: حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. السعر بعد مراجعة تفاصيل الرحلة.',
     heroEyebrowAr: 'ليموزين ميني فان للعائلات · Mini Van',
     heroTitleAr: 'مساحة أوسع لرحلتك مع Mitsubishi Xpander',
     heroSubtitleAr:
-      'فئة ميني فان مستقلة بسيارة تمثيلية Mitsubishi Xpander، بسعة معتمدة حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار لمراجعة السعر.',
+      'فئة ميني فان مستقلة بمساحة عائلية عملية، بسعة معتمدة حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة. أرسل تفاصيل المسار لمراجعة السعر.',
     heroImageUrl: miniVanHero,
     heroImageAltAr: 'سيارة Mitsubishi Xpander تمثل فئة ميني فان من الوكيل',
     capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
@@ -371,7 +371,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     experienceBenefits: [
       {
         titleAr: 'فئة عائلية مستقلة',
-        detailAr: 'تمثلها سيارة Mitsubishi Xpander ضمن فئة Mini Van.',
+        detailAr: 'صورة تمثيلية لمركبة ضمن فئة Mini Van.',
       },
       {
         titleAr: 'سعة محددة بوضوح',
@@ -433,7 +433,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         questionAr: 'هل Mini Van هي Toyota Hiace؟',
         answerAr:
-          'لا. فئة Mini Van تمثلها Mitsubishi Xpander، أما Toyota Hiace M55 فلها فئة مستقلة باسم Van بسعة تصل إلى 10 ركاب و10 حقائب.',
+          'لا. Mini Van فئة مستقلة للمجموعات الصغيرة، أما Van فهي فئة للمجموعات الأكبر بسعة تصل إلى 10 ركاب و10 حقائب.',
       },
       {
         questionAr: 'كيف أعرف السعر؟',
@@ -450,13 +450,13 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     titleEn: 'Van',
     cardHeadlineAr: 'حل مخصص للمجموعات والحمولات الكبيرة',
     cardSummaryAr:
-      'فئة Toyota Hiace M55 للمجموعات حتى 10 ركاب و10 حقائب. أرسل تفاصيل الرحلة لمراجعة السعر.',
+      'فئة Van للمجموعات حتى 10 ركاب و10 حقائب. أرسل تفاصيل الرحلة لمراجعة السعر.',
     heroEyebrowAr: 'نقل جماعي خاص · Van',
     heroTitleAr: 'مساحة واسعة للمجموعات مع Toyota Hiace M55',
     heroSubtitleAr:
-      'فئة Van مستقلة تمثلها Toyota Hiace M55، بسعة تصل إلى 10 ركاب و10 حقائب. يُراجع السعر وفق المسار والموعد وتفاصيل الرحلة.',
+      'فئة Van مستقلة للمجموعات الكبيرة، بسعة تصل إلى 10 ركاب و10 حقائب. يُراجع السعر وفق المسار والموعد وتفاصيل الرحلة.',
     heroImageUrl: vanHero,
-    heroImageAltAr: 'Toyota Hiace M55 تمثل فئة Van من الوكيل لخدمات الليموزين',
+    heroImageAltAr: 'الصورة التمثيلية لفئة Van من الوكيل لخدمات الليموزين',
     capacitySummaryAr: 'حتى 10 ركاب',
     luggageSummaryAr: 'حتى 10 حقائب',
     capacityRuleSummaryAr:
@@ -477,7 +477,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     experienceBenefits: [
       {
         titleAr: 'فئة مستقلة للمجموعات',
-        detailAr: 'تمثلها Toyota Hiace M55 وليست ضمن فئة Mini Van.',
+        detailAr: 'تمثل فئة Van المستقلة للمجموعات الكبيرة، ولا تختلط بفئة Mini Van.',
       },
       {
         titleAr: 'سعة تصل إلى 10 ركاب',
@@ -496,7 +496,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'hiace-hero',
         titleAr: 'Toyota Hiace M55',
-        altAr: 'سيارة Toyota Hiace M55 تمثل فئة Van',
+        altAr: 'صورة تمثيلية لمركبة فئة Van',
         imageUrl: vanHero,
         aspect: '16:9',
         width: 1000,
@@ -516,7 +516,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         questionAr: 'ما الفرق بين Van وMini Van؟',
         answerAr:
-          'Van هي فئة Toyota Hiace M55 بسعة تصل إلى 10 ركاب و10 حقائب. أما Mini Van فهي فئة Mitsubishi Xpander بسعة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
+          'Van فئة مستقلة للمجموعات حتى 10 ركاب و10 حقائب، أما Mini Van فهي فئة للمجموعات الصغيرة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
       },
       {
         questionAr: 'هل يمكن حجز Van لأكثر من 10 ركاب أو 10 حقائب؟',
@@ -548,7 +548,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 5 حقائب كحد أقصى',
     capacityRuleSummaryAr:
-      'فئة مستقلة تشترط تحقق الحدين معًا: لا يزيد الركاب عن 4، ولا تزيد الحقائب عن 5.',
+      'السعة المعتمدة: 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
@@ -635,7 +635,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         questionAr: 'ما شروط أهلية حجز فئة ميني فان بريميوم؟',
         answerAr:
-          'تتاح فئة ميني فان بريميوم إذا كان عدد الركاب 1–4 وعدد الحقائب 0–5. إذا تجاوزت أحد الحدين، يوجّهك النظام إلى فئة أخرى مناسبة للسعة.',
+          'تتاح فئة ميني فان بريميوم حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة. التركيبات الأخرى لا تُعتمد تلقائيًا.',
       },
       {
         questionAr: 'هل يظهر سعر ثابت لفئة ميني فان بريميوم؟',
