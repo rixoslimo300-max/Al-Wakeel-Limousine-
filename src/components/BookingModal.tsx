@@ -1404,7 +1404,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="mt-3 space-y-2">
                           {savedAddresses.map(address => (
                             <div key={address.id} className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#171717]/80 p-3 sm:flex-row sm:items-center">
-                              <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white">{address.label}</p><p className="mt-1 text-[11px] leading-5 text-[#AEBBC6]">{address.formattedAddress}</p></div>
+                              <div className="min-w-0 flex-1"><p className="text-xs font-semibold text-white">{address.label}</p><p className="mt-1 text-[11px] leading-5 text-[#B7B7B7]">{address.formattedAddress}</p></div>
                               <div className="flex shrink-0 gap-2">
                                 <button type="button" onClick={() => { updateField('pickupLocation', address.formattedAddress); setShowSavedAddresses(false); }} className="rounded-lg border border-[#C9A96B]/35 px-3 py-2 text-[10px] text-[#DFC89B] hover:bg-[#C9A96B]/10">نقطة التحرك</button>
                                 <button type="button" onClick={() => { updateField('dropoffLocation', address.formattedAddress); setShowSavedAddresses(false); }} className="rounded-lg border border-white/15 px-3 py-2 text-[10px] text-slate-200 hover:bg-white/5">الوجهة</button>
