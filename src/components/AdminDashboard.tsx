@@ -37,8 +37,8 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
   if (booking.vehicleCategoryId === 'premium-minivan') {
     return 'mini_van_premium';
   }
-  if (booking.passengersCount > 6 || booking.vehicleCategoryId === 'family-van') {
-    return 'mini_van';
+  if (booking.vehicleCategoryId === 'family-van') {
+    return booking.passengersCount > 3 || booking.luggageCount > 5 ? 'van' : 'mini_van';
   }
   if (booking.vehicleCategoryId === 'vip-suv') {
     return 'suv_premium';
@@ -71,6 +71,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [ruleSuvPrice, setRuleSuvPrice] = useState<string>('');
   const [ruleMiniVanPrice, setRuleMiniVanPrice] = useState<string>('');
   const [ruleMiniVanPremiumPrice, setRuleMiniVanPremiumPrice] = useState<string>('');
+  const [ruleVanPrice, setRuleVanPrice] = useState<string>('');
   const [ruleIsActive, setRuleIsActive] = useState<boolean>(true);
   const [ruleNotes, setRuleNotes] = useState<string>('');
   const [confirmDeleteRuleId, setConfirmDeleteRuleId] = useState<string | null>(null);
@@ -221,6 +222,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setRuleSuvPrice('');
     setRuleMiniVanPrice('');
     setRuleMiniVanPremiumPrice('');
+    setRuleVanPrice('');
     setRuleIsActive(true);
     setRuleNotes('');
   };
@@ -234,6 +236,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setRuleSuvPrice(rule.suvPrice != null ? String(rule.suvPrice) : '');
     setRuleMiniVanPrice(rule.miniVanPrice != null ? String(rule.miniVanPrice) : '');
     setRuleMiniVanPremiumPrice(rule.miniVanPremiumPrice != null ? String(rule.miniVanPremiumPrice) : '');
+    setRuleVanPrice(rule.vanPrice != null ? String(rule.vanPrice) : '');
     setRuleIsActive(rule.isActive !== false);
     setRuleNotes(rule.notes || '');
   };
@@ -246,6 +249,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const parsedSuv = ruleSuvPrice.trim() ? Number(ruleSuvPrice) : null;
     const parsedMiniVan = ruleMiniVanPrice.trim() ? Number(ruleMiniVanPrice) : null;
     const parsedMiniVanPremium = ruleMiniVanPremiumPrice.trim() ? Number(ruleMiniVanPremiumPrice) : null;
+    const parsedVan = ruleVanPrice.trim() ? Number(ruleVanPrice) : null;
     const targetId = editingRuleId || `route-${Date.now()}`;
     const existingRule = structuredRules.find((r) => r.id === targetId);
 
@@ -260,6 +264,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       suvPrice: parsedSuv && parsedSuv > 0 ? parsedSuv : null,
       miniVanPrice: parsedMiniVan && parsedMiniVan > 0 ? parsedMiniVan : null,
       miniVanPremiumPrice: parsedMiniVanPremium && parsedMiniVanPremium > 0 ? parsedMiniVanPremium : null,
+      vanPrice: parsedVan && parsedVan > 0 ? parsedVan : null,
       baseRate: parsedSedan && parsedSedan > 0 ? parsedSedan : parsedSuv || 0,
       isActive: ruleIsActive,
       bidirectional: true,
@@ -630,6 +635,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
                     />
                   </div>
+                  <div>
+                    <label className="block font-label text-[#9A9A96] mb-1.5 text-xs">Van — Toyota Hiace (ج.م)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="غير محدد"
+                      value={ruleVanPrice}
+                      onChange={(e) => setRuleVanPrice(e.target.value)}
+                      className="w-full bg-[#101D2D] border border-[#C9A96B]/30 rounded-xl px-3 py-2 text-sm text-white focus:border-[#C9A96B]"
+                    />
+                  </div>
                 </div>
 
                 <label className="flex items-center gap-2.5 cursor-pointer font-sub text-[#F6F5F1]">
@@ -735,7 +751,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#C9A96B]/15 font-sub tabular-nums">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-3 border-t border-[#C9A96B]/15 font-sub tabular-nums">
                       <div className="bg-[#101D2D] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">سيدان مريحة</span>
                         <span className="text-[#C9A96B] font-bold">
@@ -749,7 +765,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                       </div>
                       <div className="bg-[#101D2D] rounded-xl p-3">
-                        <span className="text-[#9A9A96] block text-xs">ميني فان (4–5 ركاب)</span>
+                        <span className="text-[#9A9A96] block text-xs">ميني فان — Mitsubishi Xpander</span>
                         <span className={rule.miniVanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
                           {rule.miniVanPrice ? `${rule.miniVanPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
                         </span>
@@ -758,6 +774,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <span className="text-[#9A9A96] block text-xs">ميني فان بريميوم (Carnival)</span>
                         <span className={rule.miniVanPremiumPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
                           {rule.miniVanPremiumPrice ? `${rule.miniVanPremiumPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
+                        </span>
+                      </div>
+                      <div className="bg-[#101D2D] rounded-xl p-3">
+                        <span className="text-[#9A9A96] block text-xs">Van — Toyota Hiace</span>
+                        <span className={rule.vanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#91B9C8]'}>
+                          {rule.vanPrice ? `${rule.vanPrice.toLocaleString('en-US')} ج.م` : 'عرض سعر'}
                         </span>
                       </div>
                     </div>
