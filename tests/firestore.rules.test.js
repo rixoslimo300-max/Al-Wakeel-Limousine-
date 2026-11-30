@@ -85,6 +85,28 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("allows the new independent Van category for outbound and return legs", async () => {
+    const booking = {
+      ...validBooking(),
+      vehicleCategoryId: "family-van",
+      passengersCount: 7,
+      luggageCount: 6,
+      serviceCategory: "van",
+      serviceCategoryLabel: "Van — فان",
+      pricingType: "quote_required",
+      estimatedPrice: 0,
+      hasReturnTrip: true,
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+      returnServiceCategory: "van",
+      returnServiceCategoryLabel: "Van — فان",
+      returnEstimatedPrice: null,
+      returnPricingType: "quote_required",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van-category"), booking));
+  });
+
   it("allows a booking with independently structured return-trip details", async () => {
     const booking = {
       ...validBooking(),
