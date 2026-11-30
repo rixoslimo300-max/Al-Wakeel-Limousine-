@@ -10,7 +10,7 @@ export const WhatsAppFab: React.FC = () => {
       rel="noopener noreferrer"
       aria-label="تواصل معنا عبر واتساب"
       title="تواصل معنا عبر واتساب"
-      className="fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-30 w-14 h-14 rounded-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101D2D] border border-[#DFC89B]/60 shadow-xl shadow-black/45 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1]"
+      className="fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-30 w-14 h-14 rounded-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] border border-[#DFC89B]/60 shadow-xl shadow-black/45 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1]"
     >
       <svg
         viewBox="0 0 24 24"
