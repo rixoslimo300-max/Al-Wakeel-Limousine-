@@ -23,6 +23,9 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   assert.equal(threePassengersFourBags.effectiveCategory, 'mini_van');
   assert.deepEqual(threePassengersFourBags.allowedCategories, ['mini_van']);
   assert.equal(threePassengersFourBags.representativeVehicleId, 'mitsubishi-xpander');
+  const preferredSuvWithFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4, preferredCategory: 'suv_premium' });
+  assert.equal(preferredSuvWithFourBags.effectiveCategory, 'mini_van');
+  assert.deepEqual(preferredSuvWithFourBags.allowedCategories, ['mini_van']);
 
   const threePassengersFiveBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 5 });
   assert.equal(threePassengersFiveBags.effectiveCategory, 'mini_van');
@@ -54,7 +57,7 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 
 test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
   const threePassengersFourBags = getEligibleInternalAssignmentPool('suv_premium', 3, 4);
-  assert.deepEqual(threePassengersFourBags, ['Soueast S07 2027', 'Jetour X70']);
+  assert.deepEqual(threePassengersFourBags, []);
 
   const threePassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 3, 3);
   assert.ok(threePassengersThreeBags.includes('Hyundai Tucson 2026'));
