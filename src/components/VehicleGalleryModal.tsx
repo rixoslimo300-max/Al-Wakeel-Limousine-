@@ -98,7 +98,7 @@ export const VehicleGalleryModal: React.FC<VehicleGalleryModalProps> = ({
                 {model.colorLabelAr}
               </span>
             </div>
-            <p className="font-latin text-xs text-[#91B9C8] mt-0.5 truncate" dir="ltr">
+            <p className="font-latin text-xs text-[#B7B7B7] mt-0.5 truncate" dir="ltr">
               {model.nameEn} · {shots.length} Curated Shots
             </p>
           </div>
