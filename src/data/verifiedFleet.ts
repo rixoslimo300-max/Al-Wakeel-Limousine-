@@ -56,7 +56,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     group: 'suv-family',
     nameAr: 'سوايست S07 2027',
     nameEn: 'Soueast S07 2027',
-    passengers: 6,
+    passengers: 5,
     luggage: 4,
     colorConfirmed: true,
     colorLabelAr: 'أسود',
@@ -64,7 +64,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#111317',
     descriptionAr:
       'السيارة الرئيسية لفئة بريميوم SUV موديل 2027 باللون الأسود الفاخر؛ مناسبة لـ 1–4 ركاب مع حتى 4 حقائب أو 5–6 ركاب بدون أمتعة.',
-    features: ['حتى 4 ركاب مع 4 حقائب', '5–6 ركاب بدون حقائب', 'مقصورة فسيحة هادئة', 'تكييف ثنائي المناطق'],
+    features: ['حتى 3 ركاب مع 4 حقائب', '5 ركاب مع حقيبة واحدة', 'مقصورة فسيحة هادئة', 'تكييف ثنائي المناطق'],
     imageUrl: soueastS07Img,
   },
   {
@@ -74,15 +74,15 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     group: 'suv-family',
     nameAr: 'كيا سبورتاج 2027',
     nameEn: 'Kia Sportage 2027',
-    passengers: 4,
-    luggage: 4,
+    passengers: 3,
+    luggage: 3,
     colorConfirmed: true,
     colorLabelAr: 'أسود',
     colorLabelEn: 'Black',
     colorSwatchHex: '#111317',
     descriptionAr:
       'سيارة SUV رياضية فاخرة باللون الأسود المعتمد ضمن أسطول الشركة، وتُخصَّص تشغيليًا وفق حدود السعة المعتمدة لفئة Premium.',
-    features: ['تصميم 2027 المحدث', 'حتى 4 ركاب و4 حقائب', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
+    features: ['تصميم 2027 المحدث', 'حتى 3 ركاب و3 حقائب', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
     imageUrl: kiaSportageImg,
   },
   {
@@ -92,7 +92,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     group: 'mini-van-premium',
     nameAr: 'كيا كارنيفال 2027',
     nameEn: 'Kia Carnival 2027',
-    passengers: 4,
+    passengers: 5,
     luggage: 5,
     colorConfirmed: true,
     colorLabelAr: 'أسود',
@@ -100,7 +100,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#111317',
     descriptionAr:
       'فئة «ميني فان بريميوم» المستقلة موديل 2027 باللون الأسود الفاخر، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
-    features: ['1–4 ركاب بحد أقصى', 'حتى 5 حقائب كحد أقصى', 'أبواب منزلقة فاخرة', 'سعر بعد مراجعة الرحلة'],
+    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'تسعير بعد مراجعة الرحلة', 'أبواب منزلقة فاخرة', 'سعر بعد مراجعة الرحلة'],
     imageUrl: kiaCarnivalImg,
   },
   {
@@ -118,7 +118,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#596069',
     descriptionAr:
       'مركبة Mini Van عائلية موديل 2027 باللون الفيراني (رمادي معدني)، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
-    features: ['حتى 4 ركاب', 'تستوعب 5 حقائب', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
+    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'تكييف خلفي مستقل', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
     imageUrl: xpanderGray2027Img,
   },
   {
@@ -147,13 +147,13 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     nameAr: 'هيونداي إلنترا CN7 2027',
     nameEn: 'Hyundai Elantra CN7 2027',
     passengers: 3,
-    luggage: 2,
+    luggage: 3,
     colorConfirmed: true,
     colorLabelAr: 'فيراني (رمادي معدني)',
     colorLabelEn: 'Metallic Grey',
     colorSwatchHex: '#596069',
     descriptionAr:
-      'سيدان تنفيذية حديثة موديل 2027 باللون الفيراني (رمادي معدني) بتصميم عصري وقيادة سلسة لرحلات العمل واستقبال المطار حتى 3 ركاب وحقيبتين.',
+      'سيدان تنفيذية حديثة موديل 2027 باللون الفيراني (رمادي معدني) بتصميم عصري وقيادة سلسة لرحلات العمل واستقبال المطار حتى 3 ركاب و3 حقائب.',
     features: ['مقصورة مريحة وهادئة', 'تكييف أوتوماتيكي', 'ثبات ممتاز بالسفر', 'منافذ شحن USB'],
     imageUrl: elantraGrey2027Img,
   },
