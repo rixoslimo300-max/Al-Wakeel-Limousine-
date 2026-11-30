@@ -124,7 +124,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
   {
     id: 'toyota-hiace-m55',
     modelYear: 2027,
-    bookingVehicleCategoryId: 'family-van',
+    bookingVehicleCategoryId: 'hiace-van',
     group: 'van',
     nameAr: 'تويوتا هاي إيس M55 2027',
     nameEn: 'Toyota Hiace M55 2027',
