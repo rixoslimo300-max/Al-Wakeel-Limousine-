@@ -116,7 +116,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogDescription:
       'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
     ogImagePath: '/og/al-wakeel-home.jpg',
-    ogImageAltAr: 'فئة فان Toyota Hiace M55 من الوكيل لخدمات الليموزين',
+    ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
   },
 };
 
