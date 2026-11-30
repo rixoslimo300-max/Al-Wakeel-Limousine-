@@ -110,10 +110,10 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     path: '/services/van',
     nameAr: 'فان',
     nameEn: 'Van',
-    seoTitle: 'ليموزين فان Toyota Hiace من الإسكندرية للمجموعات | الوكيل',
+    seoTitle: 'ليموزين فان للمجموعات من الإسكندرية | الوكيل',
     metaDescription:
-      'خدمة فان Toyota Hiace M55 من الإسكندرية للمطارات والرحلات الجماعية، بسعة تصل إلى 10 ركاب و10 حقائب. أرسل تفاصيل المسار للحصول على عرض سعر.',
-    ogTitle: 'فان Toyota Hiace للمجموعات | Al Wakeel Limousine',
+      'خدمة فان خاصة من الإسكندرية للمطارات والرحلات الجماعية، بسعة تصل إلى 10 ركاب و10 حقائب. أرسل تفاصيل المسار للحصول على عرض سعر.',
+    ogTitle: 'فان للمجموعات | Al Wakeel Limousine',
     ogDescription:
       'مساحة واسعة للمجموعات والحقائب حتى 10 ركاب و10 حقائب، مع مراجعة السعر وفق تفاصيل الرحلة.',
     ogImagePath: vanOgImage,
