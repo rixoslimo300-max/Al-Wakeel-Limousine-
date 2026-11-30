@@ -191,6 +191,8 @@ export function getEligibleInternalAssignmentPool(
   luggageCount: number
 ): string[] {
   const pool = INTERNAL_ASSIGNMENT_POOLS[category] || [];
+  const capacity = allocateVehicleForTrip({ passengersCount, luggageCount });
+  if (!capacity.allowedCategories.includes(category)) return [];
   if (category !== 'suv_premium') return pool;
 
   // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
