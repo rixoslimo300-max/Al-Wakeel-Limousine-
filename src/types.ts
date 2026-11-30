@@ -2,7 +2,8 @@ export type ServiceCategoryKey =
   | 'sedan_comfort'
   | 'suv_premium'
   | 'mini_van'
-  | 'mini_van_premium';
+  | 'mini_van_premium'
+  | 'van';
 
 export interface Service {
   id: string;
@@ -43,6 +44,7 @@ export interface PricingRule {
   suvPrice?: number | null;
   miniVanPrice?: number | null;
   miniVanPremiumPrice?: number | null;
+  vanPrice?: number | null;
   isActive?: boolean;
   bidirectional?: boolean;
 }
