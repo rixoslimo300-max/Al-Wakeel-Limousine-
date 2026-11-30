@@ -195,9 +195,9 @@ export function getEligibleInternalAssignmentPool(
   if (!capacity.allowedCategories.includes(category)) return [];
   if (category !== 'suv_premium') return pool;
 
-  // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
-  // and 5 passengers / 1 bag. Tucson and Sportage are limited to 3 / 3.
-  if ((passengersCount === 3 && luggageCount === 4) || (passengersCount === 5 && luggageCount <= 1)) {
+  // S07 and Jetour X70 are the approved SUV options for 5 passengers / 1 bag.
+  // Three passengers with more than three bags are routed to Mini Van.
+  if (passengersCount === 5 && luggageCount <= 1) {
     return pool.filter((model) => /Soueast S07|Jetour X70/i.test(model));
   }
   return pool;
@@ -613,9 +613,9 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allowed.includes('suv_premium'),
-        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و3 حقائب، أو 5 ركاب وحقيبة واحدة. عند تجاوز 3 حقائب لثلاثة ركاب، تتحول الرحلة إلى Mini Van.'),
         maxPassengers: 5,
-        maxLuggage: 4,
+        maxLuggage: 3,
       },
       mini_van: {
         allowed: allowed.includes('mini_van'),
