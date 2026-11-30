@@ -125,7 +125,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   };
 
   const resolveRoutePrice = (origin: string, destination: string) => {
-    const paxForQuote = spec.categoryKey === 'mini_van' ? 7 : 2;
+    const paxForQuote = spec.categoryKey === 'van' ? 7 : spec.categoryKey === 'mini_van' ? 3 : 2;
     const quote = calculateTripQuote({
       origin,
       destination,
