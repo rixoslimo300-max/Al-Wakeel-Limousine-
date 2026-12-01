@@ -32,6 +32,16 @@ type AddressRecord = {
   updatedAt?: string;
 };
 
+type InboxMessage = {
+  id: string;
+  title: string;
+  body: string;
+  category: string;
+  createdAt: string;
+  isRead: boolean;
+  readAt?: string | null;
+};
+
 type CustomerPreferences = {
   preferredCategory: string;
   passengers: number;
@@ -91,6 +101,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
   const [preferences, setPreferences] = useState<CustomerPreferences>(EMPTY_PREFERENCES);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [addressSaving, setAddressSaving] = useState(false);
@@ -125,6 +136,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     if (!user || user.isAnonymous) {
       setAddresses([]);
       setBookings([]);
+      setInboxMessages([]);
       setPhone('');
       setPreferences(EMPTY_PREFERENCES);
       return;
@@ -140,12 +152,17 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
       rows.sort((a, b) => (a.label || '').localeCompare(b.label || '', 'ar'));
       setAddresses(rows);
     }, () => setError('تعذر تحميل العناوين المسجلة.'));
+    const stopMessages = onSnapshot(collection(db, 'customers', user.uid, 'inbox'), snapshot => {
+      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as InboxMessage));
+      rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setInboxMessages(rows);
+    }, () => setError('تعذر تحميل رسائلك حاليًا.'));
     const stopBookings = onSnapshot(query(collection(db, 'bookings'), where('customerId', '==', user.uid)), snapshot => {
       const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Booking));
       rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setBookings(rows);
     }, () => setError('تعذر تحميل ملخص الرحلات حاليًا.'));
-    return () => { stopCustomer(); stopAddresses(); stopBookings(); };
+    return () => { stopCustomer(); stopAddresses(); stopBookings(); stopMessages(); };
   }, [user]);
 
   const activeBookings = useMemo(() => bookings.filter(item => !['completed', 'cancelled'].includes(item.status)), [bookings]);
@@ -236,6 +253,18 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     finally { setSaving(false); }
   };
 
+  const markMessageRead = async (message: InboxMessage) => {
+    if (!user || user.isAnonymous || message.isRead) return;
+    try {
+      await updateDoc(doc(db, 'customers', user.uid, 'inbox', message.id), {
+        isRead: true,
+        readAt: new Date().toISOString()
+      });
+    } catch {
+      setError('تعذر تحديث حالة قراءة الرسالة.');
+    }
+  };
+
   const login = async () => {
     setError('');
     try { await startGoogleLogin(true); }
@@ -246,6 +275,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     { id: 'overview', label: 'نظرة عامة', icon: Compass },
     { id: 'profile', label: 'بياناتي', icon: UserRound },
     { id: 'bookings', label: 'رحلاتي', icon: CarFront },
+    { id: 'messages', label: inboxMessages.some(item => !item.isRead) ? 'رسائلي • جديد' : 'رسائلي', icon: Mail },
     { id: 'addresses', label: 'عناويني', icon: MapPinned },
     { id: 'preferences', label: 'تفضيلاتي', icon: Settings2 },
     { id: 'support', label: 'المساعدة والحساب', icon: ShieldCheck }
@@ -331,6 +361,20 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
               <div className="rounded-xl border border-white/5 bg-white/[.03] p-4"><p className="flex items-center gap-2 text-xs text-[#9A9A96]"><Mail size={14} /> البريد الإلكتروني</p><p className="mt-2 text-sm" dir="ltr">{user.email}</p><p className="mt-2 text-[10px] text-[#9A9A96]">{user.emailVerified ? 'البريد مؤكد' : 'البريد غير مؤكد'}</p></div>
               <button disabled={saving} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#C9A96B] px-5 text-sm font-bold text-[#171717] transition hover:-translate-y-0.5 disabled:opacity-50"><Save size={16} />{saving ? 'جارٍ الحفظ...' : 'حفظ البيانات'}</button>
             </form></div>}
+
+            {activeSection === 'messages' && <div className="rounded-3xl border border-white/10 bg-[#222222]/85 p-5 sm:p-7">
+              <p className="text-[10px] tracking-widest text-[#C9A96B]">YOUR INBOX</p>
+              <div className="mt-1 flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">رسائلك وإشعارات حسابك</h2><span className="text-xs text-[#9A9A96]">{inboxMessages.filter(item => !item.isRead).length} غير مقروءة</span></div>
+              <p className="mt-2 text-xs text-[#9A9A96]">الرسائل الموجهة إليك من الوكيل تظهر هنا داخل حسابك.</p>
+              <div className="mt-5 space-y-3">
+                {inboxMessages.map(message => <article key={message.id} className={'rounded-2xl border p-4 ' + (message.isRead ? 'border-white/10 bg-[#181818]/60' : 'border-[#C9A96B]/35 bg-[#C9A96B]/[.06]')}>
+                  <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold text-white">{message.title}</h3><span className="text-[10px] text-[#9A9A96]">{formatDate(message.createdAt)}</span></div>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#D5D2C9]">{message.body}</p>
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/5 pt-3"><span className="text-[10px] text-[#9A9A96]">{message.category === 'offer' ? 'عرض خاص' : message.category === 'booking' ? 'تحديث حجز' : message.category === 'service_update' ? 'تحديث خدمة' : 'رسالة عامة'}</span>{message.isRead ? <span className="text-[10px] text-[#9A9A96]">تمت القراءة</span> : <button onClick={() => markMessageRead(message)} className="rounded-lg border border-[#C9A96B]/30 px-3 py-2 text-[10px] text-[#DFC89B]">تحديد كمقروءة</button>}</div>
+                </article>)}
+                {!inboxMessages.length && <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center"><Mail className="mx-auto text-[#C9A96B]" size={27} /><p className="mt-3 text-sm">لا توجد رسائل حتى الآن</p><p className="mt-1 text-xs text-[#9A9A96]">ستظهر هنا أي رسائل موجهة إلى حسابك.</p></div>}
+              </div>
+            </div>}
 
             {activeSection === 'bookings' && <div className="rounded-3xl border border-white/10 bg-[#222222]/85 p-5 sm:p-7"><div className="flex items-center justify-between"><div><p className="text-[10px] tracking-widest text-[#C9A96B]">TRIP HISTORY</p><h2 className="mt-1 text-xl font-semibold">رحلاتي</h2></div><button onClick={onOpenBookings} className="text-xs text-[#DFC89B]">التفاصيل الكاملة</button></div><div className="mt-5 space-y-3">{bookings.slice(0,6).map(item => <article key={item.id} className="rounded-2xl border border-white/10 bg-[#181818]/70 p-4 transition hover:border-[#C9A96B]/30"><div className="flex flex-wrap items-center justify-between gap-2"><span className={`rounded-full border px-3 py-1 text-[10px] ${statusTone(item.status)}`}>{statusLabel(item.status)}</span><span className="text-[10px] text-[#9A9A96]">{formatDate(item.createdAt)}</span></div><div className="mt-4 grid gap-3 sm:grid-cols-2"><div><p className="text-[10px] text-[#9A9A96]">من</p><p className="mt-1 text-sm">{item.pickupLocation}</p></div><div><p className="text-[10px] text-[#9A9A96]">إلى</p><p className="mt-1 text-sm">{item.dropoffLocation}</p></div></div><div className="mt-3 flex items-center justify-between border-t border-white/5 pt-3 text-xs"><span className="text-[#9A9A96]">{formatDate(item.pickupDateTime)}</span><span className="text-[#DFC89B]">{item.estimatedPrice == null ? 'عرض سعر مطلوب' : `${item.estimatedPrice.toLocaleString('en-US')} ج.م`}</span></div></article>)}{!bookings.length && <div className="py-12 text-center text-sm text-[#9A9A96]">لا توجد رحلات مسجلة حتى الآن.</div>}</div><button onClick={onOpenBookings} className="mt-4 w-full rounded-xl border border-[#C9A96B]/30 py-3 text-xs text-[#DFC89B] transition hover:bg-[#C9A96B]/10">فتح سجل الحجوزات وإدارة الطلبات</button></div>}
 
