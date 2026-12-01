@@ -8,7 +8,6 @@ import {
   setDoc,
   doc,
   getDocFromServer,
-  getDocs,
   deleteDoc,
   onSnapshot,
   OperationType,
