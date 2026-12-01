@@ -1,18 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">Al Wakeel Limousine monogram</title>
-<defs>
-  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#F2E3C3"/>
-    <stop offset=".46" stop-color="#D2B477"/>
-    <stop offset="1" stop-color="#98713B"/>
-  </linearGradient>
-  <radialGradient id="glow"><stop stop-color="#3A3020"/><stop offset="1" stop-color="#111"/></radialGradient>
-</defs>
-<circle cx="256" cy="256" r="226" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".65"/>
-<circle cx="256" cy="256" r="211" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity=".28"/>
-<path d="M256 72 426 256 256 440 86 256Z" fill="none" stroke="url(#gold)" stroke-width="2" opacity=".48"/>
-<path d="M145 354 250 145 355 354" fill="none" stroke="url(#gold)" stroke-width="19" stroke-linecap="square" stroke-linejoin="miter"/>
-<path d="M185 274 226 365 282 266 337 365 378 274" fill="none" stroke="url(#gold)" stroke-width="15" stroke-linecap="square" stroke-linejoin="miter"/>
-<path d="M211 274H301" stroke="#F0D9A7" stroke-width="9" opacity=".9"/>
-<path d="M256 100 267 118 256 136 245 118Z" fill="url(#gold)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="aw-brand-mark-title">
+  <title id="aw-brand-mark-title">Al Wakeel Limousine Emblem</title>
+  <defs>
+    <linearGradient id="aw-gold-outer" x1="88%" y1="12%" x2="14%" y2="88%">
+      <stop offset="0%" stop-color="#FFF7D1"/>
+      <stop offset="22%" stop-color="#F1D88A"/>
+      <stop offset="52%" stop-color="#CEA14B"/>
+      <stop offset="80%" stop-color="#A8782B"/>
+      <stop offset="100%" stop-color="#8A5E1B"/>
+    </linearGradient>
+    <linearGradient id="aw-gold-inner" x1="84%" y1="16%" x2="16%" y2="84%">
+      <stop offset="0%" stop-color="#FFF6CC"/>
+      <stop offset="32%" stop-color="#E7C978"/>
+      <stop offset="68%" stop-color="#BA8B37"/>
+      <stop offset="100%" stop-color="#906320"/>
+    </linearGradient>
+    <linearGradient id="aw-gold-bevel" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#5B3F12"/>
+      <stop offset="50%" stop-color="#A77B32"/>
+      <stop offset="100%" stop-color="#FFFBE4"/>
+    </linearGradient>
+    <radialGradient id="aw-obsidian-disk" cx="56%" cy="44%" r="64%">
+      <stop offset="0%" stop-color="#1E1E1D"/>
+      <stop offset="65%" stop-color="#121211"/>
+      <stop offset="100%" stop-color="#090909"/>
+    </radialGradient>
+    <linearGradient id="aw-crest-face" x1="82%" y1="14%" x2="18%" y2="88%">
+      <stop offset="0%" stop-color="#555450"/>
+      <stop offset="44%" stop-color="#373634"/>
+      <stop offset="100%" stop-color="#222120"/>
+    </linearGradient>
+    <linearGradient id="aw-crest-rim" x1="85%" y1="12%" x2="15%" y2="88%">
+      <stop offset="0%" stop-color="#9A9891"/>
+      <stop offset="48%" stop-color="#62605C"/>
+      <stop offset="100%" stop-color="#353431"/>
+    </linearGradient>
+    <filter id="aw-crest-depth" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="-2" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Brushed Metallic Gold Ring -->
+  <circle cx="256" cy="256" r="232" fill="url(#aw-gold-outer)" stroke="url(#aw-gold-bevel)" stroke-width="2.5"/>
+  <circle cx="256" cy="256" r="196" fill="#070707"/>
+
+  <!-- Inner Concentric Gold Ring -->
+  <circle cx="256" cy="256" r="182.5" fill="url(#aw-obsidian-disk)" stroke="url(#aw-gold-inner)" stroke-width="8.5"/>
+
+  <!-- Sculpted Hexagonal L-A-W Crest -->
+  <g filter="url(#aw-crest-depth)" fill="url(#aw-crest-face)" stroke="url(#aw-crest-rim)" stroke-width="2.2" stroke-linejoin="miter">
+    <!-- Top-Left Chevron Bar -->
+    <path d="M 251,122.9 L 173,167.4 L 173,190.4 L 251,145.9 Z"/>
+    <!-- Top-Right Chevron Bar -->
+    <path d="M 261,122.9 L 339,167.4 L 339,190.4 L 261,145.9 Z"/>
+    <!-- Outer Left L-Bracket -->
+    <path d="M 144,184 L 164,172.6 L 164,316.4 L 251,366.1 L 251,389.1 L 144,328 Z"/>
+    <!-- Bottom-Right Shield Bar -->
+    <path d="M 261,366.1 L 368,305 L 368,328 L 261,389.1 Z"/>
+    <!-- Inner Architectural A -->
+    <path fill-rule="evenodd" d="M 173,199.9 L 251,155.4 L 251,356.6 L 231,345.2 L 231,271 L 193,271 L 193,323.5 L 173,312 Z M 193,211.5 L 193,250 L 231,250 L 231,189.8 Z"/>
+    <!-- Inner Architectural W -->
+    <path d="M 261,155.4 L 281,166.8 L 281,272 L 314.5,206 L 348,272 L 348,172.6 L 368,184 L 368,295.5 L 339,312.1 L 314.5,256 L 282,344.6 L 261,356.6 Z"/>
+  </g>
 </svg>

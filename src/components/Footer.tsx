@@ -1,5 +1,5 @@
 import React from 'react';
-import { Car, Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
+import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
 import {
   ALL_SERVICE_SLUGS,
   SERVICE_SEO_CATALOG,
@@ -44,9 +44,13 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-9 text-right">
           <section className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E4CD9D] to-[#B58E4B] flex items-center justify-center text-[#171717] shadow-lg shadow-black/20 shrink-0">
-                <Car className="w-5 h-5" aria-hidden="true" />
-              </div>
+              <img
+                src="/brand-mark.svg"
+                alt="شعار الوكيل لخدمات الليموزين"
+                width="44"
+                height="44"
+                className="w-11 h-11 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.45)] shrink-0"
+              />
               <div className="min-w-0">
                 <h3 className="font-card-heading text-white leading-tight">الوكيل لخدمات الليموزين</h3>
                 <p className="font-latin text-xs text-[#C9A96B] tracking-wide mt-0.5" dir="ltr">Al Wakeel Limousine · Since 2014</p>

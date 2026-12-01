@@ -209,8 +209,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             onClick={() => handleNav('home')}
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
-            <span className="relative grid h-10 w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full border border-[#C9A96B]/50 bg-[radial-gradient(circle_at_35%_25%,#3b3325,#171717_70%)] shadow-[0_5px_20px_rgba(0,0,0,.4)] transition-transform duration-500 group-hover:scale-105">
-              <img src="/brand-mark.svg" alt="شعار الوكيل" width="42" height="42" className="h-9 w-9 md:h-11 md:w-11 object-contain drop-shadow-[0_2px_8px_rgba(201,169,107,.22)]" />
+            <span className="relative grid h-10 w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full transition-transform duration-500 group-hover:scale-105">
+              <img src="/brand-mark.svg" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
             </span>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
@@ -356,8 +356,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               {/* Drawer Header */}
               <div className="flex items-center justify-between px-5 h-16 border-b border-[#C9A96B]/20 bg-[#252525]/60">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[#C9A96B]/45 bg-[#171717]">
-                    <img src="/brand-mark.svg" alt="" width="34" height="34" className="h-8 w-8 object-contain" />
+                  <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full">
+                    <img src="/brand-mark.svg" alt="" width="40" height="40" className="h-10 w-10 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>
