@@ -138,7 +138,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
   return (
     <section
       id="faq"
-      className="section-shell bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
+      className="section-shell aw-editorial-section aw-editorial-paper bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
 
@@ -187,7 +187,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
 
         {/* Accordion List */}
         <RevealBlock>
-          <div className="bg-[#252525]/75 border border-[#C9A96B]/20 rounded-2xl divide-y divide-[#C9A96B]/15 overflow-hidden">
+          <div className="aw-editorial-card bg-[#252525]/75 border border-[#C9A96B]/20 rounded-2xl divide-y divide-[#C9A96B]/15 overflow-hidden">
             {filteredItems.map((item) => {
               const isOpen = Boolean(openIds[item.id]);
               const panelId = `${item.id}-panel`;
