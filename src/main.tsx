@@ -35,18 +35,20 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   }
 }
 
-// Keep the static HTML splash visible until React has had its first paint.
-// It is removed only on initial startup, never during in-app navigation.
+// Hold the cinematic brand reveal long enough to complete, without blocking
+// React startup. The overlay is used only on a fresh page load, never navigation.
 const startupSplash = document.getElementById('aw-startup-splash');
 if (startupSplash) {
+  const startedAt = performance.now();
+  const minimumShowMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 650 : 2350;
   const removeStartupSplash = () => {
-    startupSplash.classList.add('aw-startup-leaving');
-    const cleanup = () => startupSplash.remove();
-    startupSplash.addEventListener('transitionend', cleanup, { once: true });
-    window.setTimeout(cleanup, 360);
+    const remaining = Math.max(0, minimumShowMs - (performance.now() - startedAt));
+    window.setTimeout(() => {
+      startupSplash.classList.add('aw-startup-leaving');
+      const cleanup = () => startupSplash.remove();
+      startupSplash.addEventListener('transitionend', cleanup, { once: true });
+      window.setTimeout(cleanup, 560);
+    }, remaining);
   };
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(removeStartupSplash);
-  });
+  requestAnimationFrame(() => requestAnimationFrame(removeStartupSplash));
 }
