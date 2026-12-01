@@ -11,15 +11,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   className = '',
   variant = 'navbar',
 }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const { isInstallable, isInstalled, isIOS, isAndroid, install } = usePWAInstall();
+  const [showGuide, setShowGuide] = useState(false);
 
-  // If already running as an installed PWA, hide the button
-  if (isInstalled) {
-    return null;
-  }
+  if (isInstalled) return null;
 
-  // Chromium / Android / Desktop flow
   if (isInstallable) {
     if (variant === 'pill') {
       return (
@@ -48,74 +44,58 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     );
   }
 
-  // iOS Safari flow
-  if (isIOS) {
-    return (
-      <>
-        <button
-          onClick={() => setShowIOSGuide(true)}
-          type="button"
-          aria-label="تعليمات تثبيت التطبيق على آيفون"
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C9A96B]/35 bg-[#171717]/80 hover:bg-[#171717] text-[#DFC89B] text-xs font-medium transition ${className}`}
-        >
-          <Download className="w-3.5 h-3.5 text-[#C9A96B]" />
-          <span>تثبيت على iOS</span>
-        </button>
+  if (!isIOS && !isAndroid) return null;
 
-        {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-[#171717] border border-[#C9A96B]/40 p-6 shadow-2xl text-white text-right">
-              <div className="flex items-center justify-between pb-3 border-b border-[#C9A96B]/20 mb-4">
-                <h3 className="text-base font-bold text-[#DFC89B]">تثبيت تطبيق الوكيل على iPhone / iPad</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowIOSGuide(false)}
-                  className="p-1 rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/10"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+  const title = isIOS
+    ? 'تثبيت تطبيق الوكيل على iPhone / iPad'
+    : 'تثبيت تطبيق الوكيل على Android';
+  const closeGuide = () => setShowGuide(false);
 
-              <div className="space-y-3 text-sm text-[#F6F5F1] leading-relaxed">
-                <div className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[#C9A96B]/20 text-[#DFC89B] text-xs font-bold shrink-0 mt-0.5">
-                    1
-                  </span>
-                  <p>
-                    اضغط على أيقونة <strong className="text-[#C9A96B] font-semibold">المشاركة</strong> (<Share2 className="inline w-3.5 h-3.5 mx-1" />) في شريط متصفح Safari.
-                  </p>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[#C9A96B]/20 text-[#DFC89B] text-xs font-bold shrink-0 mt-0.5">
-                    2
-                  </span>
-                  <p>
-                    مرر لأسفل واضغط على <strong className="text-[#C9A96B] font-semibold">إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.
-                  </p>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-[#C9A96B]/20 text-[#DFC89B] text-xs font-bold shrink-0 mt-0.5">
-                    3
-                  </span>
-                  <p>
-                    اضغط على <strong className="text-[#C9A96B] font-semibold">إضافة (Add)</strong> بالأعلى لتشغيل التطبيق كأي تطبيق أصيل.
-                  </p>
-                </div>
-              </div>
+  return (
+    <>
+      <button
+        onClick={() => setShowGuide(true)}
+        type="button"
+        aria-label={title}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#C9A96B]/35 bg-[#171717]/80 hover:bg-[#171717] text-[#DFC89B] text-xs font-medium transition ${className}`}
+      >
+        <Download className="w-3.5 h-3.5 text-[#C9A96B]" />
+        <span>{isIOS ? 'تثبيت على iOS' : 'طريقة تثبيت التطبيق'}</span>
+      </button>
 
-              <button
-                type="button"
-                onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-xl bg-[#C9A96B] py-2.5 text-sm font-bold text-[#171717] hover:bg-[#d4b679] transition"
-              >
-                فهمت ذلك
+      {showGuide && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[#171717] border border-[#C9A96B]/40 p-6 shadow-2xl text-white text-right" role="dialog" aria-modal="true" aria-labelledby="pwa-install-guide-title">
+            <div className="flex items-center justify-between pb-3 border-b border-[#C9A96B]/20 mb-4">
+              <h3 id="pwa-install-guide-title" className="text-base font-bold text-[#DFC89B]">{title}</h3>
+              <button type="button" onClick={closeGuide} aria-label="إغلاق تعليمات التثبيت" className="p-1 rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/10">
+                <X className="w-5 h-5" />
               </button>
             </div>
-          </div>
-        )}
-      </>
-    );
-  }
 
-  return null;
+            {isIOS ? (
+              <div className="space-y-3 text-sm text-[#F6F5F1] leading-relaxed">
+                <p>افتح الموقع في متصفح Safari، ثم اتبع الخطوات التالية:</p>
+                <p>1. اضغط على أيقونة <strong className="text-[#C9A96B]">المشاركة</strong> (<Share2 className="inline w-3.5 h-3.5 mx-1" />).</p>
+                <p>2. اختر <strong className="text-[#C9A96B]">إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.</p>
+                <p>3. اضغط <strong className="text-[#C9A96B]">إضافة (Add)</strong>.</p>
+              </div>
+            ) : (
+              <div className="space-y-3 text-sm text-[#F6F5F1] leading-relaxed">
+                <p>إذا لم تظهر نافذة التثبيت التلقائية:</p>
+                <p>1. افتح الموقع في <strong className="text-[#C9A96B]">Google Chrome</strong>.</p>
+                <p>2. اضغط قائمة المتصفح <strong className="text-[#C9A96B]">⋮</strong>.</p>
+                <p>3. اختر <strong className="text-[#C9A96B]">تثبيت التطبيق</strong> أو <strong className="text-[#C9A96B]">إضافة إلى الشاشة الرئيسية</strong> إذا ظهر الخيار.</p>
+                <p className="text-xs text-[#B7B7B7]">قد تختلف التسمية حسب إصدار المتصفح والجهاز. إذا لم يظهر الخيار، حدّث Chrome وافتح الموقع من جديد.</p>
+              </div>
+            )}
+
+            <button type="button" onClick={closeGuide} className="mt-5 w-full rounded-xl bg-[#C9A96B] py-2.5 text-sm font-bold text-[#171717] hover:bg-[#d4b679] transition">
+              فهمت ذلك
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
 };
