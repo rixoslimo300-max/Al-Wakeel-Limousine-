@@ -143,7 +143,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: ['brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
+        includeAssets: ['brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
           name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',

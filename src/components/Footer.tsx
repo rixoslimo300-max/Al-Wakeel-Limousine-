@@ -45,11 +45,11 @@ export const Footer: React.FC<FooterProps> = ({
           <section className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/brand-mark.svg"
+                src="/brand-emblem.png?v=20261201"
                 alt="شعار الوكيل لخدمات الليموزين"
                 width="44"
                 height="44"
-                className="w-11 h-11 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.45)] shrink-0"
+                className="w-11 h-11 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.45)] shrink-0"
               />
               <div className="min-w-0">
                 <h3 className="font-card-heading text-white leading-tight">الوكيل لخدمات الليموزين</h3>

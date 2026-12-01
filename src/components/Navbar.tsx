@@ -210,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
             <span className="relative grid h-10 w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full transition-transform duration-500 group-hover:scale-105">
-              <img src="/brand-mark.svg" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
+              <img src="/brand-emblem.png?v=20261201" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
             </span>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
@@ -357,7 +357,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <div className="flex items-center justify-between px-5 h-16 border-b border-[#C9A96B]/20 bg-[#252525]/60">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full">
-                    <img src="/brand-mark.svg" alt="" width="40" height="40" className="h-10 w-10 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
+                    <img src="/brand-emblem.png?v=20261201" alt="" width="40" height="40" className="h-10 w-10 rounded-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>

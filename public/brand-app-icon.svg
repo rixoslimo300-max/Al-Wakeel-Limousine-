@@ -1,66 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="aw-app-icon-title">
   <title id="aw-app-icon-title">Al Wakeel Limousine App Icon</title>
   <defs>
-    <radialGradient id="aw-app-bg" cx="54%" cy="42%" r="72%">
-      <stop offset="0%" stop-color="#1E1D1B"/>
-      <stop offset="55%" stop-color="#111110"/>
-      <stop offset="100%" stop-color="#070707"/>
+    <radialGradient id="aw-app-bg" cx="50%" cy="46%" r="68%">
+      <stop offset="0%" stop-color="#222225"/>
+      <stop offset="65%" stop-color="#171719"/>
+      <stop offset="100%" stop-color="#101012"/>
     </radialGradient>
-    <linearGradient id="aw-app-gold-outer" x1="88%" y1="12%" x2="14%" y2="88%">
-      <stop offset="0%" stop-color="#FFF7D1"/>
-      <stop offset="22%" stop-color="#F1D88A"/>
-      <stop offset="52%" stop-color="#CEA14B"/>
-      <stop offset="80%" stop-color="#A8782B"/>
-      <stop offset="100%" stop-color="#8A5E1B"/>
+    <linearGradient id="aw-app-gold-l" x1="15%" y1="12%" x2="80%" y2="92%">
+      <stop offset="0%" stop-color="#F6E5B2"/>
+      <stop offset="38%" stop-color="#D4B26D"/>
+      <stop offset="75%" stop-color="#A6823F"/>
+      <stop offset="100%" stop-color="#7B5D27"/>
     </linearGradient>
-    <linearGradient id="aw-app-gold-inner" x1="84%" y1="16%" x2="16%" y2="84%">
-      <stop offset="0%" stop-color="#FFF6CC"/>
-      <stop offset="32%" stop-color="#E7C978"/>
-      <stop offset="68%" stop-color="#BA8B37"/>
-      <stop offset="100%" stop-color="#906320"/>
+    <linearGradient id="aw-app-gold-r" x1="85%" y1="8%" x2="20%" y2="92%">
+      <stop offset="0%" stop-color="#FBF0C7"/>
+      <stop offset="35%" stop-color="#DFC17F"/>
+      <stop offset="72%" stop-color="#B7924C"/>
+      <stop offset="100%" stop-color="#87662D"/>
     </linearGradient>
-    <linearGradient id="aw-app-gold-bevel" x1="15%" y1="85%" x2="85%" y2="15%">
-      <stop offset="0%" stop-color="#5B3F12"/>
-      <stop offset="50%" stop-color="#A77B32"/>
-      <stop offset="100%" stop-color="#FFFBE4"/>
+    <linearGradient id="aw-app-graphite" x1="20%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#58585C"/>
+      <stop offset="50%" stop-color="#343437"/>
+      <stop offset="100%" stop-color="#1F1F21"/>
     </linearGradient>
-    <radialGradient id="aw-app-disk" cx="56%" cy="44%" r="64%">
-      <stop offset="0%" stop-color="#1E1E1D"/>
-      <stop offset="65%" stop-color="#121211"/>
-      <stop offset="100%" stop-color="#090909"/>
-    </radialGradient>
-    <linearGradient id="aw-app-crest-face" x1="82%" y1="14%" x2="18%" y2="88%">
-      <stop offset="0%" stop-color="#555450"/>
-      <stop offset="44%" stop-color="#373634"/>
-      <stop offset="100%" stop-color="#222120"/>
+    <linearGradient id="aw-app-hex-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#555558"/>
+      <stop offset="100%" stop-color="#2E2E31"/>
     </linearGradient>
-    <linearGradient id="aw-app-crest-rim" x1="85%" y1="12%" x2="15%" y2="88%">
-      <stop offset="0%" stop-color="#9A9891"/>
-      <stop offset="48%" stop-color="#62605C"/>
-      <stop offset="100%" stop-color="#353431"/>
+    <linearGradient id="aw-app-hex-d" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#353538"/>
+      <stop offset="100%" stop-color="#1D1D1F"/>
     </linearGradient>
-    <filter id="aw-app-shadow" x="-15%" y="-15%" width="130%" height="130%">
-      <feDropShadow dx="-2" dy="6" stdDeviation="7" flood-color="#000000" flood-opacity="0.88"/>
-    </filter>
+    <linearGradient id="aw-app-aw-l" x1="18%" y1="8%" x2="82%" y2="92%">
+      <stop offset="0%" stop-color="#FAEDC2"/>
+      <stop offset="48%" stop-color="#DEC07E"/>
+      <stop offset="100%" stop-color="#B7924B"/>
+    </linearGradient>
+    <linearGradient id="aw-app-aw-m" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#DFC17E"/>
+      <stop offset="55%" stop-color="#B8924C"/>
+      <stop offset="100%" stop-color="#8A692E"/>
+    </linearGradient>
   </defs>
 
-  <!-- Full-bleed dark obsidian square rounded icon safe for both 'any' and 'maskable' -->
   <rect width="512" height="512" rx="104" fill="url(#aw-app-bg)"/>
-  <rect x="16" y="16" width="480" height="480" rx="90" fill="none" stroke="url(#aw-app-gold-inner)" stroke-width="1.5" opacity="0.28"/>
-
-  <!-- Emblem centered inside maskable 80% safe zone (scale 0.78 around 256,256) -->
-  <g transform="translate(256 256) scale(0.78) translate(-256 -256)">
-    <circle cx="256" cy="256" r="232" fill="url(#aw-app-gold-outer)" stroke="url(#aw-app-gold-bevel)" stroke-width="2.5"/>
-    <circle cx="256" cy="256" r="196" fill="#070707"/>
-    <circle cx="256" cy="256" r="182.5" fill="url(#aw-app-disk)" stroke="url(#aw-app-gold-inner)" stroke-width="8.5"/>
-
-    <g filter="url(#aw-app-shadow)" fill="url(#aw-app-crest-face)" stroke="url(#aw-app-crest-rim)" stroke-width="2.4" stroke-linejoin="miter">
-      <path d="M 251,122.9 L 173,167.4 L 173,190.4 L 251,145.9 Z"/>
-      <path d="M 261,122.9 L 339,167.4 L 339,190.4 L 261,145.9 Z"/>
-      <path d="M 144,184 L 164,172.6 L 164,316.4 L 251,366.1 L 251,389.1 L 144,328 Z"/>
-      <path d="M 261,366.1 L 368,305 L 368,328 L 261,389.1 Z"/>
-      <path fill-rule="evenodd" d="M 173,199.9 L 251,155.4 L 251,356.6 L 231,345.2 L 231,271 L 193,271 L 193,323.5 L 173,312 Z M 193,211.5 L 193,250 L 231,250 L 231,189.8 Z"/>
-      <path d="M 261,155.4 L 281,166.8 L 281,272 L 314.5,206 L 348,272 L 348,172.6 L 368,184 L 368,295.5 L 339,312.1 L 314.5,256 L 282,344.6 L 261,356.6 Z"/>
+  <g transform="translate(256 256) scale(0.80) translate(-256 -256)">
+    <path d="M 134,82 C 216,12 348,20 426,126 C 344,44 222,42 134,82 Z" fill="url(#aw-app-graphite)" stroke="#626266" stroke-width="1"/>
+    <path d="M 378,430 C 296,500 164,492 86,386 C 168,468 290,470 378,430 Z" fill="url(#aw-app-graphite)" stroke="#626266" stroke-width="1"/>
+    <path d="M 402,116 C 322,28 174,24 94,126 C 14,228 28,376 138,446 C 212,492 302,482 368,424 C 310,456 226,456 164,410 C 76,346 66,218 136,134 C 202,52 326,50 402,116 Z" fill="url(#aw-app-gold-l)"/>
+    <path d="M 110,396 C 190,484 338,488 418,386 C 498,284 484,136 374,66 C 300,20 210,30 144,88 C 202,56 286,56 348,102 C 436,166 446,294 376,378 C 310,460 186,462 110,396 Z" fill="url(#aw-app-gold-r)"/>
+    <g stroke="#656569" stroke-width="1.2" stroke-linejoin="miter">
+      <path d="M 251,122 L 180,163 L 180,180 L 251,139 Z" fill="url(#aw-app-hex-l)"/>
+      <path d="M 261,122 L 332,163 L 332,180 L 261,139 Z" fill="url(#aw-app-hex-d)"/>
+      <path d="M 152,180 L 168,171 L 168,319 L 251,367 L 251,385 L 152,328 Z" fill="url(#aw-app-hex-l)"/>
+      <path d="M 261,367 L 330,327 L 330,345 L 261,385 Z" fill="url(#aw-app-hex-d)"/>
+    </g>
+    <g stroke="#F6E5B2" stroke-width="1.2" stroke-linejoin="miter">
+      <path fill-rule="evenodd" d="M 180,194 L 251,153 L 251,353 L 228,340 L 228,270 L 203,270 L 203,326 L 180,313 Z M 203,209 L 203,247 L 228,247 L 228,193 Z" fill="url(#aw-app-aw-l)"/>
+      <path d="M 261,153 L 283,166 L 283,267 L 314,203 L 345,267 L 345,166 L 367,179 L 367,310 L 342,325 L 314,262 L 286,333 L 261,353 Z" fill="url(#aw-app-aw-m)"/>
     </g>
   </g>
 </svg>
