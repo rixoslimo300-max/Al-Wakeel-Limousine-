@@ -38,7 +38,7 @@ export const OfflineIndicator: React.FC = () => {
         <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
       </span>
       <WifiOff className="w-3.5 h-3.5 text-amber-400" />
-      <span>وضع عدم الاتصال — يتم استخدام البيانات المحفوظة محليًا</span>
+      <span>وضع عدم الاتصال — قد لا تتوفر بعض الخدمات حتى عودة الاتصال</span>
     </div>
   );
 };
