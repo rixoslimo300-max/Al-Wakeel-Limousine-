@@ -46,9 +46,10 @@ export const AdminUsersPanel: React.FC = () => {
   const [permissions, setPermissions] = useState<string[]>(['bookings.read']);
   const [feedback, setFeedback] = useState('');
 
+  const currentUser = auth.currentUser;
   const isSuperAdmin =
-    auth.currentUser?.email?.toLowerCase() === 'eyad.marine30@gmail.com' &&
-    auth.currentUser.emailVerified === true;
+    currentUser?.email?.toLowerCase() === 'eyad.marine30@gmail.com' &&
+    currentUser?.emailVerified === true;
 
   useEffect(() => {
     if (!isSuperAdmin) {
