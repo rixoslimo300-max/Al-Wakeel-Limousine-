@@ -17,6 +17,7 @@ import {
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Wrench, Plus, Trash2, WifiOff, Edit3, Car, ShieldAlert } from 'lucide-react';
 import { SafeImage } from './SafeImage';
+import { AdminUsersPanel } from './AdminUsersPanel';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
   INTERNAL_ASSIGNMENT_POOLS,
@@ -59,7 +60,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
   const [adminProfileChecked, setAdminProfileChecked] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins'>('bookings');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNotice, setOfflineNotice] = useState(false);
@@ -123,6 +124,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const canManageBookings = hasPermission('bookings.manage');
   const canManagePricing = hasPermission('pricing.manage');
   const canManageFleet = hasPermission('fleet.manage');
+  const canManageAdmins = isSuperAdmin;
   const isAdmin = isSuperAdmin || adminPermissions.length > 0;
 
   useEffect(() => {
@@ -439,6 +441,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             }`}
           >
             إدارة تسعير المسارات ({structuredRules.length})
+          </button>}
+          {canManageAdmins && <button
+            onClick={() => setActiveTab('admins')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+              activeTab === 'admins' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+            }`}
+          >
+            إدارة المديرين والصلاحيات
           </button>}
           {canManageFleet && <button
             onClick={() => setActiveTab('fleet')}
@@ -831,6 +841,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
           </div>
+        )}
+
+        {activeTab === 'admins' && canManageAdmins && (
+          <AdminUsersPanel />
         )}
 
         {/* Tab 3: Internal Fleet Reference */}
