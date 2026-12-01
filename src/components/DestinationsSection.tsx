@@ -83,7 +83,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
   return (
     <>
       {/* Core Destinations & Service Areas */}
-      <section className="section-shell bg-[#252525]/60 border-t border-[#C9A96B]/15 text-[#F6F5F1]" id="destinations">
+      <section className="section-shell aw-editorial-section aw-editorial-paper bg-[#252525]/60 border-t border-[#C9A96B]/15 text-[#F6F5F1]" id="destinations">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6 sm:mb-8">
             <CinematicSectionIntro className="space-y-2 max-w-2xl text-right">
@@ -119,7 +119,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 <RevealBlock key={dest.id} delayMs={idx * 60} className="h-full">
                   <LuxuryTiltCard
                     enableTilt={false}
-                    className="h-full bg-[#171717] border border-[#C9A96B]/20 hover:border-[#C9A96B]/60 rounded-2xl p-5 flex flex-col justify-between gap-4 text-right"
+                    className="aw-editorial-card h-full bg-[#171717] border border-[#C9A96B]/20 hover:border-[#C9A96B]/60 rounded-2xl p-5 flex flex-col justify-between gap-4 text-right"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -166,7 +166,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
       </section>
 
       {/* Final Conversion Section */}
-      <section id="final-booking" className="section-shell bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]">
+      <section id="final-booking" className="section-shell aw-editorial-section aw-editorial-dark bg-[#171717] border-t border-[#C9A96B]/15 text-[#F6F5F1]">
         <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
           <RevealBlock>
             <div className="bg-[#252525] border border-[#C9A96B]/30 rounded-2xl sm:rounded-3xl p-6 sm:p-10 lg:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
