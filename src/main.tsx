@@ -40,7 +40,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 const startupSplash = document.getElementById('aw-startup-splash');
 if (startupSplash) {
   const startedAt = performance.now();
-  const minimumShowMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 650 : 2350;
+  const minimumShowMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 650 : 2850;
   const removeStartupSplash = () => {
     const remaining = Math.max(0, minimumShowMs - (performance.now() - startedAt));
     window.setTimeout(() => {
