@@ -17,7 +17,7 @@ export const ContactSection: React.FC = () => {
   return (
     <section
       id="contact"
-      className="section-shell bg-[#252525]/45 border-t border-[#C9A96B]/15 text-[#F6F5F1]"
+      className="section-shell aw-editorial-section aw-editorial-dark bg-[#252525]/45 border-t border-[#C9A96B]/15 text-[#F6F5F1]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
@@ -42,7 +42,7 @@ export const ContactSection: React.FC = () => {
           <RevealBlock delayMs={0} className="h-full">
             <LuxuryTiltCard
               enableTilt={false}
-              className="h-full bg-[#171717] border border-[#C9A96B]/25 hover:border-[#C9A96B]/55 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 text-right"
+              className="aw-editorial-card h-full bg-[#171717] border border-[#C9A96B]/25 hover:border-[#C9A96B]/55 rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-5 text-right"
             >
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-[#252525] border border-[#C9A96B]/30 flex items-center justify-center text-[#C9A96B]">
