@@ -1238,3 +1238,20 @@ a.aw-primary-action:focus-visible {
     transform: none !important;
   }
 }
+
+
+/* Enforce the raised graphite treatment even when a component carries utility
+   background classes. Primary gold actions are deliberately excluded. */
+button:not(.aw-premium-cta):not(.aw-royal-primary):not(.aw-signature-primary):not(.aw-primary-action):not(:disabled),
+[role="button"]:not(.aw-premium-cta):not(.aw-royal-primary):not(.aw-signature-primary):not(.aw-primary-action):not([aria-disabled="true"]),
+input[type="button"]:not(:disabled),
+input[type="reset"]:not(:disabled) {
+  color: #F1F0EC !important;
+  background: linear-gradient(180deg, #555555 0%, #383838 52%, #272727 100%) !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow:
+    0 4px 0 #171717,
+    0 7px 14px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(0,0,0,.22) !important;
+}
