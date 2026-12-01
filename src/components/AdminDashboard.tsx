@@ -95,6 +95,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     let cancelled = false;
     const unsub = onAuthStateChanged(auth, async (current) => {
       setUser(current);
+      setAdminPermissions([]);
+      setAuthChecked(false);
       setAdminProfileChecked(false);
       if (!current) {
         setAdminPermissions([]);
