@@ -755,69 +755,69 @@ footer#contact-footer {
 }
 
 
-/* Explicit component hooks: these selectors map to real React section roots
-   and card roots. Keep these rules after the legacy utility layer. */
-.aw-editorial-section.aw-editorial-paper {
-  background: var(--aw-ivory) !important;
-  color: var(--aw-ink) !important;
-  border-top: 1px solid rgba(50,45,35,.12) !important;
+/* High-contrast editorial system.
+   All content sections use dark surfaces so the existing light typography remains legible.
+   Ivory is reserved for small accents, never large text-bearing surfaces. */
+.aw-editorial-section.aw-editorial-paper,
+.aw-editorial-section.aw-editorial-dark {
+  background:
+    radial-gradient(ellipse 60% 65% at 100% 0%, rgba(201,169,107,.055), transparent 72%),
+    #141414 !important;
+  color: #F5F2EA !important;
+  border-top: 1px solid rgba(201,169,107,.18) !important;
 }
-.aw-editorial-paper > div > :is(h1,h2,h3),
+.aw-editorial-paper h1,
 .aw-editorial-paper h2,
-.aw-editorial-paper h3 { color: #24231F !important; }
-.aw-editorial-paper p { color: #69675F; }
+.aw-editorial-paper h3,
+.aw-editorial-dark h1,
+.aw-editorial-dark h2,
+.aw-editorial-dark h3 {
+  color: #F7F4EC !important;
+}
+.aw-editorial-paper p,
+.aw-editorial-dark p {
+  color: #C4C0B7 !important;
+}
 .aw-editorial-paper .font-label,
-.aw-editorial-paper .text-\[\#C9A96B\],
-.aw-editorial-paper .text-\[\#DFC89B\] { color: #8A7047 !important; }
-.aw-editorial-paper .bg-\[\#252525\],
-.aw-editorial-paper .bg-\[\#252525\]\/75,
-.aw-editorial-paper .bg-\[\#252525\]\/80 {
-  background: #E8E3D8 !important;
+.aw-editorial-paper .text-\\[\\#C9A96B\\],
+.aw-editorial-paper .text-\\[\\#DFC89B\\],
+.aw-editorial-dark .font-label {
+  color: #D8BD87 !important;
 }
-.aw-editorial-paper .border-\[\#C9A96B\]\/15,
-.aw-editorial-paper .border-\[\#C9A96B\]\/20,
-.aw-editorial-paper .border-\[\#C9A96B\]\/25 {
-  border-color: rgba(53,48,38,.16) !important;
-}
-.aw-editorial-card {
-  border-radius: 4px !important;
-  border: 1px solid rgba(53,48,38,.15) !important;
-  background: #FAF8F2 !important;
-  box-shadow: 0 14px 34px rgba(39,35,26,.09) !important;
+.aw-editorial-card,
+.aw-editorial-paper .aw-editorial-card,
+.aw-editorial-dark .aw-editorial-card {
+  border-radius: 12px !important;
+  border: 1px solid rgba(201,169,107,.24) !important;
+  background: linear-gradient(155deg, #292824 0%, #1D1D1B 100%) !important;
+  color: #F5F2EA !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.24) !important;
 }
 .aw-editorial-card h3,
 .aw-editorial-card .text-white,
-.aw-editorial-card .text-\[\#F6F5F1\] { color: #24231F !important; }
+.aw-editorial-card .text-\\[\\#F6F5F1\\] {
+  color: #F7F4EC !important;
+}
 .aw-editorial-card p,
-.aw-editorial-card .text-\[\#9A9A96\],
-.aw-editorial-card .text-\[\#B7B7B7\] { color: #69675F !important; }
-.aw-editorial-card .border-\[\#C9A96B\]\/15,
-.aw-editorial-card .border-\[\#C9A96B\]\/20,
-.aw-editorial-card .border-\[\#C9A96B\]\/25 {
-  border-color: rgba(53,48,38,.15) !important;
+.aw-editorial-card .text-\\[\\#9A9A96\\],
+.aw-editorial-card .text-\\[\\#B7B7B7\\] {
+  color: #C4C0B7 !important;
+}
+.aw-editorial-card .border-\\[\\#C9A96B\\]\\/15,
+.aw-editorial-card .border-\\[\\#C9A96B\\]\\/20,
+.aw-editorial-card .border-\\[\\#C9A96B\\]\\/25 {
+  border-color: rgba(201,169,107,.22) !important;
 }
 .aw-editorial-card:hover {
-  border-color: rgba(138,112,71,.48) !important;
-  box-shadow: 0 20px 42px rgba(39,35,26,.13) !important;
+  border-color: rgba(216,189,135,.58) !important;
+  box-shadow: 0 20px 42px rgba(0,0,0,.32) !important;
   transform: translateY(-3px);
 }
-.aw-editorial-section.aw-editorial-dark {
-  background:
-    radial-gradient(ellipse 55% 70% at 100% 0%, rgba(205,183,141,.055), transparent 70%),
-    #171715 !important;
-  color: #F2EFE7 !important;
-  border-top: 1px solid rgba(205,183,141,.16) !important;
+.aw-editorial-paper .bg-\\[\\#252525\\],
+.aw-editorial-paper .bg-\\[\\#252525\\]\\/75,
+.aw-editorial-paper .bg-\\[\\#252525\\]\\/80 {
+  background: #242320 !important;
 }
-.aw-editorial-dark h2,
-.aw-editorial-dark h3 { color: #F4F0E7 !important; }
-.aw-editorial-dark p { color: #B9B5AA; }
-.aw-editorial-dark .aw-editorial-card {
-  background: linear-gradient(155deg, #292823, #1B1B19) !important;
-  border-color: rgba(205,183,141,.22) !important;
-}
-.aw-editorial-dark .aw-editorial-card h3,
-.aw-editorial-dark .aw-editorial-card .text-white { color: #F4F0E7 !important; }
-.aw-editorial-dark .aw-editorial-card p { color: #B9B5AA !important; }
 @media (max-width: 767px) {
   .aw-editorial-card:hover { transform: none; }
 }
