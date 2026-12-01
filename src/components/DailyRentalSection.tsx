@@ -134,7 +134,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
               href={OFFICIAL_WHATSAPP_BASE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] hover:bg-[#C9A96B] hover:text-[#171717] border border-[#C9A96B]/30 text-[#C9A96B] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="aw-premium-cta min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <WhatsAppGlyph className="w-4 h-4 shrink-0" />
               <span>استفسار عبر واتساب</span>
