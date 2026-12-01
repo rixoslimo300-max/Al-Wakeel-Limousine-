@@ -460,6 +460,18 @@ describe("Super Admin controlled admin registry", () => {
     await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), { status: "confirmed" }));
   });
 
+  it("rejects a delegated admin assignment when the stored email does not match the verified Firebase identity", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "different@example.com", displayName: "Mismatched Manager",
+        role: "operations", active: true, permissions: ["bookings.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/mismatched-email-booking"), validBooking());
+    });
+    await assertFails(getDoc(doc(managerDb(), "bookings/mismatched-email-booking")));
+  });
+
   it("revokes delegated permissions immediately when an admin assignment is inactive", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
