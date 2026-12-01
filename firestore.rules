@@ -20,10 +20,43 @@ service cloud.firestore {
         request.auth.token.email_verified == true;
     }
 
-    // Backward-compatible alias: existing operational writes remain owner-only
-    // until each feature is explicitly migrated to granular permissions.
+    // Backward-compatible owner-only alias for legacy paths not yet migrated.
     function isAdmin() {
       return isSuperAdmin();
+    }
+
+    function hasAdminAssignment() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.email == request.auth.token.email &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasPermission(permission) {
+      return isSuperAdmin() ||
+        (hasAdminAssignment() &&
+          get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.permissions is list &&
+          permission in get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.permissions);
+    }
+
+    function canReadBookings() {
+      return hasPermission('bookings.read') || hasPermission('bookings.manage');
+    }
+
+    function isValidInboxMessage() {
+      let data = request.resource.data;
+      return hasPermission('messages.send') &&
+        (hasPermission('members.read') || hasPermission('members.manage')) &&
+        data.keys().hasAll(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt']) &&
+        data.keys().hasOnly(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt', 'campaignId']) &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
+        data.category in ['general', 'booking', 'offer', 'service_update'] &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.senderUid == request.auth.uid &&
+        data.isRead == false && data.readAt == null &&
+        (!('campaignId' in data) || (data.campaignId is string && data.campaignId.size() <= 128));
     }
 
     function isValidAdminUserPayload(adminUid) {
@@ -40,7 +73,7 @@ service cloud.firestore {
           'bookings.read', 'bookings.manage',
           'pricing.manage', 'fleet.manage', 'drivers.manage',
           'content.manage', 'media.manage',
-          'members.manage', 'analytics.read', 'presence.read', 'audit.read'
+          'members.read', 'members.manage', 'analytics.read', 'presence.read', 'audit.read', 'audit.write', 'messages.send'
         ]) &&
         data.createdAt is string && data.createdAt.size() <= 40 &&
         data.updatedAt is string && data.updatedAt.size() <= 40;
@@ -138,7 +171,7 @@ service cloud.firestore {
 
     function isValidAuditLogPayload() {
       let data = request.resource.data;
-      return isAdmin() &&
+      return (hasPermission('audit.write') || (data.entityType == 'message_campaign' && hasPermission('messages.send'))) &&
         data.keys().hasAll([
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'createdAt'
         ]) &&
@@ -146,7 +179,7 @@ service cloud.firestore {
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'details', 'createdAt'
         ]) &&
         data.action is string && data.action.size() > 0 && data.action.size() <= 80 &&
-        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle'] &&
+        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle', 'message_campaign'] &&
         data.entityId is string && data.entityId.size() > 0 && data.entityId.size() <= 128 &&
         data.adminUid == request.auth.uid &&
         data.adminEmail == request.auth.token.email &&
@@ -171,24 +204,24 @@ service cloud.firestore {
     match /services/{serviceId} {
       allow get: if isValidId(serviceId);
       allow list: if true;
-      allow create, update, delete: if isValidId(serviceId) && isAdmin();
+      allow create, update, delete: if isValidId(serviceId) && hasPermission('fleet.manage');
     }
 
     match /vehicles/{vehicleId} {
       allow get: if isValidId(vehicleId);
       allow list: if true;
-      allow create, update, delete: if isValidId(vehicleId) && isAdmin();
+      allow create, update, delete: if isValidId(vehicleId) && hasPermission('fleet.manage');
     }
 
     match /pricingRules/{ruleId} {
       allow get: if isValidId(ruleId);
       allow list: if true;
-      allow create, update, delete: if isValidId(ruleId) && isAdmin();
+      allow create, update, delete: if isValidId(ruleId) && hasPermission('pricing.manage');
     }
 
     match /drivers/{driverId} {
-      allow get, create, update, delete: if isValidId(driverId) && isAdmin();
-      allow list: if isAdmin();
+      allow get, create, update, delete: if isValidId(driverId) && hasPermission('drivers.manage');
+      allow list: if hasPermission('drivers.manage');
     }
 
     match /test/{docId} {
@@ -199,7 +232,8 @@ service cloud.firestore {
 
     function isValidCustomerProfile() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['displayName', 'phone', 'preferences', 'updatedAt']) &&
+      return data.keys().hasOnly(['displayName', 'phone', 'email', 'preferences', 'updatedAt']) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 254 && data.email == request.auth.token.email)) &&
         (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 35)) &&
         (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40)) &&
@@ -230,8 +264,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow get: if isAuthenticated() && request.auth.uid == customerId;
-      allow list: if false;
+      allow get: if (isAuthenticated() && request.auth.uid == customerId) || hasPermission('members.read') || hasPermission('members.manage');
+      allow list: if hasPermission('members.read') || hasPermission('members.manage');
       allow create, update: if isAuthenticated() && request.auth.uid == customerId && isValidCustomerProfile();
       allow delete: if false;
 
@@ -246,10 +280,10 @@ service cloud.firestore {
 
     match /bookings/{bookingId} {
       allow create: if isValidId(bookingId) && isValidBookingPayload();
-      allow get: if isValidId(bookingId) && (isAdmin() || isBookingOwner(resource.data));
-      allow list: if isAdmin() || isBookingOwner(resource.data);
+      allow get: if isValidId(bookingId) && (canReadBookings() || isBookingOwner(resource.data));
+      allow list: if canReadBookings() || isBookingOwner(resource.data);
       allow update: if isValidId(bookingId) && (
-        (isAdmin() && isValidBookingAdminUpdate()) ||
+        (hasPermission('bookings.manage') && isValidBookingAdminUpdate()) ||
         (
           isBookingOwner(resource.data) &&
           isCancellableByOwner(resource.data.status) &&
@@ -259,12 +293,28 @@ service cloud.firestore {
           request.resource.data.createdAt == resource.data.createdAt
         )
       );
-      allow delete: if isValidId(bookingId) && isAdmin();
+      allow delete: if isValidId(bookingId) && hasPermission('bookings.manage');
+    }
+
+    // In-app inbox: each customer can read their own messages; authorized senders can create.
+    match /customers/{customerId}/inbox/{messageId} {
+      allow get, list: if isAuthenticated() && request.auth.uid == customerId;
+      allow create: if isValidId(messageId) &&
+        exists(/databases/$(database)/documents/customers/$(customerId)) &&
+        isValidInboxMessage();
+      allow update: if isAuthenticated() && request.auth.uid == customerId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
+        request.resource.data.isRead == true &&
+        request.resource.data.readAt is string &&
+        request.resource.data.title == resource.data.title &&
+        request.resource.data.body == resource.data.body &&
+        request.resource.data.senderUid == resource.data.senderUid;
+      allow delete: if false;
     }
 
     match /auditLogs/{logId} {
-      allow get: if isValidId(logId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isValidId(logId) && hasPermission('audit.read');
+      allow list: if hasPermission('audit.read');
       allow create: if isValidId(logId) && isValidAuditLogPayload();
       allow update, delete: if false;
     }

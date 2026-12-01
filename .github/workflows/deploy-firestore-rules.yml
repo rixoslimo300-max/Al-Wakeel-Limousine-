@@ -1,6 +1,12 @@
 name: Deploy Firestore Security Rules
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/deploy-firestore-rules.yml"
   workflow_dispatch:
     inputs:
       operation:
@@ -19,7 +25,7 @@ permissions:
 jobs:
   deploy-firestore-rules:
     name: Validate and Deploy Firestore Rules
-    if: ${{ inputs.operation == 'validate' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+    if: ${{ github.event_name == 'push' || inputs.operation == 'validate' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,7 +50,7 @@ jobs:
         run: npm run test:firestore
 
       - name: Authenticate to Google Cloud via Service Account
-        if: ${{ inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+        if: ${{ github.event_name == 'push' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
         id: google-auth
         uses: google-github-actions/auth@v2
         with:
@@ -62,7 +68,7 @@ jobs:
           echo "Google service account authentication succeeded. No production resources were changed."
 
       - name: Deploy only the explicitly configured Firestore database rules
-        if: ${{ inputs.operation == 'deploy' }}
+        if: ${{ github.event_name == 'push' || inputs.operation == 'deploy' }}
         run: |
           if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
             echo "::error::GOOGLE_APPLICATION_CREDENTIALS must point to an existing temporary credentials file created from FIREBASE_SERVICE_ACCOUNT_JSON."

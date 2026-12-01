@@ -7,6 +7,7 @@ import {
   updateDoc,
   setDoc,
   doc,
+  getDocFromServer,
   deleteDoc,
   onSnapshot,
   OperationType,
@@ -16,6 +17,8 @@ import {
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Wrench, Plus, Trash2, WifiOff, Edit3, Car, ShieldAlert } from 'lucide-react';
 import { SafeImage } from './SafeImage';
+import { AdminUsersPanel } from './AdminUsersPanel';
+import { AdminMessagesPanel } from './AdminMessagesPanel';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
   INTERNAL_ASSIGNMENT_POOLS,
@@ -56,7 +59,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet'>('bookings');
+  const [adminProfileChecked, setAdminProfileChecked] = useState(false);
+  const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages'>('bookings');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNotice, setOfflineNotice] = useState(false);
@@ -87,19 +92,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [assignmentStatusInput, setAssignmentStatusInput] = useState<'unassigned' | 'assigned'>('unassigned');
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (current) => {
+    let cancelled = false;
+    let authRevision = 0;
+    const unsub = onAuthStateChanged(auth, async (current) => {
+      const revision = ++authRevision;
       setUser(current);
-      setAuthChecked(true);
+      setAdminPermissions([]);
+      setAuthChecked(false);
+      setAdminProfileChecked(false);
+      if (!current) {
+        setAdminPermissions([]);
+        if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
+        return;
+      }
+      const isOwner = current.email?.toLowerCase() === 'eyad.marine30@gmail.com' && current.emailVerified === true;
+      if (isOwner) {
+        setAdminPermissions(['*']);
+        if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
+        return;
+      }
+      try {
+        const profileSnapshot = await getDocFromServer(doc(db, 'adminUsers', current.uid));
+        const profile = profileSnapshot.exists() ? profileSnapshot.data() : null;
+        if (!cancelled && revision === authRevision && profile?.active === true && profile.email?.toLowerCase() === current.email?.toLowerCase() && current.emailVerified === true && Array.isArray(profile.permissions)) {
+          setAdminPermissions(profile.permissions.filter((permission: unknown): permission is string => typeof permission === 'string'));
+        } else if (!cancelled && revision === authRevision) { setAdminPermissions([]); }
+      } catch { if (!cancelled && revision === authRevision) setAdminPermissions([]); }
+      if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
     });
-    return () => unsub();
+    return () => { cancelled = true; unsub(); };
   }, []);
 
-  const isAdmin =
-    user?.email === 'eyad.marine30@gmail.com' &&
-    user.emailVerified === true;
+  const isSuperAdmin = user?.email?.toLowerCase() === 'eyad.marine30@gmail.com' && user.emailVerified === true;
+  const hasPermission = (permission: string) => isSuperAdmin || adminPermissions.includes('*') || adminPermissions.includes(permission);
+  const canReadBookings = hasPermission('bookings.read') || hasPermission('bookings.manage');
+  const canManageBookings = hasPermission('bookings.manage');
+  const canManagePricing = hasPermission('pricing.manage');
+  const canManageFleet = hasPermission('fleet.manage');
+  const canManageAdmins = isSuperAdmin;
+  const canSendMessages = hasPermission('messages.send');
+  const canReadRecipients = hasPermission('members.read') || hasPermission('members.manage');
+  const isAdmin = isSuperAdmin || adminPermissions.length > 0;
 
   useEffect(() => {
-    if (!isAdmin) {
+    if (!canReadBookings) {
       setLoading(false);
       return;
     }
@@ -141,12 +177,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [isAdmin]);
+  }, [canReadBookings]);
 
   const showNotice = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
     setTimeout(() => setFeedback(null), 4000);
   };
+
+  if (!adminProfileChecked) {
+    return <div className="min-h-[70vh] flex items-center justify-center bg-[#101010] text-[#C9A96B]">جاري التحقق من صلاحيات الإدارة...</div>;
+  }
 
   if (authChecked && !isAdmin) {
     return (
@@ -163,6 +203,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   const handleUpdateStatus = async (bookingId: string, status: BookingStatus) => {
+    if (!canManageBookings) return;
     try {
       await updateDoc(doc(db, 'bookings', bookingId), { status });
       showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
@@ -182,7 +223,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSaveBookingManagement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedBooking) return;
+    if (!selectedBooking || !canManageBookings) return;
     try {
       const nextStatus: BookingStatus =
         selectedBooking.status === 'pending_review' && finalPriceInput > 0
@@ -245,7 +286,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleSavePricingRule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ruleOrigin.trim() || !ruleDestination.trim()) return;
+    if (!canManagePricing || !ruleOrigin.trim() || !ruleDestination.trim()) return;
 
     const parsedSedan = ruleSedanPrice.trim() ? Number(ruleSedanPrice) : null;
     const parsedSuv = ruleSuvPrice.trim() ? Number(ruleSuvPrice) : null;
@@ -296,6 +337,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleToggleRuleActive = async (rule: PricingRule) => {
+    if (!canManagePricing) return;
     const nextRule: PricingRule = { ...rule, isActive: rule.isActive === false };
     try {
       await setDoc(doc(db, 'pricingRules', rule.id), nextRule, { merge: true });
@@ -311,6 +353,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleDeletePricingRule = async (ruleId: string) => {
+    if (!canManagePricing) return;
     try {
       await deleteDoc(doc(db, 'pricingRules', ruleId));
       setConfirmDeleteRuleId(null);
@@ -390,34 +433,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Admin Navigation Tabs */}
         <div className="flex flex-wrap gap-2.5 border-b border-[#C9A96B]/20 pb-4">
-          <button
+          {canReadBookings && <button
             onClick={() => setActiveTab('bookings')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
               activeTab === 'bookings' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             إدارة الطلبات والتخصيص ({bookings.length})
-          </button>
-          <button
+          </button>}
+          {canManagePricing && <button
             onClick={() => setActiveTab('pricing')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
               activeTab === 'pricing' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             إدارة تسعير المسارات ({structuredRules.length})
-          </button>
-          <button
+          </button>}
+          {canSendMessages && <button
+            onClick={() => setActiveTab('messages')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+              activeTab === 'messages' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+            }`}
+          >
+            مركز الرسائل
+          </button>}
+          {canManageAdmins && <button
+            onClick={() => setActiveTab('admins')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+              activeTab === 'admins' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
+            }`}
+          >
+            إدارة المديرين والصلاحيات
+          </button>}
+          {canManageFleet && <button
             onClick={() => setActiveTab('fleet')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
               activeTab === 'fleet' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
             }`}
           >
             الأسطول الداخلي وفئات الخدمة ({vehicles.length})
-          </button>
+          </button>}
         </div>
 
         {/* Tab 1: Bookings Management + Internal Vehicle Assignment */}
-        {activeTab === 'bookings' && (
+        {activeTab === 'bookings' && canReadBookings && (
           <div className="space-y-6">
             {loading ? (
               <div className="text-center py-20 font-body text-[#9A9A96]">جاري تحميل الطلبات...</div>
@@ -450,7 +509,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </div>
                         
                         <div className="flex items-center gap-2 flex-wrap">
-                          <select
+                          {canManageBookings ? <select
                             value={booking.status}
                             onChange={(e) => handleUpdateStatus(booking.id, e.target.value as BookingStatus)}
                             className="bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2 text-xs text-[#C9A96B] font-semibold focus:outline-none"
@@ -462,7 +521,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <option value="in_progress">قيد التنفيذ</option>
                             <option value="completed">مكتمل (تم الدفع نقداً)</option>
                             <option value="cancelled">ملغى</option>
-                          </select>
+                          </select> : <span className="text-xs text-[#DFC89B]">حالة الطلب: {booking.status}</span>}
                         </div>
                       </div>
 
@@ -506,7 +565,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span className="text-[#C9A96B] font-bold block mt-1">مؤكد: {booking.finalAgreedPrice} ج.م</span>
                             )}
                           </div>
-                          <button
+                          {canManageBookings && <button
                             type="button"
                             onClick={() => {
                               setSelectedBooking(booking);
@@ -520,7 +579,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           >
                             <Car className="w-3.5 h-3.5" />
                             <span>التسعير وتخصيص السيارة</span>
-                          </button>
+                          </button>}
                         </div>
                       </div>
 
@@ -540,7 +599,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 2: Administrator Route Pricing Configuration */}
-        {activeTab === 'pricing' && (
+        {activeTab === 'pricing' && canManagePricing && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             
             <div className="bg-[#242424] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 space-y-5 text-right shadow-xl">
@@ -799,8 +858,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
+        {activeTab === 'admins' && canManageAdmins && (
+          <AdminUsersPanel />
+        )}
+
+        {activeTab === 'messages' && canSendMessages && (
+          <AdminMessagesPanel canSendMessages={canSendMessages} canReadRecipients={canReadRecipients} />
+        )}
+
         {/* Tab 3: Internal Fleet Reference */}
-        {activeTab === 'fleet' && (
+        {activeTab === 'fleet' && canManageFleet && (
           <div className="space-y-8">
             <div className="space-y-4">
               <h3 className="font-section-heading text-white">موديلات الأسطول الداخلي للتخصيص التشغيلي</h3>
@@ -866,7 +933,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Pricing & Internal Vehicle Assignment Modal */}
-      {selectedBooking && (
+      {selectedBooking && canManageBookings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#171717]/85 backdrop-blur-md overflow-y-auto">
           <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 text-right shadow-2xl text-[#F6F5F1] my-6">
             <div>

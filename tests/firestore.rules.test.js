@@ -7,9 +7,11 @@ import {
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
 import {
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
@@ -60,6 +62,11 @@ const unverifiedAdminDb = () =>
 const managerDb = () =>
   testEnv.authenticatedContext("manager-uid", {
     email: "manager@example.com",
+    email_verified: true,
+  }).firestore();
+const ownerWithEmailDb = () =>
+  testEnv.authenticatedContext(OWNER_UID, {
+    email: "customer@example.com",
     email_verified: true,
   }).firestore();
 
@@ -345,6 +352,12 @@ describe("Firestore booking rules", () => {
     await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1"), {
       displayName: "Spoofed",
     }));
+    await assertFails(setDoc(doc(ownerWithEmailDb(), "customers/customer-uid-1"), {
+      email: "someone-else@example.com",
+    }));
+    await assertSucceeds(setDoc(doc(ownerWithEmailDb(), "customers/customer-uid-1"), {
+      email: "customer@example.com",
+    }));
   });
 
   it("allows a customer to create, update and delete only their own saved addresses", async () => {
@@ -429,7 +442,163 @@ describe("Super Admin controlled admin registry", () => {
       permissions: ["*"],
     }));
   });
+
+
+  it("enforces delegated booking permissions for active administrators", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Operations Manager",
+        role: "operations", active: true, permissions: ["bookings.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/manager-readable"), validBooking());
+    });
+    await assertSucceeds(getDoc(doc(managerDb(), "bookings/manager-readable")));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/manager-readable"), { status: "confirmed" }));
+    await assertFails(getDoc(doc(otherDb(), "bookings/manager-readable")));
+  });
+
+  it("allows booking management only when the delegated permission is present", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Operations Manager",
+        role: "operations", active: true, permissions: ["bookings.manage"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/manager-editable"), validBooking());
+    });
+    await assertSucceeds(getDoc(doc(managerDb(), "bookings/manager-editable")));
+    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), { status: "confirmed" }));
+  });
+
+  it("rejects a delegated admin assignment when the stored email does not match the verified Firebase identity", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "different@example.com", displayName: "Mismatched Manager",
+        role: "operations", active: true, permissions: ["bookings.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/mismatched-email-booking"), validBooking());
+    });
+    await assertFails(getDoc(doc(managerDb(), "bookings/mismatched-email-booking")));
+  });
+
+  it("revokes delegated permissions immediately when an admin assignment is inactive", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Disabled Manager",
+        role: "operations", active: false, permissions: ["bookings.read", "bookings.manage"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/disabled-manager-booking"), validBooking());
+    });
+    await assertFails(getDoc(doc(managerDb(), "bookings/disabled-manager-booking")));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/disabled-manager-booking"), { status: "confirmed" }));
+  });
+
+  it("allows messages.send managers to create in-app messages only for recipient-owned inboxes", async () => {
+    const message = {
+      title: "تحديث مهم", body: "هذه رسالة تجريبية.", category: "general",
+      createdAt: "2026-11-30T10:00:00.000Z", senderUid: "manager-uid", isRead: false, readAt: null,
+    };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Manager",
+        role: "manager", active: true, permissions: ["messages.send", "members.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+    });
+    await assertSucceeds(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/message-1"), message));
+    await assertSucceeds(getDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1")));
+    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1/inbox/message-1")));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
+      isRead: true, readAt: "2026-11-30T10:05:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
+      body: "محاولة تعديل محتوى الرسالة",
+    }));
+  });
+
+  it("denies message sending when the sender lacks customer-directory permission", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Restricted Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+    });
+    await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/restricted-message"), {
+      title: "غير مصرح", body: "يجب رفض الإرسال دون صلاحية دليل العملاء.", category: "general",
+      createdAt: "2026-11-30T10:00:00.000Z", senderUid: "manager-uid", isRead: false, readAt: null,
+    }));
+  });
+
+  it("allows message senders to write a scoped immutable campaign audit record", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+    const audit = {
+      action: "message_campaign.sent", entityType: "message_campaign", entityId: "campaign-1",
+      adminUid: "manager-uid", adminEmail: "manager@example.com",
+      summary: "Sent an in-app message campaign to 2 recipients",
+      details: JSON.stringify({ recipientCount: 2, deliveredCount: 2, failedCount: 0 }),
+      createdAt: "2026-11-30T10:05:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/campaign-audit-1"), audit));
+    await assertFails(updateDoc(doc(managerDb(), "auditLogs/campaign-audit-1"), { summary: "tampered" }));
+    await assertFails(deleteDoc(doc(managerDb(), "auditLogs/campaign-audit-1")));
+    await assertFails(setDoc(doc(managerDb(), "auditLogs/unauthorized-booking-audit"), {
+      ...audit, entityType: "booking", action: "booking.changed",
+    }));
+  });
+
+  it("allows only members.read or members.manage administrators to list the customer directory", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Directory Reader",
+        role: "manager", active: true, permissions: ["members.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), {
+        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
+      });
+    });
+    const directory = await getDocs(collection(managerDb(), "customers"));
+    assert.equal(directory.size, 1);
+    await assertFails(getDocs(collection(otherDb(), "customers")));
+  });
+
+  it("does not expose the customer directory to message senders without members.read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+    await assertFails(getDocs(collection(managerDb(), "customers")));
+  });
+
+  it("denies in-app message sending without messages.send", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Read Only Manager",
+        role: "viewer", active: true, permissions: ["bookings.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+    });
+    await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/unauthorized-message"), {
+      title: "غير مصرح", body: "لا ينبغي السماح بهذه الرسالة.", category: "general",
+      createdAt: "2026-11-30T10:00:00.000Z", senderUid: "manager-uid", isRead: false, readAt: null,
+    }));
+  });
 });
 
 });
-
