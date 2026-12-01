@@ -163,6 +163,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
       await setDoc(doc(db, 'customers', user.uid), {
         displayName: cleanName,
         phone: phone.trim(),
+        email: user.email || '',
         preferences,
         updatedAt: new Date().toISOString()
       }, { merge: true });
