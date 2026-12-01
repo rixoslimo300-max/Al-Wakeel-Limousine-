@@ -219,8 +219,20 @@ service cloud.firestore {
       allow create, update, delete: if isValidId(ruleId) && hasPermission('pricing.manage');
     }
 
+    function isValidDriverPayload(driverId) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['id', 'name', 'phone', 'vehicleAssigned', 'status']) &&
+        data.keys().hasOnly(['id', 'name', 'phone', 'vehicleAssigned', 'status']) &&
+        data.id == driverId &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 35 &&
+        data.vehicleAssigned is string && data.vehicleAssigned.size() <= 120 &&
+        data.status in ['available', 'on_trip', 'offline'];
+    }
+
     match /drivers/{driverId} {
-      allow get, create, update, delete: if isValidId(driverId) && hasPermission('drivers.manage');
+      allow get, create, update: if isValidId(driverId) && hasPermission('drivers.manage') && isValidDriverPayload(driverId);
+      allow delete: if isValidId(driverId) && hasPermission('drivers.manage');
       allow list: if hasPermission('drivers.manage');
     }
 
