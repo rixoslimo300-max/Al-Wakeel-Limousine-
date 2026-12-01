@@ -108,7 +108,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       const isOwner = current.email?.toLowerCase() === 'eyad.marine30@gmail.com' && current.emailVerified === true;
       if (isOwner) {
         setAdminPermissions(['*']);
-        if (!cancelled) { setAuthChecked(true); setAdminProfileChecked(true); }
+        if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
         return;
       }
       try {
@@ -118,7 +118,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           setAdminPermissions(profile.permissions.filter((permission: unknown): permission is string => typeof permission === 'string'));
         } else if (!cancelled && revision === authRevision) { setAdminPermissions([]); }
       } catch { if (!cancelled && revision === authRevision) setAdminPermissions([]); }
-      if (!cancelled) { setAuthChecked(true); setAdminProfileChecked(true); }
+      if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
     });
     return () => { cancelled = true; unsub(); };
   }, []);
