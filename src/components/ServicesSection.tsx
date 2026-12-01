@@ -121,7 +121,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
   return (
     <section
-      className="section-shell bg-[#242424] text-[#F6F5F1] border-t border-[#C9A96B]/15"
+      className="section-shell aw-editorial-section aw-editorial-paper bg-[#242424] text-[#F6F5F1] border-t border-[#C9A96B]/15"
       id="services"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
@@ -150,7 +150,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
               <RevealBlock key={item.key} delayMs={idx * 70} className="h-full">
                 <LuxuryTiltCard
                   enableTilt={false}
-                  className="relative cursor-pointer h-full bg-[#101010] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
+                  className="aw-editorial-card relative cursor-pointer h-full bg-[#101010] border border-[#C9A96B]/25 hover:border-[#C9A96B]/70 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
                 >
                   {/* Clean 16:9 Category Visual — Covered by the card's accessible stretched link */}
                   <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#171717]">
