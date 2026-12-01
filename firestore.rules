@@ -298,7 +298,9 @@ service cloud.firestore {
     // In-app inbox: each customer can read their own messages; authorized senders can create.
     match /customers/{customerId}/inbox/{messageId} {
       allow get, list: if isAuthenticated() && request.auth.uid == customerId;
-      allow create: if isValidId(messageId) && isValidInboxMessage();
+      allow create: if isValidId(messageId) &&
+        exists(/databases/$(database)/documents/customers/$(customerId)) &&
+        isValidInboxMessage();
       allow update: if isAuthenticated() && request.auth.uid == customerId &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
         request.resource.data.isRead == true &&
