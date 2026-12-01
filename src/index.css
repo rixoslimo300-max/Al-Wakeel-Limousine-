@@ -824,3 +824,60 @@ footer#contact-footer {
 @media (prefers-reduced-motion: reduce) {
   .aw-editorial-card:hover { transform: none !important; }
 }
+
+
+/* FINAL OVERRIDE — remove legacy ivory surfaces left by the earlier editorial pass.
+   Keep all text-bearing homepage chapters on the approved dark high-contrast system. */
+#services,
+#why-al-wakeel,
+#destinations,
+#faq,
+#services.aw-editorial-section,
+#why-al-wakeel.aw-editorial-section,
+#destinations.aw-editorial-section,
+#faq.aw-editorial-section {
+  background: #141414 !important;
+  background-image: radial-gradient(ellipse 60% 65% at 100% 0%, rgba(201,169,107,.055), transparent 72%) !important;
+  color: #F5F2EA !important;
+  border-top-color: rgba(201,169,107,.18) !important;
+}
+#services .luxury-card-surface,
+#why-al-wakeel .luxury-card-surface,
+#destinations .luxury-card-surface,
+#faq .luxury-card-surface,
+#services .aw-editorial-card,
+#why-al-wakeel .aw-editorial-card,
+#destinations .aw-editorial-card,
+#faq .aw-editorial-card {
+  background: linear-gradient(155deg, #292824 0%, #1D1D1B 100%) !important;
+  color: #F5F2EA !important;
+  border-color: rgba(201,169,107,.24) !important;
+}
+#services .luxury-card-surface h3,
+#services .luxury-card-surface .text-white,
+#why-al-wakeel .luxury-card-surface h3,
+#why-al-wakeel .luxury-card-surface .text-white,
+#destinations .luxury-card-surface h3,
+#destinations .luxury-card-surface .text-white,
+#faq button {
+  color: #F7F4EC !important;
+}
+#services p,
+#why-al-wakeel p,
+#destinations p,
+#faq p,
+#services .luxury-card-surface p,
+#why-al-wakeel .luxury-card-surface p,
+#destinations .luxury-card-surface p {
+  color: #C4C0B7 !important;
+}
+#services .bg-\\[\\#101010\\],
+#services .bg-\\[\\#242424\\],
+#why-al-wakeel .bg-\\[\\#101010\\],
+#destinations .bg-\\[\\#101010\\],
+#faq .bg-\\[\\#101010\\],
+#faq .bg-\\[\\#171717\\],
+#faq .bg-\\[\\#242424\\] {
+  background: #242320 !important;
+  color: #F5F2EA !important;
+}
