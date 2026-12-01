@@ -349,3 +349,11 @@ footer[id] {
   }
   .aw-royal-primary,.aw-royal-secondary { transition: none !important; }
 }
+
+
+/* Header gains a clearer elevated surface after the first scroll movement. */
+.aw-site-header[data-scrolled="true"] {
+  background-color: rgba(17, 17, 17, 0.96);
+  border-bottom-color: rgba(201, 169, 107, 0.3);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+}

@@ -29,7 +29,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
-  const [isScrolled] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const updateScrollState = () => setIsScrolled(window.scrollY > 12);
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -202,8 +209,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             onClick={() => handleNav('home')}
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[#C9A96B] flex items-center justify-center shadow-md shadow-black/20 group-hover:bg-[#d4b679] transition-colors shrink-0">
-              <Car className="w-5 h-5 text-[#171717]" />
+            <div className="w-9 h-9 md:w-10 md:h-10 rounded-full border border-[#C9A96B]/45 bg-[#242424] flex items-center justify-center shadow-inner shadow-black/30 group-hover:border-[#DFC89B] transition-colors shrink-0">
+              <Car className="w-5 h-5 text-[#D8B879]" />
             </div>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
