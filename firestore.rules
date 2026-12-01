@@ -47,6 +47,7 @@ service cloud.firestore {
     function isValidInboxMessage() {
       let data = request.resource.data;
       return hasPermission('messages.send') &&
+        (hasPermission('members.read') || hasPermission('members.manage')) &&
         data.keys().hasAll(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt']) &&
         data.keys().hasOnly(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt', 'campaignId']) &&
         data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
