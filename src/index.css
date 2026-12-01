@@ -881,3 +881,96 @@ footer#contact-footer {
   background: #242320 !important;
   color: #F5F2EA !important;
 }
+
+
+/* APPROVED SURFACE RESET — Charcoal black + graphite grey.
+   No ivory/paper section backgrounds. Preserve the cinematic hero and all
+   component behavior; this layer changes presentation surfaces only. */
+:root {
+  --aw-obsidian: #111111;
+  --aw-graphite: #242424;
+  --aw-card-charcoal: #202020;
+  --aw-card-graphite: #2D2D2D;
+  --aw-text-primary: #F2F2F0;
+  --aw-text-secondary: #BDBDBD;
+  --aw-surface-line: rgba(255,255,255,.10);
+}
+
+/* Content chapters alternate between near-black and graphite for depth. */
+#services,
+#why-al-wakeel,
+#destinations,
+#faq {
+  background: #171717 !important;
+  background-image: linear-gradient(180deg, #1B1B1B 0%, #151515 100%) !important;
+  color: var(--aw-text-primary) !important;
+  border-top: 1px solid var(--aw-surface-line) !important;
+}
+#daily-rental,
+#fleet,
+#contact {
+  background: #111111 !important;
+  background-image: linear-gradient(180deg, #111111 0%, #191919 100%) !important;
+  color: var(--aw-text-primary) !important;
+  border-top: 1px solid var(--aw-surface-line) !important;
+}
+
+/* All primary card families share a restrained charcoal-to-graphite material. */
+.luxury-card-surface,
+.aw-editorial-card,
+#services .luxury-card-surface,
+#why-al-wakeel .luxury-card-surface,
+#destinations .luxury-card-surface,
+#faq .luxury-card-surface,
+#daily-rental .luxury-card-surface,
+#fleet .luxury-card-surface {
+  background: linear-gradient(145deg, #303030 0%, #222222 58%, #1B1B1B 100%) !important;
+  color: var(--aw-text-primary) !important;
+  border: 1px solid rgba(255,255,255,.11) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.025) !important;
+}
+.luxury-card-surface h1,
+.luxury-card-surface h2,
+.luxury-card-surface h3,
+.luxury-card-surface h4,
+.luxury-card-surface .text-white,
+.aw-editorial-card h1,
+.aw-editorial-card h2,
+.aw-editorial-card h3,
+.aw-editorial-card h4,
+.aw-editorial-card .text-white,
+#faq button {
+  color: #F3F3F1 !important;
+}
+.luxury-card-surface p,
+.aw-editorial-card p,
+#services p,
+#why-al-wakeel p,
+#destinations p,
+#faq p,
+#daily-rental p,
+#fleet p,
+#contact p {
+  color: #C2C2C2 !important;
+}
+.luxury-card-surface:hover,
+.aw-editorial-card:hover {
+  border-color: rgba(214,193,154,.38) !important;
+  box-shadow: 0 20px 44px rgba(0,0,0,.36), 0 0 0 1px rgba(214,193,154,.08) !important;
+}
+
+/* Nested icon wells and inset panels stay grey, never warm-white. */
+#services [class*="bg-["],
+#why-al-wakeel [class*="bg-["],
+#destinations [class*="bg-["],
+#faq [class*="bg-["],
+#daily-rental [class*="bg-["],
+#fleet [class*="bg-["] {
+  color: #E8E8E6;
+}
+.aw-booking-panel,
+#quick-booking-bar .aw-booking-panel {
+  background: linear-gradient(145deg, #2A2A2A 0%, #1B1B1B 100%) !important;
+  color: #F2F2F0 !important;
+  border-color: rgba(255,255,255,.13) !important;
+}
