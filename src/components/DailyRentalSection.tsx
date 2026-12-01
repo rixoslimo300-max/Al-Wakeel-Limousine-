@@ -27,7 +27,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
   return (
     <section
       id="daily-rental"
-      className="section-shell bg-[#171717] text-[#F6F5F1] border-t border-[#C9A96B]/20"
+      className="section-shell aw-editorial-section aw-editorial-dark bg-[#171717] text-[#F6F5F1] border-t border-[#C9A96B]/20"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
 
@@ -51,7 +51,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
             <RevealBlock key={pkg.id} delayMs={idx * 75} className="h-full">
               <LuxuryTiltCard
                 enableTilt={false}
-                className="h-full bg-[#252525] border border-[#C9A96B]/30 hover:border-[#C9A96B]/70 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 text-right"
+                className="aw-editorial-card h-full bg-[#252525] border border-[#C9A96B]/30 hover:border-[#C9A96B]/70 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6 text-right"
               >
                 <div className="space-y-5">
                   <div className="flex items-start justify-between gap-4 border-b border-[#C9A96B]/20 pb-4">
