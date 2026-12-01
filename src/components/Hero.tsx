@@ -33,7 +33,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
         <p className="aw-signature-description mt-4 max-w-[570px] text-[13px] leading-[2.05] text-[#D0CEC7] sm:mt-6 sm:text-base">من الإسكندرية إلى المطارات والوجهات التي تهمك. فئات ليموزين منتقاة، وتجربة انتقال صُممت لتبدأ رحلتك بالصورة التي تليق بك.</p>
         <div className="aw-signature-actions mt-6 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:justify-start sm:mt-8">
           <button type="button" onClick={onOpenBooking} className="aw-signature-primary group inline-flex min-h-[54px] items-center justify-center gap-4 px-7 text-sm font-bold">ابدأ حجز رحلتك<ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden="true" /></button>
-          <button type="button" onClick={onNavigateServices} className="aw-signature-secondary inline-flex min-h-[54px] items-center justify-center gap-3 px-6 text-sm font-semibold">اكتشف فئات الخدمة<span className="h-px w-6 bg-[#D6C19A]/70" aria-hidden="true" /></button>
+          <button type="button" onClick={onNavigateServices} className="aw-signature-primary aw-signature-secondary inline-flex min-h-[54px] items-center justify-center gap-3 px-6 text-sm font-semibold">اكتشف فئات الخدمة<span className="h-px w-6 bg-[#D6C19A]/70" aria-hidden="true" /></button>
         </div>
         <div className="aw-signature-proof mt-8 grid grid-cols-3 border-t border-white/10 pt-5 sm:mt-10 sm:pt-6">
           <div className="aw-signature-proof-item"><Plane className="mb-2 h-[17px] w-[17px] text-[#D6C19A]" aria-hidden="true" /><span>انتقالات المطارات</span></div>
