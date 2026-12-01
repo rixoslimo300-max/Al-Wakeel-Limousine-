@@ -110,7 +110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       try {
         const profileSnapshot = await getDocFromServer(doc(db, 'adminUsers', current.uid));
         const profile = profileSnapshot.exists() ? profileSnapshot.data() : null;
-        if (!cancelled && profile?.active === true && Array.isArray(profile.permissions)) {
+        if (!cancelled && profile?.active === true && profile.email?.toLowerCase() === current.email?.toLowerCase() && current.emailVerified === true && Array.isArray(profile.permissions)) {
           setAdminPermissions(profile.permissions.filter((permission: unknown): permission is string => typeof permission === 'string'));
         } else if (!cancelled) { setAdminPermissions([]); }
       } catch { if (!cancelled) setAdminPermissions([]); }
