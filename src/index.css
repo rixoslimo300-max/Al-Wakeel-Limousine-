@@ -504,3 +504,252 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
  .aw-signature-primary:hover,.aw-signature-secondary:hover { transform:none; }
  #services .luxury-card-surface:hover,#daily-rental .luxury-card-surface:hover,#fleet .luxury-card-surface:hover { transform:none; }
 }
+
+
+/* --------------------------------------------------------------------------
+   AL WAKEEL — Editorial Grand Touring Design System
+   A deliberate light/dark rhythm, restrained material palette and compact
+   mobile composition. Functional components and booking logic stay intact.
+   -------------------------------------------------------------------------- */
+:root {
+  --aw-obsidian: #111110;
+  --aw-graphite: #242421;
+  --aw-ivory: #F2EFE7;
+  --aw-paper: #FAF8F2;
+  --aw-ink: #24231F;
+  --aw-muted-ink: #69675F;
+  --aw-champagne: #CDB78D;
+  --aw-hairline: rgba(42, 39, 31, .13);
+}
+
+html { scroll-padding-top: 5.5rem; }
+body { background: var(--aw-obsidian); }
+::selection { background: var(--aw-champagne); color: var(--aw-obsidian); }
+
+/* The opening frame is cinematic, not oversized: image scale is controlled
+   independently from the copy and booking surface. */
+.aw-signature-hero {
+  min-height: auto;
+  background:
+    radial-gradient(ellipse 42% 75% at 4% 45%, rgba(205,183,141,.10), transparent 72%),
+    linear-gradient(118deg, #111110 0%, #1b1a17 54%, #111110 100%);
+}
+.aw-signature-layout { max-width: 1480px; }
+.aw-signature-visual {
+  border: 1px solid rgba(205,183,141,.20);
+  border-radius: 3px;
+  box-shadow: 0 28px 80px rgba(0,0,0,.38);
+}
+.aw-signature-picture { height: clamp(245px, 65vw, 310px); }
+.aw-signature-image {
+  object-position: center 57%;
+  filter: saturate(.76) contrast(1.08) brightness(.84);
+}
+.aw-signature-image-shade {
+  background:
+    linear-gradient(0deg, rgba(9,9,8,.60), transparent 42%),
+    linear-gradient(105deg, rgba(205,183,141,.10), transparent 48%);
+}
+.aw-signature-copy { max-width: 680px; }
+.aw-signature-title {
+  font-size: clamp(2.05rem, 5.1vw, 4.55rem);
+  line-height: 1.25;
+  letter-spacing: -.055em;
+}
+.aw-signature-description { color: #D0CEC6; max-width: 34rem; }
+.aw-signature-proof { border-color: rgba(205,183,141,.18); }
+.aw-signature-proof-item { color: #C9C5BB; }
+.aw-signature-bottom-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(205,183,141,.32), transparent);
+}
+.aw-signature-primary { border-radius: 3px; min-height: 54px; }
+.aw-signature-secondary { border-radius: 3px; min-height: 54px; }
+
+/* Booking is the conversion surface: high contrast, clear fields, no visual noise. */
+#quick-booking-bar { padding-top: 0; padding-bottom: clamp(2rem, 4vw, 3.25rem); }
+#quick-booking-bar .aw-booking-panel {
+  border: 1px solid rgba(205,183,141,.27) !important;
+  border-radius: 4px !important;
+  background: linear-gradient(145deg, #282722 0%, #191917 100%) !important;
+  box-shadow: 0 24px 65px rgba(0,0,0,.30), inset 0 1px rgba(255,255,255,.055) !important;
+  padding: clamp(1rem, 2.4vw, 1.65rem) !important;
+}
+#quick-booking-bar label { color: #D2CCBE !important; font-weight: 600; }
+#quick-booking-bar input,
+#quick-booking-bar select {
+  min-height: 48px;
+  border-radius: 3px !important;
+  border-color: rgba(205,183,141,.24) !important;
+  background: #111110 !important;
+  color: #F6F3EB !important;
+}
+#quick-booking-bar input:focus,
+#quick-booking-bar select:focus {
+  border-color: var(--aw-champagne) !important;
+  box-shadow: 0 0 0 3px rgba(205,183,141,.12);
+}
+#quick-booking-bar button[type="submit"] { border-radius: 3px !important; }
+
+/* Editorial alternation: warm paper sections break up the uninterrupted dark
+   canvas and make the service catalogue easier to scan. */
+#services,
+#why-al-wakeel,
+#destinations,
+#faq {
+  background: var(--aw-ivory) !important;
+  color: var(--aw-ink) !important;
+  border-top: 1px solid rgba(50,45,35,.10) !important;
+}
+#services .font-section-heading,
+#why-al-wakeel .font-section-heading,
+#destinations .font-section-heading,
+#faq .font-section-heading,
+#services h2, #why-al-wakeel h2, #destinations h2, #faq h2 {
+  color: #22211D !important;
+}
+#services p, #why-al-wakeel p, #destinations p, #faq p {
+  color: var(--aw-muted-ink) !important;
+}
+#services .font-label, #why-al-wakeel .font-label,
+#destinations .font-label, #faq .font-label {
+  color: #8A7047 !important;
+}
+#services .luxury-card-surface,
+#why-al-wakeel .luxury-card-surface,
+#destinations .luxury-card-surface {
+  background: var(--aw-paper) !important;
+  border: 1px solid rgba(53,48,38,.14) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 12px 32px rgba(39,35,26,.075) !important;
+}
+#services .luxury-card-surface:hover,
+#why-al-wakeel .luxury-card-surface:hover,
+#destinations .luxury-card-surface:hover {
+  border-color: rgba(138,112,71,.48) !important;
+  box-shadow: 0 20px 42px rgba(39,35,26,.13) !important;
+  transform: translateY(-4px);
+}
+#services .luxury-card-surface h3,
+#services .luxury-card-surface .text-white,
+#why-al-wakeel .luxury-card-surface h3,
+#why-al-wakeel .luxury-card-surface .text-white,
+#destinations .luxury-card-surface h3,
+#destinations .luxury-card-surface .text-white {
+  color: #24231F !important;
+}
+#services .luxury-card-surface p,
+#why-al-wakeel .luxury-card-surface p,
+#destinations .luxury-card-surface p { color: #69675F !important; }
+#services .luxury-card-surface img,
+#destinations .luxury-card-surface img {
+  filter: saturate(.82) contrast(1.04);
+}
+#services .luxury-card-surface button,
+#destinations .luxury-card-surface button {
+  border-radius: 3px !important;
+}
+#services .bg-\[\#101010\],
+#services .bg-\[\#242424\],
+#why-al-wakeel .bg-\[\#101010\],
+#destinations .bg-\[\#101010\] {
+  background: #E8E3D8 !important;
+  border-color: rgba(53,48,38,.13) !important;
+}
+#services .border-y,
+#services .border-t,
+#destinations .border-y { border-color: rgba(53,48,38,.14) !important; }
+
+/* Dark chapters retain depth and become the visual counterweight. */
+#daily-rental,
+#fleet,
+#contact {
+  background:
+    radial-gradient(ellipse 55% 70% at 100% 0%, rgba(205,183,141,.055), transparent 70%),
+    #171715 !important;
+  color: #F2EFE7 !important;
+  border-top: 1px solid rgba(205,183,141,.16) !important;
+}
+#daily-rental .luxury-card-surface,
+#fleet .luxury-card-surface {
+  border-radius: 4px !important;
+  border-color: rgba(205,183,141,.22) !important;
+  background: linear-gradient(155deg, #292823, #1B1B19) !important;
+  box-shadow: 0 18px 42px rgba(0,0,0,.24) !important;
+}
+#daily-rental .luxury-card-surface:hover,
+#fleet .luxury-card-surface:hover {
+  border-color: rgba(205,183,141,.56) !important;
+  box-shadow: 0 24px 54px rgba(0,0,0,.34) !important;
+}
+#daily-rental .font-section-heading,
+#fleet .font-section-heading,
+#contact .font-section-heading { color: #F4F0E7 !important; }
+#daily-rental p, #fleet p, #contact p { color: #B9B5AA; }
+
+/* FAQ paper panel: clear reading hierarchy without changing accordion behavior. */
+#faq .border,
+#faq [class*="border-"] { border-color: rgba(53,48,38,.15) !important; }
+#faq button { color: #26241F; }
+#faq [aria-expanded="true"] { color: #8A7047 !important; }
+#faq .bg-\[\#101010\],
+#faq .bg-\[\#171717\],
+#faq .bg-\[\#242424\] { background: var(--aw-paper) !important; }
+
+/* Consistent geometry and focus treatment across the site. */
+.aw-site-header { border-bottom-color: rgba(205,183,141,.17) !important; }
+.aw-site-header .aw-premium-cta { border-radius: 3px !important; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--aw-champagne);
+  outline-offset: 3px;
+}
+#contact a, #contact button { border-radius: 3px; }
+#contact input, #contact textarea, #contact select {
+  border-radius: 3px !important;
+  border-color: rgba(205,183,141,.25) !important;
+  background: #111110 !important;
+  color: #F6F3EB !important;
+}
+footer#contact-footer {
+  background: #10100F !important;
+  border-top: 1px solid rgba(205,183,141,.22) !important;
+}
+
+/* PWA and compact screens: preserve the splash, safe-area spacing and readable
+   controls while preventing the hero image from swallowing the first screen. */
+@media (min-width: 1024px) {
+  .aw-signature-hero { min-height: 590px; display: flex; align-items: center; }
+  .aw-signature-layout { padding-block: 48px; }
+  .aw-signature-picture { height: clamp(450px, 39vw, 570px); }
+  .aw-signature-visual { transform: translateY(5px); }
+  #quick-booking-bar { margin-top: -8px; }
+}
+@media (max-width: 767px) {
+  .aw-signature-picture { height: clamp(238px, 66vw, 285px); }
+  .aw-signature-visual { border-left: 0; border-right: 0; }
+  .aw-signature-copy { margin-top: -25px; padding-top: 12px; padding-bottom: 28px; }
+  .aw-signature-kicker { margin-bottom: 13px !important; }
+  .aw-signature-description { margin-top: 12px !important; font-size: 13px !important; line-height: 1.9 !important; }
+  .aw-signature-actions { margin-top: 18px !important; }
+  .aw-signature-proof { margin-top: 22px !important; padding-top: 16px !important; }
+  .aw-signature-proof-item { font-size: 9px; }
+  #quick-booking-bar { padding-bottom: 1.8rem; }
+  #quick-booking-bar .aw-booking-panel { border-radius: 4px !important; }
+  .section-shell { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+}
+@media (max-width: 390px) {
+  .aw-signature-picture { height: 238px; }
+  .aw-signature-title { font-size: 2rem; }
+  .aw-signature-copy { padding-inline: 16px; }
+  .aw-signature-proof-item { padding-inline: 7px; font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-signature-image, .aw-signature-copy { animation: none !important; }
+  #services .luxury-card-surface:hover,
+  #why-al-wakeel .luxury-card-surface:hover,
+  #destinations .luxury-card-surface:hover,
+  #daily-rental .luxury-card-surface:hover,
+  #fleet .luxury-card-surface:hover { transform: none !important; }
+}
