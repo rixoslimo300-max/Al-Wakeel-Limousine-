@@ -974,3 +974,116 @@ footer#contact-footer {
   color: #F2F2F0 !important;
   border-color: rgba(255,255,255,.13) !important;
 }
+
+
+/* FINAL COMPONENT-LEVEL CORRECTION — charcoal cards + gold primary actions.
+   This intentionally outranks the older #section .luxury-card-surface ivory rules. */
+#services .aw-editorial-card,
+#services .luxury-card-surface,
+#services .luxury-card-surface.aw-editorial-card,
+#why-al-wakeel .aw-editorial-card,
+#why-al-wakeel .luxury-card-surface,
+#why-al-wakeel .luxury-card-surface.aw-editorial-card,
+#destinations .aw-editorial-card,
+#destinations .luxury-card-surface,
+#destinations .luxury-card-surface.aw-editorial-card,
+#faq .aw-editorial-card,
+#faq .luxury-card-surface,
+#faq .luxury-card-surface.aw-editorial-card,
+#daily-rental .aw-editorial-card,
+#daily-rental .luxury-card-surface,
+#daily-rental .luxury-card-surface.aw-editorial-card,
+#fleet .aw-editorial-card,
+#fleet .luxury-card-surface,
+#fleet .luxury-card-surface.aw-editorial-card {
+  background: linear-gradient(145deg, #303030 0%, #252525 56%, #1D1D1D 100%) !important;
+  background-color: #252525 !important;
+  color: #F2F2F0 !important;
+  border-color: rgba(255,255,255,.12) !important;
+  box-shadow: 0 14px 34px rgba(0,0,0,.30), inset 0 1px rgba(255,255,255,.025) !important;
+}
+#services [class*="bg-white"],
+#services [class*="bg-[#F"],
+#services [class*="bg-[#FA"],
+#why-al-wakeel [class*="bg-white"],
+#why-al-wakeel [class*="bg-[#F"],
+#why-al-wakeel [class*="bg-[#FA"],
+#destinations [class*="bg-white"],
+#destinations [class*="bg-[#F"],
+#destinations [class*="bg-[#FA"],
+#faq [class*="bg-white"],
+#faq [class*="bg-[#F"],
+#faq [class*="bg-[#FA"],
+#daily-rental [class*="bg-white"],
+#daily-rental [class*="bg-[#F"],
+#daily-rental [class*="bg-[#FA"],
+#fleet [class*="bg-white"],
+#fleet [class*="bg-[#F"],
+#fleet [class*="bg-[#FA"] {
+  background-color: #252525 !important;
+  color: #F2F2F0 !important;
+}
+#services .aw-editorial-card h1,
+#services .aw-editorial-card h2,
+#services .aw-editorial-card h3,
+#services .aw-editorial-card h4,
+#why-al-wakeel .aw-editorial-card h1,
+#why-al-wakeel .aw-editorial-card h2,
+#why-al-wakeel .aw-editorial-card h3,
+#why-al-wakeel .aw-editorial-card h4,
+#destinations .aw-editorial-card h1,
+#destinations .aw-editorial-card h2,
+#destinations .aw-editorial-card h3,
+#destinations .aw-editorial-card h4,
+#faq .aw-editorial-card h1,
+#faq .aw-editorial-card h2,
+#faq .aw-editorial-card h3,
+#faq .aw-editorial-card h4,
+#daily-rental .aw-editorial-card h1,
+#daily-rental .aw-editorial-card h2,
+#daily-rental .aw-editorial-card h3,
+#daily-rental .aw-editorial-card h4,
+#fleet .aw-editorial-card h1,
+#fleet .aw-editorial-card h2,
+#fleet .aw-editorial-card h3,
+#fleet .aw-editorial-card h4 {
+  color: #F4F2ED !important;
+}
+#services .aw-editorial-card p,
+#why-al-wakeel .aw-editorial-card p,
+#destinations .aw-editorial-card p,
+#faq .aw-editorial-card p,
+#daily-rental .aw-editorial-card p,
+#fleet .aw-editorial-card p {
+  color: #C4C4C0 !important;
+}
+
+/* Gold is reserved for conversion actions; utility/secondary controls stay graphite. */
+.aw-premium-cta,
+.aw-royal-primary,
+.aw-signature-primary,
+.aw-primary-action {
+  color: #171613 !important;
+  background: linear-gradient(135deg, #E8D7B3 0%, #D2B987 48%, #B8955D 100%) !important;
+  border: 1px solid rgba(246,231,199,.72) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.42) !important;
+}
+.aw-premium-cta:hover,
+.aw-royal-primary:hover,
+.aw-signature-primary:hover,
+.aw-primary-action:hover {
+  color: #171613 !important;
+  background: linear-gradient(135deg, #F0E1C2 0%, #DFC89B 48%, #C5A36C 100%) !important;
+  filter: brightness(1.03);
+}
+#destinations .aw-editorial-card .aw-primary-action {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 700;
+}
