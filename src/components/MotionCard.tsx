@@ -11,13 +11,9 @@ export const CinematicSectionIntro: React.FC<WrapperProps> = ({
   className = '',
   delayMs = 0,
 }) => (
-  <div
-    className={`aw-motion-reveal aw-motion-intro ${className}`}
-    data-reveal="hidden"
-    style={{ ['--reveal-delay' as string]: `${delayMs}ms` }}
-  >
+  <RevealBlock className={`aw-motion-intro ${className}`} delayMs={delayMs}>
     {children}
-  </div>
+  </RevealBlock>
 );
 
 export const RevealBlock: React.FC<WrapperProps> = ({
@@ -57,7 +53,7 @@ export const RevealBlock: React.FC<WrapperProps> = ({
       ref={ref}
       className={`aw-motion-reveal ${className}`}
       data-reveal={visible ? 'visible' : 'hidden'}
-      style={{ ['--reveal-delay' as string]: `${delayMs}ms` }}
+      style={{ '--reveal-delay': `${delayMs}ms` } as React.CSSProperties}
     >
       {children}
     </div>
