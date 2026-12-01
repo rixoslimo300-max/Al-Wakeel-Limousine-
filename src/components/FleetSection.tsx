@@ -41,7 +41,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
       <RevealBlock key={spec.slug} delayMs={Math.min(idx * 60, 180)} className="h-full">
         <LuxuryTiltCard
           enableTilt={true}
-          className="relative cursor-pointer h-full bg-[#242424] border border-[#C9A96B]/25 hover:border-[#C9A96B]/75 hover:shadow-xl hover:shadow-black/35 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
+          className="aw-editorial-card relative cursor-pointer h-full bg-[#242424] border border-[#C9A96B]/25 hover:border-[#C9A96B]/75 hover:shadow-xl hover:shadow-black/35 focus-within:ring-2 focus-within:ring-[#C9A96B]/70 rounded-2xl overflow-hidden flex flex-col group transition-all"
         >
           {/* 16:9 Category Visual — Covered by the full-card accessible link */}
           <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-[#171717]">
@@ -144,7 +144,7 @@ export const FleetSection: React.FC<FleetSectionProps> = ({
 
   return (
     <section
-      className="section-shell bg-[#101010] text-[#F6F5F1] border-t border-[#C9A96B]/15"
+      className="section-shell aw-editorial-section aw-editorial-dark bg-[#101010] text-[#F6F5F1] border-t border-[#C9A96B]/15"
       id="fleet"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
