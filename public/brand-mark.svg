@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">Al Wakeel Limousine monogram</title>
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#F2E3C3"/>
+    <stop offset=".46" stop-color="#D2B477"/>
+    <stop offset="1" stop-color="#98713B"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#3A3020"/><stop offset="1" stop-color="#111"/></radialGradient>
+</defs>
+<circle cx="256" cy="256" r="226" fill="none" stroke="url(#gold)" stroke-width="3" opacity=".65"/>
+<circle cx="256" cy="256" r="211" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity=".28"/>
+<path d="M256 72 426 256 256 440 86 256Z" fill="none" stroke="url(#gold)" stroke-width="2" opacity=".48"/>
+<path d="M145 354 250 145 355 354" fill="none" stroke="url(#gold)" stroke-width="19" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M185 274 226 365 282 266 337 365 378 274" fill="none" stroke="url(#gold)" stroke-width="15" stroke-linecap="square" stroke-linejoin="miter"/>
+<path d="M211 274H301" stroke="#F0D9A7" stroke-width="9" opacity=".9"/>
+<path d="M256 100 267 118 256 136 245 118Z" fill="url(#gold)"/>
+</svg>
