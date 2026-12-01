@@ -504,7 +504,7 @@ describe("Super Admin controlled admin registry", () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
         uid: "manager-uid", email: "manager@example.com", displayName: "Message Manager",
-        role: "manager", active: true, permissions: ["messages.send"],
+        role: "manager", active: true, permissions: ["messages.send", "members.read"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
       await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
@@ -517,6 +517,21 @@ describe("Super Admin controlled admin registry", () => {
     }));
     await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
       body: "محاولة تعديل محتوى الرسالة",
+    }));
+  });
+
+  it("denies message sending when the sender lacks customer-directory permission", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Restricted Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+    });
+    await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/restricted-message"), {
+      title: "غير مصرح", body: "يجب رفض الإرسال دون صلاحية دليل العملاء.", category: "general",
+      createdAt: "2026-11-30T10:00:00.000Z", senderUid: "manager-uid", isRead: false, readAt: null,
     }));
   });
 
