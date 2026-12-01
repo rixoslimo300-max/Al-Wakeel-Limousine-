@@ -28,7 +28,9 @@ service cloud.firestore {
     function hasAdminAssignment() {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.active == true;
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.active == true &&
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.email == request.auth.token.email &&
+        request.auth.token.email_verified == true;
     }
 
     function hasPermission(permission) {
