@@ -152,7 +152,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectDestination(dest.origin, dest.destination)}
-                      className="w-full min-h-[42px] pt-3 border-t border-[#C9A96B]/15 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#C9A96B] hover:text-[#DFC89B] transition-colors"
+                      className="aw-primary-action w-full min-h-[44px] px-4 py-2.5 rounded-lg flex items-center justify-between text-xs sm:text-sm font-bold transition-all"
                     >
                       <span>احجز هذه الوجهة</span>
                       <ArrowUpLeft className="w-4 h-4 shrink-0" />
