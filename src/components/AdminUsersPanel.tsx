@@ -22,6 +22,7 @@ const PERMISSIONS = [
   ['drivers.manage', 'إدارة السائقين'],
   ['content.manage', 'إدارة المحتوى'],
   ['media.manage', 'إدارة الصور والوسائط'],
+  ['members.read', 'قراءة دليل الأعضاء'],
   ['members.manage', 'إدارة الأعضاء'],
   ['analytics.read', 'عرض التحليلات'],
   ['presence.read', 'عرض المستخدمين الموجودين'],
