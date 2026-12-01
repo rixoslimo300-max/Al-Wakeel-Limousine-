@@ -332,6 +332,26 @@ describe("Firestore booking rules", () => {
       setDoc(doc(verifiedAdminDb(), "pricingRules/admin-write"), { baseRate: 1 }),
     );
   });
+  it("restricts driver management to admins and validates driver records", async () => {
+    const driver = {
+      id: "driver-001",
+      name: "Test Driver",
+      phone: "+201000000000",
+      vehicleAssigned: "Toyota Corolla",
+      status: "available",
+    };
+    await assertFails(setDoc(doc(ownerDb(), "drivers/driver-001"), driver));
+    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "drivers/driver-001"), driver));
+    await assertFails(setDoc(doc(verifiedAdminDb(), "drivers/driver-invalid"), {
+      ...driver, id: "driver-invalid", status: "unknown",
+    }));
+    await assertFails(setDoc(doc(verifiedAdminDb(), "drivers/driver-extra"), {
+      ...driver, id: "driver-extra", isAdmin: true,
+    }));
+    await assertSucceeds(getDocs(collection(verifiedAdminDb(), "drivers")));
+    await assertFails(getDocs(collection(ownerDb(), "drivers")));
+  });
+
   it("allows customers to manage only their own profile document with approved fields", async () => {
     await assertSucceeds(setDoc(doc(ownerDb(), "customers/customer-uid-1"), {
       displayName: "Test Customer",
