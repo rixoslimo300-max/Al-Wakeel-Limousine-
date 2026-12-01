@@ -27,18 +27,154 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   }
 }
 
-// Keep the static HTML splash visible until React has had its first paint.
-// It is removed only on initial startup, never during in-app navigation.
+// Cinematic brand intro: shared by the website and the installed PWA.
 const startupSplash = document.getElementById('aw-startup-splash');
 if (startupSplash) {
+  const splashStyle = document.createElement('style');
+  splashStyle.id = 'aw-cinematic-splash-style';
+  splashStyle.textContent = `
+    #aw-startup-splash.aw-splash-cinematic {
+      isolation: isolate;
+      background:
+        radial-gradient(ellipse 58% 46% at 50% 43%, rgba(201,169,107,.19), transparent 72%),
+        radial-gradient(ellipse 100% 80% at 50% 110%, rgba(201,169,107,.09), transparent 65%),
+        linear-gradient(145deg, #090909 0%, #171614 48%, #090909 100%);
+      transition: opacity 420ms cubic-bezier(.22,1,.36,1), visibility 420ms ease;
+    }
+    #aw-startup-splash.aw-splash-cinematic::before {
+      inset: 15px;
+      border: 1px solid rgba(216,184,121,.24);
+      box-shadow: inset 0 0 45px rgba(201,169,107,.035), 0 0 32px rgba(201,169,107,.035);
+      animation: aw-splash-frame 1.1s ease-out both;
+    }
+    #aw-startup-splash.aw-splash-cinematic::after {
+      width: min(76vw, 390px);
+      border-color: rgba(216,184,121,.12);
+      box-shadow: 0 0 100px rgba(201,169,107,.09), inset 0 0 80px rgba(201,169,107,.045);
+      animation: aw-splash-orbit 7s linear infinite, aw-splash-ring-in 1.2s ease-out both;
+    }
+    #aw-startup-splash .aw-splash-content {
+      position: relative; z-index: 2; width: min(88vw, 430px);
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 28px 18px; gap: 0;
+    }
+    #aw-startup-splash .aw-splash-halo {
+      position: absolute; top: 50%; left: 50%; width: clamp(180px, 52vw, 250px);
+      aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-57%);
+      background: radial-gradient(circle, rgba(220,188,126,.16), rgba(201,169,107,.045) 42%, transparent 70%);
+      filter: blur(5px); animation: aw-splash-halo 1.8s ease-out both;
+    }
+    #aw-startup-splash .aw-splash-orbit {
+      position: absolute; top: 50%; left: 50%; width: clamp(190px, 58vw, 280px);
+      aspect-ratio: 1; border: 1px solid rgba(216,184,121,.16);
+      border-radius: 50%; transform: translate(-50%,-57%) rotateX(68deg) rotate(-18deg);
+      box-shadow: 0 0 22px rgba(201,169,107,.07);
+      animation: aw-splash-orbit-in 1.4s cubic-bezier(.16,1,.3,1) both;
+    }
+    #aw-startup-splash .aw-splash-orbit::after {
+      content: ""; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+      top: 8%; left: 17%; background: #F0D9A7;
+      box-shadow: 0 0 12px 4px rgba(240,217,167,.48);
+    }
+    #aw-startup-splash .aw-startup-emblem {
+      position: relative; z-index: 2; width: clamp(104px, 29vw, 138px);
+      height: auto; margin: 0 0 23px;
+      filter: drop-shadow(0 12px 26px rgba(201,169,107,.28));
+      animation: aw-splash-emblem 1.15s cubic-bezier(.16,1,.3,1) both;
+    }
+    #aw-startup-splash .aw-splash-light {
+      position: absolute; z-index: 3; top: 5%; bottom: 45%; left: -55%;
+      width: 42%; pointer-events: none;
+      background: linear-gradient(100deg, transparent, rgba(255,244,218,.52), rgba(216,184,121,.16), transparent);
+      filter: blur(7px); transform: skewX(-18deg);
+      animation: aw-splash-light-pass 1.15s .42s cubic-bezier(.2,.65,.25,1) both;
+    }
+    #aw-startup-splash .aw-startup-name {
+      position: relative; z-index: 2; margin: 0; color: #F8F4EB;
+      font-size: clamp(20px, 5.4vw, 25px); line-height: 1.45;
+      font-weight: 700; letter-spacing: -.035em;
+      text-shadow: 0 2px 22px rgba(255,231,187,.12);
+      animation: aw-splash-wordmark .8s .48s cubic-bezier(.16,1,.3,1) both;
+    }
+    #aw-startup-splash .aw-splash-tagline {
+      margin: 9px 0 0; color: rgba(246,245,241,.76);
+      font-family: 'Cairo', sans-serif; font-size: clamp(11px, 3vw, 13px);
+      font-weight: 500; letter-spacing: .015em;
+      animation: aw-splash-tagline .7s .72s ease-out both;
+    }
+    #aw-startup-splash .aw-startup-latin {
+      margin-top: 21px; color: #D8B879;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 9px; font-weight: 700; letter-spacing: .24em;
+      animation: aw-splash-latin .7s .88s ease-out both;
+    }
+    #aw-startup-splash .aw-startup-rule {
+      display: block; width: 76px; height: 1px; margin-top: 15px;
+      background: linear-gradient(90deg, transparent, #E5C98F, transparent);
+      transform-origin: center; animation: aw-splash-rule .8s .92s ease-out both;
+    }
+    #aw-startup-splash.aw-startup-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    @keyframes aw-splash-emblem {
+      0% { opacity: 0; transform: translateY(24px) scale(.72) rotate(-7deg); filter: blur(7px) drop-shadow(0 0 0 transparent); }
+      58% { opacity: 1; transform: translateY(-4px) scale(1.045) rotate(1deg); filter: blur(0) drop-shadow(0 12px 30px rgba(201,169,107,.38)); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: blur(0) drop-shadow(0 12px 26px rgba(201,169,107,.28)); }
+    }
+    @keyframes aw-splash-wordmark {
+      from { opacity: 0; transform: translateY(15px); letter-spacing: .12em; filter: blur(4px); }
+      to { opacity: 1; transform: translateY(0); letter-spacing: -.035em; filter: blur(0); }
+    }
+    @keyframes aw-splash-tagline { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes aw-splash-latin { from { opacity: 0; letter-spacing: .42em; } to { opacity: 1; letter-spacing: .24em; } }
+    @keyframes aw-splash-light-pass { 0% { left: -55%; opacity: 0; } 18% { opacity: 1; } 100% { left: 125%; opacity: 0; } }
+    @keyframes aw-splash-halo { from { opacity: 0; transform: translate(-50%,-57%) scale(.55); } to { opacity: 1; transform: translate(-50%,-57%) scale(1); } }
+    @keyframes aw-splash-orbit-in { from { opacity: 0; transform: translate(-50%,-57%) rotateX(68deg) rotate(-65deg) scale(.72); } to { opacity: 1; transform: translate(-50%,-57%) rotateX(68deg) rotate(-18deg) scale(1); } }
+    @keyframes aw-splash-orbit { to { transform: translate(-50%,-57%) rotateX(68deg) rotate(342deg); } }
+    @keyframes aw-splash-ring-in { from { opacity: 0; scale: .78; } to { opacity: 1; scale: 1; } }
+    @keyframes aw-splash-frame { from { opacity: 0; inset: 28px; } to { opacity: 1; inset: 15px; } }
+    @keyframes aw-splash-rule { from { opacity: 0; transform: scaleX(.1); } to { opacity: 1; transform: scaleX(1); } }
+    @media (max-width: 480px) {
+      #aw-startup-splash.aw-splash-cinematic::before { inset: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #aw-startup-splash.aw-splash-cinematic::before,
+      #aw-startup-splash.aw-splash-cinematic::after,
+      #aw-startup-splash .aw-splash-halo,
+      #aw-startup-splash .aw-splash-orbit,
+      #aw-startup-splash .aw-startup-emblem,
+      #aw-startup-splash .aw-splash-light,
+      #aw-startup-splash .aw-startup-name,
+      #aw-startup-splash .aw-splash-tagline,
+      #aw-startup-splash .aw-startup-latin,
+      #aw-startup-splash .aw-startup-rule { animation: none !important; }
+      #aw-startup-splash.aw-splash-cinematic { transition-duration: .01ms; }
+    }
+  `;
+  document.head.appendChild(splashStyle);
+
+  startupSplash.classList.add('aw-splash-cinematic');
+  startupSplash.innerHTML = `
+    <div class="aw-splash-halo" aria-hidden="true"></div>
+    <div class="aw-splash-orbit" aria-hidden="true"></div>
+    <div class="aw-splash-content">
+      <span class="aw-splash-light" aria-hidden="true"></span>
+      <img class="aw-startup-emblem" src="/brand-app-icon.svg" width="138" height="138" alt="" fetchpriority="high" />
+      <p class="aw-startup-name">الوكيل لخدمات الليموزين</p>
+      <p class="aw-splash-tagline">رحلتك تبدأ بتوقيع مختلف</p>
+      <span class="aw-startup-latin" dir="ltr">AL WAKEEL LIMOUSINE · SINCE 2014</span>
+      <span class="aw-startup-rule" aria-hidden="true"></span>
+    </div>
+  `;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const minimumDisplayTime = reduceMotion ? 180 : 1750;
   const removeStartupSplash = () => {
     startupSplash.classList.add('aw-startup-leaving');
     const cleanup = () => startupSplash.remove();
     startupSplash.addEventListener('transitionend', cleanup, { once: true });
-    window.setTimeout(cleanup, 360);
+    window.setTimeout(cleanup, reduceMotion ? 40 : 460);
   };
 
-  requestAnimationFrame(() => {
-    requestAnimationFrame(removeStartupSplash);
-  });
+  window.setTimeout(() => {
+    requestAnimationFrame(() => requestAnimationFrame(removeStartupSplash));
+  }, minimumDisplayTime);
 }
