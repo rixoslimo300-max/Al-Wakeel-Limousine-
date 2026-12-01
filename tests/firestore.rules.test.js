@@ -10,6 +10,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
@@ -492,6 +493,33 @@ describe("Super Admin controlled admin registry", () => {
     await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
       body: "محاولة تعديل محتوى الرسالة",
     }));
+  });
+
+  it("allows only members.read or members.manage administrators to list the customer directory", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Directory Reader",
+        role: "manager", active: true, permissions: ["members.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), {
+        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
+      });
+    });
+    const directory = await getDocs(collection(managerDb(), "customers"));
+    assert.equal(directory.size, 1);
+    await assertFails(getDocs(collection(otherDb(), "customers")));
+  });
+
+  it("does not expose the customer directory to message senders without members.read", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+    await assertFails(getDocs(collection(managerDb(), "customers")));
   });
 
   it("denies in-app message sending without messages.send", async () => {
