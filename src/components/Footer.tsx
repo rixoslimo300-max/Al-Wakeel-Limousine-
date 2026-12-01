@@ -31,7 +31,9 @@ export const Footer: React.FC<FooterProps> = ({
     { label: 'التأجير اليومي', target: 'daily-rental' },
     { label: 'فئات الخدمة', target: 'fleet' },
     { label: 'من نحن', target: 'about' },
+    { label: 'رؤيتنا ورسالتنا', target: 'vision' },
     { label: 'الأسئلة الشائعة', target: 'faq' },
+    { label: 'تواصل معنا', target: 'contact' },
     { label: 'سياسات وشروط الخدمة', target: 'company-policy' },
     { label: 'سياسة الخصوصية', target: 'privacy-policy' },
   ];
