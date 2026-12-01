@@ -70,7 +70,7 @@ service cloud.firestore {
           'bookings.read', 'bookings.manage',
           'pricing.manage', 'fleet.manage', 'drivers.manage',
           'content.manage', 'media.manage',
-          'members.manage', 'analytics.read', 'presence.read', 'audit.read', 'audit.write', 'messages.send'
+          'members.read', 'members.manage', 'analytics.read', 'presence.read', 'audit.read', 'audit.write', 'messages.send'
         ]) &&
         data.createdAt is string && data.createdAt.size() <= 40 &&
         data.updatedAt is string && data.updatedAt.size() <= 40;
@@ -229,7 +229,8 @@ service cloud.firestore {
 
     function isValidCustomerProfile() {
       let data = request.resource.data;
-      return data.keys().hasOnly(['displayName', 'phone', 'preferences', 'updatedAt']) &&
+      return data.keys().hasOnly(['displayName', 'phone', 'email', 'preferences', 'updatedAt']) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
         (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() <= 35)) &&
         (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40)) &&
@@ -260,8 +261,8 @@ service cloud.firestore {
     }
 
     match /customers/{customerId} {
-      allow get: if isAuthenticated() && request.auth.uid == customerId;
-      allow list: if false;
+      allow get: if (isAuthenticated() && request.auth.uid == customerId) || hasPermission('members.read') || hasPermission('members.manage');
+      allow list: if hasPermission('members.read') || hasPermission('members.manage');
       allow create, update: if isAuthenticated() && request.auth.uid == customerId && isValidCustomerProfile();
       allow delete: if false;
 
