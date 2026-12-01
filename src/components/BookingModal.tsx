@@ -774,7 +774,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       aria-labelledby="booking-modal-title"
       dir="rtl"
     >
-      <div className="relative w-full max-w-3xl h-[92dvh] max-h-[92dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
+      <div className="aw-booking-metal-shell relative w-full max-w-3xl h-[92dvh] max-h-[92dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
 
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-7 py-4 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
@@ -917,7 +917,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* ========================================================= */
             /* DAILY RENTAL — ALEXANDRIA FLOW (PRESERVED)                */
             /* ========================================================= */
-            <form onSubmit={handleSubmitDailyRental} noValidate className="space-y-5">
+            <form onSubmit={handleSubmitDailyRental} noValidate className="aw-booking-metal-form space-y-5">
               <div>
                 <h3 className="font-subheading text-white">اختر باقة التأجير اليومي داخل الإسكندرية *</h3>
               </div>
@@ -1108,7 +1108,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* ========================================================= */
             /* 3-STAGE CONVERSION-OPTIMIZED TRIP BOOKING FLOW            */
             /* ========================================================= */
-            <form onSubmit={handleSubmitTripBooking} noValidate className="space-y-6">
+            <form onSubmit={handleSubmitTripBooking} noValidate className="aw-booking-metal-form space-y-6">
 
               {/* Simple 3-Stage Progress Indicator */}
               <div className="space-y-2.5">

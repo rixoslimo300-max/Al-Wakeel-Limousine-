@@ -1255,3 +1255,129 @@ input[type="reset"]:not(:disabled) {
     inset 0 1px 0 rgba(255,255,255,.22),
     inset 0 -1px 0 rgba(0,0,0,.22) !important;
 }
+
+
+/* PREMIUM METALLIC BOOKING EXPERIENCE — shared by modal wizard and quick booking.
+   Layered graphite metal, champagne reflections and tactile depth; no behavior changes. */
+.aw-booking-metal-shell {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 90% 34% at 50% -8%, rgba(239,220,180,.13), transparent 70%),
+    linear-gradient(145deg, #343434 0%, #242424 34%, #171717 100%) !important;
+  border: 1px solid rgba(225,202,158,.42) !important;
+  box-shadow:
+    0 28px 80px rgba(0,0,0,.68),
+    0 0 0 1px rgba(255,255,255,.045),
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(0,0,0,.72) !important;
+}
+.aw-booking-metal-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(118deg, transparent 0%, rgba(255,255,255,.055) 18%, transparent 34%),
+    radial-gradient(ellipse 72% 18% at 50% 0%, rgba(242,222,184,.10), transparent 78%);
+  opacity: .9;
+}
+.aw-booking-metal-shell > * {
+  position: relative;
+  z-index: 1;
+}
+.aw-booking-metal-shell > header,
+.aw-booking-metal-shell > div:first-child {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 1px 0 rgba(0,0,0,.45);
+}
+.aw-booking-metal-form {
+  position: relative;
+  isolation: isolate;
+}
+.aw-booking-metal-form > .grid,
+.aw-booking-metal-form > div[role="group"] {
+  position: relative;
+}
+.aw-booking-metal-form input:not([type="checkbox"]):not([type="radio"]),
+.aw-booking-metal-form select,
+.aw-booking-metal-form textarea,
+.aw-quick-booking-metal input:not([type="checkbox"]):not([type="radio"]),
+.aw-quick-booking-metal select,
+.aw-quick-booking-metal textarea {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.012) 24%, transparent 100%),
+    linear-gradient(145deg, #242424 0%, #151515 100%) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,.62),
+    inset 0 -1px 0 rgba(255,255,255,.055),
+    0 1px 0 rgba(255,255,255,.035) !important;
+  color: #F4F1E9 !important;
+  border-radius: 11px !important;
+}
+.aw-booking-metal-form input:not([type="checkbox"]):not([type="radio"]):focus,
+.aw-booking-metal-form select:focus,
+.aw-booking-metal-form textarea:focus,
+.aw-quick-booking-metal input:not([type="checkbox"]):not([type="radio"]):focus,
+.aw-quick-booking-metal select:focus,
+.aw-quick-booking-metal textarea:focus {
+  border-color: rgba(230,204,154,.88) !important;
+  box-shadow:
+    inset 0 1px 2px rgba(0,0,0,.55),
+    0 0 0 2px rgba(214,187,137,.15),
+    0 0 18px rgba(214,187,137,.09) !important;
+}
+.aw-booking-metal-form input::placeholder,
+.aw-booking-metal-form textarea::placeholder,
+.aw-quick-booking-metal input::placeholder,
+.aw-quick-booking-metal textarea::placeholder {
+  color: #96938D !important;
+}
+.aw-booking-metal-form input[type="checkbox"] {
+  accent-color: #D6BD8D;
+}
+.aw-booking-metal-form .bg-\\[\\#101010\\],
+.aw-booking-metal-form .bg-\\[\\#101010\\]\\/80,
+.aw-booking-metal-form .bg-\\[\\#101010\\]\\/75,
+.aw-booking-metal-form .bg-\\[\\#242424\\],
+.aw-quick-booking-metal .bg-\\[\\#171717\\] {
+  background-image: linear-gradient(145deg, rgba(255,255,255,.045), transparent 48%, rgba(0,0,0,.12)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.07),
+    0 8px 20px rgba(0,0,0,.18) !important;
+}
+.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/25,
+.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/30,
+.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/45,
+.aw-quick-booking-metal {
+  border-color: rgba(218,193,148,.34);
+}
+.aw-booking-metal-form .text-\\[\\#DFC89B\\],
+.aw-booking-metal-form .text-\\[\\#C9A96B\\],
+.aw-quick-booking-metal label {
+  text-shadow: 0 1px 8px rgba(214,189,141,.12);
+}
+.aw-booking-metal-form button,
+.aw-quick-booking-metal button {
+  transform-style: preserve-3d;
+}
+.aw-booking-metal-form button:active,
+.aw-quick-booking-metal button:active {
+  transform: translateY(2px) scale(.995);
+}
+@media (max-width: 639px) {
+  .aw-booking-metal-shell {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    box-shadow:
+      0 -12px 40px rgba(0,0,0,.42),
+      inset 0 1px 0 rgba(255,255,255,.14) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-booking-metal-form *,
+  .aw-quick-booking-metal * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
