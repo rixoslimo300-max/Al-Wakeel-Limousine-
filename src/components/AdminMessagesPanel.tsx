@@ -77,31 +77,53 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({ canSendM
     setActiveCampaignId(campaignId);
     const createdAt = new Date().toISOString();
     const senderUid = auth.currentUser.uid;
-    const outcomes = await Promise.allSettled(selectedIds.map(recipientId =>
-      setDoc(doc(db, 'customers', recipientId, 'inbox', campaignId), {
-        title: title.trim(),
-        body: body.trim(),
-        category,
-        createdAt,
-        senderUid,
-        isRead: false,
-        readAt: null,
-        campaignId,
-      })
-    ));
-    const delivered = outcomes.filter(item => item.status === 'fulfilled').length;
-    const failed = outcomes.length - delivered;
-    setFeedback(failed === 0
-      ? 'تم حفظ الرسالة في صندوق الوارد لـ ' + delivered + ' عميل.'
-      : 'تم حفظ الرسالة لـ ' + delivered + ' عميل، وتعذر الحفظ لـ ' + failed + '. راجع النتائج قبل إعادة المحاولة.');
-    if (failed === 0) {
-      setSelectedIds([]);
-      setTitle('');
-      setBody('');
-      setPreview(false);
-      setActiveCampaignId(null);
+    try {
+      const outcomes = await Promise.allSettled(selectedIds.map(recipientId =>
+        setDoc(doc(db, 'customers', recipientId, 'inbox', campaignId), {
+          title: title.trim(),
+          body: body.trim(),
+          category,
+          createdAt,
+          senderUid,
+          isRead: false,
+          readAt: null,
+          campaignId,
+        })
+      ));
+      const delivered = outcomes.filter(item => item.status === 'fulfilled').length;
+      const failed = outcomes.length - delivered;
+      let auditSaved = false;
+      try {
+        await setDoc(doc(db, 'auditLogs', crypto.randomUUID()), {
+          action: 'message_campaign.sent',
+          entityType: 'message_campaign',
+          entityId: campaignId,
+          adminUid: senderUid,
+          adminEmail: auth.currentUser?.email || '',
+          summary: 'Sent an in-app message campaign to ' + selectedIds.length + ' recipients',
+          details: JSON.stringify({ recipientCount: selectedIds.length, deliveredCount: delivered, failedCount: failed, category }),
+          createdAt: new Date().toISOString(),
+        });
+        auditSaved = true;
+      } catch {
+        // Delivery results remain visible; audit failure is explicitly reported below.
+      }
+      setFeedback(
+        (failed === 0
+          ? 'تم حفظ الرسالة في صندوق الوارد لـ ' + delivered + ' عميل.'
+          : 'تم حفظ الرسالة لـ ' + delivered + ' عميل، وتعذر الحفظ لـ ' + failed + '. راجع النتائج قبل إعادة المحاولة.') +
+        (auditSaved ? ' وتم تسجيل العملية في سجل التدقيق.' : ' تنبيه: تعذر تسجيل العملية في سجل التدقيق؛ أبلغ المدير الأعلى.')
+      );
+      if (failed === 0 && auditSaved) {
+        setSelectedIds([]);
+        setTitle('');
+        setBody('');
+        setPreview(false);
+        setActiveCampaignId(null);
+      }
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   };
 
   if (!canSendMessages) {
