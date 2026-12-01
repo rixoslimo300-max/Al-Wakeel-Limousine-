@@ -591,75 +591,6 @@ body { background: var(--aw-obsidian); }
 }
 #quick-booking-bar button[type="submit"] { border-radius: 3px !important; }
 
-/* Editorial alternation: warm paper sections break up the uninterrupted dark
-   canvas and make the service catalogue easier to scan. */
-#services,
-#why-al-wakeel,
-#destinations,
-#faq {
-  background: var(--aw-ivory) !important;
-  color: var(--aw-ink) !important;
-  border-top: 1px solid rgba(50,45,35,.10) !important;
-}
-#services .font-section-heading,
-#why-al-wakeel .font-section-heading,
-#destinations .font-section-heading,
-#faq .font-section-heading,
-#services h2, #why-al-wakeel h2, #destinations h2, #faq h2 {
-  color: #22211D !important;
-}
-#services p, #why-al-wakeel p, #destinations p, #faq p {
-  color: var(--aw-muted-ink) !important;
-}
-#services .font-label, #why-al-wakeel .font-label,
-#destinations .font-label, #faq .font-label {
-  color: #8A7047 !important;
-}
-#services .luxury-card-surface,
-#why-al-wakeel .luxury-card-surface,
-#destinations .luxury-card-surface {
-  background: var(--aw-paper) !important;
-  border: 1px solid rgba(53,48,38,.14) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 12px 32px rgba(39,35,26,.075) !important;
-}
-#services .luxury-card-surface:hover,
-#why-al-wakeel .luxury-card-surface:hover,
-#destinations .luxury-card-surface:hover {
-  border-color: rgba(138,112,71,.48) !important;
-  box-shadow: 0 20px 42px rgba(39,35,26,.13) !important;
-  transform: translateY(-4px);
-}
-#services .luxury-card-surface h3,
-#services .luxury-card-surface .text-white,
-#why-al-wakeel .luxury-card-surface h3,
-#why-al-wakeel .luxury-card-surface .text-white,
-#destinations .luxury-card-surface h3,
-#destinations .luxury-card-surface .text-white {
-  color: #24231F !important;
-}
-#services .luxury-card-surface p,
-#why-al-wakeel .luxury-card-surface p,
-#destinations .luxury-card-surface p { color: #69675F !important; }
-#services .luxury-card-surface img,
-#destinations .luxury-card-surface img {
-  filter: saturate(.82) contrast(1.04);
-}
-#services .luxury-card-surface button,
-#destinations .luxury-card-surface button {
-  border-radius: 3px !important;
-}
-#services .bg-\[\#101010\],
-#services .bg-\[\#242424\],
-#why-al-wakeel .bg-\[\#101010\],
-#destinations .bg-\[\#101010\] {
-  background: #E8E3D8 !important;
-  border-color: rgba(53,48,38,.13) !important;
-}
-#services .border-y,
-#services .border-t,
-#destinations .border-y { border-color: rgba(53,48,38,.14) !important; }
-
 /* Dark chapters retain depth and become the visual counterweight. */
 #daily-rental,
 #fleet,
@@ -686,15 +617,6 @@ body { background: var(--aw-obsidian); }
 #fleet .font-section-heading,
 #contact .font-section-heading { color: #F4F0E7 !important; }
 #daily-rental p, #fleet p, #contact p { color: #B9B5AA; }
-
-/* FAQ paper panel: clear reading hierarchy without changing accordion behavior. */
-#faq .border,
-#faq [class*="border-"] { border-color: rgba(53,48,38,.15) !important; }
-#faq button { color: #26241F; }
-#faq [aria-expanded="true"] { color: #8A7047 !important; }
-#faq .bg-\[\#101010\],
-#faq .bg-\[\#171717\],
-#faq .bg-\[\#242424\] { background: var(--aw-paper) !important; }
 
 /* Consistent geometry and focus treatment across the site. */
 .aw-site-header { border-bottom-color: rgba(205,183,141,.17) !important; }
@@ -1086,4 +1008,44 @@ footer#contact-footer {
   justify-content: space-between;
   gap: 10px;
   font-weight: 700;
+}
+
+
+/* FINAL VERIFIED DESIGN TOKENS — no paper surfaces; every prominent CTA is champagne gold. */
+#services [class*="bg-white"], #services [class*="bg-[#F"], #services [class*="bg-[#FA"], #services [class*="bg-[#E8E3D8"], #services [class*="bg-[#242424"],
+#why-al-wakeel [class*="bg-white"], #why-al-wakeel [class*="bg-[#F"], #why-al-wakeel [class*="bg-[#FA"], #why-al-wakeel [class*="bg-[#E8E3D8"], #why-al-wakeel [class*="bg-[#242424"],
+#destinations [class*="bg-white"], #destinations [class*="bg-[#F"], #destinations [class*="bg-[#FA"], #destinations [class*="bg-[#E8E3D8"], #destinations [class*="bg-[#242424"],
+#faq [class*="bg-white"], #faq [class*="bg-[#F"], #faq [class*="bg-[#FA"], #faq [class*="bg-[#E8E3D8"], #faq [class*="bg-[#242424"],
+#daily-rental [class*="bg-white"], #daily-rental [class*="bg-[#F"], #daily-rental [class*="bg-[#FA"], #daily-rental [class*="bg-[#E8E3D8"], #daily-rental [class*="bg-[#242424"],
+#fleet [class*="bg-white"], #fleet [class*="bg-[#F"], #fleet [class*="bg-[#FA"], #fleet [class*="bg-[#E8E3D8"], #fleet [class*="bg-[#242424"],
+#contact [class*="bg-white"], #contact [class*="bg-[#F"], #contact [class*="bg-[#FA"], #contact [class*="bg-[#E8E3D8"], #contact [class*="bg-[#242424"] {
+  background: #252525 !important;
+  background-color: #252525 !important;
+  color: #F2F2F0 !important;
+}
+
+#services .luxury-card-surface, #services .aw-editorial-card,
+#why-al-wakeel .luxury-card-surface, #why-al-wakeel .aw-editorial-card,
+#destinations .luxury-card-surface, #destinations .aw-editorial-card,
+#faq .luxury-card-surface, #faq .aw-editorial-card,
+#daily-rental .luxury-card-surface, #daily-rental .aw-editorial-card,
+#fleet .luxury-card-surface, #fleet .aw-editorial-card,
+#contact .luxury-card-surface, #contact .aw-editorial-card {
+  background: linear-gradient(145deg, #303030 0%, #252525 56%, #1D1D1D 100%) !important;
+  background-color: #252525 !important;
+  color: #F2F2F0 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.aw-premium-cta, .aw-royal-primary, .aw-signature-primary, .aw-primary-action,
+.aw-royal-secondary, .aw-signature-secondary {
+  color: #171613 !important;
+  background: linear-gradient(135deg, #E8D7B3 0%, #D2B987 48%, #B8955D 100%) !important;
+  border: 1px solid rgba(246,231,199,.76) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.42) !important;
+}
+.aw-premium-cta:hover, .aw-royal-primary:hover, .aw-signature-primary:hover, .aw-primary-action:hover,
+.aw-royal-secondary:hover, .aw-signature-secondary:hover {
+  color: #171613 !important;
+  background: linear-gradient(135deg, #F0E1C2 0%, #DFC89B 48%, #C5A36C 100%) !important;
 }
