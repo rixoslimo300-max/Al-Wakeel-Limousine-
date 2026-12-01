@@ -64,6 +64,11 @@ const managerDb = () =>
     email: "manager@example.com",
     email_verified: true,
   }).firestore();
+const ownerWithEmailDb = () =>
+  testEnv.authenticatedContext(OWNER_UID, {
+    email: "customer@example.com",
+    email_verified: true,
+  }).firestore();
 
 before(async () => {
   const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
@@ -347,6 +352,12 @@ describe("Firestore booking rules", () => {
     await assertFails(setDoc(doc(otherDb(), "customers/customer-uid-1"), {
       displayName: "Spoofed",
     }));
+    await assertFails(setDoc(doc(ownerWithEmailDb(), "customers/customer-uid-1"), {
+      email: "someone-else@example.com",
+    }));
+    await assertSucceeds(setDoc(doc(ownerWithEmailDb(), "customers/customer-uid-1"), {
+      email: "customer@example.com",
+    }));
   });
 
   it("allows a customer to create, update and delete only their own saved addresses", async () => {
@@ -506,6 +517,29 @@ describe("Super Admin controlled admin registry", () => {
     }));
     await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
       body: "محاولة تعديل محتوى الرسالة",
+    }));
+  });
+
+  it("allows message senders to write a scoped immutable campaign audit record", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Sender",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+    const audit = {
+      action: "message_campaign.sent", entityType: "message_campaign", entityId: "campaign-1",
+      adminUid: "manager-uid", adminEmail: "manager@example.com",
+      summary: "Sent an in-app message campaign to 2 recipients",
+      details: JSON.stringify({ recipientCount: 2, deliveredCount: 2, failedCount: 0 }),
+      createdAt: "2026-11-30T10:05:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/campaign-audit-1"), audit));
+    await assertFails(updateDoc(doc(managerDb(), "auditLogs/campaign-audit-1"), { summary: "tampered" }));
+    await assertFails(deleteDoc(doc(managerDb(), "auditLogs/campaign-audit-1")));
+    await assertFails(setDoc(doc(managerDb(), "auditLogs/unauthorized-booking-audit"), {
+      ...audit, entityType: "booking", action: "booking.changed",
     }));
   });
 
