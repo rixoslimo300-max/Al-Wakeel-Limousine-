@@ -34,6 +34,7 @@ for (const icon of manifest.icons) {
   if ((icon.purpose || '').split(/\s+/).includes('maskable')) hasMaskableIcon = true;
 }
 assert.ok(hasMaskableIcon, 'A maskable PWA icon is required');
+assert.ok(manifest.icons.some((icon) => icon.src === '/brand-app-icon.svg'), 'The refreshed Al Wakeel app icon must be used by the manifest');
 
 const html = readFileSync(htmlPath, 'utf8');
 assert.match(html, /rel=["']manifest["']/, 'Production HTML must link the generated web manifest');
