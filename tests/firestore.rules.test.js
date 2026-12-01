@@ -496,6 +496,7 @@ describe("Super Admin controlled admin registry", () => {
         role: "manager", active: true, permissions: ["messages.send"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
     });
     await assertSucceeds(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/message-1"), message));
     await assertSucceeds(getDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1")));
@@ -542,6 +543,7 @@ describe("Super Admin controlled admin registry", () => {
         role: "viewer", active: true, permissions: ["bookings.read"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
     });
     await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/unauthorized-message"), {
       title: "غير مصرح", body: "لا ينبغي السماح بهذه الرسالة.", category: "general",
