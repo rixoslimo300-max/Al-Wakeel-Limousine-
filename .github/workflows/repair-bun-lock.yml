@@ -1,0 +1,33 @@
+name: Repair Bun lockfile for splash preview
+on:
+  push:
+    branches:
+      - design/cinematic-animated-pwa-splash
+    paths:
+      - '.github/workflows/repair-bun-lock.yml'
+permissions:
+  contents: write
+jobs:
+  refresh-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: design/cinematic-animated-pwa-splash
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Regenerate lockfile from package.json
+        run: bun install --lockfile-only
+      - name: Commit updated lockfile
+        run: |
+          if git diff --quiet -- bun.lock; then
+            echo "bun.lock already matches package.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          git commit -m "fix: synchronize Bun lockfile with package dependencies"
+          git push origin HEAD:design/cinematic-animated-pwa-splash
