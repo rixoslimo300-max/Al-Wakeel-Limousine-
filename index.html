@@ -157,36 +157,32 @@
       }
     </script>
     <style id="aw-startup-splash-style">
-#aw-startup-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;isolation:isolate;color:#F6F5F1;background:radial-gradient(ellipse 72% 42% at 50% 46%,rgba(201,169,107,.16),transparent 72%),#090909;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .52s cubic-bezier(.7,0,.2,1),visibility .52s;font-family:'Cairo',system-ui,sans-serif}
-#aw-startup-splash .aw-splash-grain{position:absolute;inset:0;opacity:.12;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.32) .55px,transparent .7px);background-size:5px 5px}
-#aw-startup-splash .aw-splash-frame{position:absolute;inset:18px;border:1px solid rgba(201,169,107,.22);pointer-events:none}
-#aw-startup-splash .aw-splash-frame:before,#aw-startup-splash .aw-splash-frame:after{content:"";position:absolute;width:42px;height:42px;border-color:#D8B879;border-style:solid;opacity:.8}
+#aw-startup-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;isolation:isolate;color:#F4F1E9;background:radial-gradient(ellipse 68% 42% at 50% 52%,rgba(177,145,91,.13),transparent 72%),linear-gradient(155deg,#11110f 0%,#080808 58%,#12110f 100%);opacity:1;visibility:visible;pointer-events:auto;transition:opacity .58s cubic-bezier(.7,0,.2,1),visibility .58s;font-family:'Cairo',system-ui,sans-serif}
+#aw-startup-splash:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 15%,rgba(255,255,255,.025) 48%,transparent 72%);opacity:.8}
+#aw-startup-splash .aw-splash-grain{position:absolute;inset:0;opacity:.075;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.3) .5px,transparent .7px);background-size:5px 5px}
+#aw-startup-splash .aw-splash-frame{position:absolute;inset:18px;border:1px solid rgba(210,184,137,.16);pointer-events:none}
+#aw-startup-splash .aw-splash-frame:before,#aw-startup-splash .aw-splash-frame:after{content:"";position:absolute;width:34px;height:34px;border-color:rgba(210,184,137,.72);border-style:solid}
 #aw-startup-splash .aw-splash-frame:before{top:-1px;right:-1px;border-width:1px 1px 0 0}#aw-startup-splash .aw-splash-frame:after{bottom:-1px;left:-1px;border-width:0 0 1px 1px}
 #aw-startup-splash .aw-splash-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-#aw-startup-splash .aw-splash-orbit{position:absolute;width:min(78vw,390px);aspect-ratio:1;border:1px solid rgba(216,184,121,.12);border-radius:50%;box-shadow:0 0 70px rgba(201,169,107,.06),inset 0 0 55px rgba(201,169,107,.035);animation:aw-orbit-breathe 2.8s ease-in-out infinite}
-#aw-startup-splash .aw-splash-orbit:before{content:"";position:absolute;inset:13%;border:1px dashed rgba(216,184,121,.18);border-radius:50%;animation:aw-orbit-spin 12s linear infinite}
-#aw-startup-splash .aw-splash-road{position:absolute;width:min(110vw,680px);height:34vh;bottom:8%;perspective:300px;overflow:hidden;opacity:.72;mask-image:linear-gradient(to bottom,transparent,#000 28%,transparent 100%)}
-#aw-startup-splash .aw-splash-road:before{content:"";position:absolute;left:50%;top:-45%;width:2px;height:190%;background:linear-gradient(transparent,rgba(226,196,139,.8),transparent);box-shadow:0 0 18px rgba(226,196,139,.55);animation:aw-road-pulse 1.8s ease-in-out infinite}
-#aw-startup-splash .aw-splash-road:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0 18px,rgba(226,196,139,.28) 19px 20px,transparent 21px 42px);transform:perspective(150px) rotateX(58deg) scale(1.7);transform-origin:center top;animation:aw-road-flow .7s linear infinite}
-#aw-startup-splash .aw-splash-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px;gap:10px}
-#aw-startup-splash .aw-splash-car{width:min(76vw,330px);height:auto;margin-bottom:3px;overflow:visible;filter:drop-shadow(0 12px 18px rgba(0,0,0,.65));animation:aw-car-arrive 1.25s cubic-bezier(.16,1,.3,1) both}
-#aw-startup-splash .aw-car-light{animation:aw-headlight 1.8s ease-in-out infinite}
-#aw-startup-splash .aw-splash-emblem{width:clamp(66px,17vw,88px);height:auto;display:block;margin-top:-8px;filter:drop-shadow(0 5px 20px rgba(201,169,107,.34));animation:aw-emblem-reveal .85s .55s cubic-bezier(.16,1,.3,1) both}
-#aw-startup-splash .aw-splash-name{margin:4px 0 0;color:#F6F5F1;font-size:clamp(18px,4.8vw,23px);line-height:1.45;font-weight:700;letter-spacing:-.02em;animation:aw-copy-rise .7s .82s cubic-bezier(.16,1,.3,1) both}
-#aw-startup-splash .aw-splash-tagline{color:#D8B879;font-size:clamp(11px,3vw,13px);font-weight:600;animation:aw-copy-rise .7s .98s cubic-bezier(.16,1,.3,1) both}
-#aw-startup-splash .aw-splash-latin{color:rgba(238,221,190,.65);font-family:'Plus Jakarta Sans',sans-serif;font-size:8px;font-weight:600;letter-spacing:.24em;animation:aw-copy-rise .7s 1.12s cubic-bezier(.16,1,.3,1) both}
-#aw-startup-splash .aw-splash-progress{width:112px;height:2px;margin-top:10px;background:rgba(255,255,255,.12);overflow:hidden}
-#aw-startup-splash .aw-splash-progress:after{content:"";display:block;width:38%;height:100%;background:linear-gradient(90deg,transparent,#F0D9A7,#B58E4B,transparent);box-shadow:0 0 12px #D8B879;animation:aw-progress 1.9s ease-in-out both}
+#aw-startup-splash .aw-splash-stage:after{content:"";position:absolute;left:8%;right:8%;bottom:20%;height:1px;background:linear-gradient(90deg,transparent,rgba(211,181,128,.34),transparent);box-shadow:0 14px 48px 12px rgba(190,157,102,.1)}
+#aw-startup-splash .aw-splash-content{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 18px 24px;gap:8px}
+#aw-startup-splash .aw-splash-vehicle-wrap{position:relative;width:min(94vw,690px);margin:0 auto 2px;perspective:900px;transform-style:preserve-3d}
+#aw-startup-splash .aw-splash-vehicle{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;filter:brightness(.76) contrast(1.12) saturate(.78) drop-shadow(0 24px 26px rgba(0,0,0,.58));clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translate3d(0,14px,-24px) scale(1.055);animation:aw-vehicle-discovery 1.42s cubic-bezier(.18,.72,.2,1) .34s forwards}
+#aw-startup-splash .aw-splash-vehicle-wrap:before{content:"";position:absolute;z-index:2;top:-8%;bottom:-8%;left:-32%;width:24%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,244,220,.05) 25%,rgba(255,239,202,.78) 50%,rgba(255,255,255,.16) 66%,transparent);filter:blur(5px);transform:skewX(-13deg);mix-blend-mode:screen;animation:aw-light-scan 1.42s cubic-bezier(.22,.7,.18,1) .55s both}
+#aw-startup-splash .aw-splash-vehicle-wrap:after{content:"";position:absolute;left:12%;right:12%;bottom:2%;height:12%;border-radius:50%;background:rgba(193,159,103,.2);filter:blur(26px);opacity:0;animation:aw-reflection 1.1s ease .9s forwards}
+#aw-startup-splash .aw-splash-emblem{width:clamp(56px,14vw,72px);height:auto;display:block;margin-top:-5px;filter:drop-shadow(0 4px 18px rgba(201,169,107,.22));opacity:0;transform:translateY(10px) scale(.88);animation:aw-emblem-signature .72s cubic-bezier(.16,1,.3,1) 1.72s forwards}
+#aw-startup-splash .aw-splash-name{margin:2px 0 0;color:#F4F1E9;font-size:clamp(17px,4.5vw,22px);line-height:1.45;font-weight:700;letter-spacing:-.025em;opacity:0;transform:translateY(9px);animation:aw-copy-signature .62s cubic-bezier(.16,1,.3,1) 1.98s forwards}
+#aw-startup-splash .aw-splash-tagline{color:#D4BD94;font-size:clamp(10px,2.8vw,12px);font-weight:500;letter-spacing:.01em;opacity:0;animation:aw-copy-signature .62s ease 2.12s forwards}
+#aw-startup-splash .aw-splash-latin{margin-top:2px;color:rgba(238,221,190,.48);font-family:'Plus Jakarta Sans',sans-serif;font-size:8px;font-weight:600;letter-spacing:.23em;opacity:0;animation:aw-copy-signature .62s ease 2.2s forwards}
 #aw-startup-splash.aw-startup-leaving{opacity:0;visibility:hidden;pointer-events:none}
-@keyframes aw-car-arrive{0%{opacity:0;transform:translate3d(0,38px,0) scale(.88);filter:blur(5px)}55%{opacity:1}100%{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}
-@keyframes aw-headlight{0%,100%{opacity:.58}50%{opacity:1}}
-@keyframes aw-emblem-reveal{from{opacity:0;transform:translateY(12px) scale(.72);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-@keyframes aw-copy-rise{from{opacity:0;transform:translateY(12px);letter-spacing:.12em}to{opacity:1;transform:translateY(0)}}
-@keyframes aw-orbit-breathe{0%,100%{transform:scale(.94);opacity:.55}50%{transform:scale(1.04);opacity:1}}
-@keyframes aw-orbit-spin{to{transform:rotate(360deg)}}@keyframes aw-road-flow{to{background-position:0 42px}}@keyframes aw-road-pulse{0%,100%{opacity:.3}50%{opacity:1}}@keyframes aw-progress{from{transform:translateX(-130%)}to{transform:translateX(360%)}}
-@media(max-width:480px){#aw-startup-splash .aw-splash-frame{inset:12px}#aw-startup-splash .aw-splash-road{bottom:4%;height:28vh}}
-@media(prefers-reduced-motion:reduce){#aw-startup-splash *,#aw-startup-splash *:before,#aw-startup-splash *:after{animation:none!important;transition:none!important}}
-    </style>
+@keyframes aw-vehicle-discovery{0%{clip-path:polygon(0 0,0 0,0 100%,0 100%);opacity:.3;filter:brightness(.3) blur(3px) contrast(1.2);transform:translate3d(0,14px,-24px) scale(1.055)}55%{opacity:1;filter:brightness(.8) blur(0) contrast(1.12)}100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);opacity:1;filter:brightness(.76) contrast(1.12) saturate(.78) drop-shadow(0 24px 26px rgba(0,0,0,.58));transform:translate3d(0,0,0) scale(1)}}
+@keyframes aw-light-scan{0%{left:-32%;opacity:0}12%{opacity:.9}78%{opacity:.65}100%{left:112%;opacity:0}}
+@keyframes aw-reflection{from{opacity:0;transform:scaleX(.55)}to{opacity:1;transform:scaleX(1)}}
+@keyframes aw-emblem-signature{to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes aw-copy-signature{to{opacity:1;transform:translateY(0)}}
+@media(max-width:480px){#aw-startup-splash .aw-splash-frame{inset:12px}#aw-startup-splash .aw-splash-content{padding:22px 12px 20px;gap:7px}#aw-startup-splash .aw-splash-vehicle{max-height:38vh}#aw-startup-splash .aw-splash-stage:after{bottom:26%}}
+@media(prefers-reduced-motion:reduce){#aw-startup-splash *,#aw-startup-splash *:before,#aw-startup-splash *:after{animation:none!important;transition:none!important}#aw-startup-splash .aw-splash-vehicle{clip-path:none;opacity:1;transform:none;filter:brightness(.8) contrast(1.08)}#aw-startup-splash .aw-splash-emblem,#aw-startup-splash .aw-splash-name,#aw-startup-splash .aw-splash-tagline,#aw-startup-splash .aw-splash-latin{opacity:1;transform:none}}
+</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -197,22 +193,14 @@
   <body>
     <div id="aw-startup-splash" role="status" aria-label="الوكيل لخدمات الليموزين">
       <div class="aw-splash-grain" aria-hidden="true"></div><div class="aw-splash-frame" aria-hidden="true"></div>
-      <div class="aw-splash-stage" aria-hidden="true"><div class="aw-splash-orbit"></div><div class="aw-splash-road"></div></div>
+      <div class="aw-splash-stage" aria-hidden="true"></div>
       <div class="aw-splash-content">
-        <svg class="aw-splash-car" viewBox="0 0 420 160" role="presentation" aria-hidden="true">
-          <defs><linearGradient id="aw-car-metal" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#F5E7C9"/><stop offset=".22" stop-color="#A9A49A"/><stop offset=".48" stop-color="#3A3937"/><stop offset=".72" stop-color="#C7B58F"/><stop offset="1" stop-color="#393632"/></linearGradient><linearGradient id="aw-car-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#B8B8B3" stop-opacity=".78"/><stop offset=".5" stop-color="#242629"/><stop offset="1" stop-color="#77736B"/></linearGradient><linearGradient id="aw-beam" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#F7E4B7" stop-opacity=".8"/><stop offset="1" stop-color="#F7E4B7" stop-opacity="0"/></linearGradient></defs>
-          <ellipse cx="210" cy="137" rx="154" ry="10" fill="#D8B879" opacity=".2"/>
-          <path d="M72 105L90 74Q99 62 130 57L166 28Q177 19 196 19H267Q287 20 300 37L331 69Q351 73 365 89L374 111Q374 121 360 124H61Q48 121 53 110Z" fill="url(#aw-car-metal)" stroke="#E9D6B1" stroke-opacity=".65" stroke-width="2"/>
-          <path d="M177 31H264Q278 32 288 46L307 67H145L170 37Q172 33 177 31Z" fill="url(#aw-car-glass)" stroke="#E6D4B0" stroke-opacity=".6" stroke-width="1.5"/>
-          <path d="M137 69H311M83 91Q208 82 350 91" fill="none" stroke="#F4E5C7" stroke-opacity=".5" stroke-width="2"/>
-          <path d="M65 103L105 99M326 101L363 104" stroke="#FFF0D0" stroke-width="5" stroke-linecap="round"/>
-          <path class="aw-car-light" d="M64 99L4 78L4 120L65 111Z" fill="url(#aw-beam)"/><path class="aw-car-light" d="M365 99L416 78L416 120L365 111Z" fill="url(#aw-beam)"/>
-          <path d="M55 119H370" stroke="#D8B879" stroke-opacity=".8" stroke-width="2"/>
-          <circle cx="121" cy="119" r="20" fill="#111" stroke="#C9A96B" stroke-width="3"/><circle cx="121" cy="119" r="8" fill="#77736B"/><circle cx="310" cy="119" r="20" fill="#111" stroke="#C9A96B" stroke-width="3"/><circle cx="310" cy="119" r="8" fill="#77736B"/>
-        </svg>
-        <img class="aw-splash-emblem" src="/brand-emblem.png?v=20261201" width="88" height="88" alt="" fetchpriority="high" />
+        <div class="aw-splash-vehicle-wrap" aria-hidden="true">
+          <picture><source media="(min-width: 600px)" srcset="/assets/hero_soueast_s07-CZVpk8g2.webp" /><img class="aw-splash-vehicle" src="/assets/hero_soueast_s07_sm-B8RrnkyI.webp" width="1200" height="760" alt="" fetchpriority="high" decoding="async" /></picture>
+        </div>
+        <img class="aw-splash-emblem" src="/brand-emblem.png?v=20261201" width="72" height="72" alt="" fetchpriority="high" />
         <p class="aw-splash-name">الوكيل لخدمات الليموزين</p><span class="aw-splash-tagline">رحلتك تبدأ من هنا</span>
-        <span class="aw-splash-latin" dir="ltr">AL WAKEEL LIMOUSINE · SINCE 2014</span><span class="aw-splash-progress" aria-hidden="true"></span>
+        <span class="aw-splash-latin" dir="ltr">AL WAKEEL LIMOUSINE · SINCE 2014</span>
       </div>
     </div>
     <div id="root"></div>
