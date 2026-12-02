@@ -21,6 +21,7 @@ import { AdminUsersPanel } from './AdminUsersPanel';
 import { AdminMessagesPanel } from './AdminMessagesPanel';
 import { AdminDriversPanel } from './AdminDriversPanel';
 import { AdminFleetVehiclesPanel } from './AdminFleetVehiclesPanel';
+import { AdminOperationalNotifications } from './AdminOperationalNotifications';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
@@ -547,6 +548,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
         </div>
+
+        {isAdmin && <AdminOperationalNotifications />}
 
         {offlineNotice && (
           <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#C9A96B]">
