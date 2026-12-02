@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
 import { Bell, Clock3, X } from 'lucide-react';
 
 type AdminAlert = { id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean };
-export const AdminOperationalNotifications: React.FC = () => {
+export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ adminUid }) => {
   const [items,setItems]=useState<AdminAlert[]>([]);
   const [dismissed,setDismissed]=useState<string[]>([]);
   useEffect(()=>{
-    const uid=auth.currentUser?.uid;
-    if(!uid) { setItems([]); return; }
-    return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',uid)),snap=>{
+    if(!adminUid) { setItems([]); return; }
+    return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',adminUid)),snap=>{
       setItems(snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30));
     },()=>setItems([]));
-  },[]);
+  },[adminUid]);
   const visible=items.filter(x=>!dismissed.includes(x.id)).slice(0,5);
   if(!visible.length) return null;
   return <section dir="rtl" aria-label="التنبيهات التشغيلية" className="space-y-2">
