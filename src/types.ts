@@ -91,6 +91,7 @@ export interface Booking {
   outboundPrice?: number | null;
   assignedVehicleModel?: string;
   assignedDriverName?: string;
+  assignedDriverId?: string;
   assignmentStatus?: 'unassigned' | 'assigned';
   // Structured return leg; optional to keep older booking documents compatible.
   hasReturnTrip?: boolean;
