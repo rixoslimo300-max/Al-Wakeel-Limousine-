@@ -490,6 +490,7 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/customers/$(recipientUid)) &&
           isValidCampaignDeliveryPayload(campaignId, recipientUid) &&
           request.resource.data.isRead == false &&
+          request.resource.data.openedAt == null &&
           request.resource.data.readAt == null;
         allow update: if isValidId(campaignId) && isValidId(recipientUid) &&
           exists(/databases/$(database)/documents/notificationCampaigns/$(campaignId)) &&
