@@ -491,6 +491,29 @@ describe("Super Admin controlled admin registry", () => {
     await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), { status: "confirmed" }));
   });
 
+  it("allows notification revisions to advance once and rejects jumps, resets, or customer edits", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/revision-guard"), validBooking());
+    });
+
+    await assertSucceeds(updateDoc(doc(verifiedAdminDb(), "bookings/revision-guard"), {
+      status: "confirmed",
+      notificationRevision: 1,
+    }));
+    await assertSucceeds(updateDoc(doc(verifiedAdminDb(), "bookings/revision-guard"), {
+      notificationRevision: 2,
+    }));
+    await assertFails(updateDoc(doc(verifiedAdminDb(), "bookings/revision-guard"), {
+      notificationRevision: 4,
+    }));
+    await assertFails(updateDoc(doc(verifiedAdminDb(), "bookings/revision-guard"), {
+      notificationRevision: 1,
+    }));
+    await assertFails(updateDoc(doc(ownerDb(), "bookings/revision-guard"), {
+      notificationRevision: 3,
+    }));
+  });
+
   it("rejects a delegated admin assignment when the stored email does not match the verified Firebase identity", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
