@@ -37,6 +37,9 @@ jobs:
       - name: Run booking engine tests
         run: npm run test:booking
 
+      - name: Run account-bound notification tests
+        run: npm run test:notifications
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 
