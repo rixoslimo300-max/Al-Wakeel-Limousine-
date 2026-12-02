@@ -293,7 +293,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
           </span>
         </div>
         <p className="mt-2 text-xs leading-6 text-[#9A9A96]">
-          يمكنك توجيه إشعار لمستخدم محدد، أو لمجموعة مختارة، أو لجميع الحسابات المسجلة مع متابعة حالة الاستلام والقراءة لحظيًا.
+          يمكنك توجيه إشعار لمستخدم محدد، أو لمجموعة مختارة، أو لجميع الحسابات المسجلة مع متابعة حفظ الرسالة وفتحها وتأكيد قراءتها لحظيًا.
         </p>
 
         {!canReadRecipients ? (
@@ -615,7 +615,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                     <div className="flex flex-col items-end gap-2">
                       <div className="flex items-center gap-2 text-[11px] tabular-nums">
                         <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 text-emerald-300">
-                          مرسل: {campaign.deliveredCount}/{campaign.recipientCount}
+                          حُفظ بالصندوق: {campaign.deliveredCount}/{campaign.recipientCount}
                         </span>
                         {campaign.failedCount > 0 && (
                           <span className="rounded-lg bg-rose-500/10 border border-rose-500/25 px-2.5 py-1 text-rose-300">
@@ -642,7 +642,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                     <div className="mt-4 border-t border-white/10 pt-4">
                       {deliveriesLoading ? (
                         <div className="flex items-center justify-center gap-2 py-6 text-xs text-[#9A9A96]">
-                          <RefreshCw size={14} className="animate-spin" /> جارٍ تحديث حالة القراءة...
+                          <RefreshCw size={14} className="animate-spin" /> جارٍ تحديث حالة الفتح والقراءة...
                         </div>
                       ) : (
                         <>
@@ -681,7 +681,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                                   </div>
                                   <div className="flex items-center gap-2">
                                     {delivery.status === 'sent' ? (
-                                      <span className="text-[10px] text-emerald-300">تم الإرسال</span>
+                                      <span className="text-[10px] text-emerald-300">حُفظ بالحساب</span>
                                     ) : (
                                       <span className="inline-flex items-center gap-1 text-[10px] text-rose-300">
                                         <XCircle size={12} /> فشل
