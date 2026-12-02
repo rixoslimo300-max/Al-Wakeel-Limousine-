@@ -556,6 +556,15 @@ service cloud.firestore {
       }
     }
 
+    // Private operational alerts are readable only by their intended active manager.
+    // The scheduled Worker writes these documents with its service identity.
+    match /adminNotifications/{notificationId} {
+      allow get, list: if isAuthenticated() &&
+        (isSuperAdmin() || hasAdminAssignment()) &&
+        resource.data.adminUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
     match /auditLogs/{logId} {
       allow get: if isValidId(logId) && hasPermission('audit.read');
       allow list: if hasPermission('audit.read');
