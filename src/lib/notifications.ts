@@ -162,7 +162,7 @@ export function buildAssignmentNotificationPayload(params: {
   const createdAt = params.createdAt || new Date().toISOString();
   const shortRef = params.booking.id.slice(0, 8);
   const parts = [
-    `تم تأكيد التخصيص التشغيلي لحجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}).`,
+    `تم استكمال ترتيبات حجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}).`,
     params.vehicleModel ? `المركبة المخصصة: ${params.vehicleModel}` : '',
     params.driverName ? `السائق: ${params.driverName}` : '',
     typeof params.finalPrice === 'number' && params.finalPrice > 0
@@ -172,7 +172,7 @@ export function buildAssignmentNotificationPayload(params: {
   ].filter(Boolean);
 
   return {
-    title: `تأكيد المركبة والسائق للحجز #${shortRef}`.slice(0, 120),
+    title: `تحديث ترتيبات الرحلة #${shortRef}`.slice(0, 120),
     body: parts.join('\n').slice(0, 2000),
     category: 'booking',
     type: 'assignment_confirmed',
