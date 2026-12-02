@@ -82,7 +82,8 @@ async function run(env) {
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
   const now=Date.now();
-  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-5*60*1000;
+  // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
+  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-24*HOUR;
   for(const doc of bookingDocs) {
     const id=doc.name.split("/").pop();
     const status=val(doc,"status");
@@ -94,7 +95,10 @@ async function run(env) {
     if(val(doc,"hasReturnTrip")===true && val(doc,"returnPickupDateTime")) legs.push({key:"return",time:val(doc,"returnPickupDateTime"),from:val(doc,"returnPickupLocation")||to,to:val(doc,"returnDropoffLocation")||from});
     const created=Date.parse(val(doc,"createdAt")||"")||0;
     if(created>=start) {
-      for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created","حجز رحلة جديد","تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—"));
+      const lateBookingAlert=now-created>5*60*1000;
+      const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
     }
     for(const leg of legs) {
       const tripAt=parseCairoLocal(leg.time);
