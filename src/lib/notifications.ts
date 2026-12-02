@@ -176,7 +176,7 @@ export function buildAssignmentNotificationPayload(params: {
 export function deduplicateAndSortNotifications(items: UserNotification[]): UserNotification[] {
   const byKey = new Map<string, UserNotification>();
   for (const item of items) {
-    const key = item.dedupeKey ? `${item.dedupeKey}::${item.createdAt.slice(0, 16)}` : item.id;
+    const key = item.dedupeKey || item.id;
     const existing = byKey.get(key);
     if (!existing) {
       byKey.set(key, item);
