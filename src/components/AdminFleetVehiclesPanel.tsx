@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { FleetVehicle } from '../types';
-import { CarFront, Plus, Save, Search, Trash2, Wrench } from 'lucide-react';
+import { CarFront, Save, Search, Trash2 } from 'lucide-react';
 
 const blank = { make: '', model: '', year: new Date().getFullYear(), color: '', plateNumber: '', category: 'sedan_comfort', passengers: 4, luggage: 3, status: 'available' as FleetVehicle['status'], notes: '' };
 const input = 'w-full rounded-xl border border-white/10 bg-[#101010] px-3 py-2.5 text-sm text-white outline-none focus:border-[#C9A96B]';
