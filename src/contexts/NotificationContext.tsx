@@ -13,6 +13,7 @@ import {
   getNotificationsCollectionRef,
   markAllUserNotificationsAsRead,
   markUserNotificationAsRead,
+  markUserNotificationAsOpened,
   syncAuthenticatedCustomerAccount,
 } from '../lib/notifications';
 import type { UserNotification } from '../types';
@@ -27,6 +28,7 @@ export interface NotificationContextValue {
   error: string | null;
   latestLiveNotification: UserNotification | null;
   dismissLiveAlert: () => void;
+  markAsOpened: (notification: UserNotification) => Promise<void>;
   markAsRead: (notification: UserNotification) => Promise<void>;
   markAllAsRead: () => Promise<void>;
   reconnectTick: number;
@@ -49,6 +51,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const activeUidRef = useRef<string | null>(null);
   const initialSnapshotDoneRef = useRef<boolean>(false);
   const knownIdsRef = useRef<Set<string>>(new Set());
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const soundPlayedIdsRef = useRef<Set<string>>(new Set());
 
   const isRegisteredUser = Boolean(user && !user.isAnonymous);
 
@@ -73,6 +77,45 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (!audioContextRef.current && typeof window !== 'undefined' && window.AudioContext) {
+        audioContextRef.current = new window.AudioContext();
+      }
+      if (audioContextRef.current?.state === 'suspended') {
+        void audioContextRef.current.resume().catch(() => undefined);
+      }
+    };
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
+  useEffect(() => {
+    const notification = latestLiveNotification;
+    const audio = audioContextRef.current;
+    if (!notification || !audio || audio.state !== 'running' || soundPlayedIdsRef.current.has(notification.id)) return;
+    soundPlayedIdsRef.current.add(notification.id);
+    const startAt = audio.currentTime;
+    [880, 1174].forEach((frequency, index) => {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const noteStart = startAt + index * 0.14;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, noteStart);
+      gain.gain.setValueAtTime(0.0001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.18);
+      oscillator.connect(gain);
+      gain.connect(audio.destination);
+      oscillator.start(noteStart);
+      oscillator.stop(noteStart + 0.19);
+    });
+  }, [latestLiveNotification]);
 
   useEffect(() => {
     const handleOnline = () => {
@@ -165,6 +208,23 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setLatestLiveNotification(null);
   }, []);
 
+  const markAsOpened = useCallback(
+    async (notification: UserNotification) => {
+      if (!user || user.isAnonymous || notification.openedAt) return;
+      try {
+        await markUserNotificationAsOpened(user.uid, notification);
+      } catch (err) {
+        if (isOfflineOrNetworkError(err)) {
+          setOfflineMode(true);
+          setError('لا يمكن تسجيل فتح الرسالة أثناء انقطاع الاتصال.');
+        } else {
+          setError('تعذر تسجيل فتح الرسالة.');
+        }
+      }
+    },
+    [user]
+  );
+
   const markAsRead = useCallback(
     async (notification: UserNotification) => {
       if (!user || user.isAnonymous || notification.isRead) return;
@@ -219,6 +279,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       error,
       latestLiveNotification,
       dismissLiveAlert,
+      markAsOpened,
+      markAsOpened,
       markAsRead,
       markAllAsRead,
       reconnectTick,
