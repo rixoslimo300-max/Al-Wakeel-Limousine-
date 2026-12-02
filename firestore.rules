@@ -283,7 +283,11 @@ service cloud.firestore {
 
     function isValidBookingAdminUpdate() {
       let data = request.resource.data;
-      return data.status in [
+      return data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'assignmentStatus', 'finalAgreedPrice', 'priceNotes',
+          'completedAt', 'completedByUid', 'completedByEmail', 'notificationRevision', 'updatedAt'
+        ]) &&
+        data.status in [
           'pending_review', 'quote_provided', 'pending_customer_approval',
           'confirmed', 'in_progress', 'completed', 'cancelled'
         ] &&
