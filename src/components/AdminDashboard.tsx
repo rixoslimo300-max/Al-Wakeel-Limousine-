@@ -301,7 +301,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           showNotice('error', 'تم إغلاق الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.');
         }
       }
-      const completedVehicleId = bookingOperations[targetBooking.id]?.assignedFleetVehicleId || targetBooking.assignedFleetVehicleId;
+      const completedOperation = bookingOperations[targetBooking.id];
+      const completedVehicleId = completedOperation?.assignedFleetVehicleId || targetBooking.assignedFleetVehicleId;
+      const completedDriverId = completedOperation?.assignedDriverId || targetBooking.assignedDriverId || '';
+      if (status === 'completed' && completedDriverId) {
+        try { await updateDoc(doc(db, 'drivers', completedDriverId), { status: 'available' }); }
+        catch { showNotice('error', 'اكتملت الرحلة، لكن تعذر إعادة السائق إلى حالة متاح.'); }
+      }
       if (status === 'completed' && completedVehicleId) {
         try { await updateDoc(doc(db, 'fleetVehicles', completedVehicleId), { status: 'available', updatedAt: new Date().toISOString() }); }
         catch { showNotice('error', 'اكتملت الرحلة، لكن تعذر تحديث حالة السيارة إلى متاحة؛ راجع سجل الأسطول.'); }
@@ -334,7 +340,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     try {
       const previousOperation = bookingOperations[selectedBooking.id];
       const previousFleetVehicleId = previousOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '';
+      const previousDriverId = previousOperation?.assignedDriverId || selectedBooking.assignedDriverId || '';
       const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
+      const nextDriverId = assignedDriverIdInput || '';
       if (nextFleetVehicleId && nextFleetVehicleId !== previousFleetVehicleId) {
         const candidate = await getDocFromServer(doc(db, 'fleetVehicles', nextFleetVehicleId));
         if (!candidate.exists() || candidate.data().status !== 'available') {
@@ -415,6 +423,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         assignedByEmail: auth.currentUser?.email || '',
         assignmentUpdatedAt: now,
       }, { merge: true });
+      if (previousDriverId && previousDriverId !== nextDriverId) {
+        await updateDoc(doc(db, 'drivers', previousDriverId), { status: 'available' });
+      }
+      if (nextDriverId) {
+        await updateDoc(doc(db, 'drivers', nextDriverId), { status: 'assigned' });
+      }
       if (previousFleetVehicleId && previousFleetVehicleId !== nextFleetVehicleId) {
         await updateDoc(doc(db, 'fleetVehicles', previousFleetVehicleId), { status: 'available', updatedAt: new Date().toISOString() });
       }
