@@ -72,14 +72,22 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   return result.status===200;
 }
 async function run(env) {
-  if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
-    console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
+  if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID) {
+    console.log("Booking reminders inactive: configure the Firebase service account secret.");
     return;
   }
   const token=await accessToken(env);
   const [adminDocs,bookingDocs]=await Promise.all([listDocuments(env,token,"adminUsers"),listDocuments(env,token,"bookings")]);
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
-  admins.push(env.SUPER_ADMIN_UID);
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  try {
+    const ownerDoc=await firestore(env,token,"/projects/"+project+"/databases/"+database+"/documents/systemConfig/superAdmin");
+    const ownerUid=val(ownerDoc.data,"uid");
+    if(ownerUid) admins.push(ownerUid);
+  } catch(error) {
+    console.log("Owner UID not registered yet; sign in once with the verified super-admin account.",String(error));
+  }
   const recipients=[...new Set(admins.filter(Boolean))];
   const now=Date.now();
   const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-5*60*1000;
