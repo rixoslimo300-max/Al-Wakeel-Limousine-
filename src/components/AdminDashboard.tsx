@@ -301,6 +301,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       let notificationCreated = false;
+      let notificationFailed = false;
       if (targetBooking.customerId && auth.currentUser?.uid) {
         try {
           const result = await updateBookingAndDispatchNotification({
@@ -316,7 +317,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           });
           notificationCreated = result.notificationCreated;
         } catch {
-          showNotice('error', 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.');
+          notificationFailed = true;
         }
       }
 
@@ -336,10 +337,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
 
       showNotice(
-        'success',
-        notificationCreated
-          ? 'تم تحديث حالة الحجز وحالة الموارد المرتبطة وإرسال إشعار للعميل.'
-          : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
+        notificationFailed ? 'error' : 'success',
+        notificationFailed
+          ? 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.'
+          : notificationCreated
+            ? 'تم تحديث حالة الحجز وحالة الموارد المرتبطة وإرسال إشعار للعميل.'
+            : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تحديث حالة الحجز.';
@@ -490,6 +493,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       });
 
       let notificationCreated = false;
+      let notificationFailed = false;
       if (selectedBooking.customerId && auth.currentUser?.uid && (assignmentChanged || priceChanged || statusChanged)) {
         try {
           const result = await updateBookingAndDispatchNotification({
@@ -514,16 +518,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           });
           notificationCreated = result.notificationCreated;
         } catch {
-          showNotice('error', 'تم حفظ التخصيص والبيانات التشغيلية، لكن تعذر إرسال إشعار العميل.');
+          notificationFailed = true;
         }
       }
 
       setSelectedBooking(null);
       showNotice(
-        'success',
-        notificationCreated
-          ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق معًا، وإرسال إشعار للعميل.'
-          : 'تم حفظ السعر والتخصيص وحالة السيارة والسائق في عملية واحدة.'
+        notificationFailed ? 'error' : 'success',
+        notificationFailed
+          ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق، لكن تعذر إرسال إشعار العميل.'
+          : notificationCreated
+            ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق معًا، وإرسال إشعار للعميل.'
+            : 'تم حفظ السعر والتخصيص وحالة السيارة والسائق في عملية واحدة.'
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر حفظ بيانات التخصيص.';
