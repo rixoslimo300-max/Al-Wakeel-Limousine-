@@ -288,7 +288,11 @@ service cloud.firestore {
           'confirmed', 'in_progress', 'completed', 'cancelled'
         ] &&
         data.paymentStatus in ['unpaid', 'cash_collected'] &&
-        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'assigned']) &&
+        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'partial', 'assigned']) &&
+        (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
+        (!('completedByUid' in data) || (data.completedByUid is string && data.completedByUid.size() <= 128)) &&
+        (!('completedByEmail' in data) || (data.completedByEmail is string && data.completedByEmail.size() <= 254)) &&
+        (data.status != 'completed' || ('completedAt' in data && 'completedByUid' in data && data.completedByUid == request.auth.uid)) &&
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
@@ -374,9 +378,53 @@ service cloud.firestore {
     }
 
     match /drivers/{driverId} {
-      allow get, create, update: if isValidId(driverId) && hasPermission('drivers.manage') && isValidDriverPayload(driverId);
-      allow delete: if isValidId(driverId) && hasPermission('drivers.manage');
-      allow list: if hasPermission('drivers.manage');
+      // All active managers may view operational driver details and phone numbers.
+      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      allow create, update: if isValidId(driverId) &&
+        (hasPermission('bookings.manage') || hasPermission('drivers.manage')) &&
+        isValidDriverPayload(driverId);
+      allow delete: if isValidId(driverId) &&
+        (hasPermission('bookings.manage') || hasPermission('drivers.manage'));
+    }
+
+    function isValidFleetVehiclePayload(vehicleId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'id', 'make', 'model', 'year', 'color', 'plateNumber',
+          'category', 'passengers', 'luggage', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'make', 'model', 'year', 'color', 'plateNumber',
+          'category', 'passengers', 'luggage', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == vehicleId &&
+        data.make is string && data.make.size() > 0 && data.make.size() <= 80 &&
+        data.model is string && data.model.size() > 0 && data.model.size() <= 100 &&
+        data.year is int && data.year >= 1990 && data.year <= 2100 &&
+        data.color is string && data.color.size() > 0 && data.color.size() <= 40 &&
+        data.plateNumber is string && data.plateNumber.size() > 0 && data.plateNumber.size() <= 40 &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.passengers is int && data.passengers >= 1 && data.passengers <= 20 &&
+        data.luggage is int && data.luggage >= 0 && data.luggage <= 30 &&
+        data.status in ['available', 'assigned', 'maintenance', 'inactive'] &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // Private operational fleet data. Never exposed through the public vehicle catalogue.
+    match /fleetVehicles/{vehicleId} {
+      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      allow create: if isValidId(vehicleId) &&
+        (hasPermission('bookings.manage') || hasPermission('fleet.manage')) &&
+        isValidFleetVehiclePayload(vehicleId);
+      allow update: if isValidId(vehicleId) &&
+        (hasPermission('bookings.manage') || hasPermission('fleet.manage')) &&
+        isValidFleetVehiclePayload(vehicleId) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(vehicleId) &&
+        (hasPermission('bookings.manage') || hasPermission('fleet.manage'));
     }
 
     match /test/{docId} {
