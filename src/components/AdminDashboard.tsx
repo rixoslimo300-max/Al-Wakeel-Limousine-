@@ -91,6 +91,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [priceNotesInput, setPriceNotesInput] = useState<string>('');
   const [assignedVehicleInput, setAssignedVehicleInput] = useState<string>('');
   const [assignedDriverInput, setAssignedDriverInput] = useState<string>('');
+  const [assignedDriverIdInput, setAssignedDriverIdInput] = useState<string>('');
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driversLoadError, setDriversLoadError] = useState(false);
   const [assignmentStatusInput, setAssignmentStatusInput] = useState<'unassigned' | 'assigned'>('unassigned');
@@ -246,8 +247,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveBookingManagement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBooking || !canManageBookings) return;
-    if (assignmentStatusInput === 'assigned' && (!assignedVehicleInput.trim() || !assignedDriverInput.trim())) {
-      showNotice('error', 'لا يمكن تأكيد التخصيص قبل تحديد المركبة والسائق معًا.');
+    if (assignmentStatusInput === 'assigned' && (!assignedVehicleInput.trim() || !assignedDriverIdInput.trim() || !assignedDriverInput.trim())) {
+      showNotice('error', 'لا يمكن تأكيد التخصيص قبل تحديد المركبة واختيار سائق مسجل من الدليل.');
       return;
     }
     try {
@@ -262,7 +263,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         status: nextStatus,
         assignedVehicleModel: assignedVehicleInput.trim(),
         assignedDriverName: assignedDriverInput.trim(),
-        assignmentStatus: assignedVehicleInput.trim() && assignedDriverInput.trim() && assignmentStatusInput === 'assigned' ? 'assigned' : 'unassigned',
+        assignedDriverId: assignedDriverIdInput.trim() || null,
+        assignmentStatus: assignedVehicleInput.trim() && assignedDriverIdInput.trim() && assignmentStatusInput === 'assigned' ? 'assigned' : 'unassigned',
       };
 
       await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
@@ -1024,21 +1026,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-label text-[#9A9A96] mb-1.5">اسم السائق المعين</label>
-                  <input
-                    type="text"
-                    list="alwakeel-driver-options"
-                    placeholder="اختر من سجل السائقين أو اكتب الاسم..."
-                    value={assignedDriverInput}
-                    onChange={(e) => setAssignedDriverInput(e.target.value)}
+                  <select
+                    value={assignedDriverIdInput}
+                    onChange={(e) => {
+                      const selected = drivers.find((driver) => driver.id === e.target.value);
+                      setAssignedDriverIdInput(selected?.id || '');
+                      setAssignedDriverInput(selected?.name || '');
+                      if (selected && selected.status !== 'available') setAssignmentStatusInput('unassigned');
+                    }}
                     className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
-                  />
-                  <datalist id="alwakeel-driver-options">
-                    {drivers.filter((driver) => driver.status !== 'offline').map((driver) => (
-                      <option key={driver.id} value={driver.name}>{driver.phone} · {driver.status === 'available' ? 'متاح' : 'في رحلة'}</option>
+                  >
+                    <option value="">اختر سائقًا مسجلًا</option>
+                    {drivers.filter((driver) => driver.status === 'available' || driver.id === assignedDriverIdInput).map((driver) => (
+                      <option key={driver.id} value={driver.id}>{driver.name} · {driver.phone} · {driver.status === 'available' ? 'متاح' : 'في رحلة'}</option>
                     ))}
-                  </datalist>
-                  {driversLoadError && <p className="mt-1 text-[11px] text-amber-300">تعذر تحميل سجل السائقين؛ يمكنك إدخال الاسم يدويًا، لكن راجع السجل قبل تأكيد التخصيص.</p>}
-                  {canManageDrivers && drivers.length === 0 && !driversLoadError && <p className="mt-1 text-[11px] text-zinc-500">لا يوجد سائقون مسجلون حتى الآن. أضف السائق أولًا من تبويب إدارة السائقين.</p>}
+                  </select>
+                  {driversLoadError && <p className="mt-1 text-[11px] text-amber-300">تعذر تحميل سجل السائقين؛ لا يمكن تأكيد تخصيص جديد قبل استعادة الاتصال بسجل السائقين.</p>}
+                  {drivers.length === 0 && !driversLoadError && <p className="mt-1 text-[11px] text-zinc-500">لا يوجد سائقون مسجلون. أضف السائق أولًا من تبويب إدارة السائقين.</p>}
                 </div>
                 <div>
                   <label className="block font-label text-[#9A9A96] mb-1.5">حالة التخصيص</label>
