@@ -269,11 +269,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const now = new Date().toISOString();
 
     try {
-      await runTransaction(db, async (transaction) => {
+      const statusUpdated = await runTransaction(db, async (transaction) => {
         const bookingSnapshot = await transaction.get(bookingRef);
         const operationSnapshot = await transaction.get(operationRef);
         if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
         const current = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+        if (current.status === status) return false;
         if (current.status === 'completed' || current.status === 'cancelled') {
           throw new Error('الحجز مكتمل أو ملغى بالفعل ولا يمكن تغيير حالته.');
         }
@@ -311,7 +312,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if ((status === 'completed' || status === 'cancelled') && vehicleRef && vehicleSnapshot?.exists()) {
           transaction.update(vehicleRef, { status: 'available', updatedAt: now });
         }
+        return true;
       });
+
+      if (!statusUpdated) {
+        showNotice('success', 'تم تحديث الحالة بالفعل؛ لم يتم إنشاء إشعار مكرر.');
+        return;
+      }
 
       let notificationCreated = false;
       let notificationFailed = false;
