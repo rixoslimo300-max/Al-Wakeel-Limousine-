@@ -558,6 +558,17 @@ service cloud.firestore {
 
     // Private operational alerts are readable only by their intended active manager.
     // The scheduled Worker writes these documents with its service identity.
+    // The verified owner account publishes its own UID for the scheduled alert service.
+    match /systemConfig/{configId} {
+      allow get: if isSuperAdmin() && configId == 'superAdmin';
+      allow create, update: if isSuperAdmin() && configId == 'superAdmin' &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.updatedAt is string;
+      allow list, delete: if false;
+    }
+
     match /adminNotifications/{notificationId} {
       allow get, list: if isAuthenticated() &&
         (isSuperAdmin() || hasAdminAssignment()) &&
