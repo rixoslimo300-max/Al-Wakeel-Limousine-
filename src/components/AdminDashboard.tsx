@@ -174,10 +174,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return onSnapshot(collection(db, 'fleetVehicles'), snapshot => {
       setFleetVehicles(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FleetVehicle)));
     }, () => setDriversLoadError(true));
-  }, [isAdmin]);
+  }, [canReadBookings]);
 
   useEffect(() => {
-    if (!isAdmin) { setBookingOperations({}); return; }
+    if (!canReadBookings) { setBookingOperations({}); return; }
     return onSnapshot(collection(db, 'bookingOperations'), snapshot => {
       const next: Record<string, BookingOperation> = {};
       snapshot.docs.forEach(item => { next[item.id] = { bookingId: item.id, ...item.data() } as BookingOperation; });
