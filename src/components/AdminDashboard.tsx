@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver } from '../types';
+import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver, FleetVehicle } from '../types';
 import {
   db,
   auth,
@@ -20,6 +20,7 @@ import { SafeImage } from './SafeImage';
 import { AdminUsersPanel } from './AdminUsersPanel';
 import { AdminMessagesPanel } from './AdminMessagesPanel';
 import { AdminDriversPanel } from './AdminDriversPanel';
+import { AdminFleetVehiclesPanel } from './AdminFleetVehiclesPanel';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
@@ -70,6 +71,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal'>('bookings');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
+  const [assignedFleetVehicleIdInput, setAssignedFleetVehicleIdInput] = useState('');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNotice, setOfflineNotice] = useState(false);
@@ -161,6 +164,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       },
       () => setDriversLoadError(true)
     );
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) { setFleetVehicles([]); return; }
+    return onSnapshot(collection(db, 'fleetVehicles'), snapshot => {
+      setFleetVehicles(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FleetVehicle)));
+    }, () => setDriversLoadError(true));
   }, [isAdmin]);
 
   useEffect(() => {
@@ -311,6 +321,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         priceNotes: priceNotesInput,
         status: nextStatus,
         assignedVehicleModel: assignedVehicleInput.trim(),
+        assignedFleetVehicleId: assignedFleetVehicleIdInput || '',
+        assignedVehiclePlate: fleetVehicles.find(v => v.id === assignedFleetVehicleIdInput)?.plateNumber || '',
         assignedDriverName: assignedDriverInput.trim(),
         assignedDriverId: assignedDriverIdInput.trim() || null,
         assignmentStatus: resolvedAssignmentStatus,
@@ -595,6 +607,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             إدارة السائقين
           </button>}
+          {isAdmin && <button onClick={() => setActiveTab('fleetInternal')} className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'fleetInternal' ? 'bg-[#C9A96B] text-[#101010]' : 'bg-[#242424] text-[#9A9A96] border border-[#C9A96B]/20'}`}>سجل سيارات التشغيل ({fleetVehicles.length})</button>}
           {canReadAnalytics && <button
             onClick={() => setActiveTab('analytics')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'analytics' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
@@ -666,6 +679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <span className="font-label text-[#9A9A96] block mb-1">بيانات العميل:</span>
                           <p className="font-bold text-white">{booking.customerName}</p>
                           <p className="text-[#C9A96B]" dir="ltr">{booking.customerPhone}</p>
+                          <button type="button" onClick={() => setSelectedCustomerId(booking.customerId)} className="mt-2 rounded-lg border border-[#C9A96B]/30 px-3 py-1.5 text-xs text-[#DFC89B]">سجل حجوزات العميل</button>
                         </div>
 
                         <div>
@@ -680,12 +694,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <span className="font-label text-[#9A9A96] block">التخصيص التشغيلي الداخلي:</span>
                           <p className="font-medium text-white">
                             {booking.assignedVehicleModel || 'لم يتم تعيين سيارة بعد'}
+                          {booking.assignedVehiclePlate && <p className="text-xs text-[#9A9A96]" dir="ltr">{booking.assignedVehiclePlate}</p>}
                           </p>
                           {booking.assignedDriverName && (
                             <p className="font-sub text-[#DFC89B]">السائق: {booking.assignedDriverName}</p>
                           )}
                           <span className={`inline-block text-[11px] font-medium ${booking.assignmentStatus === 'assigned' ? 'text-emerald-400' : 'text-[#C9A96B]'}`}>
-                            {booking.assignmentStatus === 'assigned' ? 'تم التخصيص' : 'قيد التخصيص'}
+                            {booking.assignmentStatus === 'assigned' ? 'اكتمل التخصيص: سيارة وسائق' : booking.assignmentStatus === 'partial' ? 'تخصيص جزئي — توجد بيانات ناقصة' : 'لم يبدأ التخصيص'}
                           </span>
                         </div>
 
@@ -708,6 +723,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setFinalPriceInput(booking.finalAgreedPrice || booking.estimatedPrice || 0);
                               setPriceNotesInput(booking.priceNotes || '');
                               setAssignedVehicleInput(booking.assignedVehicleModel || '');
+                              setAssignedFleetVehicleIdInput(booking.assignedFleetVehicleId || '');
+                              setAssignedFleetVehicleIdInput(booking.assignedFleetVehicleId || '');
                               setAssignedDriverInput(booking.assignedDriverName || '');
                               setAssignedDriverIdInput(booking.assignedDriverId || '');
                               setAssignmentStatusInput(booking.assignmentStatus || 'assigned');
@@ -734,6 +751,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             )}
           </div>
         )}
+
+        {activeTab === 'fleetInternal' && isAdmin && <AdminFleetVehiclesPanel />}
 
         {/* Tab 2: Administrator Route Pricing Configuration */}
         {activeTab === 'pricing' && canManagePricing && (
@@ -1072,6 +1091,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       </div>
 
+      {selectedCustomerId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <section dir="rtl" className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A96B]/30 bg-[#242424] p-5 text-white shadow-2xl">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">السجل الكامل للعميل</h2><p className="mt-1 text-xs text-zinc-400">{bookings.filter(b=>b.customerId===selectedCustomerId)[0]?.customerName || 'عميل'}</p></div><button onClick={()=>setSelectedCustomerId(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm">إغلاق</button></div>
+            <div className="mb-4 grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-xl bg-[#101010] p-3">إجمالي الرحلات<strong className="mt-1 block text-lg text-[#DFC89B]">{bookings.filter(b=>b.customerId===selectedCustomerId).length}</strong></div><div className="rounded-xl bg-[#101010] p-3">المكتملة<strong className="mt-1 block text-lg text-emerald-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='completed').length}</strong></div><div className="rounded-xl bg-[#101010] p-3">الملغاة<strong className="mt-1 block text-lg text-red-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='cancelled').length}</strong></div></div>
+            <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice ?? b.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {b.assignedVehicleModel || 'غير مخصصة'} · السائق: {b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}</article>)}</div>
+          </section>
+        </div>
+      )}
+
       {/* Pricing & Internal Vehicle Assignment Modal */}
       {selectedBooking && canManageBookings && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#171717]/85 backdrop-blur-md overflow-y-auto">
@@ -1092,15 +1121,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={selectedBookingPool.includes(assignedVehicleInput) ? assignedVehicleInput : ''}
                   onChange={(e) => {
                     setAssignedVehicleInput(e.target.value);
-                    if (e.target.value) setAssignmentStatusInput('assigned');
+                    setAssignedFleetVehicleIdInput('');
+                    if (e.target.value) setAssignmentStatusInput(assignedDriverIdInput ? 'assigned' : 'partial');
                   }}
                   className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 >
-                  <option value="">-- اختر من قائمة الفئة المعتمدة --</option>
-                  {selectedBookingPool.map((modelName) => (
-                    <option key={modelName} value={modelName}>
-                      {modelName}
+                  <option value="">-- اختر سيارة مسجلة من الأسطول --</option>
+                  {fleetVehicles.filter(v => (v.status === 'available' || v.id === assignedFleetVehicleIdInput) && v.passengers >= selectedBooking.passengersCount && v.luggage >= selectedBooking.luggageCount).map(v => (
+                    <option key={v.id} value={v.model}>
+                      {v.make} {v.model} · {v.color} · {v.plateNumber}
                     </option>
+                  ))}
+                  {selectedBookingPool.map((modelName) => (
+                    <option key={'catalog-'+modelName} value={modelName}>{modelName} (تعيين يدوي مؤقت)</option>
                   ))}
                 </select>
                 {selectedBookingPool.length === 0 && (
@@ -1115,7 +1148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="text"
                   placeholder="أو أدخل اسم المركبة / رقم اللوحة يدوياً..."
                   value={assignedVehicleInput}
-                  onChange={(e) => setAssignedVehicleInput(e.target.value)}
+                  onChange={(e) => setAssignedVehicleInput(e.target.value); setAssignedFleetVehicleIdInput(''); setAssignmentStatusInput(e.target.value ? (assignedDriverIdInput ? 'assigned' : 'partial') : (assignedDriverIdInput ? 'partial' : 'unassigned'));}
                   className="mt-2 w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 />
               </div>
@@ -1129,7 +1162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       const selected = drivers.find((driver) => driver.id === e.target.value);
                       setAssignedDriverIdInput(selected?.id || '');
                       setAssignedDriverInput(selected?.name || '');
-                      if (selected && selected.status !== 'available') setAssignmentStatusInput('unassigned');
+                      setAssignmentStatusInput(selected ? (assignedVehicleInput.trim() ? 'assigned' : 'partial') : (assignedVehicleInput.trim() ? 'partial' : 'unassigned'));
                     }}
                     className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   >
@@ -1148,8 +1181,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) => setAssignmentStatusInput(e.target.value as 'unassigned' | 'partial' | 'assigned')}
                     className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   >
-                    <option value="unassigned">غير معين بعد</option>
-                    <option value="assigned">تم التخصيص والتأكيد</option>
+                    <option value="unassigned">لم يبدأ التخصيص</option>
+                    <option value="partial">تخصيص جزئي</option>
+                    <option value="assigned">تخصيص كامل — سيارة وسائق</option>
                   </select>
                 </div>
               </div>
