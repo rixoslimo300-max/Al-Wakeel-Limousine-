@@ -157,32 +157,111 @@
       }
     </script>
     <style id="aw-startup-splash-style">
-#aw-startup-splash{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;isolation:isolate;color:#F4F1E9;background:radial-gradient(ellipse 68% 42% at 50% 52%,rgba(177,145,91,.13),transparent 72%),linear-gradient(155deg,#11110f 0%,#080808 58%,#12110f 100%);opacity:1;visibility:visible;pointer-events:auto;transition:opacity .58s cubic-bezier(.7,0,.2,1),visibility .58s;font-family:'Cairo',system-ui,sans-serif}
-#aw-startup-splash:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 15%,rgba(255,255,255,.025) 48%,transparent 72%);opacity:.8}
-#aw-startup-splash .aw-splash-grain{position:absolute;inset:0;opacity:.075;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.3) .5px,transparent .7px);background-size:5px 5px}
-#aw-startup-splash .aw-splash-frame{position:absolute;inset:18px;border:1px solid rgba(210,184,137,.16);pointer-events:none}
-#aw-startup-splash .aw-splash-frame:before,#aw-startup-splash .aw-splash-frame:after{content:"";position:absolute;width:34px;height:34px;border-color:rgba(210,184,137,.72);border-style:solid}
-#aw-startup-splash .aw-splash-frame:before{top:-1px;right:-1px;border-width:1px 1px 0 0}#aw-startup-splash .aw-splash-frame:after{bottom:-1px;left:-1px;border-width:0 0 1px 1px}
-#aw-startup-splash .aw-splash-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-#aw-startup-splash .aw-splash-stage:after{content:"";position:absolute;left:8%;right:8%;bottom:20%;height:1px;background:linear-gradient(90deg,transparent,rgba(211,181,128,.34),transparent);box-shadow:0 14px 48px 12px rgba(190,157,102,.1)}
-#aw-startup-splash .aw-splash-content{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:30px 18px 24px;gap:8px}
-#aw-startup-splash .aw-splash-vehicle-wrap{position:relative;width:min(94vw,690px);margin:0 auto 2px;perspective:900px;transform-style:preserve-3d}
-#aw-startup-splash .aw-splash-vehicle{display:block;width:100%;height:auto;max-height:46vh;object-fit:contain;filter:brightness(.76) contrast(1.12) saturate(.78) drop-shadow(0 24px 26px rgba(0,0,0,.58));clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translate3d(0,14px,-24px) scale(1.055);animation:aw-vehicle-discovery 1.42s cubic-bezier(.18,.72,.2,1) .34s forwards}
-#aw-startup-splash .aw-splash-vehicle-wrap:before{content:"";position:absolute;z-index:2;top:-8%;bottom:-8%;left:-32%;width:24%;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,244,220,.05) 25%,rgba(255,239,202,.78) 50%,rgba(255,255,255,.16) 66%,transparent);filter:blur(5px);transform:skewX(-13deg);mix-blend-mode:screen;animation:aw-light-scan 1.42s cubic-bezier(.22,.7,.18,1) .55s both}
-#aw-startup-splash .aw-splash-vehicle-wrap:after{content:"";position:absolute;left:12%;right:12%;bottom:2%;height:12%;border-radius:50%;background:rgba(193,159,103,.2);filter:blur(26px);opacity:0;animation:aw-reflection 1.1s ease .9s forwards}
-#aw-startup-splash .aw-splash-emblem{width:clamp(56px,14vw,72px);height:auto;display:block;margin-top:-5px;filter:drop-shadow(0 4px 18px rgba(201,169,107,.22));opacity:0;transform:translateY(10px) scale(.88);animation:aw-emblem-signature .72s cubic-bezier(.16,1,.3,1) 1.72s forwards}
-#aw-startup-splash .aw-splash-name{margin:2px 0 0;color:#F4F1E9;font-size:clamp(17px,4.5vw,22px);line-height:1.45;font-weight:700;letter-spacing:-.025em;opacity:0;transform:translateY(9px);animation:aw-copy-signature .62s cubic-bezier(.16,1,.3,1) 1.98s forwards}
-#aw-startup-splash .aw-splash-tagline{color:#D4BD94;font-size:clamp(10px,2.8vw,12px);font-weight:500;letter-spacing:.01em;opacity:0;animation:aw-copy-signature .62s ease 2.12s forwards}
-#aw-startup-splash .aw-splash-latin{margin-top:2px;color:rgba(238,221,190,.48);font-family:'Plus Jakarta Sans',sans-serif;font-size:8px;font-weight:600;letter-spacing:.23em;opacity:0;animation:aw-copy-signature .62s ease 2.2s forwards}
-#aw-startup-splash.aw-startup-leaving{opacity:0;visibility:hidden;pointer-events:none}
-@keyframes aw-vehicle-discovery{0%{clip-path:polygon(0 0,0 0,0 100%,0 100%);opacity:.3;filter:brightness(.3) blur(3px) contrast(1.2);transform:translate3d(0,14px,-24px) scale(1.055)}55%{opacity:1;filter:brightness(.8) blur(0) contrast(1.12)}100%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%);opacity:1;filter:brightness(.76) contrast(1.12) saturate(.78) drop-shadow(0 24px 26px rgba(0,0,0,.58));transform:translate3d(0,0,0) scale(1)}}
-@keyframes aw-light-scan{0%{left:-32%;opacity:0}12%{opacity:.9}78%{opacity:.65}100%{left:112%;opacity:0}}
-@keyframes aw-reflection{from{opacity:0;transform:scaleX(.55)}to{opacity:1;transform:scaleX(1)}}
-@keyframes aw-emblem-signature{to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes aw-copy-signature{to{opacity:1;transform:translateY(0)}}
-@media(max-width:480px){#aw-startup-splash .aw-splash-frame{inset:12px}#aw-startup-splash .aw-splash-content{padding:22px 12px 20px;gap:7px}#aw-startup-splash .aw-splash-vehicle{max-height:38vh}#aw-startup-splash .aw-splash-stage:after{bottom:26%}}
-@media(prefers-reduced-motion:reduce){#aw-startup-splash *,#aw-startup-splash *:before,#aw-startup-splash *:after{animation:none!important;transition:none!important}#aw-startup-splash .aw-splash-vehicle{clip-path:none;opacity:1;transform:none;filter:brightness(.8) contrast(1.08)}#aw-startup-splash .aw-splash-emblem,#aw-startup-splash .aw-splash-name,#aw-startup-splash .aw-splash-tagline,#aw-startup-splash .aw-splash-latin{opacity:1;transform:none}}
-</style>
+      #aw-startup-splash {
+        position: fixed; inset: 0; z-index: 99999;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; background: #050507; color: #F6F5F1;
+        opacity: 1; visibility: visible; pointer-events: auto;
+        transition: opacity 420ms cubic-bezier(.22,1,.36,1), visibility 420ms ease;
+        font-family: 'Cairo', system-ui, sans-serif;
+      }
+      #aw-startup-splash .aw-splash-stage {
+        position: relative;
+        width: min(100vw, calc(100vh * 9 / 16));
+        width: min(100vw, calc(100dvh * 9 / 16));
+        height: min(100vh, calc(100vw * 16 / 9));
+        height: min(100dvh, calc(100vw * 16 / 9));
+        display: flex; align-items: center; justify-content: center;
+        background: #050507;
+        overflow: hidden;
+      }
+      #aw-startup-splash .aw-splash-stage::after {
+        content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+        box-shadow: inset 0 0 48px 18px #050507;
+      }
+      #aw-startup-splash #aw-splash-video {
+        position: relative; z-index: 1;
+        width: 100%; height: 100%;
+        display: block; object-fit: contain;
+        background: #050507;
+      }
+      #aw-startup-splash .aw-splash-fallback {
+        position: absolute; inset: 0; z-index: 1;
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity 420ms ease, visibility 420ms ease;
+      }
+      #aw-startup-splash.aw-splash-fallback-active #aw-splash-video {
+        opacity: 0; visibility: hidden;
+      }
+      #aw-startup-splash.aw-splash-fallback-active .aw-splash-fallback {
+        opacity: 1; visibility: visible;
+      }
+      #aw-startup-splash .aw-splash-fallback-car {
+        width: 100%; height: 100%; display: block; object-fit: contain;
+        background: #050507;
+      }
+      #aw-startup-splash .aw-splash-fallback-brand {
+        position: absolute; top: 4.1%; left: 50%; transform: translateX(-50%);
+        width: 34%; min-width: 128px;
+        display: flex; flex-direction: column; align-items: center; text-align: center;
+        pointer-events: none;
+      }
+      #aw-startup-splash.aw-splash-fallback-active .aw-splash-fallback-logo {
+        width: 100%; height: auto; display: block;
+        animation: aw-fallback-reveal 900ms cubic-bezier(.16,1,.3,1) both;
+      }
+      #aw-startup-splash .aw-splash-fallback-tagline {
+        margin: 2% 0 0; color: #E8CFA8; font-weight: 700; white-space: nowrap;
+        font-size: clamp(14px, 2.4vh, 21px); line-height: 1.4;
+        text-shadow: 0 2px 10px rgba(0,0,0,.78);
+      }
+      #aw-startup-splash.aw-splash-fallback-active .aw-splash-fallback-tagline {
+        animation: aw-fallback-reveal 800ms 260ms cubic-bezier(.16,1,.3,1) both;
+      }
+      #aw-startup-splash #aw-splash-skip {
+        position: fixed;
+        top: max(18px, env(safe-area-inset-top));
+        left: max(18px, env(safe-area-inset-left));
+        z-index: 3;
+        padding: 7px 15px;
+        border-radius: 6px;
+        border: 1px solid rgba(201,169,107,.32);
+        background: rgba(10,10,12,.58);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: #E6CFA0;
+        font-family: 'Cairo', system-ui, sans-serif;
+        font-size: 12px; font-weight: 600; letter-spacing: .01em;
+        cursor: pointer;
+        opacity: 0;
+        animation: aw-skip-reveal 350ms 550ms ease forwards;
+        transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+      }
+      #aw-startup-splash #aw-splash-skip:hover,
+      #aw-startup-splash #aw-splash-skip:focus-visible {
+        background: rgba(201,169,107,.18);
+        border-color: rgba(230,207,160,.65);
+        color: #FFF6E2;
+        outline: none;
+      }
+      #aw-startup-splash.aw-startup-leaving {
+        opacity: 0; visibility: hidden; pointer-events: none;
+      }
+      @keyframes aw-skip-reveal {
+        from { opacity: 0; }
+        to { opacity: .88; }
+      }
+      @keyframes aw-fallback-reveal {
+        from { opacity: 0; filter: brightness(.88); }
+        to { opacity: 1; filter: brightness(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #aw-startup-splash { transition-duration: 240ms; }
+        #aw-startup-splash #aw-splash-skip { animation: none; opacity: .9; }
+        #aw-startup-splash.aw-splash-fallback-active .aw-splash-fallback-logo,
+        #aw-startup-splash.aw-splash-fallback-active .aw-splash-fallback-tagline { animation: none; opacity: 1; }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -191,18 +270,126 @@
     />
   </head>
   <body>
-    <div id="aw-startup-splash" role="status" aria-label="الوكيل لخدمات الليموزين">
-      <div class="aw-splash-grain" aria-hidden="true"></div><div class="aw-splash-frame" aria-hidden="true"></div>
-      <div class="aw-splash-stage" aria-hidden="true"></div>
-      <div class="aw-splash-content">
-        <div class="aw-splash-vehicle-wrap" aria-hidden="true">
-          <picture><source media="(min-width: 600px)" srcset="/assets/hero_soueast_s07-CZVpk8g2.webp" /><img class="aw-splash-vehicle" src="/assets/hero_soueast_s07_sm-B8RrnkyI.webp" width="1200" height="760" alt="" fetchpriority="high" decoding="async" /></picture>
+    <div id="aw-startup-splash" role="status" aria-label="الوكيل لخدمات الليموزين — رحلة تليق بوجهتك">
+      <div class="aw-splash-stage">
+        <video
+          id="aw-splash-video"
+          src="/splash-reveal.mp4?v=20261202"
+          poster="/splash-poster.jpg?v=20261202"
+          autoplay
+          muted
+          playsinline
+          webkit-playsinline="true"
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+        <div class="aw-splash-fallback" aria-hidden="true">
+          <img class="aw-splash-fallback-car" src="/splash-fallback-car.jpg?v=20261202" alt="" />
+          <div class="aw-splash-fallback-brand">
+            <img class="aw-splash-fallback-logo" src="/brand-lockup.png?v=20261202" alt="" />
+            <p class="aw-splash-fallback-tagline">رحلة تليق بوجهتك</p>
+          </div>
         </div>
-        <img class="aw-splash-emblem" src="/brand-emblem.png?v=20261201" width="72" height="72" alt="" fetchpriority="high" />
-        <p class="aw-splash-name">الوكيل لخدمات الليموزين</p><span class="aw-splash-tagline">رحلتك تبدأ من هنا</span>
-        <span class="aw-splash-latin" dir="ltr">AL WAKEEL LIMOUSINE · SINCE 2014</span>
       </div>
+      <button id="aw-splash-skip" type="button" aria-label="تخطي المشهد الافتتاحي">تخطي</button>
     </div>
+    <script id="aw-startup-splash-script">
+      (function () {
+        var root = document.getElementById('aw-startup-splash');
+        if (!root) return;
+        var video = document.getElementById('aw-splash-video');
+        var skipBtn = document.getElementById('aw-splash-skip');
+        var dismissed = false;
+        var fallbackShown = false;
+        var videoStarted = false;
+        var endCapTimer = null;
+        var stallTimer = null;
+        var hardCapTimer = null;
+
+        function dismiss() {
+          if (dismissed) return;
+          dismissed = true;
+          if (endCapTimer) clearTimeout(endCapTimer);
+          if (stallTimer) clearTimeout(stallTimer);
+          if (hardCapTimer) clearTimeout(hardCapTimer);
+          root.classList.add('aw-startup-leaving');
+          var removeNode = function () {
+            try { if (video && typeof video.pause === 'function') video.pause(); } catch (_) {}
+            if (root.parentNode) root.parentNode.removeChild(root);
+          };
+          root.addEventListener('transitionend', removeNode, { once: true });
+          setTimeout(removeNode, 480);
+        }
+
+        function activateFallback(durationMs) {
+          if (dismissed || fallbackShown) return;
+          fallbackShown = true;
+          if (stallTimer) clearTimeout(stallTimer);
+          try { if (video && typeof video.pause === 'function') video.pause(); } catch (_) {}
+          root.classList.add('aw-splash-fallback-active');
+          endCapTimer = setTimeout(dismiss, durationMs || 2600);
+        }
+
+        if (skipBtn) skipBtn.addEventListener('click', dismiss, { once: true });
+
+        var reducedMotion = typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (reducedMotion || !video) {
+          activateFallback(2100);
+          return;
+        }
+
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+
+        if (video.ended) {
+          dismiss();
+          return;
+        }
+
+        video.addEventListener('ended', dismiss, { once: true });
+        video.addEventListener('error', function () { activateFallback(2600); }, { once: true });
+
+        var onPlaying = function () {
+          if (videoStarted || dismissed || fallbackShown) return;
+          videoStarted = true;
+          if (stallTimer) clearTimeout(stallTimer);
+          endCapTimer = setTimeout(dismiss, 4600);
+        };
+        video.addEventListener('playing', onPlaying, { once: true });
+        video.addEventListener('timeupdate', function () {
+          if (video.currentTime > 0.04) onPlaying();
+        });
+
+        stallTimer = setTimeout(function () {
+          if (!videoStarted && !dismissed) {
+            activateFallback(2500);
+          }
+        }, 2800);
+
+        hardCapTimer = setTimeout(dismiss, 7000);
+
+        var attemptPlay = function () {
+          if (dismissed || fallbackShown || videoStarted) return;
+          try {
+            var p = video.play();
+            if (p && typeof p.catch === 'function') {
+              p.catch(function (err) {
+                if (err && err.name === 'AbortError') return;
+                activateFallback(2600);
+              });
+            }
+          } catch (_) {
+            activateFallback(2600);
+          }
+        };
+
+        video.addEventListener('canplay', attemptPlay, { once: true });
+        attemptPlay();
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

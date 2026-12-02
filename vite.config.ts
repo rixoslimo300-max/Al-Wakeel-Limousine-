@@ -143,7 +143,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: ['brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
+        includeAssets: ['splash-reveal.mp4', 'splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png', 'brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
           name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
@@ -237,6 +237,29 @@ export default defineConfig(({ mode }) => {
       {
         name: 'al-wakeel-static-route-seo',
         configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const rawUrl = (req.url || '/').split('?')[0];
+            if (req.method === 'GET' && rawUrl === '/sw.js') {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+              res.end(
+                "self.addEventListener('install',function(){self.skipWaiting();});" +
+                "self.addEventListener('activate',function(e){e.waitUntil(" +
+                "self.clients.claim()" +
+                ".then(function(){return caches.keys();})" +
+                ".then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})" +
+                ".then(function(){return self.clients.matchAll({includeUncontrolled:true,type:'window'});})" +
+                ".then(function(cs){return self.registration.unregister().then(function(){cs.forEach(function(c){try{c.navigate(c.url);}catch(_){}});});})" +
+                ");});"
+              );
+              return;
+            }
+            if (req.method === 'GET' && req.headers.accept && req.headers.accept.includes('text/html')) {
+              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            }
+            next();
+          });
           server.middlewares.use(async (req, res, next) => {
             const rawUrl = req.url || '/';
             const [pathnameOnly, queryOnly] = rawUrl.split('?');
