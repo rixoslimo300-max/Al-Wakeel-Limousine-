@@ -406,8 +406,8 @@ export async function dispatchAdminNotificationCampaign(params: {
         ...(params.targetRoute ? { targetRoute: params.targetRoute } : {}),
       };
 
-      await setDoc(doc(db, 'customers', recipient.id, 'inbox', campaignId), notifPayload);
-
+      const deliveryRef = doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id);
+      const inboxRef = doc(db, 'customers', recipient.id, 'inbox', campaignId);
       const deliveryPayload: CampaignDelivery = {
         campaignId,
         recipientUid: recipient.id,
@@ -417,11 +417,23 @@ export async function dispatchAdminNotificationCampaign(params: {
         isRead: false,
         readAt: null,
       };
-      await setDoc(
-        doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id),
-        deliveryPayload,
-        { merge: true }
-      );
+
+      // The delivery record is the idempotency authority. It is readable by
+      // authorized campaign admins, unlike the customer's private inbox.
+      // Commit both writes atomically so retries never reset a read receipt.
+      await runTransaction(db, async (transaction) => {
+        const deliverySnapshot = await transaction.get(deliveryRef);
+        if (deliverySnapshot.exists() && deliverySnapshot.data().status === 'sent') {
+          return;
+        }
+
+        transaction.set(inboxRef, notifPayload);
+        if (deliverySnapshot.exists()) {
+          transaction.update(deliveryRef, { status: 'sent', sentAt: now });
+        } else {
+          transaction.set(deliveryRef, deliveryPayload);
+        }
+      });
       return recipient.id;
     })
   );
