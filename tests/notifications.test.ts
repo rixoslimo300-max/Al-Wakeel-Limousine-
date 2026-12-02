@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
+  buildDeterministicOperationalNotificationId,
   deduplicateAndSortNotifications,
   hashStringCompact,
   isValidFirestoreId,
@@ -79,7 +80,7 @@ test('builds deterministic assignment confirmation payloads with vehicle and dri
   assert.ok(payload.body.includes('2,400'));
 });
 
-test('deduplicates notifications sharing the same dedupeKey within the same dispatch minute and sorts newest first', () => {
+test('deduplicates the same durable event across different minutes while preserving distinct revisions', () => {
   const items: UserNotification[] = [
     {
       id: 'n-old',
@@ -98,7 +99,7 @@ test('deduplicates notifications sharing the same dedupeKey within the same disp
       body: 'تم تأكيد الحجز',
       category: 'booking',
       type: 'booking_status',
-      dedupeKey: 'booking:bk1:status:confirmed:',
+      dedupeKey: 'booking:bk1:event:1',
       createdAt: '2026-12-02T10:15:01.000Z',
       senderUid: 'admin-1',
       isRead: false,
@@ -110,18 +111,24 @@ test('deduplicates notifications sharing the same dedupeKey within the same disp
       body: 'تم تأكيد الحجز',
       category: 'booking',
       type: 'booking_status',
-      dedupeKey: 'booking:bk1:status:confirmed:',
-      createdAt: '2026-12-02T10:15:10.000Z',
+      dedupeKey: 'booking:bk1:event:1',
+      createdAt: '2026-12-02T11:15:10.000Z',
       senderUid: 'admin-1',
       isRead: false,
       readAt: null,
     },
   ];
 
+  items.push({
+    id: 'n-next-event', title: 'رحلة قيد التنفيذ', body: 'تحديث جديد', category: 'booking',
+    type: 'booking_status', dedupeKey: 'booking:bk1:event:2',
+    createdAt: '2026-12-02T12:00:00.000Z', senderUid: 'admin-1', isRead: false, readAt: null,
+  });
   const sorted = deduplicateAndSortNotifications(items);
-  assert.equal(sorted.length, 2);
-  assert.equal(sorted[0].id, 'n-dup-2');
-  assert.equal(sorted[1].id, 'n-old');
+  assert.equal(sorted.length, 3);
+  assert.equal(sorted[0].id, 'n-next-event');
+  assert.equal(sorted[1].id, 'n-dup-2');
+  assert.equal(sorted[2].id, 'n-old');
 });
 
 test('validates notification draft fields and recipient selection', () => {
@@ -157,6 +164,13 @@ test('sanitizes Firestore document IDs and validates allowed ID patterns', () =>
   const safeId = sanitizeFirestoreId('booking:123/45?test');
   assert.equal(isValidFirestoreId(safeId), true);
   assert.equal(hashStringCompact('abc'), hashStringCompact('abc'));
+  const eventOne = buildDeterministicOperationalNotificationId('booking:bk1:event:1');
+  const eventOneRetry = buildDeterministicOperationalNotificationId('booking:bk1:event:1');
+  const eventTwo = buildDeterministicOperationalNotificationId('booking:bk1:event:2');
+  assert.equal(eventOne, eventOneRetry);
+  assert.notEqual(eventOne, eventTwo);
+  assert.equal(isValidFirestoreId(eventOne), true);
+  assert.equal(isValidFirestoreId(eventTwo), true);
 });
 
 test('enforces strict exclusion of FCM, VAPID keys, browser Notification permission prompts, and device token registration', () => {
