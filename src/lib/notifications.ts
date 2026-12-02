@@ -163,8 +163,6 @@ export function buildAssignmentNotificationPayload(params: {
   const shortRef = params.booking.id.slice(0, 8);
   const parts = [
     `تم استكمال ترتيبات حجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}).`,
-    params.vehicleModel ? `المركبة المخصصة: ${params.vehicleModel}` : '',
-    params.driverName ? `السائق: ${params.driverName}` : '',
     typeof params.finalPrice === 'number' && params.finalPrice > 0
       ? `السعر النهائي: ${params.finalPrice.toLocaleString('en-US')} ج.م`
       : '',
