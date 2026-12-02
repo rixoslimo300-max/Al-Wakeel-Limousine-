@@ -197,6 +197,23 @@ test('calculates outbound and return prices independently for their own routes',
   assert.equal(outbound.fixedPrice! + returning.fixedPrice!, 1150);
 });
 
+test('an explicit direct route price takes precedence over an earlier bidirectional reverse rule', () => {
+  const reverseFirst = [
+    { ...pricingRules[1], bidirectional: true },
+    { ...pricingRules[0], bidirectional: false },
+  ];
+  const direct = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: reverseFirst,
+  });
+  assert.equal(direct.fixedPrice, 500);
+  assert.equal(direct.matchedRuleId, 'outbound-route');
+});
+
 test('an unlisted return route requires a quote while outbound remains priced', () => {
   const form = baseTransferForm();
   const outbound = calculateTripQuote({
@@ -236,7 +253,11 @@ test('stores return trip as structured booking fields and retains a readable leg
   assert.equal(record.returnPickupLocation, 'مطار برج العرب الدولي');
   assert.equal(record.returnDropoffLocation, 'الإسكندرية');
   assert.equal(record.returnPickupDateTime, '2026-12-05T18:30');
-  assert.equal(record.returnEstimatedPrice, 650);
+  assert.equal(record.outboundPrice, 500);
+  assert.equal(record.outboundPricingType, 'fixed');
+  assert.equal(record.returnPrice, 650);
+  assert.equal(record.returnPricingType, 'fixed');
+  assert.equal('returnEstimatedPrice' in record, false);
   assert.equal(record.returnPricingType, 'fixed');
   assert.match(record.notes, /رحلة عودة/);
 });
