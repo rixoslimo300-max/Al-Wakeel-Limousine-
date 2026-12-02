@@ -112,6 +112,19 @@ export interface Booking {
   returnPricingType?: 'fixed' | 'quote_required';
 }
 
+export interface BookingOperation {
+  bookingId: string;
+  assignedFleetVehicleId: string;
+  assignedVehicleModel: string;
+  assignedVehiclePlate: string;
+  assignedDriverId: string;
+  assignedDriverName: string;
+  assignmentStatus: 'unassigned' | 'partial' | 'assigned';
+  assignedByUid: string;
+  assignedByEmail: string;
+  assignmentUpdatedAt: string;
+}
+
 export interface FleetVehicle {
   id: string;
   make: string;
