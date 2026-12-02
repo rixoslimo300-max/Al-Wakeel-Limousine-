@@ -79,7 +79,7 @@ async function run(env) {
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
   const now=Date.now();
-  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now;
+  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-5*60*1000;
   for(const doc of bookingDocs) {
     const id=doc.name.split("/").pop();
     const status=val(doc,"status");
