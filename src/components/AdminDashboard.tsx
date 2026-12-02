@@ -31,7 +31,7 @@ import {
 import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
-  sendOperationalBookingNotification,
+  updateBookingAndDispatchNotification,
 } from '../lib/notifications';
 
 interface AdminDashboardProps {
@@ -232,35 +232,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleUpdateStatus = async (bookingId: string, status: BookingStatus) => {
     if (!canManageBookings) return;
-    const targetBooking = bookings.find((b) => b.id === bookingId);
-    if (targetBooking && targetBooking.status === status) return;
+    const targetBooking = bookings.find((booking) => booking.id === bookingId);
+    if (!targetBooking) {
+      showNotice('error', 'لم يتم العثور على الحجز؛ حدّث القائمة وحاول مرة أخرى.');
+      return;
+    }
+    if (targetBooking.status === status) return;
+
     try {
-      await updateDoc(doc(db, 'bookings', bookingId), { status });
-      let notificationSent = false;
-      if (targetBooking?.customerId && auth.currentUser?.uid) {
-        try {
-          const result = await sendOperationalBookingNotification({
-            customerId: targetBooking.customerId,
-            payload: buildBookingStatusNotificationPayload({
-              booking: targetBooking,
-              nextStatus: status,
-              senderUid: auth.currentUser.uid,
-            }),
-          });
-          notificationSent = result.dispatched;
-        } catch {
-          notificationSent = false;
-        }
+      if (targetBooking.customerId && auth.currentUser?.uid) {
+        const result = await updateBookingAndDispatchNotification({
+          bookingId,
+          customerId: targetBooking.customerId,
+          bookingPatch: { status },
+          buildNotification: (current) =>
+            current.status === status
+              ? null
+              : buildBookingStatusNotificationPayload({
+                  booking: current,
+                  nextStatus: status,
+                  senderUid: auth.currentUser!.uid,
+                }),
+        });
+        showNotice(
+          'success',
+          result.notificationCreated
+            ? 'تم تحديث حالة الطلب وإضافة إشعار لحساب العميل.'
+            : 'الحجز محدّث بالفعل؛ لم يتم إنشاء إشعار مكرر.'
+        );
+      } else {
+        await updateDoc(doc(db, 'bookings', bookingId), { status });
+        showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
       }
-      showNotice(
-        'success',
-        notificationSent
-          ? 'تم تحديث حالة الطلب وإرسال إشعار لحساب العميل.'
-          : 'تم تحديث حالة الطلب بنجاح.'
-      );
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
-        showNotice('error', 'تعذر الاتصال بالخادم. يرجى المحاولة عند استعادة الاتصال.');
+        showNotice('error', 'تعذر الاتصال بالخادم. لم يتم تأكيد التحديث؛ أعد المحاولة عند عودة الاتصال.');
       } else {
         showNotice('error', 'تعذر تحديث الحالة. تأكد من صلاحيات الإدارة.');
         try {
@@ -300,53 +306,59 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         assignmentStatus: resolvedAssignmentStatus,
       };
 
-      await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
-
-      let notificationSent = false;
+      let notificationCreated = false;
       if (selectedBooking.customerId && auth.currentUser?.uid) {
-        try {
-          if (resolvedAssignmentStatus === 'assigned') {
-            const res = await sendOperationalBookingNotification({
-              customerId: selectedBooking.customerId,
-              payload: buildAssignmentNotificationPayload({
-                booking: selectedBooking,
-                vehicleModel: assignedVehicleInput.trim(),
-                driverName: assignedDriverInput.trim(),
-                finalPrice: Number(finalPriceInput),
-                priceNotes: priceNotesInput,
-                senderUid: auth.currentUser.uid,
-              }),
-            });
-            notificationSent = res.dispatched;
-          } else if (
-            nextStatus !== selectedBooking.status ||
-            Number(finalPriceInput) !== selectedBooking.finalAgreedPrice
-          ) {
-            const res = await sendOperationalBookingNotification({
-              customerId: selectedBooking.customerId,
-              payload: buildBookingStatusNotificationPayload({
-                booking: { ...selectedBooking, finalAgreedPrice: Number(finalPriceInput) },
-                nextStatus,
-                senderUid: auth.currentUser.uid,
-              }),
-            });
-            notificationSent = res.dispatched;
-          }
-        } catch {
-          notificationSent = false;
-        }
+        const result = await updateBookingAndDispatchNotification({
+          bookingId: selectedBooking.id,
+          customerId: selectedBooking.customerId,
+          bookingPatch: payload,
+          buildNotification: (current) => {
+            if (resolvedAssignmentStatus === 'assigned') {
+              const assignmentChanged =
+                current.assignmentStatus !== 'assigned' ||
+                current.assignedVehicleModel !== assignedVehicleInput.trim() ||
+                current.assignedDriverId !== assignedDriverIdInput.trim() ||
+                current.assignedDriverName !== assignedDriverInput.trim() ||
+                current.finalAgreedPrice !== Number(finalPriceInput) ||
+                (current.priceNotes || '') !== priceNotesInput;
+              return assignmentChanged
+                ? buildAssignmentNotificationPayload({
+                    booking: current,
+                    vehicleModel: assignedVehicleInput.trim(),
+                    driverName: assignedDriverInput.trim(),
+                    finalPrice: Number(finalPriceInput),
+                    priceNotes: priceNotesInput,
+                    senderUid: auth.currentUser!.uid,
+                  })
+                : null;
+            }
+
+            const statusChanged = current.status !== nextStatus;
+            const priceChanged = current.finalAgreedPrice !== Number(finalPriceInput);
+            return statusChanged || priceChanged
+              ? buildBookingStatusNotificationPayload({
+                  booking: { ...current, finalAgreedPrice: Number(finalPriceInput) },
+                  nextStatus,
+                  senderUid: auth.currentUser!.uid,
+                })
+              : null;
+          },
+        });
+        notificationCreated = result.notificationCreated;
+      } else {
+        await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
       }
 
       setSelectedBooking(null);
       showNotice(
         'success',
-        notificationSent
-          ? 'تم حفظ بيانات التسعير والتخصيص وإشعار حساب العميل.'
-          : 'تم حفظ بيانات التسعير والتخصيص.'
+        notificationCreated
+          ? 'تم حفظ بيانات التسعير والتخصيص وإضافة إشعار لحساب العميل.'
+          : 'تم حفظ بيانات التسعير والتخصيص دون إنشاء إشعار مكرر.'
       );
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
-        showNotice('error', 'تعذر الحفظ في وضع عدم الاتصال.');
+        showNotice('error', 'تعذر الحفظ في وضع عدم الاتصال. لم يتم تأكيد العملية؛ أعد المحاولة عند عودة الاتصال.');
       } else {
         showNotice('error', 'حدث خطأ أثناء حفظ البيانات.');
         try {
