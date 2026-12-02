@@ -619,6 +619,116 @@ describe("Super Admin controlled admin registry", () => {
       createdAt: "2026-11-30T10:00:00.000Z", senderUid: "manager-uid", isRead: false, readAt: null,
     }));
   });
+
+  it("prevents customers from forging administrative notifications for themselves or others", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-2"), { displayName: "Customer Two" });
+    });
+    const forgedPayload = {
+      title: "إشعار مزور",
+      body: "محاولة انتحال صفة الإدارة.",
+      category: "booking",
+      type: "booking_status",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      senderUid: OWNER_UID,
+      isRead: false,
+      readAt: null,
+    };
+    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/forged-self"), forgedPayload));
+    await assertFails(setDoc(doc(ownerDb(), "customers/customer-uid-2/inbox/forged-other"), forgedPayload));
+  });
+
+  it("allows bookings.manage to send operational booking notifications only for the booking owner", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Ops Manager",
+        role: "operations", active: true, permissions: ["bookings.manage"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-ops-1"), validBooking(OWNER_UID));
+    });
+
+    const validBookingAlert = {
+      title: "تحديث حالة الحجز",
+      body: "تم تأكيد رحلتك بنجاح.",
+      category: "booking",
+      type: "booking_status",
+      bookingId: "booking-ops-1",
+      targetRoute: "my-bookings",
+      targetScope: "booking_event",
+      dedupeKey: "booking:booking-ops-1:status:confirmed",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      senderUid: "manager-uid",
+      isRead: false,
+      readAt: null,
+    };
+
+    await assertSucceeds(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/ops-alert-1"), validBookingAlert));
+    // Must deny sending a booking notification tied to OWNER_UID's booking into OTHER_UID's inbox
+    await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-2/inbox/ops-alert-mismatch"), validBookingAlert));
+    // Must deny sending generic admin_message using only bookings.manage
+    await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/ops-admin-msg"), {
+      ...validBookingAlert,
+      type: "admin_message",
+    }));
+  });
+
+  it("enforces admin-only campaign management and strict owner-only delivery read receipts", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Campaign Manager",
+        role: "manager", active: true, permissions: ["messages.send", "members.read"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+      await setDoc(doc(context.firestore(), "customers/customer-uid-2"), { displayName: "Customer Two" });
+    });
+
+    const campaign = {
+      id: "camp-1",
+      title: "تحديث هام",
+      body: "رسالة للحسابات المختارة",
+      category: "general",
+      type: "admin_message",
+      targetScope: "group",
+      senderUid: "manager-uid",
+      senderEmail: "manager@example.com",
+      recipientCount: 2,
+      deliveredCount: 0,
+      failedCount: 0,
+      createdAt: "2026-12-01T10:00:00.000Z",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+
+    await assertSucceeds(setDoc(doc(managerDb(), "notificationCampaigns/camp-1"), campaign));
+    await assertFails(setDoc(doc(ownerDb(), "notificationCampaigns/camp-forged"), {
+      ...campaign, id: "camp-forged", senderUid: OWNER_UID,
+    }));
+    await assertFails(getDoc(doc(ownerDb(), "notificationCampaigns/camp-1")));
+
+    const delivery = {
+      campaignId: "camp-1",
+      recipientUid: OWNER_UID,
+      recipientName: "Customer One",
+      status: "sent",
+      sentAt: "2026-12-01T10:00:00.000Z",
+      isRead: false,
+      readAt: null,
+    };
+
+    await assertSucceeds(setDoc(doc(managerDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), delivery));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), {
+      isRead: true,
+      readAt: "2026-12-01T10:05:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(otherDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), {
+      isRead: true,
+      readAt: "2026-12-01T10:06:00.000Z",
+    }));
+    await assertFails(getDocs(collection(ownerDb(), "notificationCampaigns/camp-1/deliveries")));
+    await assertSucceeds(getDocs(collection(managerDb(), "notificationCampaigns/camp-1/deliveries")));
+  });
 });
 
 });

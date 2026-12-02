@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  buildAssignmentNotificationPayload,
+  buildBookingStatusNotificationPayload,
+  deduplicateAndSortNotifications,
+  hashStringCompact,
+  isValidFirestoreId,
+  resolveNotificationType,
+  sanitizeFirestoreId,
+  validateNotificationDraft,
+} from '../src/lib/notifications';
+import type { UserNotification } from '../src/types';
+
+function collectTextFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    if (entry === 'node_modules' || entry === 'dist' || entry === '.git') continue;
+    const full = join(dir, entry);
+    const stat = statSync(full);
+    if (stat.isDirectory()) {
+      out.push(...collectTextFiles(full));
+    } else if (/\.(ts|tsx|js|jsx|mjs|cjs|html)$/.test(entry)) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+test('builds deterministic booking status payloads bounded to Firestore schema limits', () => {
+  const payload = buildBookingStatusNotificationPayload({
+    booking: {
+      id: 'booking_1234567890',
+      customerId: 'uid-user-1',
+      pickupLocation: 'الإسكندرية',
+      dropoffLocation: 'مطار برج العرب الدولي',
+      finalAgreedPrice: 950,
+    },
+    nextStatus: 'quote_provided',
+    senderUid: 'admin-uid-1',
+    createdAt: '2026-12-02T10:00:00.000Z',
+  });
+
+  assert.equal(payload.type, 'booking_status');
+  assert.equal(payload.category, 'booking');
+  assert.equal(payload.bookingId, 'booking_1234567890');
+  assert.equal(payload.targetRoute, 'my-bookings');
+  assert.equal(payload.isRead, false);
+  assert.equal(payload.readAt, null);
+  assert.ok(payload.title.length > 0 && payload.title.length <= 120);
+  assert.ok(payload.body.length > 0 && payload.body.length <= 2000);
+  assert.ok(payload.body.includes('950'));
+  assert.equal(payload.dedupeKey, 'booking:booking_1234567890:status:quote_provided:950');
+});
+
+test('builds deterministic assignment confirmation payloads with vehicle and driver details', () => {
+  const payload = buildAssignmentNotificationPayload({
+    booking: {
+      id: 'booking_abc999',
+      customerId: 'uid-user-2',
+      pickupLocation: 'القاهرة',
+      dropoffLocation: 'الساحل الشمالي',
+    },
+    vehicleModel: 'Kia Sportage',
+    driverName: 'أحمد محمد',
+    finalPrice: 2400,
+    priceNotes: 'الالتزام بالموعد المحدد',
+    senderUid: 'admin-uid-1',
+    createdAt: '2026-12-02T11:00:00.000Z',
+  });
+
+  assert.equal(payload.type, 'assignment_confirmed');
+  assert.equal(payload.category, 'booking');
+  assert.equal(payload.targetRoute, 'my-bookings');
+  assert.ok(payload.body.includes('Kia Sportage'));
+  assert.ok(payload.body.includes('أحمد محمد'));
+  assert.ok(payload.body.includes('2,400'));
+});
+
+test('deduplicates notifications sharing the same dedupeKey within the same dispatch minute and sorts newest first', () => {
+  const items: UserNotification[] = [
+    {
+      id: 'n-old',
+      title: 'أول إشعار',
+      body: 'محتوى قديم',
+      category: 'general',
+      type: 'admin_message',
+      createdAt: '2026-12-01T08:00:00.000Z',
+      senderUid: 'admin-1',
+      isRead: true,
+      readAt: '2026-12-01T08:05:00.000Z',
+    },
+    {
+      id: 'n-dup-1',
+      title: 'حجز مؤكد',
+      body: 'تم تأكيد الحجز',
+      category: 'booking',
+      type: 'booking_status',
+      dedupeKey: 'booking:bk1:status:confirmed:',
+      createdAt: '2026-12-02T10:15:01.000Z',
+      senderUid: 'admin-1',
+      isRead: false,
+      readAt: null,
+    },
+    {
+      id: 'n-dup-2',
+      title: 'حجز مؤكد',
+      body: 'تم تأكيد الحجز',
+      category: 'booking',
+      type: 'booking_status',
+      dedupeKey: 'booking:bk1:status:confirmed:',
+      createdAt: '2026-12-02T10:15:10.000Z',
+      senderUid: 'admin-1',
+      isRead: false,
+      readAt: null,
+    },
+  ];
+
+  const sorted = deduplicateAndSortNotifications(items);
+  assert.equal(sorted.length, 2);
+  assert.equal(sorted[0].id, 'n-dup-2');
+  assert.equal(sorted[1].id, 'n-old');
+});
+
+test('validates notification draft fields and recipient selection', () => {
+  assert.equal(
+    validateNotificationDraft({ title: '', body: 'مرحبا', recipientIds: ['u1'] }).valid,
+    false
+  );
+  assert.equal(
+    validateNotificationDraft({ title: 'عنوان', body: '', recipientIds: ['u1'] }).valid,
+    false
+  );
+  assert.equal(
+    validateNotificationDraft({ title: 'عنوان', body: 'نص', recipientIds: [] }).valid,
+    false
+  );
+  assert.equal(
+    validateNotificationDraft({ title: 'عنوان', body: 'نص', recipientIds: ['u1', 'u2'] }).valid,
+    true
+  );
+});
+
+test('resolves legacy inbox categories into modern notification types cleanly', () => {
+  assert.equal(resolveNotificationType({ category: 'booking' }), 'booking_status');
+  assert.equal(resolveNotificationType({ category: 'service_update' }), 'operational_alert');
+  assert.equal(resolveNotificationType({ category: 'offer' }), 'admin_message');
+  assert.equal(
+    resolveNotificationType({ category: 'booking', type: 'assignment_confirmed' }),
+    'assignment_confirmed'
+  );
+});
+
+test('sanitizes Firestore document IDs and validates allowed ID patterns', () => {
+  const safeId = sanitizeFirestoreId('booking:123/45?test');
+  assert.equal(isValidFirestoreId(safeId), true);
+  assert.equal(hashStringCompact('abc'), hashStringCompact('abc'));
+});
+
+test('enforces strict exclusion of FCM, VAPID keys, browser Notification permission prompts, and device token registration', () => {
+  const roots = ['src', 'public', 'functions', 'index.html', 'vite.config.ts'];
+  const files: string[] = [];
+  for (const target of roots) {
+    const abs = join(process.cwd(), target);
+    const st = statSync(abs);
+    if (st.isDirectory()) files.push(...collectTextFiles(abs));
+    else files.push(abs);
+  }
+
+  const forbiddenPatterns: Array<[string, RegExp]> = [
+    ['firebase/messaging import', /firebase\/messaging/],
+    ['getMessaging call', /\bgetMessaging\s*\(/],
+    ['getToken call', /\bgetToken\s*\(/],
+    ['onBackgroundMessage call', /\bonBackgroundMessage\s*\(/],
+    ['Notification.requestPermission', /Notification\.requestPermission/],
+    ['new Notification constructor', /\bnew\s+Notification\s*\(/],
+    ['vapidKey reference', /\bvapidKey\b/i],
+    ['fcmToken / deviceToken storage', /\b(fcmToken|deviceToken|deviceSubscription)\b/i],
+  ];
+
+  for (const file of files) {
+    const content = readFileSync(file, 'utf8');
+    for (const [label, pattern] of forbiddenPatterns) {
+      assert.doesNotMatch(
+        content,
+        pattern,
+        `Forbidden push/device-registration pattern (${label}) found in ${file}`
+      );
+    }
+  }
+});

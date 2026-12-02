@@ -112,3 +112,55 @@ export interface Driver {
   vehicleAssigned: string;
   status: 'available' | 'on_trip' | 'offline';
 }
+
+export type NotificationCategory = 'general' | 'booking' | 'offer' | 'service_update';
+export type NotificationType =
+  | 'booking_status'
+  | 'assignment_confirmed'
+  | 'admin_message'
+  | 'operational_alert';
+export type NotificationTargetScope = 'single_user' | 'group' | 'all_users' | 'booking_event';
+export type NotificationRouteTarget = 'my-bookings' | 'profile';
+
+export interface UserNotification {
+  id: string;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  type?: NotificationType;
+  createdAt: string;
+  senderUid: string;
+  isRead: boolean;
+  readAt?: string | null;
+  campaignId?: string;
+  bookingId?: string;
+  targetRoute?: NotificationRouteTarget;
+  dedupeKey?: string;
+  targetScope?: NotificationTargetScope;
+}
+
+export interface NotificationCampaign {
+  id: string;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  type: NotificationType;
+  targetScope: 'single_user' | 'group' | 'all_users';
+  senderUid: string;
+  senderEmail: string;
+  recipientCount: number;
+  deliveredCount: number;
+  failedCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CampaignDelivery {
+  campaignId: string;
+  recipientUid: string;
+  recipientName: string;
+  status: 'sent' | 'failed';
+  sentAt: string;
+  isRead: boolean;
+  readAt?: string | null;
+}

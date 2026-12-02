@@ -1,0 +1,253 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { onIdTokenChanged, User } from 'firebase/auth';
+import {
+  auth,
+  handleFirestoreError,
+  isOfflineOrNetworkError,
+  onSnapshot,
+  OperationType,
+} from '../lib/firebase';
+import {
+  clearSyncedAccountCache,
+  deduplicateAndSortNotifications,
+  getNotificationsCollectionRef,
+  markAllUserNotificationsAsRead,
+  markUserNotificationAsRead,
+  syncAuthenticatedCustomerAccount,
+} from '../lib/notifications';
+import type { UserNotification } from '../types';
+
+export interface NotificationContextValue {
+  user: User | null;
+  isRegisteredUser: boolean;
+  notifications: UserNotification[];
+  unreadCount: number;
+  loading: boolean;
+  offlineMode: boolean;
+  error: string | null;
+  latestLiveNotification: UserNotification | null;
+  dismissLiveAlert: () => void;
+  markAsRead: (notification: UserNotification) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
+  reconnectTick: number;
+  retryConnection: () => void;
+}
+
+const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
+
+export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [notifications, setNotifications] = useState<UserNotification[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [offlineMode, setOfflineMode] = useState<boolean>(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [latestLiveNotification, setLatestLiveNotification] = useState<UserNotification | null>(null);
+  const [reconnectTick, setReconnectTick] = useState<number>(0);
+
+  const activeUidRef = useRef<string | null>(null);
+  const initialSnapshotDoneRef = useRef<boolean>(false);
+  const knownIdsRef = useRef<Set<string>>(new Set());
+
+  const isRegisteredUser = Boolean(user && !user.isAnonymous);
+
+  useEffect(() => {
+    const unsubscribe = onIdTokenChanged(auth, (currentUser) => {
+      const nextUid = currentUser && !currentUser.isAnonymous ? currentUser.uid : null;
+      if (activeUidRef.current !== nextUid) {
+        activeUidRef.current = nextUid;
+        initialSnapshotDoneRef.current = false;
+        knownIdsRef.current = new Set();
+        setNotifications([]);
+        setLatestLiveNotification(null);
+        setError(null);
+      }
+      if (!currentUser) {
+        clearSyncedAccountCache();
+      }
+      setUser(currentUser);
+      if (currentUser && !currentUser.isAnonymous) {
+        void syncAuthenticatedCustomerAccount(currentUser);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      setOfflineMode(false);
+      setReconnectTick((tick) => tick + 1);
+    };
+    const handleOffline = () => {
+      setOfflineMode(true);
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!user || user.isAnonymous) {
+      setNotifications([]);
+      setLoading(false);
+      setError(null);
+      setLatestLiveNotification(null);
+      return;
+    }
+
+    const uid = user.uid;
+    setLoading(true);
+    setError(null);
+    const inboxPath = `customers/${uid}/inbox`;
+
+    const unsubscribe = onSnapshot(
+      getNotificationsCollectionRef(uid),
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        if (activeUidRef.current !== uid) return;
+
+        const rawItems = snapshot.docs.map(
+          (docSnap) => ({ id: docSnap.id, ...docSnap.data() }) as UserNotification
+        );
+        const sorted = deduplicateAndSortNotifications(rawItems);
+
+        if (!initialSnapshotDoneRef.current) {
+          initialSnapshotDoneRef.current = true;
+          knownIdsRef.current = new Set(sorted.map((item) => item.id));
+        } else {
+          const newlyArrived = sorted.find(
+            (item) => !item.isRead && !knownIdsRef.current.has(item.id)
+          );
+          sorted.forEach((item) => knownIdsRef.current.add(item.id));
+          if (newlyArrived) {
+            setLatestLiveNotification(newlyArrived);
+          }
+        }
+
+        setNotifications(sorted);
+        setOfflineMode(
+          typeof navigator !== 'undefined' && !navigator.onLine ? true : false
+        );
+        setLoading(false);
+        setError(null);
+      },
+      (snapshotErr) => {
+        if (activeUidRef.current !== uid) return;
+        setLoading(false);
+        if (isOfflineOrNetworkError(snapshotErr)) {
+          setOfflineMode(true);
+          return;
+        }
+        setError('تعذر مزامنة الإشعارات حاليًا. تحقق من الصلاحيات أو أعد المحاولة.');
+        try {
+          handleFirestoreError(snapshotErr, OperationType.LIST, inboxPath);
+        } catch {
+          // Structured FirestoreErrorInfo already logged by handleFirestoreError
+        }
+      }
+    );
+
+    return () => {
+      unsubscribe();
+    };
+  }, [user, reconnectTick]);
+
+  const unreadCount = useMemo(
+    () => notifications.filter((item) => !item.isRead).length,
+    [notifications]
+  );
+
+  const dismissLiveAlert = useCallback(() => {
+    setLatestLiveNotification(null);
+  }, []);
+
+  const markAsRead = useCallback(
+    async (notification: UserNotification) => {
+      if (!user || user.isAnonymous || notification.isRead) return;
+      try {
+        await markUserNotificationAsRead(user.uid, notification);
+        if (latestLiveNotification?.id === notification.id) {
+          setLatestLiveNotification(null);
+        }
+      } catch (err) {
+        if (isOfflineOrNetworkError(err)) {
+          setOfflineMode(true);
+          setError('لا يمكن تحديث حالة الإشعار أثناء انقطاع الاتصال.');
+        } else {
+          setError('تعذر تحديث حالة قراءة الإشعار.');
+        }
+      }
+    },
+    [user, latestLiveNotification]
+  );
+
+  const markAllAsRead = useCallback(async () => {
+    if (!user || user.isAnonymous) return;
+    try {
+      const result = await markAllUserNotificationsAsRead(user.uid, notifications);
+      setLatestLiveNotification(null);
+      if (result.failedCount > 0) {
+        setError('تعذر تحديث بعض الإشعارات. أعد المحاولة بعد استقرار الاتصال.');
+      }
+    } catch (err) {
+      if (isOfflineOrNetworkError(err)) {
+        setOfflineMode(true);
+        setError('لا يمكن تحديث الإشعارات أثناء انقطاع الاتصال.');
+      } else {
+        setError('تعذر تحديث حالة قراءة الإشعارات.');
+      }
+    }
+  }, [user, notifications]);
+
+  const retryConnection = useCallback(() => {
+    setError(null);
+    setReconnectTick((tick) => tick + 1);
+  }, []);
+
+  const value = useMemo<NotificationContextValue>(
+    () => ({
+      user,
+      isRegisteredUser,
+      notifications,
+      unreadCount,
+      loading,
+      offlineMode,
+      error,
+      latestLiveNotification,
+      dismissLiveAlert,
+      markAsRead,
+      markAllAsRead,
+      reconnectTick,
+      retryConnection,
+    }),
+    [
+      user,
+      isRegisteredUser,
+      notifications,
+      unreadCount,
+      loading,
+      offlineMode,
+      error,
+      latestLiveNotification,
+      dismissLiveAlert,
+      markAsRead,
+      markAllAsRead,
+      reconnectTick,
+      retryConnection,
+    ]
+  );
+
+  return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
+};
+
+export function useNotifications(): NotificationContextValue {
+  const ctx = useContext(NotificationContext);
+  if (!ctx) {
+    throw new Error('useNotifications must be used inside a NotificationProvider.');
+  }
+  return ctx;
+}

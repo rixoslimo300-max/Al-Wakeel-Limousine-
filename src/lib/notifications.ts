@@ -1,0 +1,536 @@
+import type { User } from 'firebase/auth';
+import {
+  collection,
+  db,
+  doc,
+  handleFirestoreError,
+  isOfflineOrNetworkError,
+  OperationType,
+  setDoc,
+  updateDoc,
+} from './firebase';
+import type {
+  Booking,
+  BookingStatus,
+  CampaignDelivery,
+  NotificationCategory,
+  NotificationRouteTarget,
+  NotificationTargetScope,
+  NotificationType,
+  UserNotification,
+} from '../types';
+
+export const BOOKING_STATUS_LABELS_AR: Record<BookingStatus, string> = {
+  pending_review: 'قيد المراجعة والتحقق',
+  quote_provided: 'تم إصدار عرض السعر',
+  pending_customer_approval: 'بانتظار موافقتك',
+  confirmed: 'حجز مؤكد',
+  in_progress: 'الرحلة قيد التنفيذ',
+  completed: 'رحلة مكتملة',
+  cancelled: 'حجز ملغى',
+};
+
+export const NOTIFICATION_TYPE_LABELS_AR: Record<NotificationType, string> = {
+  booking_status: 'تحديث الحجز',
+  assignment_confirmed: 'تخصيص المركبة والسائق',
+  admin_message: 'رسالة من الإدارة',
+  operational_alert: 'تنبيه تشغيلي',
+};
+
+export const NOTIFICATION_CATEGORY_LABELS_AR: Record<NotificationCategory, string> = {
+  general: 'رسالة عامة',
+  booking: 'تحديث حجز',
+  offer: 'عرض خاص',
+  service_update: 'تحديث خدمة',
+};
+
+const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
+const recentOperationalKeys = new Map<string, number>();
+
+export function sanitizeFirestoreId(raw: string, fallbackPrefix = 'notif'): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+  if (!cleaned) {
+    return `${fallbackPrefix}-${Date.now()}`.slice(0, 128);
+  }
+  return cleaned.slice(0, 128);
+}
+
+export function isValidFirestoreId(value: string): boolean {
+  return VALID_ID_REGEX.test(value);
+}
+
+export function hashStringCompact(input: string): string {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export function buildBookingOperationalDedupeKey(params: {
+  bookingId: string;
+  eventKind: 'status' | 'assignment' | 'quote';
+  signature: string;
+}): string {
+  return `booking:${params.bookingId}:${params.eventKind}:${params.signature}`.slice(0, 160);
+}
+
+export function buildDeterministicOperationalNotificationId(
+  dedupeKey: string,
+  operationNonce?: string
+): string {
+  const digest = hashStringCompact(dedupeKey);
+  const suffix = operationNonce ? `_${sanitizeFirestoreId(operationNonce, 'op').slice(0, 24)}` : '';
+  return sanitizeFirestoreId(`op_${digest}${suffix}`, 'op');
+}
+
+export function buildBookingStatusNotificationPayload(params: {
+  booking: Pick<
+    Booking,
+    'id' | 'customerId' | 'pickupLocation' | 'dropoffLocation' | 'finalAgreedPrice'
+  >;
+  nextStatus: BookingStatus;
+  senderUid: string;
+  createdAt?: string;
+}): Omit<UserNotification, 'id'> {
+  const createdAt = params.createdAt || new Date().toISOString();
+  const shortRef = params.booking.id.slice(0, 8);
+  const statusLabel = BOOKING_STATUS_LABELS_AR[params.nextStatus] || params.nextStatus;
+  const priceLine =
+    params.nextStatus === 'quote_provided' &&
+    typeof params.booking.finalAgreedPrice === 'number' &&
+    params.booking.finalAgreedPrice > 0
+      ? `\nالسعر المعتمد: ${params.booking.finalAgreedPrice.toLocaleString('en-US')} ج.م.`
+      : '';
+
+  const body = `تم تحديث حالة حجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}) إلى: ${statusLabel}.${priceLine}`.slice(
+    0,
+    2000
+  );
+
+  return {
+    title: `تحديث حالة الحجز #${shortRef}: ${statusLabel}`.slice(0, 120),
+    body,
+    category: 'booking',
+    type: 'booking_status',
+    createdAt,
+    senderUid: params.senderUid,
+    isRead: false,
+    readAt: null,
+    bookingId: params.booking.id,
+    targetRoute: 'my-bookings',
+    targetScope: 'booking_event',
+    dedupeKey: buildBookingOperationalDedupeKey({
+      bookingId: params.booking.id,
+      eventKind: 'status',
+      signature: `${params.nextStatus}:${params.booking.finalAgreedPrice ?? ''}`,
+    }),
+  };
+}
+
+export function buildAssignmentNotificationPayload(params: {
+  booking: Pick<
+    Booking,
+    'id' | 'customerId' | 'pickupLocation' | 'dropoffLocation'
+  >;
+  vehicleModel: string;
+  driverName: string;
+  finalPrice?: number;
+  priceNotes?: string;
+  senderUid: string;
+  createdAt?: string;
+}): Omit<UserNotification, 'id'> {
+  const createdAt = params.createdAt || new Date().toISOString();
+  const shortRef = params.booking.id.slice(0, 8);
+  const parts = [
+    `تم تأكيد التخصيص التشغيلي لحجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}).`,
+    params.vehicleModel ? `المركبة المخصصة: ${params.vehicleModel}` : '',
+    params.driverName ? `السائق: ${params.driverName}` : '',
+    typeof params.finalPrice === 'number' && params.finalPrice > 0
+      ? `السعر النهائي: ${params.finalPrice.toLocaleString('en-US')} ج.م`
+      : '',
+    params.priceNotes?.trim() ? `ملاحظات: ${params.priceNotes.trim()}` : '',
+  ].filter(Boolean);
+
+  return {
+    title: `تأكيد المركبة والسائق للحجز #${shortRef}`.slice(0, 120),
+    body: parts.join('\n').slice(0, 2000),
+    category: 'booking',
+    type: 'assignment_confirmed',
+    createdAt,
+    senderUid: params.senderUid,
+    isRead: false,
+    readAt: null,
+    bookingId: params.booking.id,
+    targetRoute: 'my-bookings',
+    targetScope: 'booking_event',
+    dedupeKey: buildBookingOperationalDedupeKey({
+      bookingId: params.booking.id,
+      eventKind: 'assignment',
+      signature: `${params.vehicleModel}|${params.driverName}|${params.finalPrice ?? ''}`,
+    }),
+  };
+}
+
+export function deduplicateAndSortNotifications(items: UserNotification[]): UserNotification[] {
+  const byKey = new Map<string, UserNotification>();
+  for (const item of items) {
+    const key = item.dedupeKey ? `${item.dedupeKey}::${item.createdAt.slice(0, 16)}` : item.id;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, item);
+      continue;
+    }
+    const existingTime = Date.parse(existing.createdAt) || 0;
+    const nextTime = Date.parse(item.createdAt) || 0;
+    if (nextTime > existingTime) {
+      byKey.set(key, item);
+    } else if (nextTime === existingTime && existing.isRead && !item.isRead) {
+      byKey.set(key, item);
+    }
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => {
+    const diff = (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
+    return diff !== 0 ? diff : b.id.localeCompare(a.id);
+  });
+}
+
+export function resolveNotificationType(notification: Partial<UserNotification>): NotificationType {
+  if (notification.type) return notification.type;
+  if (notification.category === 'booking') return 'booking_status';
+  if (notification.category === 'service_update') return 'operational_alert';
+  return 'admin_message';
+}
+
+export function formatNotificationDateTime(value?: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleString('ar-EG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function validateNotificationDraft(input: {
+  title: string;
+  body: string;
+  recipientIds: string[];
+}): { valid: boolean; reason?: string } {
+  if (!input.title.trim()) {
+    return { valid: false, reason: 'أدخل عنوان الإشعار.' };
+  }
+  if (input.title.trim().length > 120) {
+    return { valid: false, reason: 'يجب ألا يتجاوز عنوان الإشعار 120 حرفًا.' };
+  }
+  if (!input.body.trim()) {
+    return { valid: false, reason: 'أدخل نص الإشعار.' };
+  }
+  if (input.body.trim().length > 2000) {
+    return { valid: false, reason: 'يجب ألا يتجاوز نص الإشعار 2000 حرف.' };
+  }
+  if (!input.recipientIds.length) {
+    return { valid: false, reason: 'حدد مستلمًا واحدًا على الأقل.' };
+  }
+  return { valid: true };
+}
+
+const syncedAccountUids = new Set<string>();
+
+export async function syncAuthenticatedCustomerAccount(user: User | null): Promise<void> {
+  if (!user || user.isAnonymous) return;
+  if (syncedAccountUids.has(user.uid)) return;
+
+  const displayName = (user.displayName || user.email?.split('@')[0] || 'عميل الوكيل')
+    .trim()
+    .slice(0, 80);
+
+  const payload: Record<string, string> = {
+    displayName,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (typeof user.email === 'string' && user.email.trim().length > 0 && user.emailVerified) {
+    payload.email = user.email.trim();
+  }
+
+  try {
+    await setDoc(doc(db, 'customers', user.uid), payload, { merge: true });
+    syncedAccountUids.add(user.uid);
+  } catch (error) {
+    if (!isOfflineOrNetworkError(error)) {
+      console.warn('Customer profile account sync deferred:', error);
+    }
+  }
+}
+
+export function clearSyncedAccountCache(): void {
+  syncedAccountUids.clear();
+}
+
+export async function sendOperationalBookingNotification(params: {
+  customerId: string;
+  payload: Omit<UserNotification, 'id'>;
+  idempotencyWindowMs?: number;
+}): Promise<{ dispatched: boolean; skippedDuplicate?: boolean; notificationId?: string }> {
+  const { customerId, payload, idempotencyWindowMs = 15000 } = params;
+  if (!customerId || !isValidFirestoreId(customerId)) {
+    return { dispatched: false };
+  }
+
+  const dedupeKey = payload.dedupeKey || `${customerId}:${payload.bookingId || ''}:${payload.title}`;
+  const nowMs = Date.now();
+  const previousMs = recentOperationalKeys.get(dedupeKey);
+  if (previousMs && nowMs - previousMs < idempotencyWindowMs) {
+    return { dispatched: false, skippedDuplicate: true };
+  }
+
+  const notificationId = sanitizeFirestoreId(
+    `bk_${hashStringCompact(dedupeKey)}_${nowMs.toString(36)}`,
+    'bk'
+  );
+  recentOperationalKeys.set(dedupeKey, nowMs);
+
+  const targetPath = `customers/${customerId}/inbox/${notificationId}`;
+  try {
+    await setDoc(doc(db, 'customers', customerId, 'inbox', notificationId), payload);
+    return { dispatched: true, notificationId };
+  } catch (error) {
+    recentOperationalKeys.delete(dedupeKey);
+    if (isOfflineOrNetworkError(error)) {
+      return { dispatched: false };
+    }
+    handleFirestoreError(error, OperationType.CREATE, targetPath);
+  }
+}
+
+export interface CampaignDispatchResult {
+  campaignId: string;
+  recipientCount: number;
+  deliveredIds: string[];
+  failedIds: string[];
+  auditSaved: boolean;
+}
+
+export async function dispatchAdminNotificationCampaign(params: {
+  campaignId?: string;
+  title: string;
+  body: string;
+  category: NotificationCategory;
+  type: NotificationType;
+  targetScope: 'single_user' | 'group' | 'all_users';
+  targetRoute?: NotificationRouteTarget;
+  recipients: Array<{ id: string; displayName?: string }>;
+  senderUid: string;
+  senderEmail: string;
+  existingSucceededIds?: string[];
+}): Promise<CampaignDispatchResult> {
+  const campaignId = sanitizeFirestoreId(
+    params.campaignId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `camp-${Date.now()}`),
+    'camp'
+  );
+  const now = new Date().toISOString();
+  const cleanTitle = params.title.trim().slice(0, 120);
+  const cleanBody = params.body.trim().slice(0, 2000);
+  const alreadyDelivered = new Set(params.existingSucceededIds || []);
+  const pendingRecipients = params.recipients.filter((r) => !alreadyDelivered.has(r.id));
+
+  if (!params.campaignId) {
+    const campaignDocPath = `notificationCampaigns/${campaignId}`;
+    try {
+      await setDoc(doc(db, 'notificationCampaigns', campaignId), {
+        id: campaignId,
+        title: cleanTitle,
+        body: cleanBody,
+        category: params.category,
+        type: params.type,
+        targetScope: params.targetScope,
+        senderUid: params.senderUid,
+        senderEmail: params.senderEmail,
+        recipientCount: params.recipients.length,
+        deliveredCount: 0,
+        failedCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch (error) {
+      if (!isOfflineOrNetworkError(error)) {
+        handleFirestoreError(error, OperationType.CREATE, campaignDocPath);
+      }
+      throw error;
+    }
+  }
+
+  const outcomes = await Promise.allSettled(
+    pendingRecipients.map(async (recipient) => {
+      const notifPayload: Omit<UserNotification, 'id'> = {
+        title: cleanTitle,
+        body: cleanBody,
+        category: params.category,
+        type: params.type,
+        createdAt: now,
+        senderUid: params.senderUid,
+        isRead: false,
+        readAt: null,
+        campaignId,
+        targetScope: params.targetScope,
+        dedupeKey: `campaign:${campaignId}:${recipient.id}`.slice(0, 160),
+        ...(params.targetRoute ? { targetRoute: params.targetRoute } : {}),
+      };
+
+      await setDoc(doc(db, 'customers', recipient.id, 'inbox', campaignId), notifPayload);
+
+      const deliveryPayload: CampaignDelivery = {
+        campaignId,
+        recipientUid: recipient.id,
+        recipientName: (recipient.displayName || 'عميل الوكيل').slice(0, 120),
+        status: 'sent',
+        sentAt: now,
+        isRead: false,
+        readAt: null,
+      };
+      await setDoc(
+        doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id),
+        deliveryPayload,
+        { merge: true }
+      );
+      return recipient.id;
+    })
+  );
+
+  const newlyDelivered: string[] = [];
+  const failedIds: string[] = [];
+
+  for (let i = 0; i < outcomes.length; i += 1) {
+    const recipient = pendingRecipients[i];
+    const outcome = outcomes[i];
+    if (outcome.status === 'fulfilled') {
+      newlyDelivered.push(recipient.id);
+    } else {
+      failedIds.push(recipient.id);
+      if (!params.campaignId) {
+        try {
+          await setDoc(doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id), {
+            campaignId,
+            recipientUid: recipient.id,
+            recipientName: (recipient.displayName || 'عميل الوكيل').slice(0, 120),
+            status: 'failed',
+            sentAt: now,
+            isRead: false,
+            readAt: null,
+          });
+        } catch {
+          // Best-effort failure trace
+        }
+      }
+    }
+  }
+
+  const deliveredIds = Array.from(new Set([...alreadyDelivered, ...newlyDelivered]));
+
+  try {
+    await updateDoc(doc(db, 'notificationCampaigns', campaignId), {
+      deliveredCount: deliveredIds.length,
+      failedCount: failedIds.length,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch {
+    // Non-fatal counter update
+  }
+
+  let auditSaved = false;
+  try {
+    await setDoc(doc(db, 'auditLogs', crypto.randomUUID()), {
+      action: 'message_campaign.sent',
+      entityType: 'message_campaign',
+      entityId: campaignId,
+      adminUid: params.senderUid,
+      adminEmail: params.senderEmail,
+      summary: `Sent notification campaign (${params.targetScope}) to ${params.recipients.length} recipients`,
+      details: JSON.stringify({
+        recipientCount: params.recipients.length,
+        deliveredCount: deliveredIds.length,
+        failedCount: failedIds.length,
+        category: params.category,
+        type: params.type,
+        targetScope: params.targetScope,
+      }),
+      createdAt: new Date().toISOString(),
+    });
+    auditSaved = true;
+  } catch {
+    auditSaved = false;
+  }
+
+  return {
+    campaignId,
+    recipientCount: params.recipients.length,
+    deliveredIds,
+    failedIds,
+    auditSaved,
+  };
+}
+
+export async function markUserNotificationAsRead(
+  uid: string,
+  notification: UserNotification
+): Promise<void> {
+  if (!uid || notification.isRead) return;
+  const readAt = new Date().toISOString();
+  const inboxPath = `customers/${uid}/inbox/${notification.id}`;
+
+  try {
+    await updateDoc(doc(db, 'customers', uid, 'inbox', notification.id), {
+      isRead: true,
+      readAt,
+    });
+  } catch (error) {
+    if (isOfflineOrNetworkError(error)) {
+      throw error;
+    }
+    handleFirestoreError(error, OperationType.UPDATE, inboxPath);
+  }
+
+  if (notification.campaignId && isValidFirestoreId(notification.campaignId)) {
+    try {
+      await updateDoc(
+        doc(db, 'notificationCampaigns', notification.campaignId, 'deliveries', uid),
+        {
+          isRead: true,
+          readAt,
+        }
+      );
+    } catch {
+      // Legacy campaigns before delivery tracking may not have a deliveries doc;
+      // the customer inbox read state is already saved cleanly.
+    }
+  }
+}
+
+export async function markAllUserNotificationsAsRead(
+  uid: string,
+  notifications: UserNotification[]
+): Promise<{ markedCount: number; failedCount: number }> {
+  const unread = notifications.filter((item) => !item.isRead);
+  if (!uid || unread.length === 0) {
+    return { markedCount: 0, failedCount: 0 };
+  }
+
+  const results = await Promise.allSettled(
+    unread.map((item) => markUserNotificationAsRead(uid, item))
+  );
+  const markedCount = results.filter((r) => r.status === 'fulfilled').length;
+  return {
+    markedCount,
+    failedCount: results.length - markedCount,
+  };
+}
+
+export function getNotificationsCollectionRef(uid: string) {
+  return collection(db, 'customers', uid, 'inbox');
+}

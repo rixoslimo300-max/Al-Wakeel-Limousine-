@@ -44,19 +44,128 @@ service cloud.firestore {
       return hasPermission('bookings.read') || hasPermission('bookings.manage');
     }
 
-    function isValidInboxMessage() {
+    function isValidInboxNotification(customerId) {
       let data = request.resource.data;
-      return hasPermission('messages.send') &&
+      let isCampaignSender =
+        hasPermission('messages.send') &&
         (hasPermission('members.read') || hasPermission('members.manage')) &&
+        exists(/databases/$(database)/documents/customers/$(customerId));
+      let isBookingOperator =
+        hasPermission('bookings.manage') &&
+        ('type' in data) &&
+        data.type in ['booking_status', 'assignment_confirmed', 'operational_alert'] &&
+        ('bookingId' in data) &&
+        data.bookingId is string &&
+        isValidId(data.bookingId) &&
+        exists(/databases/$(database)/documents/bookings/$(data.bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(data.bookingId)).data.customerId == customerId;
+      return (isCampaignSender || isBookingOperator) &&
         data.keys().hasAll(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt']) &&
-        data.keys().hasOnly(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt', 'campaignId']) &&
+        data.keys().hasOnly([
+          'title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt',
+          'campaignId', 'type', 'bookingId', 'targetRoute', 'dedupeKey', 'targetScope'
+        ]) &&
         data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
         data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
         data.category in ['general', 'booking', 'offer', 'service_update'] &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
         data.senderUid == request.auth.uid &&
         data.isRead == false && data.readAt == null &&
-        (!('campaignId' in data) || (data.campaignId is string && data.campaignId.size() <= 128));
+        (!('campaignId' in data) || (data.campaignId is string && isValidId(data.campaignId))) &&
+        (!('type' in data) || data.type in ['booking_status', 'assignment_confirmed', 'admin_message', 'operational_alert']) &&
+        (!('bookingId' in data) || (data.bookingId is string && isValidId(data.bookingId))) &&
+        (!('targetRoute' in data) || data.targetRoute in ['my-bookings', 'profile']) &&
+        (!('dedupeKey' in data) || (data.dedupeKey is string && data.dedupeKey.size() > 0 && data.dedupeKey.size() <= 160)) &&
+        (!('targetScope' in data) || data.targetScope in ['single_user', 'group', 'all_users', 'booking_event']);
+    }
+
+    function isValidInboxReadReceiptUpdate() {
+      let data = request.resource.data;
+      return data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
+        data.isRead == true &&
+        data.readAt is string &&
+        data.readAt.size() >= 10 &&
+        data.readAt.size() <= 40 &&
+        data.title == resource.data.title &&
+        data.body == resource.data.body &&
+        data.category == resource.data.category &&
+        data.createdAt == resource.data.createdAt &&
+        data.senderUid == resource.data.senderUid;
+    }
+
+    function isValidNotificationCampaignPayload(campaignId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'id', 'title', 'body', 'category', 'type', 'targetScope',
+          'senderUid', 'senderEmail', 'recipientCount', 'deliveredCount', 'failedCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'body', 'category', 'type', 'targetScope',
+          'senderUid', 'senderEmail', 'recipientCount', 'deliveredCount', 'failedCount',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == campaignId &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
+        data.category in ['general', 'booking', 'offer', 'service_update'] &&
+        data.type in ['booking_status', 'assignment_confirmed', 'admin_message', 'operational_alert'] &&
+        data.targetScope in ['single_user', 'group', 'all_users'] &&
+        data.senderUid == request.auth.uid &&
+        data.senderEmail is string && data.senderEmail.size() <= 254 &&
+        data.senderEmail == request.auth.token.email &&
+        data.recipientCount is number && data.recipientCount >= 1 && data.recipientCount <= 5000 &&
+        data.deliveredCount is number && data.deliveredCount >= 0 && data.deliveredCount <= data.recipientCount &&
+        data.failedCount is number && data.failedCount >= 0 && data.failedCount <= data.recipientCount &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidNotificationCampaignStatsUpdate(campaignId) {
+      let data = request.resource.data;
+      return isValidNotificationCampaignPayload(campaignId) &&
+        data.diff(resource.data).affectedKeys().hasOnly(['deliveredCount', 'failedCount', 'updatedAt']) &&
+        data.id == resource.data.id &&
+        data.title == resource.data.title &&
+        data.body == resource.data.body &&
+        data.category == resource.data.category &&
+        data.type == resource.data.type &&
+        data.targetScope == resource.data.targetScope &&
+        data.senderUid == resource.data.senderUid &&
+        data.senderEmail == resource.data.senderEmail &&
+        data.recipientCount == resource.data.recipientCount &&
+        data.createdAt == resource.data.createdAt;
+    }
+
+    function isValidCampaignDeliveryPayload(campaignId, recipientUid) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
+        ]) &&
+        data.keys().hasOnly([
+          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
+        ]) &&
+        data.campaignId == campaignId &&
+        data.recipientUid == recipientUid &&
+        data.recipientName is string && data.recipientName.size() <= 120 &&
+        data.status in ['sent', 'failed'] &&
+        data.sentAt is string && data.sentAt.size() >= 10 && data.sentAt.size() <= 40 &&
+        data.isRead is bool &&
+        (data.readAt == null || (data.readAt is string && data.readAt.size() >= 10 && data.readAt.size() <= 40));
+    }
+
+    function isValidCampaignDeliveryReadReceipt(campaignId, recipientUid) {
+      let data = request.resource.data;
+      return isValidCampaignDeliveryPayload(campaignId, recipientUid) &&
+        data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
+        data.isRead == true &&
+        data.readAt is string &&
+        data.readAt.size() >= 10 && data.readAt.size() <= 40 &&
+        data.campaignId == resource.data.campaignId &&
+        data.recipientUid == resource.data.recipientUid &&
+        data.recipientName == resource.data.recipientName &&
+        data.status == resource.data.status &&
+        data.sentAt == resource.data.sentAt;
     }
 
     function isValidAdminUserPayload(adminUid) {
@@ -308,20 +417,63 @@ service cloud.firestore {
       allow delete: if isValidId(bookingId) && hasPermission('bookings.manage');
     }
 
-    // In-app inbox: each customer can read their own messages; authorized senders can create.
+    // Account-bound notifications & inbox: only the owning UID can read or mark as read;
+    // only verified authorized admins or booking operators can create notifications.
     match /customers/{customerId}/inbox/{messageId} {
-      allow get, list: if isAuthenticated() && request.auth.uid == customerId;
-      allow create: if isValidId(messageId) &&
-        exists(/databases/$(database)/documents/customers/$(customerId)) &&
-        isValidInboxMessage();
-      allow update: if isAuthenticated() && request.auth.uid == customerId &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
-        request.resource.data.isRead == true &&
-        request.resource.data.readAt is string &&
-        request.resource.data.title == resource.data.title &&
-        request.resource.data.body == resource.data.body &&
-        request.resource.data.senderUid == resource.data.senderUid;
+      allow get: if isAuthenticated() && isValidId(messageId) && request.auth.uid == customerId;
+      allow list: if isAuthenticated() && request.auth.uid == customerId;
+      allow create: if isValidId(messageId) && isValidInboxNotification(customerId);
+      allow update: if isAuthenticated() && isValidId(messageId) &&
+        request.auth.uid == customerId &&
+        isValidInboxReadReceiptUpdate();
       allow delete: if false;
+    }
+
+    // Admin notification campaign dispatch & per-recipient read status tracking.
+    match /notificationCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (hasPermission('messages.send') || hasPermission('audit.read'));
+      allow list: if hasPermission('messages.send') || hasPermission('audit.read');
+      allow create: if isValidId(campaignId) &&
+        hasPermission('messages.send') &&
+        (hasPermission('members.read') || hasPermission('members.manage')) &&
+        isValidNotificationCampaignPayload(campaignId);
+      allow update: if isValidId(campaignId) &&
+        hasPermission('messages.send') &&
+        isValidNotificationCampaignStatsUpdate(campaignId);
+      allow delete: if false;
+
+      match /deliveries/{recipientUid} {
+        allow get: if isValidId(campaignId) && isValidId(recipientUid) && (
+          hasPermission('messages.send') ||
+          hasPermission('audit.read') ||
+          (isAuthenticated() && request.auth.uid == recipientUid)
+        );
+        allow list: if hasPermission('messages.send') || hasPermission('audit.read');
+        allow create: if isValidId(campaignId) && isValidId(recipientUid) &&
+          hasPermission('messages.send') &&
+          (hasPermission('members.read') || hasPermission('members.manage')) &&
+          exists(/databases/$(database)/documents/notificationCampaigns/$(campaignId)) &&
+          exists(/databases/$(database)/documents/customers/$(recipientUid)) &&
+          isValidCampaignDeliveryPayload(campaignId, recipientUid) &&
+          request.resource.data.isRead == false &&
+          request.resource.data.readAt == null;
+        allow update: if isValidId(campaignId) && isValidId(recipientUid) &&
+          exists(/databases/$(database)/documents/notificationCampaigns/$(campaignId)) &&
+          (
+            (hasPermission('messages.send') &&
+              isValidCampaignDeliveryPayload(campaignId, recipientUid) &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sentAt']) &&
+              resource.data.status == 'failed' &&
+              request.resource.data.campaignId == resource.data.campaignId &&
+              request.resource.data.recipientUid == resource.data.recipientUid &&
+              request.resource.data.recipientName == resource.data.recipientName &&
+              request.resource.data.isRead == resource.data.isRead &&
+              request.resource.data.readAt == resource.data.readAt) ||
+            (isAuthenticated() && request.auth.uid == recipientUid &&
+              isValidCampaignDeliveryReadReceipt(campaignId, recipientUid))
+          );
+        allow delete: if false;
+      }
     }
 
     match /auditLogs/{logId} {

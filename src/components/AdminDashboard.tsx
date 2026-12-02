@@ -28,6 +28,11 @@ import {
   SERVICE_CATEGORIES,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
+import {
+  buildAssignmentNotificationPayload,
+  buildBookingStatusNotificationPayload,
+  sendOperationalBookingNotification,
+} from '../lib/notifications';
 
 interface AdminDashboardProps {
   services: Service[];
@@ -227,9 +232,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const handleUpdateStatus = async (bookingId: string, status: BookingStatus) => {
     if (!canManageBookings) return;
+    const targetBooking = bookings.find((b) => b.id === bookingId);
+    if (targetBooking && targetBooking.status === status) return;
     try {
       await updateDoc(doc(db, 'bookings', bookingId), { status });
-      showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
+      let notificationSent = false;
+      if (targetBooking?.customerId && auth.currentUser?.uid) {
+        try {
+          const result = await sendOperationalBookingNotification({
+            customerId: targetBooking.customerId,
+            payload: buildBookingStatusNotificationPayload({
+              booking: targetBooking,
+              nextStatus: status,
+              senderUid: auth.currentUser.uid,
+            }),
+          });
+          notificationSent = result.dispatched;
+        } catch {
+          notificationSent = false;
+        }
+      }
+      showNotice(
+        'success',
+        notificationSent
+          ? 'تم تحديث حالة الطلب وإرسال إشعار لحساب العميل.'
+          : 'تم تحديث حالة الطلب بنجاح.'
+      );
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
         showNotice('error', 'تعذر الاتصال بالخادم. يرجى المحاولة عند استعادة الاتصال.');
@@ -257,6 +285,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           ? 'quote_provided'
           : selectedBooking.status;
 
+      const resolvedAssignmentStatus: 'assigned' | 'unassigned' =
+        assignedVehicleInput.trim() && assignedDriverIdInput.trim() && assignmentStatusInput === 'assigned'
+          ? 'assigned'
+          : 'unassigned';
+
       const payload: Partial<Booking> = {
         finalAgreedPrice: Number(finalPriceInput),
         priceNotes: priceNotesInput,
@@ -264,12 +297,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         assignedVehicleModel: assignedVehicleInput.trim(),
         assignedDriverName: assignedDriverInput.trim(),
         assignedDriverId: assignedDriverIdInput.trim() || null,
-        assignmentStatus: assignedVehicleInput.trim() && assignedDriverIdInput.trim() && assignmentStatusInput === 'assigned' ? 'assigned' : 'unassigned',
+        assignmentStatus: resolvedAssignmentStatus,
       };
 
       await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
+
+      let notificationSent = false;
+      if (selectedBooking.customerId && auth.currentUser?.uid) {
+        try {
+          if (resolvedAssignmentStatus === 'assigned') {
+            const res = await sendOperationalBookingNotification({
+              customerId: selectedBooking.customerId,
+              payload: buildAssignmentNotificationPayload({
+                booking: selectedBooking,
+                vehicleModel: assignedVehicleInput.trim(),
+                driverName: assignedDriverInput.trim(),
+                finalPrice: Number(finalPriceInput),
+                priceNotes: priceNotesInput,
+                senderUid: auth.currentUser.uid,
+              }),
+            });
+            notificationSent = res.dispatched;
+          } else if (
+            nextStatus !== selectedBooking.status ||
+            Number(finalPriceInput) !== selectedBooking.finalAgreedPrice
+          ) {
+            const res = await sendOperationalBookingNotification({
+              customerId: selectedBooking.customerId,
+              payload: buildBookingStatusNotificationPayload({
+                booking: { ...selectedBooking, finalAgreedPrice: Number(finalPriceInput) },
+                nextStatus,
+                senderUid: auth.currentUser.uid,
+              }),
+            });
+            notificationSent = res.dispatched;
+          }
+        } catch {
+          notificationSent = false;
+        }
+      }
+
       setSelectedBooking(null);
-      showNotice('success', 'تم حفظ بيانات التسعير والتخصيص.');
+      showNotice(
+        'success',
+        notificationSent
+          ? 'تم حفظ بيانات التسعير والتخصيص وإشعار حساب العميل.'
+          : 'تم حفظ بيانات التسعير والتخصيص.'
+      );
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
         showNotice('error', 'تعذر الحفظ في وضع عدم الاتصال.');
@@ -613,6 +687,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setPriceNotesInput(booking.priceNotes || '');
                               setAssignedVehicleInput(booking.assignedVehicleModel || '');
                               setAssignedDriverInput(booking.assignedDriverName || '');
+                              setAssignedDriverIdInput(booking.assignedDriverId || '');
                               setAssignmentStatusInput(booking.assignmentStatus || 'assigned');
                             }}
                             className="mt-3 bg-[#C9A96B]/10 hover:bg-[#C9A96B]/20 text-[#C9A96B] border border-[#C9A96B]/30 text-xs font-semibold py-2 px-3.5 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5"

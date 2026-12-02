@@ -9,6 +9,7 @@ import { FleetSection } from './components/FleetSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { BookingShareButton } from './components/BookingShareButton';
+import { NotificationProvider } from './contexts/NotificationContext';
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -610,7 +611,8 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
+    <NotificationProvider>
+      <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {!isStandaloneBookingPage && (
         <Navbar
@@ -771,6 +773,7 @@ export default function App() {
       {!isStandaloneBookingPage && <WhatsAppFab />}
       <OfflineIndicator />
 
-    </div>
+      </div>
+    </NotificationProvider>
   );
 }

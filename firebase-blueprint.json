@@ -147,6 +147,57 @@
         "createdAt": { "type": "string", "maxLength": 40 },
         "updatedAt": { "type": "string", "maxLength": 40 }
       }
+    },
+    "InboxNotification": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["general", "booking", "offer", "service_update"] },
+        "type": { "type": "string", "enum": ["booking_status", "assignment_confirmed", "admin_message", "operational_alert"] },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "isRead": { "type": "boolean" },
+        "readAt": { "type": "string", "maxLength": 40 },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "bookingId": { "type": "string", "maxLength": 128 },
+        "targetRoute": { "type": "string", "enum": ["my-bookings", "profile"] },
+        "dedupeKey": { "type": "string", "maxLength": 160 },
+        "targetScope": { "type": "string", "enum": ["single_user", "group", "all_users", "booking_event"] }
+      },
+      "required": ["title", "body", "category", "createdAt", "senderUid", "isRead", "readAt"]
+    },
+    "NotificationCampaign": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 2000 },
+        "category": { "type": "string", "enum": ["general", "booking", "offer", "service_update"] },
+        "type": { "type": "string", "enum": ["booking_status", "assignment_confirmed", "admin_message", "operational_alert"] },
+        "targetScope": { "type": "string", "enum": ["single_user", "group", "all_users"] },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderEmail": { "type": "string", "maxLength": 254 },
+        "recipientCount": { "type": "number" },
+        "deliveredCount": { "type": "number" },
+        "failedCount": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "title", "body", "category", "type", "targetScope", "senderUid", "senderEmail", "recipientCount", "deliveredCount", "failedCount", "createdAt", "updatedAt"]
+    },
+    "CampaignDelivery": {
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "recipientName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["sent", "failed"] },
+        "sentAt": { "type": "string", "maxLength": 40 },
+        "isRead": { "type": "boolean" },
+        "readAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["campaignId", "recipientUid", "recipientName", "status", "sentAt", "isRead", "readAt"]
     }
   },
   "firestore": {
@@ -158,7 +209,10 @@
       "drivers": { "entity": "Driver" },
       "auditLogs": { "entity": "AuditLog" },
       "customers": { "entity": "CustomerProfile" },
-      "customers/{customerId}/addresses": { "entity": "CustomerAddress" }
+      "customers/{customerId}/addresses": { "entity": "CustomerAddress" },
+      "customers/{customerId}/inbox": { "entity": "InboxNotification" },
+      "notificationCampaigns": { "entity": "NotificationCampaign" },
+      "notificationCampaigns/{campaignId}/deliveries": { "entity": "CampaignDelivery" }
     }
   }
 }

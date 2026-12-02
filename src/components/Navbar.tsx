@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle } from 'lucide-react';
+import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { auth, signOut } from '../lib/firebase';
 import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
+import { useNotifications } from '../contexts/NotificationContext';
+import { NotificationCenter } from './NotificationCenter';
 
 interface NavbarProps {
   activeTab: string;
@@ -30,6 +32,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const { unreadCount } = useNotifications();
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 12);
@@ -150,6 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       return;
     }
     try {
+      setNotificationsOpen(false);
       await signOut(auth);
       setMobileMenuOpen(false);
     } catch (error) {
@@ -275,6 +280,27 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span className="sm:hidden">احجز</span>
               <span className="hidden sm:inline">احجز رحلتك</span>
             </button>
+
+            {/* Account Notification Bell (Desktop & Mobile for registered users) */}
+            {isGoogleUser && user && (
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen(true)}
+                aria-label={
+                  unreadCount > 0
+                    ? `مركز الإشعارات (${unreadCount} غير مقروءة)`
+                    : 'فتح مركز الإشعارات'
+                }
+                className="relative flex h-10 w-10 min-w-[40px] min-h-[40px] items-center justify-center rounded-xl border border-[#C9A96B]/30 bg-[#252525] text-[#F6F5F1] hover:border-[#C9A96B]/65 transition-colors shrink-0"
+              >
+                <Bell className="w-4 h-4 text-[#C9A96B]" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A96B] text-[#171717] text-[10px] font-bold flex items-center justify-center tabular-nums shadow">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Desktop Auth */}
             <div className="hidden lg:flex items-center">
@@ -430,7 +456,29 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             </div>
 
             {/* Customer Account Footer */}
-            <div className="p-5 border-t border-[#C9A96B]/20 bg-[#252525]/40">
+            <div className="p-5 border-t border-[#C9A96B]/20 bg-[#252525]/40 space-y-2.5">
+              {isGoogleUser && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setNotificationsOpen(true);
+                  }}
+                  className="w-full min-h-[44px] rounded-xl px-3.5 py-2 bg-[#171717] hover:bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-between text-xs font-semibold text-[#F6F5F1]"
+                >
+                  <span className="flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-[#C9A96B]" />
+                    <span>مركز الإشعارات</span>
+                  </span>
+                  {unreadCount > 0 ? (
+                    <span className="rounded-full bg-[#C9A96B] px-2 py-0.5 text-[10px] font-bold text-[#171717] tabular-nums">
+                      {unreadCount} غير مقروء
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-[#9A9A96]">مقروء</span>
+                  )}
+                </button>
+              )}
               <div className="flex items-center gap-3">
                 <button
                   type="button"
@@ -508,6 +556,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           </div>
         </div>
       )}
+      <NotificationCenter
+        isOpen={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        onOpenDrawer={() => setNotificationsOpen(true)}
+        onNavigateTarget={(target) => handleNav(target)}
+      />
     </>
   );
 };

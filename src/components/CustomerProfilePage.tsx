@@ -9,8 +9,10 @@ import {
 import { auth } from '../lib/firebase';
 import { startGoogleLogin } from '../lib/googleAuth';
 import {
-  db, collection, doc, onSnapshot, query, where, setDoc, updateDoc, deleteDoc
+  db, collection, doc, onSnapshot, query, where, setDoc, deleteDoc
 } from '../lib/firebase';
+import { useNotifications } from '../contexts/NotificationContext';
+import { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from '../lib/notifications';
 import type { Booking } from '../types';
 
 interface CustomerProfilePageProps {
@@ -30,16 +32,6 @@ type AddressRecord = {
   mapsUrl: string;
   createdAt?: string;
   updatedAt?: string;
-};
-
-type InboxMessage = {
-  id: string;
-  title: string;
-  body: string;
-  category: string;
-  createdAt: string;
-  isRead: boolean;
-  readAt?: string | null;
 };
 
 type CustomerPreferences = {
@@ -101,7 +93,12 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
   const [preferences, setPreferences] = useState<CustomerPreferences>(EMPTY_PREFERENCES);
   const [addresses, setAddresses] = useState<AddressRecord[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [inboxMessages, setInboxMessages] = useState<InboxMessage[]>([]);
+  const {
+    notifications: inboxMessages,
+    unreadCount: unreadNotificationsCount,
+    markAsRead: markMessageRead,
+    markAllAsRead: markAllMessagesRead,
+  } = useNotifications();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [addressSaving, setAddressSaving] = useState(false);
@@ -136,7 +133,6 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     if (!user || user.isAnonymous) {
       setAddresses([]);
       setBookings([]);
-      setInboxMessages([]);
       setPhone('');
       setPreferences(EMPTY_PREFERENCES);
       return;
@@ -152,17 +148,12 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
       rows.sort((a, b) => (a.label || '').localeCompare(b.label || '', 'ar'));
       setAddresses(rows);
     }, () => setError('تعذر تحميل العناوين المسجلة.'));
-    const stopMessages = onSnapshot(collection(db, 'customers', user.uid, 'inbox'), snapshot => {
-      const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as InboxMessage));
-      rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      setInboxMessages(rows);
-    }, () => setError('تعذر تحميل رسائلك حاليًا.'));
     const stopBookings = onSnapshot(query(collection(db, 'bookings'), where('customerId', '==', user.uid)), snapshot => {
       const rows = snapshot.docs.map(item => ({ id: item.id, ...item.data() } as Booking));
       rows.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       setBookings(rows);
     }, () => setError('تعذر تحميل ملخص الرحلات حاليًا.'));
-    return () => { stopCustomer(); stopAddresses(); stopBookings(); stopMessages(); };
+    return () => { stopCustomer(); stopAddresses(); stopBookings(); };
   }, [user]);
 
   const activeBookings = useMemo(() => bookings.filter(item => !['completed', 'cancelled'].includes(item.status)), [bookings]);
@@ -253,17 +244,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     finally { setSaving(false); }
   };
 
-  const markMessageRead = async (message: InboxMessage) => {
-    if (!user || user.isAnonymous || message.isRead) return;
-    try {
-      await updateDoc(doc(db, 'customers', user.uid, 'inbox', message.id), {
-        isRead: true,
-        readAt: new Date().toISOString()
-      });
-    } catch {
-      setError('تعذر تحديث حالة قراءة الرسالة.');
-    }
-  };
+  // Notification read state updates are handled centrally via NotificationContext.
 
   const login = async () => {
     setError('');
@@ -364,15 +345,66 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
 
             {activeSection === 'messages' && <div className="rounded-3xl border border-white/10 bg-[#222222]/85 p-5 sm:p-7">
               <p className="text-[10px] tracking-widest text-[#C9A96B]">YOUR INBOX</p>
-              <div className="mt-1 flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">رسائلك وإشعارات حسابك</h2><span className="text-xs text-[#9A9A96]">{inboxMessages.filter(item => !item.isRead).length} غير مقروءة</span></div>
-              <p className="mt-2 text-xs text-[#9A9A96]">الرسائل الموجهة إليك من الوكيل تظهر هنا داخل حسابك.</p>
+              <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold">رسائلك وإشعارات حسابك</h2>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-[#9A9A96]">{unreadNotificationsCount} غير مقروءة</span>
+                  {unreadNotificationsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void markAllMessagesRead()}
+                      className="rounded-lg border border-[#C9A96B]/30 px-3 py-1.5 text-[11px] text-[#DFC89B] hover:bg-[#C9A96B]/10"
+                    >
+                      تحديد الكل كمقروء
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-[#9A9A96]">الإشعارات وتحديثات الحجوزات والرسائل الموجهة إلى حسابك تظهر هنا فورًا.</p>
               <div className="mt-5 space-y-3">
-                {inboxMessages.map(message => <article key={message.id} className={'rounded-2xl border p-4 ' + (message.isRead ? 'border-white/10 bg-[#181818]/60' : 'border-[#C9A96B]/35 bg-[#C9A96B]/[.06]')}>
-                  <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold text-white">{message.title}</h3><span className="text-[10px] text-[#9A9A96]">{formatDate(message.createdAt)}</span></div>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#D5D2C9]">{message.body}</p>
-                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/5 pt-3"><span className="text-[10px] text-[#9A9A96]">{message.category === 'offer' ? 'عرض خاص' : message.category === 'booking' ? 'تحديث حجز' : message.category === 'service_update' ? 'تحديث خدمة' : 'رسالة عامة'}</span>{message.isRead ? <span className="text-[10px] text-[#9A9A96]">تمت القراءة</span> : <button onClick={() => markMessageRead(message)} className="rounded-lg border border-[#C9A96B]/30 px-3 py-2 text-[10px] text-[#DFC89B]">تحديد كمقروءة</button>}</div>
-                </article>)}
-                {!inboxMessages.length && <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center"><Mail className="mx-auto text-[#C9A96B]" size={27} /><p className="mt-3 text-sm">لا توجد رسائل حتى الآن</p><p className="mt-1 text-xs text-[#9A9A96]">ستظهر هنا أي رسائل موجهة إلى حسابك.</p></div>}
+                {inboxMessages.map(message => {
+                  const messageType = resolveNotificationType(message);
+                  return (
+                    <article key={message.id} className={'rounded-2xl border p-4 ' + (message.isRead ? 'border-white/10 bg-[#181818]/60' : 'border-[#C9A96B]/35 bg-[#C9A96B]/[.06]')}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h3 className="font-semibold text-white">{message.title}</h3>
+                        <span className="text-[10px] text-[#9A9A96]">{formatNotificationDateTime(message.createdAt)}</span>
+                      </div>
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-[#D5D2C9]">{message.body}</p>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3">
+                        <span className="text-[10px] text-[#DFC89B]">
+                          {NOTIFICATION_TYPE_LABELS_AR[messageType]}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {(message.bookingId || message.targetRoute === 'my-bookings') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!message.isRead) void markMessageRead(message);
+                                onOpenBookings();
+                              }}
+                              className="rounded-lg bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-3 py-1.5 text-[10px] font-semibold text-[#DFC89B]"
+                            >
+                              عرض الحجز
+                            </button>
+                          )}
+                          {message.isRead ? (
+                            <span className="text-[10px] text-[#9A9A96]">تمت القراءة</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void markMessageRead(message)}
+                              className="rounded-lg border border-[#C9A96B]/30 px-3 py-1.5 text-[10px] text-[#DFC89B]"
+                            >
+                              تحديد كمقروءة
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+                {!inboxMessages.length && <div className="rounded-2xl border border-dashed border-white/10 py-14 text-center"><Mail className="mx-auto text-[#C9A96B]" size={27} /><p className="mt-3 text-sm">لا توجد رسائل أو إشعارات حتى الآن</p><p className="mt-1 text-xs text-[#9A9A96]">ستظهر هنا أي إشعارات أو رسائل موجهة إلى حسابك.</p></div>}
               </div>
             </div>}
 
