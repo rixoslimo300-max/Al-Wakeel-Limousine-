@@ -92,7 +92,10 @@ export interface Booking {
   assignedVehicleModel?: string;
   assignedDriverName?: string;
   assignedDriverId?: string | null;
-  assignmentStatus?: 'unassigned' | 'assigned';
+  assignmentStatus?: 'unassigned' | 'partial' | 'assigned';
+  completedAt?: string;
+  completedByUid?: string;
+  completedByEmail?: string;
   /** Monotonic event revision used for atomic, retry-safe operational notifications. */
   notificationRevision?: number;
   // Structured return leg; optional to keep older booking documents compatible.
@@ -105,6 +108,22 @@ export interface Booking {
   returnEstimatedPrice?: number | null;
   returnPrice?: number | null;
   returnPricingType?: 'fixed' | 'quote_required';
+}
+
+export interface FleetVehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  color: string;
+  plateNumber: string;
+  category: string;
+  passengers: number;
+  luggage: number;
+  status: 'available' | 'assigned' | 'maintenance' | 'inactive';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Driver {
