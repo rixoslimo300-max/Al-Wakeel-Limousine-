@@ -264,31 +264,62 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
     if (targetBooking.status === status) return;
 
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const operationRef = doc(db, 'bookingOperations', bookingId);
+    const now = new Date().toISOString();
+
     try {
+      await runTransaction(db, async (transaction) => {
+        const bookingSnapshot = await transaction.get(bookingRef);
+        const operationSnapshot = await transaction.get(operationRef);
+        if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
+        const current = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+        if (current.status === 'completed' || current.status === 'cancelled') {
+          throw new Error('الحجز مكتمل أو ملغى بالفعل ولا يمكن تغيير حالته.');
+        }
+        const operation = operationSnapshot.exists() ? operationSnapshot.data() : null;
+        const vehicleId = String(operation?.assignedFleetVehicleId || current.assignedFleetVehicleId || '');
+        const driverId = String(operation?.assignedDriverId || current.assignedDriverId || '');
+        const vehicleRef = vehicleId ? doc(db, 'fleetVehicles', vehicleId) : null;
+        const driverRef = driverId ? doc(db, 'drivers', driverId) : null;
+        const [vehicleSnapshot, driverSnapshot] = await Promise.all([
+          vehicleRef ? transaction.get(vehicleRef) : Promise.resolve(null),
+          driverRef ? transaction.get(driverRef) : Promise.resolve(null),
+        ]);
+
+        transaction.update(bookingRef, { status });
+
+        if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
+          transaction.update(driverRef, { status: 'on_trip' });
+        }
+        if ((status === 'completed' || status === 'cancelled') && driverRef && driverSnapshot?.exists()) {
+          transaction.update(driverRef, { status: 'available' });
+        }
+        if ((status === 'completed' || status === 'cancelled') && vehicleRef && vehicleSnapshot?.exists()) {
+          transaction.update(vehicleRef, { status: 'available', updatedAt: now });
+        }
+      });
+
+      let notificationCreated = false;
       if (targetBooking.customerId && auth.currentUser?.uid) {
-        const result = await updateBookingAndDispatchNotification({
-          bookingId,
-          customerId: targetBooking.customerId,
-          bookingPatch: { status },
-          buildNotification: (current) =>
-            current.status === status
-              ? null
-              : buildBookingStatusNotificationPayload({
-                  booking: current,
-                  nextStatus: status,
-                  senderUid: auth.currentUser!.uid,
-                }),
-        });
-        showNotice(
-          'success',
-          result.notificationCreated
-            ? 'تم تحديث حالة الطلب وإضافة إشعار لحساب العميل.'
-            : 'الحجز محدّث بالفعل؛ لم يتم إنشاء إشعار مكرر.'
-        );
-      } else {
-        await updateDoc(doc(db, 'bookings', bookingId), { status });
-        showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
+        try {
+          const result = await updateBookingAndDispatchNotification({
+            bookingId,
+            customerId: targetBooking.customerId,
+            bookingPatch: {},
+            buildNotification: (current) =>
+              buildBookingStatusNotificationPayload({
+                booking: current,
+                nextStatus: status,
+                senderUid: auth.currentUser!.uid,
+              }),
+          });
+          notificationCreated = result.notificationCreated;
+        } catch {
+          showNotice('error', 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.');
+        }
       }
+
       if (status === 'completed' && auth.currentUser?.uid && auth.currentUser.email) {
         const completedAt = new Date().toISOString();
         const auditId = `completion-${bookingId}-${Date.now()}`;
@@ -303,22 +334,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           showNotice('error', 'تم إغلاق الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.');
         }
       }
-      const completedOperation = bookingOperations[targetBooking.id];
-      const completedVehicleId = completedOperation?.assignedFleetVehicleId || targetBooking.assignedFleetVehicleId;
-      const completedDriverId = completedOperation?.assignedDriverId || targetBooking.assignedDriverId || '';
-      if (status === 'completed' && completedDriverId) {
-        try { await updateDoc(doc(db, 'drivers', completedDriverId), { status: 'available' }); }
-        catch { showNotice('error', 'اكتملت الرحلة، لكن تعذر إعادة السائق إلى حالة متاح.'); }
-      }
-      if (status === 'completed' && completedVehicleId) {
-        try { await updateDoc(doc(db, 'fleetVehicles', completedVehicleId), { status: 'available', updatedAt: new Date().toISOString() }); }
-        catch { showNotice('error', 'اكتملت الرحلة، لكن تعذر تحديث حالة السيارة إلى متاحة؛ راجع سجل الأسطول.'); }
-      }
+
+      showNotice(
+        'success',
+        notificationCreated
+          ? 'تم تحديث حالة الحجز وحالة الموارد المرتبطة وإرسال إشعار للعميل.'
+          : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
+      );
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'تعذر تحديث حالة الحجز.';
       if (isOfflineOrNetworkError(error)) {
         showNotice('error', 'تعذر الاتصال بالخادم. لم يتم تأكيد التحديث؛ أعد المحاولة عند عودة الاتصال.');
       } else {
-        showNotice('error', 'تعذر تحديث الحالة. تأكد من صلاحيات الإدارة.');
+        showNotice('error', message);
         try {
           handleFirestoreError(error, OperationType.UPDATE, `bookings/${bookingId}`);
         } catch {
