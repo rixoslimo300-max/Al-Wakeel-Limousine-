@@ -170,7 +170,7 @@ service cloud.firestore {
           (data.isRead == true && resource.data.isRead == false &&
             data.get('readAt', null) is string && data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
         (data.get('readAt', null) == resource.data.get('readAt', null) ||
-          (data.isRead == true && data.get('readAt', null) is string &&
+          (resource.data.get('readAt', null) == null && data.isRead == true && data.get('readAt', null) is string &&
             data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
         (data.get('openedAt', null) == resource.data.get('openedAt', null) ||
           (resource.data.get('openedAt', null) == null && data.get('openedAt', null) is string &&
