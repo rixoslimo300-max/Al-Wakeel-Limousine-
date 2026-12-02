@@ -83,7 +83,8 @@ async function run(env) {
   const recipients=[...new Set(admins.filter(Boolean))];
   const now=Date.now();
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
-  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-24*HOUR;
+  const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
+  const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
   for(const doc of bookingDocs) {
     const id=doc.name.split("/").pop();
     const status=val(doc,"status");
