@@ -101,7 +101,8 @@ async function run(env) {
       if(!tripAt) continue;
       for(const [label,delta] of [["24h",24*HOUR],["12h",12*HOUR],["at",0]]) {
         const due=tripAt-delta;
-        if(now<due || now-due>6*HOUR) continue;
+        // Cron runs every minute; allow a small retry window, never six hours of late delivery.
+        if(now<due || now-due>5*60*1000) continue;
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
         const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
         for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
