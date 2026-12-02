@@ -288,7 +288,10 @@ service cloud.firestore {
           'confirmed', 'in_progress', 'completed', 'cancelled'
         ] &&
         data.paymentStatus in ['unpaid', 'cash_collected'] &&
-        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'assigned']) &&
+        (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'partial', 'assigned']) &&
+        (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
+        (!('completedByUid' in data) || (data.completedByUid is string && data.completedByUid.size() <= 128)) &&
+        (!('completedByEmail' in data) || (data.completedByEmail is string && data.completedByEmail.size() <= 254)) &&
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
@@ -370,13 +373,54 @@ service cloud.firestore {
         data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
         data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 35 &&
         data.vehicleAssigned is string && data.vehicleAssigned.size() <= 120 &&
-        data.status in ['available', 'on_trip', 'offline'];
+        data.status in ['available', 'assigned', 'on_trip', 'offline'];
     }
 
     match /drivers/{driverId} {
-      allow get, create, update: if isValidId(driverId) && hasPermission('drivers.manage') && isValidDriverPayload(driverId);
-      allow delete: if isValidId(driverId) && hasPermission('drivers.manage');
-      allow list: if hasPermission('drivers.manage');
+      // All active managers may view operational driver details and phone numbers.
+      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      allow create, update: if isValidId(driverId) &&
+        (hasAdminAssignment() || isSuperAdmin()) && isValidDriverPayload(driverId);
+      allow delete: if isValidId(driverId) &&
+        (hasAdminAssignment() || isSuperAdmin());
+    }
+
+    function isValidFleetVehiclePayload(vehicleId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'id', 'make', 'model', 'year', 'color', 'plateNumber',
+          'category', 'passengers', 'luggage', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'make', 'model', 'year', 'color', 'plateNumber',
+          'category', 'passengers', 'luggage', 'status', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == vehicleId &&
+        data.make is string && data.make.size() > 0 && data.make.size() <= 80 &&
+        data.model is string && data.model.size() > 0 && data.model.size() <= 100 &&
+        data.year is int && data.year >= 1990 && data.year <= 2100 &&
+        data.color is string && data.color.size() > 0 && data.color.size() <= 40 &&
+        data.plateNumber is string && data.plateNumber.size() > 0 && data.plateNumber.size() <= 40 &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.passengers is int && data.passengers >= 1 && data.passengers <= 20 &&
+        data.luggage is int && data.luggage >= 0 && data.luggage <= 30 &&
+        data.status in ['available', 'assigned', 'maintenance', 'inactive'] &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    // Private operational fleet data. Never exposed through the public vehicle catalogue.
+    match /fleetVehicles/{vehicleId} {
+      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      allow create: if isValidId(vehicleId) &&
+        (hasAdminAssignment() || isSuperAdmin()) && isValidFleetVehiclePayload(vehicleId);
+      allow update: if isValidId(vehicleId) &&
+        (hasAdminAssignment() || isSuperAdmin()) && isValidFleetVehiclePayload(vehicleId) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isValidId(vehicleId) &&
+        (hasAdminAssignment() || isSuperAdmin());
     }
 
     match /test/{docId} {
@@ -431,6 +475,69 @@ service cloud.firestore {
           isValidCustomerAddress() && request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if isAuthenticated() && request.auth.uid == customerId && isValidId(addressId);
       }
+    }
+
+    function isValidBookingOperationPayload(bookingId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'bookingId', 'assignedFleetVehicleId', 'assignedVehicleModel', 'assignedVehiclePlate',
+          'assignedDriverId', 'assignedDriverName', 'assignmentStatus',
+          'assignedByUid', 'assignedByEmail', 'assignmentUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'assignedFleetVehicleId', 'assignedVehicleModel', 'assignedVehiclePlate',
+          'assignedDriverId', 'assignedDriverName', 'assignmentStatus',
+          'assignedByUid', 'assignedByEmail', 'assignmentUpdatedAt'
+        ]) &&
+        data.bookingId == bookingId &&
+        data.assignedFleetVehicleId is string && data.assignedFleetVehicleId.size() <= 128 &&
+        data.assignedVehicleModel is string && data.assignedVehicleModel.size() <= 160 &&
+        data.assignedVehiclePlate is string && data.assignedVehiclePlate.size() <= 40 &&
+        data.assignedDriverId is string && data.assignedDriverId.size() <= 128 &&
+        data.assignedDriverName is string && data.assignedDriverName.size() <= 120 &&
+        data.assignmentStatus in ['unassigned', 'partial', 'assigned'] &&
+        data.assignedByUid == request.auth.uid &&
+        data.assignedByEmail == request.auth.token.email &&
+        data.assignmentUpdatedAt is string && data.assignmentUpdatedAt.size() >= 10 && data.assignmentUpdatedAt.size() <= 40 &&
+        (data.assignmentStatus != 'assigned' || (
+          data.assignedFleetVehicleId.size() > 0 && data.assignedDriverId.size() > 0
+        )) &&
+        (data.assignmentStatus != 'partial' || (
+          data.assignedFleetVehicleId.size() > 0 || data.assignedDriverId.size() > 0
+        ));
+    }
+
+    // Sensitive assignment data (plate numbers, driver identity and private fleet IDs)
+    // is kept out of customer-readable booking documents.
+    function isValidBookingCompletionAuditPayload() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['bookingId', 'completedAt', 'completedByUid', 'completedByEmail']) &&
+        data.keys().hasOnly(['bookingId', 'completedAt', 'completedByUid', 'completedByEmail']) &&
+        data.bookingId is string && data.bookingId.size() > 0 && data.bookingId.size() <= 128 &&
+        data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40 &&
+        data.completedByUid == request.auth.uid &&
+        data.completedByEmail == request.auth.token.email &&
+        exists(/databases/$(database)/documents/bookings/$(data.bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(data.bookingId)).data.status == 'completed';
+    }
+
+    match /bookingCompletionAudit/{auditId} {
+      allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
+      allow create: if isValidId(auditId) && hasPermission('bookings.manage') &&
+        isValidBookingCompletionAuditPayload();
+      allow update, delete: if false;
+    }
+
+    match /bookingOperations/{bookingId} {
+      allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
+      allow create: if isValidId(bookingId) && hasPermission('bookings.manage') &&
+        exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        isValidBookingOperationPayload(bookingId);
+      allow update: if isValidId(bookingId) && hasPermission('bookings.manage') &&
+        exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        isValidBookingOperationPayload(bookingId) &&
+        request.resource.data.bookingId == resource.data.bookingId;
+      allow delete: if false;
     }
 
     match /bookings/{bookingId} {
@@ -509,6 +616,15 @@ service cloud.firestore {
           );
         allow delete: if false;
       }
+    }
+
+    // Private operational alerts are readable only by their intended active manager.
+    // The scheduled Worker writes these documents with its service identity.
+    match /adminNotifications/{notificationId} {
+      allow get, list: if isAuthenticated() &&
+        (isSuperAdmin() || hasAdminAssignment()) &&
+        resource.data.adminUid == request.auth.uid;
+      allow create, update, delete: if false;
     }
 
     match /auditLogs/{logId} {

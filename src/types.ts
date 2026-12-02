@@ -90,9 +90,11 @@ export interface Booking {
   outboundPricingType?: 'fixed' | 'quote_required';
   outboundPrice?: number | null;
   assignedVehicleModel?: string;
+  assignedFleetVehicleId?: string;
+  assignedVehiclePlate?: string;
   assignedDriverName?: string;
   assignedDriverId?: string | null;
-  assignmentStatus?: 'unassigned' | 'assigned';
+  assignmentStatus?: 'unassigned' | 'partial' | 'assigned';
   /** Monotonic event revision used for atomic, retry-safe operational notifications. */
   notificationRevision?: number;
   // Structured return leg; optional to keep older booking documents compatible.
@@ -107,12 +109,41 @@ export interface Booking {
   returnPricingType?: 'fixed' | 'quote_required';
 }
 
+export interface BookingOperation {
+  bookingId: string;
+  assignedFleetVehicleId: string;
+  assignedVehicleModel: string;
+  assignedVehiclePlate: string;
+  assignedDriverId: string;
+  assignedDriverName: string;
+  assignmentStatus: 'unassigned' | 'partial' | 'assigned';
+  assignedByUid: string;
+  assignedByEmail: string;
+  assignmentUpdatedAt: string;
+}
+
+export interface FleetVehicle {
+  id: string;
+  make: string;
+  model: string;
+  year: number;
+  color: string;
+  plateNumber: string;
+  category: string;
+  passengers: number;
+  luggage: number;
+  status: 'available' | 'assigned' | 'maintenance' | 'inactive';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Driver {
   id: string;
   name: string;
   phone: string;
   vehicleAssigned: string;
-  status: 'available' | 'on_trip' | 'offline';
+  status: 'available' | 'assigned' | 'on_trip' | 'offline';
 }
 
 export type NotificationCategory = 'general' | 'booking' | 'offer' | 'service_update';

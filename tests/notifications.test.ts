@@ -56,7 +56,7 @@ test('builds deterministic booking status payloads bounded to Firestore schema l
   assert.equal(payload.dedupeKey, 'booking:booking_1234567890:status:quote_provided:950');
 });
 
-test('builds deterministic assignment confirmation payloads with vehicle and driver details', () => {
+test('keeps internal vehicle and driver details out of customer assignment notifications', () => {
   const payload = buildAssignmentNotificationPayload({
     booking: {
       id: 'booking_abc999',
@@ -75,9 +75,12 @@ test('builds deterministic assignment confirmation payloads with vehicle and dri
   assert.equal(payload.type, 'assignment_confirmed');
   assert.equal(payload.category, 'booking');
   assert.equal(payload.targetRoute, 'my-bookings');
-  assert.ok(payload.body.includes('Kia Sportage'));
-  assert.ok(payload.body.includes('أحمد محمد'));
+  assert.ok(payload.body.includes('استكمال ترتيبات'));
+  assert.ok(!payload.body.includes('Kia Sportage'));
+  assert.ok(!payload.body.includes('أحمد محمد'));
   assert.ok(payload.body.includes('2,400'));
+  assert.ok(!(payload.dedupeKey || '').includes('Kia Sportage'));
+  assert.ok(!(payload.dedupeKey || '').includes('أحمد محمد'));
 });
 
 test('deduplicates the same durable event across different minutes while preserving distinct revisions', () => {

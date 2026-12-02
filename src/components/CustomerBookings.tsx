@@ -454,12 +454,6 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                           <span className="font-bold text-[#C6A66B] tabular-nums">{booking.finalAgreedPrice} ج.م</span>
                         </div>
                       )}
-                      {booking.assignmentStatus === 'assigned' && booking.status === 'confirmed' && booking.assignedVehicleModel && (
-                        <div className="flex justify-between font-sub pt-2 border-t border-[#C6A66B]/15">
-                          <span className="text-[#9A9A96]">المركبة المعتمدة:</span>
-                          <span className="text-white font-medium" dir="ltr">{booking.assignedVehicleModel}</span>
-                        </div>
-                      )}
                       <div className="flex justify-between font-sub pt-1">
                         <span className="text-[#9A9A96]">حالة الدفع:</span>
                         <span className="text-[#C6A66B] font-medium">
