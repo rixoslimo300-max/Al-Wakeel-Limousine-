@@ -853,9 +853,10 @@ describe("Private fleet and trip operations rules", () => {
     await assertSucceeds(setDoc(doc(managerDb(), "drivers/driver-managed"), driver));
     await assertSucceeds(updateDoc(doc(managerDb(), "drivers/driver-managed"), { ...driver, name: "Updated Driver" }));
     await assertSucceeds(deleteDoc(doc(managerDb(), "drivers/driver-managed")));
-    await assertSucceeds(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed"), fleetVehicle));
+    const managedFleetVehicle = { ...fleetVehicle, id: "fleet-car-managed" };
+    await assertSucceeds(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed"), managedFleetVehicle));
     await assertSucceeds(updateDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed"), {
-      ...fleetVehicle, color: "رمادي", updatedAt: "2026-12-01T10:00:00.000Z",
+      ...managedFleetVehicle, color: "رمادي", updatedAt: "2026-12-01T10:00:00.000Z",
     }));
     await assertSucceeds(deleteDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed")));
   });
