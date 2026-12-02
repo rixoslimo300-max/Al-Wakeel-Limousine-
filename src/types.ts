@@ -90,6 +90,8 @@ export interface Booking {
   outboundPricingType?: 'fixed' | 'quote_required';
   outboundPrice?: number | null;
   assignedVehicleModel?: string;
+  assignedFleetVehicleId?: string;
+  assignedVehiclePlate?: string;
   assignedDriverName?: string;
   assignedDriverId?: string | null;
   assignmentStatus?: 'unassigned' | 'partial' | 'assigned';
