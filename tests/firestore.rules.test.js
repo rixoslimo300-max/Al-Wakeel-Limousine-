@@ -265,6 +265,26 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("accepts canonical returnPrice and rejects the unsupported returnEstimatedPrice field", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-price-canonical"), {
+      ...validBooking(),
+      estimatedPrice: 1150,
+      hasReturnTrip: true,
+      outboundPrice: 500,
+      outboundPricingType: "fixed",
+      returnPrice: 650,
+      returnPricingType: "fixed",
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+    }));
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-price-legacy-mismatch"), {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnEstimatedPrice: 650,
+    }));
+  });
+
   it("allows split outbound/return booking fields on creation", async () => {
     await assertSucceeds(
       setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
