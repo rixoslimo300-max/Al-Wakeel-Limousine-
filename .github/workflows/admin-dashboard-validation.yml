@@ -1,0 +1,51 @@
+name: Admin dashboard validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "firestore.rules"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/admin-dashboard-validation.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript validation
+        run: npm run lint
+
+      - name: Production build and PWA checks
+        run: npm run build
+
+      - name: Firestore security rules tests
+        run: npm run test:firestore
+
+      - name: Booking and notification tests
+        run: |
+          npm run test:booking
+          npm run test:notifications
+          npm run test:auth-proxy
+          npm run test:place-search

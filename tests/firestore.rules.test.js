@@ -802,13 +802,62 @@ describe("Private fleet and trip operations rules", () => {
     updatedAt: "2026-12-01T00:00:00.000Z",
   };
 
-  it("allows active managers to read and manage private fleet records but blocks customers", async () => {
+  it("allows all active managers to read private fleet records but restricts fleet writes to fleet.manage", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "fleetVehicles/fleet-car-1"), fleetVehicle);
     });
-    await assertSucceeds(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-1"), fleetVehicle));
     await assertSucceeds(getDoc(doc(managerDb(), "fleetVehicles/fleet-car-1")));
+    await assertSucceeds(getDocs(collection(managerDb(), "fleetVehicles")));
+    await assertFails(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-2"), { ...fleetVehicle, id: "fleet-car-2" }));
+    await assertFails(deleteDoc(doc(managerDb(), "fleetVehicles/fleet-car-1")));
+    await assertSucceeds(updateDoc(doc(managerDb(), "fleetVehicles/fleet-car-1"), {
+      ...fleetVehicle, status: "assigned", updatedAt: "2026-12-01T10:00:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "fleetVehicles/fleet-car-1"), {
+      ...fleetVehicle, plateNumber: "changed", updatedAt: "2026-12-01T10:01:00.000Z",
+    }));
     await assertFails(getDoc(doc(ownerDb(), "fleetVehicles/fleet-car-1")));
+  });
+
+  it("allows all active managers to read drivers but restricts driver records to drivers.manage", async () => {
+    const driver = { id: "driver-1", name: "Test Driver", phone: "+201000000000", vehicleAssigned: "", status: "available" };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "drivers/driver-1"), driver);
+    });
+    await assertSucceeds(getDoc(doc(managerDb(), "drivers/driver-1")));
+    await assertSucceeds(getDocs(collection(managerDb(), "drivers")));
+    await assertFails(setDoc(doc(managerDb(), "drivers/driver-2"), { ...driver, id: "driver-2" }));
+    await assertFails(deleteDoc(doc(managerDb(), "drivers/driver-1")));
+    await assertSucceeds(updateDoc(doc(managerDb(), "drivers/driver-1"), { status: "assigned" }));
+    await assertFails(updateDoc(doc(managerDb(), "drivers/driver-1"), { phone: "+201111111111" }));
+    await assertFails(getDoc(doc(ownerDb(), "drivers/driver-1")));
+  });
+
+  it("grants fleet and driver CRUD only to managers with the matching delegated permission", async () => {
+    const scopedProfile = {
+      ...managerProfile,
+      permissions: ["bookings.read", "fleet.manage", "drivers.manage"],
+    };
+    const driver = {
+      id: "driver-managed",
+      name: "Managed Driver",
+      phone: "+201000000000",
+      vehicleAssigned: "",
+      status: "available",
+    };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), scopedProfile);
+    });
+    await assertSucceeds(setDoc(doc(managerDb(), "drivers/driver-managed"), driver));
+    await assertSucceeds(updateDoc(doc(managerDb(), "drivers/driver-managed"), { ...driver, name: "Updated Driver" }));
+    await assertSucceeds(deleteDoc(doc(managerDb(), "drivers/driver-managed")));
+    await assertSucceeds(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed"), fleetVehicle));
+    await assertSucceeds(updateDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed"), {
+      ...fleetVehicle, color: "رمادي", updatedAt: "2026-12-01T10:00:00.000Z",
+    }));
+    await assertSucceeds(deleteDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed")));
   });
 
   it("keeps vehicle plates and driver assignment data in manager-only booking operations", async () => {
