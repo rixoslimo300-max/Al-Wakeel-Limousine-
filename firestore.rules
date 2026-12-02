@@ -421,7 +421,8 @@ service cloud.firestore {
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
     }
 
-    // Private operational fleet data. Never exposed through the public vehicle catalogue.
+    // Permission-scoped management: all active managers read; scoped permissions control writes.
+// Private operational fleet data. Never exposed through the public vehicle catalogue.
     match /fleetVehicles/{vehicleId} {
       // All active managers may view the internal fleet.
       allow get, list: if hasAdminAssignment() || isSuperAdmin();
