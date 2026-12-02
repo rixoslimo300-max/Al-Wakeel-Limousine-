@@ -570,7 +570,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-[#DFC89B]">
             <Mail size={18} />
-            <h3 className="font-semibold text-white">سجل الإرسال وحالة القراءة</h3>
+            <h3 className="font-semibold text-white">سجل الإرسال والفتح والقراءة</h3>
           </div>
           <span className="text-xs text-[#9A9A96]">{campaigns.length} حملة مسجلة</span>
         </div>
@@ -587,9 +587,8 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
           <div className="mt-5 space-y-3">
             {campaigns.map((campaign) => {
               const isExpanded = expandedCampaignId === campaign.id;
-              const readCount = isExpanded
-                ? deliveries.filter((d) => d.isRead).length
-                : undefined;
+              const readCount = isExpanded ? deliveries.filter((d) => d.isRead).length : undefined;
+              const openedCount = isExpanded ? deliveries.filter((d) => Boolean(d.openedAt)).length : undefined;
 
               return (
                 <article
@@ -633,7 +632,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                         }
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/25 px-3 py-1.5 text-[11px] text-[#DFC89B] hover:bg-[#C9A96B]/10"
                       >
-                        <span>تفاصيل الاستلام والقراءة</span>
+                        <span>تفاصيل الاستلام والفتح والقراءة</span>
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </button>
                     </div>
@@ -648,6 +647,10 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                       ) : (
                         <>
                           <div className="mb-3 flex flex-wrap items-center gap-3 text-xs">
+                            <span className="inline-flex items-center gap-1.5 text-sky-300">
+                              <Eye size={14} />
+                              <span>فتحوا الرسالة: {openedCount ?? 0}</span>
+                            </span>
                             <span className="inline-flex items-center gap-1.5 text-emerald-300">
                               <CheckCircle2 size={14} />
                               <span>تمت القراءة: {readCount ?? 0}</span>
@@ -655,7 +658,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                             <span className="inline-flex items-center gap-1.5 text-[#B7B7B7]">
                               <Clock size={14} />
                               <span>
-                                لم يُقرأ بعد: {deliveries.filter((d) => !d.isRead).length}
+                                لم يفتحوا: {deliveries.filter((d) => !d.openedAt).length}
                               </span>
                             </span>
                           </div>
@@ -684,9 +687,14 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                                         <XCircle size={12} /> فشل
                                       </span>
                                     )}
+                                    {delivery.openedAt && (
+                                      <span className="rounded-full bg-sky-400/10 border border-sky-400/20 px-2.5 py-0.5 text-[10px] text-sky-200">
+                                        فُتحت · {formatNotificationDateTime(delivery.openedAt)}
+                                      </span>
+                                    )}
                                     {delivery.isRead ? (
                                       <span className="rounded-full bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-2.5 py-0.5 text-[10px] text-[#DFC89B]">
-                                        تمت القراءة · {formatNotificationDateTime(delivery.readAt)}
+                                        أكد القراءة · {formatNotificationDateTime(delivery.readAt)}
                                       </span>
                                     ) : (
                                       <span className="rounded-full bg-white/5 px-2.5 py-0.5 text-[10px] text-[#9A9A96]">
