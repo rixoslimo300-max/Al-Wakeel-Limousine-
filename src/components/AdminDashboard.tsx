@@ -264,15 +264,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     try {
       if (targetBooking.customerId && auth.currentUser?.uid) {
-        const completionMeta = status === 'completed' ? {
-          completedAt: new Date().toISOString(),
-          completedByUid: auth.currentUser.uid,
-          completedByEmail: auth.currentUser.email || '',
-        } : {};
         const result = await updateBookingAndDispatchNotification({
           bookingId,
           customerId: targetBooking.customerId,
-          bookingPatch: { status, ...completionMeta },
+          bookingPatch: { status },
           buildNotification: (current) =>
             current.status === status
               ? null
@@ -289,8 +284,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             : 'الحجز محدّث بالفعل؛ لم يتم إنشاء إشعار مكرر.'
         );
       } else {
-        await updateDoc(doc(db, 'bookings', bookingId), { status, ...(status === 'completed' ? { completedAt: new Date().toISOString(), completedByUid: auth.currentUser?.uid || '', completedByEmail: auth.currentUser?.email || '' } : {}) });
+        await updateDoc(doc(db, 'bookings', bookingId), { status });
         showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
+      }
+      if (status === 'completed' && auth.currentUser?.uid && auth.currentUser.email) {
+        const completedAt = new Date().toISOString();
+        const auditId = `completion-${bookingId}-${Date.now()}`;
+        try {
+          await setDoc(doc(db, 'bookingCompletionAudit', auditId), {
+            bookingId,
+            completedAt,
+            completedByUid: auth.currentUser.uid,
+            completedByEmail: auth.currentUser.email,
+          });
+        } catch {
+          showNotice('error', 'تم إغلاق الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.');
+        }
       }
       const completedVehicleId = bookingOperations[targetBooking.id]?.assignedFleetVehicleId || targetBooking.assignedFleetVehicleId;
       if (status === 'completed' && completedVehicleId) {
