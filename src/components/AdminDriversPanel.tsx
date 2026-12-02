@@ -50,8 +50,8 @@ export const AdminDriversPanel: React.FC = () => {
     try { await deleteDoc(doc(db, 'drivers', driver.id)); if (editingId === driver.id) reset(); }
     catch (err) { setError('تعذر حذف السائق.'); try { handleFirestoreError(err, OperationType.DELETE, `drivers/${driver.id}`); } catch {} }
   };
-  const statusLabel = (status: Driver['status']) => status === 'available' ? 'متاح' : status === 'on_trip' ? 'في رحلة' : 'غير متاح';
-  const statusClass = (status: Driver['status']) => status === 'available' ? 'text-emerald-300 bg-emerald-500/10' : status === 'on_trip' ? 'text-amber-300 bg-amber-500/10' : 'text-zinc-300 bg-zinc-500/10';
+  const statusLabel = (status: Driver['status']) => status === 'available' ? 'متاح' : status === 'assigned' ? 'مخصص لرحلة' : status === 'on_trip' ? 'في رحلة' : 'غير متاح';
+  const statusClass = (status: Driver['status']) => status === 'available' ? 'text-emerald-300 bg-emerald-500/10' : status === 'assigned' || status === 'on_trip' ? 'text-amber-300 bg-amber-500/10' : 'text-zinc-300 bg-zinc-500/10';
 
   return <section className="space-y-5" dir="rtl">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold text-white">إدارة السائقين</h2><p className="text-sm text-[#9A9A96] mt-1">سجل تشغيلي للسائقين وحالة التوفر والمركبة المرتبطة</p></div><div className="flex gap-2 text-sm"><span className="rounded-xl bg-[#242424] px-3 py-2">الإجمالي: {drivers.length}</span><span className="rounded-xl bg-[#242424] px-3 py-2">المتاح: {drivers.filter(d=>d.status==='available').length}</span></div></div>
@@ -61,7 +61,7 @@ export const AdminDriversPanel: React.FC = () => {
         <label className="block text-sm text-zinc-300">اسم السائق<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={120} required /></label>
         <label className="block text-sm text-zinc-300">رقم الهاتف<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={35} required /></label>
         <label className="block text-sm text-zinc-300">المركبة المرتبطة<input value={form.vehicleAssigned} onChange={e=>setForm({...form,vehicleAssigned:e.target.value})} placeholder="اختياري" className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={120} /></label>
-        <label className="block text-sm text-zinc-300">حالة التشغيل<select value={form.status} onChange={e=>setForm({...form,status:e.target.value as Driver['status']})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white"><option value="available">متاح</option><option value="on_trip">في رحلة</option><option value="offline">غير متاح</option></select></label>
+        <label className="block text-sm text-zinc-300">حالة التشغيل<select value={form.status} onChange={e=>setForm({...form,status:e.target.value as Driver['status']})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white"><option value="available">متاح</option><option value="assigned">مخصص لرحلة</option><option value="on_trip">في رحلة</option><option value="offline">غير متاح</option></select></label>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         <button disabled={saving} className="w-full rounded-xl bg-[#C9A96B] text-[#101010] font-bold p-3 flex justify-center gap-2 disabled:opacity-50"><Save size={18}/>{saving ? 'جارٍ الحفظ...' : editingId ? 'حفظ التعديلات' : 'إضافة السائق'}</button>
       </form>
