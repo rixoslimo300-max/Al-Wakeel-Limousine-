@@ -567,6 +567,12 @@ describe("Super Admin controlled admin registry", () => {
       readAt: "2026-11-30T10:05:00.000Z",
     }));
     await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
+      openedAt: "2026-11-30T10:06:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
+      readAt: "2026-11-30T10:07:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
       body: "محاولة تعديل محتوى الرسالة",
     }));
   });
