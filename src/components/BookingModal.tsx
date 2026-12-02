@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, doc, setDoc } from '../lib/firebase';
+import { db, auth, signInAnonymously, collection, doc, setDoc, getDocFromServer } from '../lib/firebase';
 import {
   X,
   Calendar,
@@ -680,7 +680,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           customerEmail,
           createdAt
         );
-        await setDoc(doc(db, 'bookings', preparedSubmission.bookingId), bookingRecord);
+        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
+        const existingBooking = await getDocFromServer(bookingRef);
+        if (existingBooking.exists()) {
+          if (existingBooking.data().customerId !== customerId) {
+            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
+          }
+        } else {
+          await setDoc(bookingRef, bookingRecord);
+        }
       } else {
         const pkg = getDailyRentalPackage(dailyPackageId);
         const bookingRecord = {
@@ -706,7 +714,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           pricingType: 'fixed' as const,
           assignmentStatus: 'unassigned' as const,
         };
-        await setDoc(doc(db, 'bookings', preparedSubmission.bookingId), bookingRecord);
+        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
+        const existingBooking = await getDocFromServer(bookingRef);
+        if (existingBooking.exists()) {
+          if (existingBooking.data().customerId !== customerId) {
+            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
+          }
+        } else {
+          await setDoc(bookingRef, bookingRecord);
+        }
       }
 
       try {
