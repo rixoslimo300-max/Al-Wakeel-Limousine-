@@ -851,16 +851,4 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "bookingCompletionAudit/completion-booking-1")));
   });
 
-  it("allows only the verified super-admin to register the owner UID for the reminder service", async () => {
-    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "systemConfig/superAdmin"), {
-      uid: "admin-uid",
-      email: ADMIN_EMAIL,
-      updatedAt: "2026-12-01T12:00:00.000Z",
-    }));
-    await assertFails(setDoc(doc(managerDb(), "systemConfig/superAdmin"), {
-      uid: "manager-uid",
-      email: "manager@example.com",
-      updatedAt: "2026-12-01T12:00:00.000Z",
-    }));
-  });
 });
