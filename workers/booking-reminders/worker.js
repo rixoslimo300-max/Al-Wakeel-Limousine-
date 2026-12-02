@@ -97,7 +97,7 @@ async function run(env) {
     if(created>=start) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
-      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
     }
     // Pre-trip operational reminders are meaningful only after the booking is confirmed.
