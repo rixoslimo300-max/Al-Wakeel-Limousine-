@@ -280,6 +280,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const operation = operationSnapshot.exists() ? operationSnapshot.data() : null;
         const vehicleId = String(operation?.assignedFleetVehicleId || current.assignedFleetVehicleId || '');
         const driverId = String(operation?.assignedDriverId || current.assignedDriverId || '');
+        const assignmentStatus = String(operation?.assignmentStatus || current.assignmentStatus || 'unassigned');
+        if (status === 'in_progress' && (assignmentStatus !== 'assigned' || !vehicleId || !driverId)) {
+          throw new Error('لا يمكن بدء الرحلة قبل اكتمال تخصيص السيارة والسائق.');
+        }
         const vehicleRef = vehicleId ? doc(db, 'fleetVehicles', vehicleId) : null;
         const driverRef = driverId ? doc(db, 'drivers', driverId) : null;
         const [vehicleSnapshot, driverSnapshot] = await Promise.all([
