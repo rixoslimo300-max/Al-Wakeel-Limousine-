@@ -1,44 +1,130 @@
 import React, { useMemo, useState } from 'react';
 import type { Booking } from '../types';
-import { BarChart3, TrendingUp, Wallet, ClipboardList } from 'lucide-react';
+import { BarChart3, TrendingUp, Wallet, ClipboardList, Route, CarFront, Percent, XCircle } from 'lucide-react';
 
-type Period = 'all' | '30' | '7' | 'today';
-const money = (n:number) => `${Math.round(n).toLocaleString('en-US')} ج.م`;
+type Period = 'all' | '90' | '30' | '7' | 'today';
+const money = (n: number) => `${Math.round(n).toLocaleString('en-US')} ج.م`;
+const amountOf = (b: Booking) => Math.max(0, Number(b.finalAgreedPrice ?? b.estimatedPrice ?? 0) || 0);
+const categoryName = (b: Booking) => b.serviceCategoryLabel || b.serviceCategory || b.vehicleCategoryId || 'غير محدد';
+
 export const AdminAnalyticsPanel: React.FC<{ bookings: Booking[] }> = ({ bookings }) => {
-  const [period,setPeriod] = useState<Period>('30');
+  const [period, setPeriod] = useState<Period>('30');
   const filtered = useMemo(() => {
     if (period === 'all') return bookings;
     const now = new Date();
     const start = new Date(now);
-    if (period === 'today') start.setHours(0,0,0,0);
+    if (period === 'today') start.setHours(0, 0, 0, 0);
     else start.setDate(start.getDate() - Number(period));
-    return bookings.filter(b => { const d = new Date(b.createdAt); return !Number.isNaN(d.getTime()) && d >= start && d <= now; });
-  },[bookings,period]);
+    return bookings.filter((b) => {
+      const date = new Date(b.createdAt);
+      return !Number.isNaN(date.getTime()) && date >= start && date <= now;
+    });
+  }, [bookings, period]);
+
   const stats = useMemo(() => {
-    const completed = filtered.filter(b=>b.status==='completed');
-    const confirmed = filtered.filter(b=>['confirmed','in_progress','completed'].includes(b.status));
-    const collected = filtered.filter(b=>b.paymentStatus==='cash_collected').reduce((s,b)=>s+(b.finalAgreedPrice ?? b.estimatedPrice ?? 0),0);
-    const expected = confirmed.filter(b=>b.paymentStatus!=='cash_collected').reduce((s,b)=>s+(b.finalAgreedPrice ?? b.estimatedPrice ?? 0),0);
-    const average = completed.length ? completed.reduce((s,b)=>s+(b.finalAgreedPrice ?? b.estimatedPrice ?? 0),0)/completed.length : 0;
-    const counts = [
-      {label:'بانتظار المراجعة',count:filtered.filter(b=>b.status==='pending_review').length},
-      {label:'بانتظار موافقة العميل',count:filtered.filter(b=>b.status==='quote_provided'||b.status==='pending_customer_approval').length},
-      {label:'مؤكدة / قيد التنفيذ',count:filtered.filter(b=>b.status==='confirmed'||b.status==='in_progress').length},
-      {label:'مكتملة',count:completed.length},
-      {label:'ملغاة',count:filtered.filter(b=>b.status==='cancelled').length}
-    ];
-    return {total:filtered.length,completed:completed.length,collected,expected,average,counts};
-  },[filtered]);
-  const max = Math.max(1,...stats.counts.map(x=>x.count));
+    const byStatus = {
+      pending: filtered.filter((b) => b.status === 'pending_review').length,
+      quote: filtered.filter((b) => b.status === 'quote_provided' || b.status === 'pending_customer_approval').length,
+      confirmed: filtered.filter((b) => b.status === 'confirmed').length,
+      inProgress: filtered.filter((b) => b.status === 'in_progress').length,
+      completed: filtered.filter((b) => b.status === 'completed').length,
+      cancelled: filtered.filter((b) => b.status === 'cancelled').length,
+    };
+    const collectedBookings = filtered.filter((b) => b.paymentStatus === 'cash_collected');
+    const collected = collectedBookings.reduce((sum, b) => sum + amountOf(b), 0);
+    const confirmedUnpaid = filtered.filter((b) => ['confirmed', 'in_progress', 'completed'].includes(b.status) && b.paymentStatus !== 'cash_collected');
+    const outstanding = confirmedUnpaid.reduce((sum, b) => sum + amountOf(b), 0);
+    const completedBookings = filtered.filter((b) => b.status === 'completed');
+    const completedValue = completedBookings.reduce((sum, b) => sum + amountOf(b), 0);
+    const priced = filtered.filter((b) => amountOf(b) > 0);
+    const quoteRequests = filtered.filter((b) => b.pricingType === 'quote_required' || b.outboundPricingType === 'quote_required' || b.returnPricingType === 'quote_required');
+    const assigned = filtered.filter((b) => b.assignmentStatus === 'assigned');
+    const routeCounts = new Map<string, number>();
+    const categoryCounts = new Map<string, number>();
+    for (const booking of filtered) {
+      const route = `${booking.pickupLocation || '—'} ← ${booking.dropoffLocation || '—'}`;
+      routeCounts.set(route, (routeCounts.get(route) || 0) + 1);
+      const category = categoryName(booking);
+      categoryCounts.set(category, (categoryCounts.get(category) || 0) + 1);
+    }
+    const topRoutes = [...routeCounts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const categories = [...categoryCounts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const paidRate = filtered.length ? collectedBookings.length / filtered.length * 100 : 0;
+    const completionRate = filtered.length ? byStatus.completed / filtered.length * 100 : 0;
+    const assignmentRate = filtered.length ? assigned.length / filtered.length * 100 : 0;
+    return {
+      total: filtered.length, byStatus, collected, outstanding, completedValue,
+      averageCompleted: completedBookings.length ? completedValue / completedBookings.length : 0,
+      averagePriced: priced.length ? priced.reduce((sum, b) => sum + amountOf(b), 0) / priced.length : 0,
+      quoteCount: quoteRequests.length, assigned: assigned.length, topRoutes, categories,
+      paidRate, completionRate, assignmentRate,
+    };
+  }, [filtered]);
+
+  const maxRoute = Math.max(1, ...stats.topRoutes.map((item) => item[1]));
+  const maxCategory = Math.max(1, ...stats.categories.map((item) => item[1]));
+  const Metric = ({ icon: Icon, label, value, note }: { icon: React.ElementType; label: string; value: string | number; note?: string }) => (
+    <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+      <Icon className="mb-3 text-[#C9A96B]" />
+      <div className="text-sm text-zinc-400">{label}</div>
+      <div className="mt-1 text-2xl font-bold text-white">{value}</div>
+      {note && <div className="mt-1 text-[11px] text-zinc-500">{note}</div>}
+    </article>
+  );
+
   return <section className="space-y-5" dir="rtl">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-bold text-white">تحليلات التشغيل والأداء</h2><p className="text-sm text-[#9A9A96] mt-1">مؤشرات محسوبة مباشرة من سجلات الحجوزات الحالية</p></div><select value={period} onChange={e=>setPeriod(e.target.value as Period)} className="rounded-xl bg-[#242424] border border-[#C9A96B]/30 p-3 text-white"><option value="today">اليوم</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option><option value="all">كل الفترات</option></select></div>
-    <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
-      <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5"><ClipboardList className="text-[#C9A96B] mb-3"/><div className="text-sm text-zinc-400">إجمالي الحجوزات</div><div className="text-2xl font-bold text-white mt-1">{stats.total}</div></article>
-      <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5"><Wallet className="text-emerald-300 mb-3"/><div className="text-sm text-zinc-400">المبالغ المحصلة والمسجلة</div><div className="text-2xl font-bold text-white mt-1">{money(stats.collected)}</div></article>
-      <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5"><TrendingUp className="text-amber-300 mb-3"/><div className="text-sm text-zinc-400">قيمة الحجوزات المؤكدة غير المحصلة</div><div className="text-2xl font-bold text-white mt-1">{money(stats.expected)}</div></article>
-      <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5"><BarChart3 className="text-[#C9A96B] mb-3"/><div className="text-sm text-zinc-400">متوسط قيمة الرحلة المكتملة</div><div className="text-2xl font-bold text-white mt-1">{money(stats.average)}</div></article>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 className="text-xl font-bold text-white">تحليلات التشغيل والأداء</h2><p className="mt-1 text-sm text-[#9A9A96]">قراءة تشغيلية للحجوزات والتحصيل والتخصيص والطلب على الوجهات</p></div>
+      <select value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="rounded-xl border border-[#C9A96B]/30 bg-[#242424] p-3 text-white">
+        <option value="today">اليوم</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option><option value="all">كل الفترات</option>
+      </select>
     </div>
-    <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5 space-y-5"><div><h3 className="font-bold text-white">توزيع حالات الحجوزات</h3><p className="text-xs text-zinc-500 mt-1">الأعداد ضمن الفترة المختارة</p></div>{stats.counts.map(item=><div key={item.label} className="space-y-2"><div className="flex justify-between text-sm"><span className="text-zinc-300">{item.label}</span><strong className="text-white tabular-nums">{item.count}</strong></div><div className="h-2 rounded-full bg-[#303030] overflow-hidden"><div className="h-full rounded-full bg-[#C9A96B] transition-all" style={{width:`${item.count/max*100}%`}}/></div></div>)}</div>
-    <p className="text-xs leading-6 text-zinc-500">ملاحظة محاسبية: «المحصل» يجمع الحجوزات المسجلة بحالة دفع نقدي محصل، و«المؤكد غير المحصل» يعرض قيمة الحجوزات المؤكدة أو قيد التنفيذ أو المكتملة التي لم تُسجل كمحصلة. هذه مؤشرات تشغيلية وليست دفتر حسابات أو كشفًا ماليًا معتمدًا.</p>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Metric icon={ClipboardList} label="إجمالي الحجوزات" value={stats.total} />
+      <Metric icon={Wallet} label="المبالغ المحصلة والمسجلة" value={money(stats.collected)} note="الحجوزات المسجلة نقدًا كمحصلة فقط" />
+      <Metric icon={TrendingUp} label="قيمة مؤكدة غير محصلة" value={money(stats.outstanding)} note="تقدير من السعر النهائي أو التقديري" />
+      <Metric icon={BarChart3} label="متوسط الرحلة المكتملة" value={money(stats.averageCompleted)} />
+      <Metric icon={Route} label="طلبات تتطلب عرض سعر" value={stats.quoteCount} />
+      <Metric icon={CarFront} label="حجوزات تم تخصيصها" value={stats.assigned} note={`معدل التخصيص ${stats.assignmentRate.toFixed(1)}٪`} />
+      <Metric icon={Percent} label="معدل إكمال الحجوزات" value={`${stats.completionRate.toFixed(1)}٪`} />
+      <Metric icon={XCircle} label="الحجوزات الملغاة" value={stats.byStatus.cancelled} />
+    </div>
+    <div className="grid gap-5 xl:grid-cols-2">
+      <div className="space-y-4 rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+        <div><h3 className="font-bold text-white">توزيع حالات الحجوزات</h3><p className="mt-1 text-xs text-zinc-500">عدد الطلبات في الفترة المحددة</p></div>
+        {[
+          ['بانتظار المراجعة', stats.byStatus.pending],
+          ['عرض سعر / انتظار الموافقة', stats.byStatus.quote],
+          ['مؤكدة', stats.byStatus.confirmed],
+          ['قيد التنفيذ', stats.byStatus.inProgress],
+          ['مكتملة', stats.byStatus.completed],
+          ['ملغاة', stats.byStatus.cancelled],
+        ].map(([label, count]) => <div key={String(label)} className="space-y-2">
+          <div className="flex justify-between text-sm"><span className="text-zinc-300">{label}</span><strong className="text-white tabular-nums">{count}</strong></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#303030]"><div className="h-full rounded-full bg-[#C9A96B]" style={{ width: `${Number(count) / Math.max(1, stats.total) * 100}%` }} /></div>
+        </div>)}
+      </div>
+      <div className="space-y-4 rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+        <div><h3 className="font-bold text-white">أكثر الوجهات طلبًا</h3><p className="mt-1 text-xs text-zinc-500">بحسب نقطة الانطلاق والوجهة المسجلتين</p></div>
+        {stats.topRoutes.length ? stats.topRoutes.map(([label, count]) => <div key={label} className="space-y-2">
+          <div className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate text-zinc-300">{label}</span><strong className="text-white tabular-nums">{count}</strong></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#303030]"><div className="h-full rounded-full bg-[#C9A96B]" style={{ width: `${count / maxRoute * 100}%` }} /></div>
+        </div>) : <p className="text-sm text-zinc-500">لا توجد بيانات في الفترة المختارة.</p>}
+      </div>
+      <div className="space-y-4 rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+        <div><h3 className="font-bold text-white">الطلب حسب فئة الخدمة</h3><p className="mt-1 text-xs text-zinc-500">فئات الخدمة كما سُجلت في الحجوزات</p></div>
+        {stats.categories.length ? stats.categories.map(([label, count]) => <div key={label} className="space-y-2">
+          <div className="flex justify-between text-sm"><span className="text-zinc-300">{label}</span><strong className="text-white tabular-nums">{count}</strong></div>
+          <div className="h-2 overflow-hidden rounded-full bg-[#303030]"><div className="h-full rounded-full bg-[#C9A96B]" style={{ width: `${count / maxCategory * 100}%` }} /></div>
+        </div>) : <p className="text-sm text-zinc-500">لا توجد بيانات في الفترة المختارة.</p>}
+      </div>
+      <div className="space-y-3 rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+        <h3 className="font-bold text-white">ملخص القيمة المالية</h3>
+        <div className="flex items-center justify-between border-b border-white/5 py-3 text-sm"><span className="text-zinc-400">إجمالي قيمة الرحلات المكتملة</span><strong className="text-white">{money(stats.completedValue)}</strong></div>
+        <div className="flex items-center justify-between border-b border-white/5 py-3 text-sm"><span className="text-zinc-400">متوسط قيمة الحجز المسعّر</span><strong className="text-white">{money(stats.averagePriced)}</strong></div>
+        <div className="flex items-center justify-between py-3 text-sm"><span className="text-zinc-400">نسبة التحصيل من عدد الحجوزات</span><strong className="text-white">{stats.paidRate.toFixed(1)}٪</strong></div>
+      </div>
+    </div>
+    <p className="text-xs leading-6 text-zinc-500">هذه تحليلات تشغيلية محسوبة من سجلات الحجوزات المتاحة للمستخدم الإداري. لا تمثل صافي الربح أو المصروفات أو عمولات السائقين؛ فهذه البيانات غير موجودة في نموذج الحجز الحالي، كما أن مؤشرات التحصيل تعتمد على حالة الدفع المسجلة يدويًا.</p>
   </section>;
 };
