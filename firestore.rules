@@ -71,6 +71,7 @@ service cloud.firestore {
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
         data.senderUid == request.auth.uid &&
         data.isRead == false && data.readAt == null &&
+        (!('openedAt' in data) || data.openedAt == null) &&
         (!('campaignId' in data) || (data.campaignId is string && isValidId(data.campaignId))) &&
         (!('type' in data) || data.type in ['booking_status', 'assignment_confirmed', 'admin_message', 'operational_alert']) &&
         (!('bookingId' in data) || (data.bookingId is string && isValidId(data.bookingId))) &&
