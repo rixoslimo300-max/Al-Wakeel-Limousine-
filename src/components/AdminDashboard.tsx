@@ -287,6 +287,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           driverRef ? transaction.get(driverRef) : Promise.resolve(null),
         ]);
 
+        if (status === 'in_progress') {
+          if (driverRef && (!driverSnapshot?.exists() || !['assigned', 'on_trip'].includes(String(driverSnapshot.data().status)))) {
+            throw new Error('لا يمكن بدء الرحلة؛ حالة السائق لا تؤكد أنه مخصص لهذا الحجز.');
+          }
+          if (vehicleRef && (!vehicleSnapshot?.exists() || vehicleSnapshot.data().status !== 'assigned')) {
+            throw new Error('لا يمكن بدء الرحلة؛ حالة السيارة لا تؤكد أنها مخصصة لهذا الحجز.');
+          }
+        }
+
         transaction.update(bookingRef, { status });
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
@@ -446,8 +455,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           if (!nextVehicleSnapshot?.exists()) throw new Error('السيارة المختارة غير موجودة في سجل الأسطول.');
           const vehicle = nextVehicleSnapshot.data();
           const isAlreadyAssignedHere = nextFleetVehicleId === previousFleetVehicleId;
-          if (vehicle.status !== 'available' && !isAlreadyAssignedHere) {
-            throw new Error('السيارة لم تعد متاحة؛ ربما خُصصت لحجز آخر. حدّث القائمة.');
+          if (
+            (!isAlreadyAssignedHere && vehicle.status !== 'available') ||
+            (isAlreadyAssignedHere && vehicle.status !== 'assigned')
+          ) {
+            throw new Error('السيارة لم تعد متاحة أو لم تعد مسجلة كمخصصة لهذا الحجز. حدّث القائمة.');
           }
           if (Number(vehicle.passengers) < currentBooking.passengersCount || Number(vehicle.luggage) < currentBooking.luggageCount) {
             throw new Error('سعة السيارة المختارة لا تناسب عدد الركاب والحقائب في هذا الحجز.');
@@ -458,8 +470,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           if (!nextDriverSnapshot?.exists()) throw new Error('السائق المختار غير موجود في سجل السائقين.');
           const driver = nextDriverSnapshot.data();
           const isAlreadyAssignedHere = nextDriverId === previousDriverId;
-          if (driver.status !== 'available' && !isAlreadyAssignedHere) {
-            throw new Error('السائق المختار لم يعد متاحًا؛ حدّث القائمة واختر سائقًا آخر.');
+          if (
+            (!isAlreadyAssignedHere && driver.status !== 'available') ||
+            (isAlreadyAssignedHere && !['assigned', 'on_trip'].includes(String(driver.status)))
+          ) {
+            throw new Error('السائق المختار لم يعد متاحًا أو لم يعد مخصصًا لهذا الحجز. حدّث القائمة.');
           }
         }
 
