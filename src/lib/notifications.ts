@@ -60,12 +60,30 @@ export function isValidFirestoreId(value: string): boolean {
 }
 
 export function hashStringCompact(input: string): string {
-  let hash = 2166136261;
+  // Four independently seeded 32-bit lanes provide a compact 128-bit
+  // deterministic identifier, avoiding the high collision risk of the old
+  // single 32-bit hash when a booking generates many lifecycle events.
+  let h1 = 1779033703;
+  let h2 = 3144134277;
+  let h3 = 1013904223;
+  let h4 = 2773480762;
+
   for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
+    const code = input.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ code, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ code, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ code, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ code, 2716044179);
   }
-  return (hash >>> 0).toString(36);
+
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+
+  return [h1, h2, h3, h4]
+    .map((value) => (value >>> 0).toString(16).padStart(8, '0'))
+    .join('');
 }
 
 export function buildBookingOperationalDedupeKey(params: {
