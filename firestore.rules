@@ -421,7 +421,7 @@ service cloud.firestore {
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
     }
 
-    // Permission-scoped management: all active managers read; scoped permissions control writes.
+    // Permission-scoped management: all active managers read; fleet.manage and drivers.manage control CRUD; bookings.manage can update operational availability only.
 // Private operational fleet data. Never exposed through the public vehicle catalogue.
     match /fleetVehicles/{vehicleId} {
       // All active managers may view the internal fleet.
