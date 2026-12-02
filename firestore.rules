@@ -277,17 +277,21 @@ service cloud.firestore {
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
-          !('notificationRevision' in data) ||
+          (!('notificationRevision' in resource.data) && !('notificationRevision' in data)) ||
           (
+            'notificationRevision' in data &&
             data.notificationRevision is int &&
-            data.notificationRevision >= 0 &&
+            data.notificationRevision >= 1 &&
             (
-              !('notificationRevision' in resource.data)
-                ? data.notificationRevision <= 1
-                : (
-                    data.notificationRevision == resource.data.notificationRevision ||
-                    data.notificationRevision == resource.data.notificationRevision + 1
-                  )
+              (!('notificationRevision' in resource.data) && data.notificationRevision == 1) ||
+              (
+                'notificationRevision' in resource.data &&
+                resource.data.notificationRevision is int &&
+                (
+                  data.notificationRevision == resource.data.notificationRevision ||
+                  data.notificationRevision == resource.data.notificationRevision + 1
+                )
+              )
             )
           )
         );
