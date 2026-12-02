@@ -8,6 +8,7 @@ import {
   setDoc,
   doc,
   getDocFromServer,
+  runTransaction,
   deleteDoc,
   onSnapshot,
   OperationType,
@@ -330,6 +331,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleSaveBookingManagement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBooking || !canManageBookings) return;
+
     if (assignmentStatusInput === 'assigned' && (!assignedVehicleInput.trim() || !assignedDriverIdInput.trim() || !assignedDriverInput.trim())) {
       showNotice('error', 'التخصيص الكامل يتطلب تحديد السيارة والسائق معًا. يمكنك حفظ أحدهما فقط كتخصيص جزئي.');
       return;
@@ -338,121 +340,163 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       showNotice('error', 'التخصيص الجزئي يتطلب تحديد سيارة أو سائق واحد على الأقل.');
       return;
     }
+    if (!Number.isFinite(finalPriceInput) || finalPriceInput < 0 || finalPriceInput > 1000000) {
+      showNotice('error', 'أدخل سعرًا نهائيًا صحيحًا بين صفر ومليون جنيه.');
+      return;
+    }
+
+    const bookingId = selectedBooking.id;
+    const previousOperation = bookingOperations[bookingId];
+    const previousFleetVehicleId = previousOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '';
+    const previousDriverId = previousOperation?.assignedDriverId || selectedBooking.assignedDriverId || '';
+    const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
+    const nextDriverId = assignedDriverIdInput || '';
+    const hasVehicle = Boolean(nextFleetVehicleId && assignedVehicleInput.trim());
+    const hasDriver = Boolean(nextDriverId && assignedDriverInput.trim());
+    const resolvedAssignmentStatus: 'assigned' | 'partial' | 'unassigned' =
+      hasVehicle && hasDriver ? 'assigned' : hasVehicle || hasDriver ? 'partial' : 'unassigned';
+    const nextStatus: BookingStatus =
+      selectedBooking.status === 'pending_review' && finalPriceInput > 0
+        ? 'quote_provided'
+        : selectedBooking.status;
+    const now = new Date().toISOString();
+    const assignmentChanged =
+      previousFleetVehicleId !== nextFleetVehicleId ||
+      previousDriverId !== nextDriverId ||
+      (previousOperation?.assignmentStatus || selectedBooking.assignmentStatus || 'unassigned') !== resolvedAssignmentStatus;
+    const priceChanged =
+      selectedBooking.finalAgreedPrice !== finalPriceInput ||
+      (selectedBooking.priceNotes || '') !== priceNotesInput;
+    const statusChanged = selectedBooking.status !== nextStatus;
+
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const operationRef = doc(db, 'bookingOperations', bookingId);
+    const nextVehicleRef = nextFleetVehicleId ? doc(db, 'fleetVehicles', nextFleetVehicleId) : null;
+    const nextDriverRef = nextDriverId ? doc(db, 'drivers', nextDriverId) : null;
+    const previousVehicleRef =
+      previousFleetVehicleId && previousFleetVehicleId !== nextFleetVehicleId
+        ? doc(db, 'fleetVehicles', previousFleetVehicleId)
+        : null;
+    const previousDriverRef =
+      previousDriverId && previousDriverId !== nextDriverId
+        ? doc(db, 'drivers', previousDriverId)
+        : null;
+
     try {
-      const previousOperation = bookingOperations[selectedBooking.id];
-      const previousFleetVehicleId = previousOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '';
-      const previousDriverId = previousOperation?.assignedDriverId || selectedBooking.assignedDriverId || '';
-      const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
-      const nextDriverId = assignedDriverIdInput || '';
-      if (nextFleetVehicleId && nextFleetVehicleId !== previousFleetVehicleId) {
-        const candidate = await getDocFromServer(doc(db, 'fleetVehicles', nextFleetVehicleId));
-        if (!candidate.exists() || candidate.data().status !== 'available') {
-          showNotice('error', 'السيارة لم تعد متاحة. حدّث القائمة واختر سيارة أخرى.');
-          return;
+      await runTransaction(db, async (transaction) => {
+        const bookingSnapshot = await transaction.get(bookingRef);
+        const operationSnapshot = await transaction.get(operationRef);
+        if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
+        const currentBooking = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+        if (currentBooking.status === 'completed' || currentBooking.status === 'cancelled') {
+          throw new Error('لا يمكن تخصيص موارد لرحلة مكتملة أو ملغاة.');
         }
-      }
-      const nextStatus: BookingStatus =
-        selectedBooking.status === 'pending_review' && finalPriceInput > 0
-          ? 'quote_provided'
-          : selectedBooking.status;
 
-      const hasVehicle = Boolean(assignedVehicleInput.trim());
-      const hasDriver = Boolean(assignedDriverIdInput.trim() && assignedDriverInput.trim());
-      const resolvedAssignmentStatus: 'assigned' | 'partial' | 'unassigned' =
-        hasVehicle && hasDriver ? 'assigned' : hasVehicle || hasDriver ? 'partial' : 'unassigned';
+        const reads = await Promise.all([
+          nextVehicleRef ? transaction.get(nextVehicleRef) : Promise.resolve(null),
+          nextDriverRef ? transaction.get(nextDriverRef) : Promise.resolve(null),
+          previousVehicleRef ? transaction.get(previousVehicleRef) : Promise.resolve(null),
+          previousDriverRef ? transaction.get(previousDriverRef) : Promise.resolve(null),
+        ]);
+        const [nextVehicleSnapshot, nextDriverSnapshot, previousVehicleSnapshot, previousDriverSnapshot] = reads;
 
-      const payload: Partial<Booking> = {
-        finalAgreedPrice: Number(finalPriceInput),
-        priceNotes: priceNotesInput,
-        status: nextStatus,
-        paymentStatus: paymentStatusInput,
-        assignmentStatus: resolvedAssignmentStatus,
-      };
+        if (nextVehicleRef) {
+          if (!nextVehicleSnapshot?.exists()) throw new Error('السيارة المختارة غير موجودة في سجل الأسطول.');
+          const vehicle = nextVehicleSnapshot.data();
+          const isAlreadyAssignedHere = nextFleetVehicleId === previousFleetVehicleId;
+          if (vehicle.status !== 'available' && !isAlreadyAssignedHere) {
+            throw new Error('السيارة لم تعد متاحة؛ ربما خُصصت لحجز آخر. حدّث القائمة.');
+          }
+          if (Number(vehicle.passengers) < currentBooking.passengersCount || Number(vehicle.luggage) < currentBooking.luggageCount) {
+            throw new Error('سعة السيارة المختارة لا تناسب عدد الركاب والحقائب في هذا الحجز.');
+          }
+        }
+
+        if (nextDriverRef) {
+          if (!nextDriverSnapshot?.exists()) throw new Error('السائق المختار غير موجود في سجل السائقين.');
+          const driver = nextDriverSnapshot.data();
+          const isAlreadyAssignedHere = nextDriverId === previousDriverId;
+          if (driver.status !== 'available' && !isAlreadyAssignedHere) {
+            throw new Error('السائق المختار لم يعد متاحًا؛ حدّث القائمة واختر سائقًا آخر.');
+          }
+        }
+
+        transaction.update(bookingRef, {
+          finalAgreedPrice: finalPriceInput,
+          priceNotes: priceNotesInput,
+          status: nextStatus,
+          paymentStatus: paymentStatusInput,
+          assignmentStatus: resolvedAssignmentStatus,
+        });
+
+        transaction.set(operationRef, {
+          bookingId,
+          assignedFleetVehicleId: nextFleetVehicleId,
+          assignedVehicleModel: hasVehicle ? assignedVehicleInput.trim() : '',
+          assignedVehiclePlate: hasVehicle ? String(nextVehicleSnapshot?.data()?.plateNumber || '') : '',
+          assignedDriverId: nextDriverId,
+          assignedDriverName: hasDriver ? assignedDriverInput.trim() : '',
+          assignmentStatus: resolvedAssignmentStatus,
+          assignedByUid: auth.currentUser?.uid || '',
+          assignedByEmail: auth.currentUser?.email || '',
+          assignmentUpdatedAt: now,
+        });
+
+        if (previousDriverRef && previousDriverSnapshot?.exists()) {
+          transaction.update(previousDriverRef, { status: 'available' });
+        }
+        if (nextDriverRef) transaction.update(nextDriverRef, { status: 'assigned' });
+
+        if (previousVehicleRef && previousVehicleSnapshot?.exists()) {
+          transaction.update(previousVehicleRef, { status: 'available', updatedAt: now });
+        }
+        if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', updatedAt: now });
+      });
 
       let notificationCreated = false;
-      if (selectedBooking.customerId && auth.currentUser?.uid) {
-        const result = await updateBookingAndDispatchNotification({
-          bookingId: selectedBooking.id,
-          customerId: selectedBooking.customerId,
-          bookingPatch: payload,
-          buildNotification: (current) => {
-            if (resolvedAssignmentStatus === 'assigned') {
-              const assignmentChanged =
-                current.assignmentStatus !== 'assigned' ||
-                current.assignedVehicleModel !== assignedVehicleInput.trim() ||
-                current.assignedDriverId !== assignedDriverIdInput.trim() ||
-                current.assignedDriverName !== assignedDriverInput.trim() ||
-                current.finalAgreedPrice !== Number(finalPriceInput) ||
-                (current.priceNotes || '') !== priceNotesInput;
-              return assignmentChanged
+      if (selectedBooking.customerId && auth.currentUser?.uid && (assignmentChanged || priceChanged || statusChanged)) {
+        try {
+          const result = await updateBookingAndDispatchNotification({
+            bookingId,
+            customerId: selectedBooking.customerId,
+            bookingPatch: {},
+            buildNotification: (current) =>
+              resolvedAssignmentStatus === 'assigned' && (assignmentChanged || priceChanged)
                 ? buildAssignmentNotificationPayload({
                     booking: current,
                     vehicleModel: assignedVehicleInput.trim(),
                     driverName: assignedDriverInput.trim(),
-                    finalPrice: Number(finalPriceInput),
+                    finalPrice: finalPriceInput,
                     priceNotes: priceNotesInput,
                     senderUid: auth.currentUser!.uid,
                   })
-                : null;
-            }
-
-            const statusChanged = current.status !== nextStatus;
-            const priceChanged = current.finalAgreedPrice !== Number(finalPriceInput);
-            return statusChanged || priceChanged
-              ? buildBookingStatusNotificationPayload({
-                  booking: { ...current, finalAgreedPrice: Number(finalPriceInput) },
-                  nextStatus,
-                  senderUid: auth.currentUser!.uid,
-                })
-              : null;
-          },
-        });
-        notificationCreated = result.notificationCreated;
-      } else {
-        await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
+                : buildBookingStatusNotificationPayload({
+                    booking: { ...current, finalAgreedPrice: finalPriceInput },
+                    nextStatus,
+                    senderUid: auth.currentUser!.uid,
+                  }),
+          });
+          notificationCreated = result.notificationCreated;
+        } catch {
+          showNotice('error', 'تم حفظ التخصيص والبيانات التشغيلية، لكن تعذر إرسال إشعار العميل.');
+        }
       }
 
-      const now = new Date().toISOString();
-      await setDoc(doc(db, 'bookingOperations', selectedBooking.id), {
-        bookingId: selectedBooking.id,
-        assignedFleetVehicleId: nextFleetVehicleId,
-        assignedVehicleModel: assignedVehicleInput.trim(),
-        assignedVehiclePlate: fleetVehicles.find(v => v.id === nextFleetVehicleId)?.plateNumber || '',
-        assignedDriverId: assignedDriverIdInput.trim(),
-        assignedDriverName: assignedDriverInput.trim(),
-        assignmentStatus: resolvedAssignmentStatus,
-        assignedByUid: auth.currentUser?.uid || '',
-        assignedByEmail: auth.currentUser?.email || '',
-        assignmentUpdatedAt: now,
-      }, { merge: true });
-      if (previousDriverId && previousDriverId !== nextDriverId) {
-        await updateDoc(doc(db, 'drivers', previousDriverId), { status: 'available' });
-      }
-      if (nextDriverId) {
-        await updateDoc(doc(db, 'drivers', nextDriverId), { status: 'assigned' });
-      }
-      if (previousFleetVehicleId && previousFleetVehicleId !== nextFleetVehicleId) {
-        await updateDoc(doc(db, 'fleetVehicles', previousFleetVehicleId), { status: 'available', updatedAt: new Date().toISOString() });
-      }
-      if (nextFleetVehicleId) {
-        await updateDoc(doc(db, 'fleetVehicles', nextFleetVehicleId), { status: 'assigned', updatedAt: new Date().toISOString() });
-      }
       setSelectedBooking(null);
       showNotice(
         'success',
         notificationCreated
-          ? 'تم حفظ بيانات التسعير والتخصيص وإضافة إشعار لحساب العميل.'
-          : 'تم حفظ بيانات التسعير والتخصيص دون إنشاء إشعار مكرر.'
+          ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق معًا، وإرسال إشعار للعميل.'
+          : 'تم حفظ السعر والتخصيص وحالة السيارة والسائق في عملية واحدة.'
       );
     } catch (error) {
-      if (isOfflineOrNetworkError(error)) {
-        showNotice('error', 'تعذر الحفظ في وضع عدم الاتصال. لم يتم تأكيد العملية؛ أعد المحاولة عند عودة الاتصال.');
-      } else {
-        showNotice('error', 'حدث خطأ أثناء حفظ البيانات.');
+      const message = error instanceof Error ? error.message : 'تعذر حفظ بيانات التخصيص.';
+      showNotice('error', message);
+      if (!isOfflineOrNetworkError(error)) {
         try {
-          handleFirestoreError(error, OperationType.UPDATE, `bookings/${selectedBooking.id}`);
+          handleFirestoreError(error, OperationType.UPDATE, `bookings/${bookingId}`);
         } catch {
-          // Logged
+          // Logged via handleFirestoreError.
         }
       }
     }
