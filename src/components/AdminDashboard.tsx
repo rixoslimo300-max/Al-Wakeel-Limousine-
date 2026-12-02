@@ -726,7 +726,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setAssignedFleetVehicleIdInput(booking.assignedFleetVehicleId || '');
                               setAssignedDriverInput(booking.assignedDriverName || '');
                               setAssignedDriverIdInput(booking.assignedDriverId || '');
-                              setAssignmentStatusInput(booking.assignmentStatus || 'assigned');
+                              setAssignmentStatusInput(booking.assignmentStatus || (booking.assignedVehicleModel && booking.assignedDriverId ? 'assigned' : booking.assignedVehicleModel || booking.assignedDriverId ? 'partial' : 'unassigned'));
                             }}
                             className="mt-3 bg-[#C9A96B]/10 hover:bg-[#C9A96B]/20 text-[#C9A96B] border border-[#C9A96B]/30 text-xs font-semibold py-2 px-3.5 rounded-xl transition-colors inline-flex items-center justify-center gap-1.5"
                           >
