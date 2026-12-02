@@ -296,6 +296,10 @@ service cloud.firestore {
         (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
         (!('completedByUid' in data) || (data.completedByUid is string && data.completedByUid.size() <= 128)) &&
         (!('completedByEmail' in data) || (data.completedByEmail is string && data.completedByEmail.size() <= 254)) &&
+        (!('finalAgreedPrice' in data) || data.finalAgreedPrice == null ||
+          (data.finalAgreedPrice is number && data.finalAgreedPrice >= 0 && data.finalAgreedPrice <= 1000000)) &&
+        (!('priceNotes' in data) || (data.priceNotes is string && data.priceNotes.size() <= 2000)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40)) &&
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
