@@ -63,7 +63,7 @@ service cloud.firestore {
         data.keys().hasAll(['title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt']) &&
         data.keys().hasOnly([
           'title', 'body', 'category', 'createdAt', 'senderUid', 'isRead', 'readAt',
-          'campaignId', 'type', 'bookingId', 'targetRoute', 'dedupeKey', 'targetScope'
+          'campaignId', 'type', 'bookingId', 'targetRoute', 'dedupeKey', 'targetScope', 'openedAt'
         ]) &&
         data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
         data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
