@@ -478,6 +478,50 @@ service cloud.firestore {
       }
     }
 
+    function isValidBookingOperationPayload(bookingId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'bookingId', 'assignedFleetVehicleId', 'assignedVehicleModel', 'assignedVehiclePlate',
+          'assignedDriverId', 'assignedDriverName', 'assignmentStatus',
+          'assignedByUid', 'assignedByEmail', 'assignmentUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'assignedFleetVehicleId', 'assignedVehicleModel', 'assignedVehiclePlate',
+          'assignedDriverId', 'assignedDriverName', 'assignmentStatus',
+          'assignedByUid', 'assignedByEmail', 'assignmentUpdatedAt'
+        ]) &&
+        data.bookingId == bookingId &&
+        data.assignedFleetVehicleId is string && data.assignedFleetVehicleId.size() <= 128 &&
+        data.assignedVehicleModel is string && data.assignedVehicleModel.size() <= 160 &&
+        data.assignedVehiclePlate is string && data.assignedVehiclePlate.size() <= 40 &&
+        data.assignedDriverId is string && data.assignedDriverId.size() <= 128 &&
+        data.assignedDriverName is string && data.assignedDriverName.size() <= 120 &&
+        data.assignmentStatus in ['unassigned', 'partial', 'assigned'] &&
+        data.assignedByUid == request.auth.uid &&
+        data.assignedByEmail == request.auth.token.email &&
+        data.assignmentUpdatedAt is string && data.assignmentUpdatedAt.size() >= 10 && data.assignmentUpdatedAt.size() <= 40 &&
+        (data.assignmentStatus != 'assigned' || (
+          data.assignedFleetVehicleId.size() > 0 && data.assignedDriverId.size() > 0
+        )) &&
+        (data.assignmentStatus != 'partial' || (
+          data.assignedFleetVehicleId.size() > 0 || data.assignedDriverId.size() > 0
+        ));
+    }
+
+    // Sensitive assignment data (plate numbers, driver identity and private fleet IDs)
+    // is kept out of customer-readable booking documents.
+    match /bookingOperations/{bookingId} {
+      allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
+      allow create: if isValidId(bookingId) && hasPermission('bookings.manage') &&
+        exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        isValidBookingOperationPayload(bookingId);
+      allow update: if isValidId(bookingId) && hasPermission('bookings.manage') &&
+        exists(/databases/$(database)/documents/bookings/$(bookingId)) &&
+        isValidBookingOperationPayload(bookingId) &&
+        request.resource.data.bookingId == resource.data.bookingId;
+      allow delete: if false;
+    }
+
     match /bookings/{bookingId} {
       allow create: if isValidId(bookingId) && isValidBookingPayload();
       allow get: if isValidId(bookingId) && (canReadBookings() || isBookingOwner(resource.data));
