@@ -556,7 +556,15 @@ describe("Super Admin controlled admin registry", () => {
     await assertSucceeds(getDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1")));
     await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1/inbox/message-1")));
     await assertSucceeds(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
-      isRead: true, readAt: "2026-11-30T10:05:00.000Z",
+      openedAt: "2026-11-30T10:03:00.000Z",
+    }));
+    await assertFails(updateDoc(doc(otherDb(), "customers/customer-uid-1/inbox/message-1"), {
+      openedAt: "2026-11-30T10:04:00.000Z",
+    }));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
+      isRead: true,
+      openedAt: "2026-11-30T10:03:00.000Z",
+      readAt: "2026-11-30T10:05:00.000Z",
     }));
     await assertFails(updateDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1"), {
       body: "محاولة تعديل محتوى الرسالة",
@@ -742,7 +750,11 @@ describe("Super Admin controlled admin registry", () => {
 
     await assertSucceeds(setDoc(doc(managerDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), delivery));
     await assertSucceeds(updateDoc(doc(ownerDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), {
+      openedAt: "2026-12-01T10:03:00.000Z",
+    }));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), {
       isRead: true,
+      openedAt: "2026-12-01T10:03:00.000Z",
       readAt: "2026-12-01T10:05:00.000Z",
     }));
     await assertFails(updateDoc(doc(otherDb(), "notificationCampaigns/camp-1/deliveries/customer-uid-1"), {
