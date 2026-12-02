@@ -1021,7 +1021,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <AdminMessagesPanel canSendMessages={canSendMessages} canReadRecipients={canReadRecipients} />
         )}
 
-        {activeTab === 'drivers' && canManageDrivers && <AdminDriversPanel />}
+        {activeTab === 'drivers' && isAdmin && <AdminDriversPanel />}
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
 
         {/* Tab 3: Internal Fleet Reference */}
