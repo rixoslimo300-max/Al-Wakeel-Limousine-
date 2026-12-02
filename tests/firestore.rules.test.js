@@ -265,6 +265,26 @@ describe("Firestore booking rules", () => {
     );
   });
 
+  it("accepts canonical returnPrice and rejects the unsupported returnEstimatedPrice field", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-price-canonical"), {
+      ...validBooking(),
+      estimatedPrice: 1150,
+      hasReturnTrip: true,
+      outboundPrice: 500,
+      outboundPricingType: "fixed",
+      returnPrice: 650,
+      returnPricingType: "fixed",
+      returnPickupLocation: "مطار برج العرب الدولي",
+      returnDropoffLocation: "الإسكندرية",
+      returnPickupDateTime: "2026-12-05T18:30",
+    }));
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-price-legacy-mismatch"), {
+      ...validBooking(),
+      hasReturnTrip: true,
+      returnEstimatedPrice: 650,
+    }));
+  });
+
   it("allows split outbound/return booking fields on creation", async () => {
     await assertSucceeds(
       setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
@@ -488,7 +508,17 @@ describe("Super Admin controlled admin registry", () => {
       await setDoc(doc(context.firestore(), "bookings/manager-editable"), validBooking());
     });
     await assertSucceeds(getDoc(doc(managerDb(), "bookings/manager-editable")));
-    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), { status: "confirmed" }));
+    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      status: "confirmed",
+      finalAgreedPrice: 900,
+      priceNotes: "السعر النهائي المعتمد",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      assignedVehiclePlate: "س ع د 1234",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      assignedDriverId: "private-driver-id",
+    }));
   });
 
   it("allows notification revisions to advance once and rejects jumps, resets, or customer edits", async () => {

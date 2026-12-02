@@ -753,14 +753,20 @@ export function calculateTripQuote(params: {
     (r) => r.isActive !== false
   );
 
-  const matchedRule = activeRules.find((r) => {
-    const rOrigin = normalizeLocationKey(r.origin || '');
-    const rDest = normalizeLocationKey(r.destination || '');
-    if (!rOrigin || !rDest || !originKey || !destKey) return false;
-    const direct = rOrigin === originKey && rDest === destKey;
-    const reverse = r.bidirectional !== false && rOrigin === destKey && rDest === originKey;
-    return direct || reverse;
-  });
+  const matchesDirectRoute = (r: PricingRule) =>
+    normalizeLocationKey(r.origin || '') === originKey &&
+    normalizeLocationKey(r.destination || '') === destKey;
+
+  const matchesAllowedReverseRoute = (r: PricingRule) =>
+    r.bidirectional === true &&
+    normalizeLocationKey(r.origin || '') === destKey &&
+    normalizeLocationKey(r.destination || '') === originKey;
+
+  // An explicitly configured route for this direction must always take precedence.
+  // Reverse-direction pricing is only a fallback when the route owner opted into it.
+  const matchedRule =
+    activeRules.find(matchesDirectRoute) ||
+    activeRules.find(matchesAllowedReverseRoute);
 
   if (!matchedRule) {
     return {

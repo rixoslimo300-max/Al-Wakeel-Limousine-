@@ -41,6 +41,8 @@ export function buildTransferBookingRecord(
     notes: notesCombined,
     status: 'pending_review' as const,
     estimatedPrice: pricingSummary.totalPriceEgp ?? (pricingSummary.outboundPriceEgp ?? 0),
+    outboundPrice: pricingSummary.outboundPriceEgp,
+    outboundPricingType: pricingSummary.outboundPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
     paymentStatus: 'unpaid' as const,
     createdAt,
     serviceCategory: vehicleCategory,
@@ -54,7 +56,7 @@ export function buildTransferBookingRecord(
       returnPickupDateTime: `${data.returnDate}T${data.returnTime || '00:00'}`,
       returnServiceCategory: returnCategory,
       returnServiceCategoryLabel: returnCategoryMeta?.fullLabelAr || 'فئة الخدمة',
-      returnEstimatedPrice: pricingSummary.returnPriceEgp,
+      returnPrice: pricingSummary.returnPriceEgp,
       returnPricingType: pricingSummary.returnPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
     } : {}),
   };

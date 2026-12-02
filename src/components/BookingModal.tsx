@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, addDoc } from '../lib/firebase';
+import { db, auth, signInAnonymously, collection, doc, setDoc, getDocFromServer } from '../lib/firebase';
 import {
   X,
   Calendar,
@@ -238,10 +238,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
+    bookingId: string;
     waUrl: string;
     waWebUrl: string;
     openedProgrammatically: boolean;
     persistenceWarning?: string | null;
+    confirmed?: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -573,65 +575,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
-      if (validation.firstInvalidStep) {
-        setStep(validation.firstInvalidStep);
-      }
+      if (validation.firstInvalidStep) setStep(validation.firstInvalidStep);
       return;
     }
 
     setIsSubmitting(true);
-
-    // Save to Firestore when possible, but never let a temporary Firebase/Auth
-    // failure prevent the customer from sending the prepared request through WhatsApp.
-    let persistenceWarning: string | null = null;
-    let persisted = false;
-    try {
-      let customerId = auth.currentUser?.uid;
-      if (!customerId) {
-        const credential = await signInAnonymously(auth);
-        customerId = credential.user.uid;
-      }
-      if (!customerId) throw new Error('Booking session did not provide a customer UID.');
-
-      const bookingRecord = buildTransferBookingRecord(
-        formData,
-        pricingSummary,
-        customerId,
-        auth.currentUser?.email || '',
-        new Date().toISOString()
-      );
-      await addDoc(collection(db, 'bookings'), bookingRecord);
-      persisted = true;
-    } catch (saveErr) {
-      console.error('Booking persistence failed; continuing with WhatsApp handoff:', saveErr);
-      persistenceWarning =
-        'لم نتمكن من تسجيل الطلب داخل النظام الإداري الآن. يمكنك مع ذلك استكمال إرساله عبر واتساب؛ ولن يُعتبر مسجلًا لدينا إلا بعد استلامه ومراجعته.';
-    }
-
-    if (persisted) {
-      try {
-        onBookingSubmitted?.();
-      } catch (callbackErr) {
-        console.warn('Post-booking UI callback failed after successful persistence:', callbackErr);
-      }
-    }
-
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
     const waUrl = buildWhatsAppClickToChatUrl(message);
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     const openedProgrammatically = openWhatsAppSafely(waUrl);
 
+    // Do not create an administrative booking until the customer returns and explicitly
+    // confirms that the WhatsApp request was sent. Opening WhatsApp is not proof of sending.
+    const bookingId = doc(collection(db, 'bookings')).id;
     setPreparedSubmission({
       mode: 'transfer',
+      bookingId,
       waUrl,
       waWebUrl,
       openedProgrammatically,
-      persistenceWarning,
+      persistenceWarning: null,
+      confirmed: false,
     });
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-    }, 500);
+    setTimeout(() => setIsSubmitting(false), 500);
   };
 
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
@@ -658,61 +625,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     setDailyErrors({});
     setIsSubmitting(true);
-
-    // Persist the booking when possible, but never block the customer's
-    // WhatsApp handoff because Firebase/Auth is temporarily unavailable.
-    let persistenceWarning: string | null = null;
-    try {
-      let customerId = auth.currentUser?.uid;
-      if (!customerId) {
-        const credential = await signInAnonymously(auth);
-        customerId = credential.user.uid;
-      }
-      if (!customerId) {
-        throw new Error('Daily rental booking session did not provide a customer UID.');
-      }
-
-      const customerEmail = auth.currentUser?.email || '';
-      const bookingRecord = {
-        customerId,
-        customerName: dailyName.trim(),
-        customerPhone: dailyPhone.trim(),
-        customerEmail,
-        serviceId: 'daily-rental',
-        serviceName: `تأجير يومي - ${activeDailyPackage.titleAr}`,
-        vehicleCategoryId: 'sedan_comfort',
-        pickupLocation: 'الإسكندرية',
-        dropoffLocation: activeDailyPackage.titleAr,
-        pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`,
-        passengersCount: 4,
-        luggageCount: 0,
-        notes: dailyNotes.trim(),
-        status: 'pending_review' as const,
-        estimatedPrice: activeDailyPackage.priceEgp,
-        paymentStatus: 'unpaid' as const,
-        createdAt: new Date().toISOString(),
-        serviceCategory: 'sedan_comfort' as const,
-        serviceCategoryLabel: activeDailyPackage.titleAr,
-        pricingType: 'fixed' as const,
-        assignmentStatus: 'unassigned' as const,
-      };
-
-      await addDoc(collection(db, 'bookings'), bookingRecord);
-      try {
-        onBookingSubmitted?.();
-      } catch (callbackErr) {
-        console.warn('Post-booking UI callback failed after successful daily rental persistence:', callbackErr);
-      }
-    } catch (saveErr) {
-      console.error('Daily rental persistence failed; continuing with WhatsApp handoff:', saveErr);
-      persistenceWarning =
-        'لم نتمكن من تسجيل طلب التأجير اليومي داخل النظام الإداري الآن. يمكنك استكمال إرساله عبر رابط الإرسال؛ ولن يُعتبر مسجلًا لدينا إلا بعد استلامه ومراجعته.';
-    }
-
     const message = buildDailyRentalWhatsAppMessage({
       customerName: dailyName.trim(),
       customerPhone: dailyPhone.trim(),
-      pkg: activeDailyPackage,
+      pkg: getDailyRentalPackage(dailyPackageId),
       usageDate: dailyUsageDate,
       startTime: dailyStartTime,
       notes: dailyNotes,
@@ -720,7 +636,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const waUrl = buildDailyRentalWhatsAppUrl({
       customerName: dailyName.trim(),
       customerPhone: dailyPhone.trim(),
-      pkg: activeDailyPackage,
+      pkg: getDailyRentalPackage(dailyPackageId),
       usageDate: dailyUsageDate,
       startTime: dailyStartTime,
       notes: dailyNotes,
@@ -728,17 +644,109 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     const openedProgrammatically = openWhatsAppSafely(waUrl);
 
+    // Persist only after an explicit customer confirmation on returning from WhatsApp.
+    const bookingId = doc(collection(db, 'bookings')).id;
     setPreparedSubmission({
       mode: 'daily_rental',
+      bookingId,
       waUrl,
       waWebUrl,
       openedProgrammatically,
-      persistenceWarning,
+      persistenceWarning: null,
+      confirmed: false,
     });
 
-    setTimeout(() => {
+    setTimeout(() => setIsSubmitting(false), 500);
+  };
+
+  const handleConfirmPreparedSubmission = async () => {
+    if (!preparedSubmission || preparedSubmission.confirmed || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      let customerId = auth.currentUser?.uid;
+      if (!customerId) {
+        const credential = await signInAnonymously(auth);
+        customerId = credential.user.uid;
+      }
+      if (!customerId) throw new Error('Booking confirmation did not provide a customer UID.');
+
+      const createdAt = new Date().toISOString();
+      const customerEmail = auth.currentUser?.email || '';
+      if (preparedSubmission.mode === 'transfer') {
+        const bookingRecord = buildTransferBookingRecord(
+          formData,
+          pricingSummary,
+          customerId,
+          customerEmail,
+          createdAt
+        );
+        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
+        const existingBooking = await getDocFromServer(bookingRef);
+        if (existingBooking.exists()) {
+          if (existingBooking.data().customerId !== customerId) {
+            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
+          }
+        } else {
+          await setDoc(bookingRef, bookingRecord);
+        }
+      } else {
+        const pkg = getDailyRentalPackage(dailyPackageId);
+        const bookingRecord = {
+          customerId,
+          customerName: dailyName.trim(),
+          customerPhone: dailyPhone.trim(),
+          customerEmail,
+          serviceId: 'daily-rental',
+          serviceName: `تأجير يومي - ${pkg.titleAr}`,
+          vehicleCategoryId: 'sedan_comfort',
+          pickupLocation: 'الإسكندرية',
+          dropoffLocation: pkg.titleAr,
+          pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`,
+          passengersCount: 4,
+          luggageCount: 0,
+          notes: dailyNotes.trim(),
+          status: 'pending_review' as const,
+          estimatedPrice: pkg.priceEgp,
+          paymentStatus: 'unpaid' as const,
+          createdAt,
+          serviceCategory: 'sedan_comfort' as const,
+          serviceCategoryLabel: pkg.titleAr,
+          pricingType: 'fixed' as const,
+          assignmentStatus: 'unassigned' as const,
+        };
+        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
+        const existingBooking = await getDocFromServer(bookingRef);
+        if (existingBooking.exists()) {
+          if (existingBooking.data().customerId !== customerId) {
+            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
+          }
+        } else {
+          await setDoc(bookingRef, bookingRecord);
+        }
+      }
+
+      try {
+        onBookingSubmitted?.();
+      } catch (callbackErr) {
+        console.warn('Post-confirmation UI callback failed:', callbackErr);
+      }
+      setPreparedSubmission((current) =>
+        current ? { ...current, confirmed: true, persistenceWarning: null } : current
+      );
+    } catch (saveErr) {
+      console.error('Customer confirmed WhatsApp submission, but booking persistence failed:', saveErr);
+      setPreparedSubmission((current) =>
+        current
+          ? {
+              ...current,
+              persistenceWarning:
+                'تعذر تسجيل الطلب داخل النظام الإداري. لم يتم تأكيد استلامه لدينا؛ أعد المحاولة بعد استقرار الاتصال أو تواصل معنا مباشرة.',
+            }
+          : current
+      );
+    } finally {
       setIsSubmitting(false);
-    }, 500);
+    }
   };
 
   const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
@@ -853,16 +861,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 )}
                 <div className="space-y-1">
                   <h3 className="font-subheading text-[#DFC89B]">
-                    {preparedSubmission.persistenceWarning
-                      ? 'تعذر تسجيل الطلب داخل النظام'
-                      : preparedSubmission.openedProgrammatically
-                        ? 'الخطوة الأخيرة: استكمال إرسال الطلب'
-                        : 'تعذر فتح رابط الإرسال'}
+                    {preparedSubmission.confirmed
+                      ? 'تم تسجيل طلبك بنجاح'
+                      : preparedSubmission.persistenceWarning
+                        ? 'تعذر تسجيل الطلب داخل النظام'
+                        : preparedSubmission.openedProgrammatically
+                          ? 'الخطوة الأخيرة: استكمال إرسال الطلب'
+                          : 'تعذر فتح رابط الإرسال'}
                   </h3>
                   <p className="font-body text-[#F6F5F1] leading-relaxed">
-                    {preparedSubmission.persistenceWarning || (preparedSubmission.openedProgrammatically
-                      ? BOOKING_PREPARED_INSTRUCTION_AR
-                      : BOOKING_OPEN_FAILED_INSTRUCTION_AR)}
+                    {preparedSubmission.confirmed
+                      ? 'تم تسجيل طلبك في النظام الإداري بعد تأكيدك إتمام الإرسال، وسيظهر لفريق التشغيل للمراجعة.'
+                      : preparedSubmission.persistenceWarning || (preparedSubmission.openedProgrammatically
+                        ? BOOKING_PREPARED_INSTRUCTION_AR
+                        : BOOKING_OPEN_FAILED_INSTRUCTION_AR)}
                   </p>
                 </div>
               </div>
@@ -893,6 +905,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#C9A96B]" />
                 </a>
 
+                {!preparedSubmission.confirmed && (
+                  <button
+                    type="button"
+                    onClick={handleConfirmPreparedSubmission}
+                    disabled={isSubmitting}
+                    className="min-h-[46px] px-4 py-2 rounded-xl bg-[#C9A96B] text-[#101010] text-xs sm:text-sm font-bold disabled:opacity-50 whitespace-nowrap"
+                  >
+                    {isSubmitting ? 'جارٍ تسجيل الطلب...' : 'تأكيد إتمام الإرسال'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setPreparedSubmission(null)}

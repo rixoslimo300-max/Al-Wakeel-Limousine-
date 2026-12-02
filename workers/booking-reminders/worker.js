@@ -82,7 +82,9 @@ async function run(env) {
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
   const now=Date.now();
-  const start=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):now-5*60*1000;
+  // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
+  const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
+  const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
   for(const doc of bookingDocs) {
     const id=doc.name.split("/").pop();
     const status=val(doc,"status");
@@ -94,17 +96,24 @@ async function run(env) {
     if(val(doc,"hasReturnTrip")===true && val(doc,"returnPickupDateTime")) legs.push({key:"return",time:val(doc,"returnPickupDateTime"),from:val(doc,"returnPickupLocation")||to,to:val(doc,"returnDropoffLocation")||from});
     const created=Date.parse(val(doc,"createdAt")||"")||0;
     if(created>=start) {
-      for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created","حجز رحلة جديد","تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—"));
+      const lateBookingAlert=now-created>5*60*1000;
+      const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
     }
-    for(const leg of legs) {
+    // Pre-trip operational reminders are meaningful only after the booking is confirmed.
+    if(status==="confirmed") {
+      for(const leg of legs) {
       const tripAt=parseCairoLocal(leg.time);
       if(!tripAt) continue;
       for(const [label,delta] of [["24h",24*HOUR],["12h",12*HOUR],["at",0]]) {
         const due=tripAt-delta;
-        if(now<due || now-due>6*HOUR) continue;
+        // Cron runs every minute; allow a small retry window, never six hours of late delivery.
+        if(now<due || now-due>5*60*1000) continue;
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
         const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
         for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
+      }
       }
     }
   }
