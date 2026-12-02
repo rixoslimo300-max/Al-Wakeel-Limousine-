@@ -56,6 +56,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     error,
     latestLiveNotification,
     dismissLiveAlert,
+    markAsOpened,
     markAsRead,
     markAllAsRead,
     retryConnection,
@@ -63,6 +64,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [markingAll, setMarkingAll] = useState(false);
+  const [expandedNotificationIds, setExpandedNotificationIds] = useState<string[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,9 +85,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   }
 
   const handleNotificationAction = async (item: UserNotification) => {
-    if (!item.isRead) {
-      await markAsRead(item);
-    }
+    await markAsOpened(item);
     const target = item.bookingId || item.targetRoute === 'my-bookings' ? 'my-bookings' : 'profile';
     onClose();
     dismissLiveAlert();
@@ -143,10 +143,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void markAsRead(latestLiveNotification)}
+                  onClick={() => {
+                    dismissLiveAlert();
+                    onOpenDrawer();
+                  }}
                   className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#B7B7B7] hover:text-white"
                 >
-                  تحديد كمقروء
+                  عرض في الصندوق
                 </button>
               </div>
             </div>
@@ -309,9 +312,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       <h3 className="mt-2 text-sm font-bold text-white leading-snug">
                         {item.title}
                       </h3>
-                      <p className="mt-1.5 whitespace-pre-wrap text-xs leading-6 text-[#D5D2C9]">
-                        {item.body}
-                      </p>
+                      {item.openedAt || expandedNotificationIds.includes(item.id) ? (
+                        <p className="mt-1.5 whitespace-pre-wrap text-xs leading-6 text-[#D5D2C9]">
+                          {item.body}
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 text-xs leading-6 text-[#9A9A96]">محتوى الرسالة — اضغط «فتح الرسالة» لعرضه وتسجيل وقت الفتح.</p>
+                      )}
 
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                         <div className="flex items-center gap-2">
@@ -337,20 +344,37 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                           )}
                         </div>
 
-                        {item.isRead ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] text-[#9A9A96]">
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span>تمت القراءة</span>
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void markAsRead(item)}
-                            className="rounded-lg border border-[#C9A96B]/30 px-2.5 py-1 text-[10px] text-[#DFC89B] hover:bg-[#C9A96B]/15"
-                          >
-                            تحديد كمقروء
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!item.openedAt && !expandedNotificationIds.includes(item.id) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedNotificationIds((current) => [...current, item.id]);
+                                void markAsOpened(item);
+                              }}
+                              className="rounded-lg border border-[#C9A96B]/30 px-2.5 py-1 text-[10px] text-[#DFC89B] hover:bg-[#C9A96B]/15"
+                            >
+                              فتح الرسالة
+                            </button>
+                          )}
+                          {item.openedAt && (
+                            <span className="text-[10px] text-sky-300">فُتحت · {formatNotificationDateTime(item.openedAt)}</span>
+                          )}
+                          {item.isRead ? (
+                            <span className="inline-flex items-center gap-1 text-[10px] text-[#9A9A96]">
+                              <Check className="w-3 h-3 text-emerald-400" />
+                              <span>تم تأكيد القراءة</span>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => void markAsRead(item)}
+                              className="rounded-lg border border-emerald-400/25 px-2.5 py-1 text-[10px] text-emerald-300 hover:bg-emerald-400/10"
+                            >
+                              تأكيد القراءة
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </article>
                   );

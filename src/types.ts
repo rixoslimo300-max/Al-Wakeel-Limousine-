@@ -133,6 +133,7 @@ export interface UserNotification {
   createdAt: string;
   senderUid: string;
   isRead: boolean;
+  openedAt?: string | null;
   readAt?: string | null;
   campaignId?: string;
   bookingId?: string;
@@ -164,5 +165,6 @@ export interface CampaignDelivery {
   status: 'sent' | 'failed';
   sentAt: string;
   isRead: boolean;
+  openedAt?: string | null;
   readAt?: string | null;
 }
