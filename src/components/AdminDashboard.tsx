@@ -302,6 +302,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       let notificationCreated = false;
       let notificationFailed = false;
+      let auditFailed = false;
       if (targetBooking.customerId && auth.currentUser?.uid) {
         try {
           const result = await updateBookingAndDispatchNotification({
@@ -332,17 +333,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             completedByEmail: auth.currentUser.email,
           });
         } catch {
-          showNotice('error', 'تم إغلاق الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.');
+          auditFailed = true;
         }
       }
 
       showNotice(
-        notificationFailed ? 'error' : 'success',
-        notificationFailed
-          ? 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.'
-          : notificationCreated
-            ? 'تم تحديث حالة الحجز وحالة الموارد المرتبطة وإرسال إشعار للعميل.'
-            : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
+        notificationFailed || auditFailed ? 'error' : 'success',
+        [
+          notificationFailed ? 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.' : '',
+          auditFailed ? 'اكتملت الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.' : '',
+          !notificationFailed && !auditFailed
+            ? notificationCreated
+              ? 'تم تحديث حالة الحجز والموارد المرتبطة وإرسال إشعار للعميل.'
+              : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
+            : '',
+        ].filter(Boolean).join(' ')
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تحديث حالة الحجز.';
