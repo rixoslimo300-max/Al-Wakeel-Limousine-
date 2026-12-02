@@ -724,7 +724,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               setPriceNotesInput(booking.priceNotes || '');
                               setAssignedVehicleInput(booking.assignedVehicleModel || '');
                               setAssignedFleetVehicleIdInput(booking.assignedFleetVehicleId || '');
-                              setAssignedFleetVehicleIdInput(booking.assignedFleetVehicleId || '');
                               setAssignedDriverInput(booking.assignedDriverName || '');
                               setAssignedDriverIdInput(booking.assignedDriverId || '');
                               setAssignmentStatusInput(booking.assignmentStatus || 'assigned');
@@ -1118,39 +1117,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   تعيين المركبة من أسطول التشغيل (داخلي)
                 </label>
                 <select
-                  value={selectedBookingPool.includes(assignedVehicleInput) ? assignedVehicleInput : ''}
+                  value={assignedFleetVehicleIdInput}
                   onChange={(e) => {
-                    setAssignedVehicleInput(e.target.value);
-                    setAssignedFleetVehicleIdInput('');
-                    if (e.target.value) setAssignmentStatusInput(assignedDriverIdInput ? 'assigned' : 'partial');
+                    const vehicle = fleetVehicles.find(v => v.id === e.target.value);
+                    setAssignedFleetVehicleIdInput(vehicle?.id || '');
+                    setAssignedVehicleInput(vehicle ? `${vehicle.make} ${vehicle.model}` : '');
+                    setAssignmentStatusInput(vehicle ? (assignedDriverIdInput ? 'assigned' : 'partial') : (assignedDriverIdInput ? 'partial' : 'unassigned'));
                   }}
                   className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 >
-                  <option value="">-- اختر سيارة مسجلة من الأسطول --</option>
+                  <option value="">-- اختر سيارة مسجلة ومتاحة --</option>
                   {fleetVehicles.filter(v => (v.status === 'available' || v.id === assignedFleetVehicleIdInput) && v.passengers >= selectedBooking.passengersCount && v.luggage >= selectedBooking.luggageCount).map(v => (
-                    <option key={v.id} value={v.model}>
-                      {v.make} {v.model} · {v.color} · {v.plateNumber}
-                    </option>
-                  ))}
-                  {selectedBookingPool.map((modelName) => (
-                    <option key={'catalog-'+modelName} value={modelName}>{modelName} (تعيين يدوي مؤقت)</option>
+                    <option key={v.id} value={v.id}>{v.make} {v.model} · {v.color} · {v.plateNumber}</option>
                   ))}
                 </select>
-                {selectedBookingPool.length === 0 && (
-                  <p
-                    role="status"
-                    className="mt-2 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200"
-                  >
-                    لا توجد مركبة معتمدة لهذه الفئة مع عدد الركاب والحقائب المسجل. راجع الحمولة قبل التخصيص، أو تعامل مع الطلب كترتيب خاص.
-                  </p>
-                )}
-                <input
-                  type="text"
-                  placeholder="أو أدخل اسم المركبة / رقم اللوحة يدوياً..."
-                  value={assignedVehicleInput}
-                  onChange={(e) => setAssignedVehicleInput(e.target.value); setAssignedFleetVehicleIdInput(''); setAssignmentStatusInput(e.target.value ? (assignedDriverIdInput ? 'assigned' : 'partial') : (assignedDriverIdInput ? 'partial' : 'unassigned'));}
-                  className="mt-2 w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
-                />
+                {fleetVehicles.length === 0 && <p className="mt-2 text-xs text-amber-300">لم تُسجل سيارات في الأسطول الداخلي بعد. أضف السيارات من تبويب سجل سيارات التشغيل.</p>}
+                {assignedFleetVehicleIdInput && <p className="mt-2 text-xs text-[#DFC89B]">رقم اللوحة: {fleetVehicles.find(v=>v.id===assignedFleetVehicleIdInput)?.plateNumber || '—'}</p>}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
