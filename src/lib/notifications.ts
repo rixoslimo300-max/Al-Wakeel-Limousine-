@@ -8,6 +8,7 @@ import {
   OperationType,
   setDoc,
   updateDoc,
+  runTransaction,
 } from './firebase';
 import type {
   Booking,
@@ -45,7 +46,6 @@ export const NOTIFICATION_CATEGORY_LABELS_AR: Record<NotificationCategory, strin
 };
 
 const VALID_ID_REGEX = /^[a-zA-Z0-9_-]{1,128}$/;
-const recentOperationalKeys = new Map<string, number>();
 
 export function sanitizeFirestoreId(raw: string, fallbackPrefix = 'notif'): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
@@ -273,40 +273,63 @@ export function clearSyncedAccountCache(): void {
   syncedAccountUids.clear();
 }
 
-export async function sendOperationalBookingNotification(params: {
+export async function updateBookingAndDispatchNotification(params: {
+  bookingId: string;
   customerId: string;
-  payload: Omit<UserNotification, 'id'>;
-  idempotencyWindowMs?: number;
-}): Promise<{ dispatched: boolean; skippedDuplicate?: boolean; notificationId?: string }> {
-  const { customerId, payload, idempotencyWindowMs = 15000 } = params;
-  if (!customerId || !isValidFirestoreId(customerId)) {
-    return { dispatched: false };
+  bookingPatch: Partial<Booking>;
+  buildNotification: (current: Booking) => Omit<UserNotification, 'id'> | null;
+}): Promise<{ updated: boolean; notificationCreated: boolean; notificationId?: string }> {
+  const { bookingId, customerId, bookingPatch, buildNotification } = params;
+  if (!isValidFirestoreId(bookingId) || !isValidFirestoreId(customerId)) {
+    throw new Error('Invalid booking or customer identifier.');
   }
 
-  const dedupeKey = payload.dedupeKey || `${customerId}:${payload.bookingId || ''}:${payload.title}`;
-  const nowMs = Date.now();
-  const previousMs = recentOperationalKeys.get(dedupeKey);
-  if (previousMs && nowMs - previousMs < idempotencyWindowMs) {
-    return { dispatched: false, skippedDuplicate: true };
-  }
-
-  const notificationId = sanitizeFirestoreId(
-    `bk_${hashStringCompact(dedupeKey)}_${nowMs.toString(36)}`,
-    'bk'
-  );
-  recentOperationalKeys.set(dedupeKey, nowMs);
-
-  const targetPath = `customers/${customerId}/inbox/${notificationId}`;
-  try {
-    await setDoc(doc(db, 'customers', customerId, 'inbox', notificationId), payload);
-    return { dispatched: true, notificationId };
-  } catch (error) {
-    recentOperationalKeys.delete(dedupeKey);
-    if (isOfflineOrNetworkError(error)) {
-      return { dispatched: false };
+  const bookingRef = doc(db, 'bookings', bookingId);
+  return runTransaction(db, async (transaction) => {
+    const bookingSnapshot = await transaction.get(bookingRef);
+    if (!bookingSnapshot.exists()) {
+      throw new Error('Booking no longer exists.');
     }
-    handleFirestoreError(error, OperationType.CREATE, targetPath);
-  }
+
+    const current = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+    if (current.customerId !== customerId) {
+      throw new Error('Booking customer ownership changed; notification dispatch aborted.');
+    }
+
+    const notification = buildNotification(current);
+    const hasBookingChanges = Object.entries(bookingPatch).some(([key, value]) => {
+      const currentValue = (current as unknown as Record<string, unknown>)[key];
+      return JSON.stringify(currentValue) !== JSON.stringify(value);
+    });
+
+    if (!hasBookingChanges && !notification) {
+      return { updated: false, notificationCreated: false };
+    }
+
+    const nextRevision = Math.max(0, Math.floor(Number(current.notificationRevision) || 0)) +
+      (notification ? 1 : 0);
+    transaction.update(bookingRef, {
+      ...bookingPatch,
+      ...(notification ? { notificationRevision: nextRevision } : {}),
+    });
+
+    if (!notification) {
+      return { updated: true, notificationCreated: false };
+    }
+
+    // The revision is persisted in the same transaction as the booking change.
+    // Retrying the same action therefore cannot create a second inbox item.
+    const eventKey = `booking:${bookingId}:event:${nextRevision}`;
+    const notificationId = buildDeterministicOperationalNotificationId(eventKey);
+    const notificationRef = doc(db, 'customers', customerId, 'inbox', notificationId);
+    transaction.set(notificationRef, {
+      ...notification,
+      createdAt: notification.createdAt || new Date().toISOString(),
+      dedupeKey: eventKey,
+    });
+
+    return { updated: true, notificationCreated: true, notificationId };
+  });
 }
 
 export interface CampaignDispatchResult {
