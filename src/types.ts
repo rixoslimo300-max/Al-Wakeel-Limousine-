@@ -143,7 +143,7 @@ export interface Driver {
   name: string;
   phone: string;
   vehicleAssigned: string;
-  status: 'available' | 'on_trip' | 'offline';
+  status: 'available' | 'assigned' | 'on_trip' | 'offline';
 }
 
 export type NotificationCategory = 'general' | 'booking' | 'offer' | 'service_update';
