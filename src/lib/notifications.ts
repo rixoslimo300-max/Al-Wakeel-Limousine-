@@ -570,7 +570,6 @@ export async function markUserNotificationAsRead(
   try {
     await updateDoc(doc(db, 'customers', uid, 'inbox', notification.id), {
       isRead: true,
-      openedAt: notification.openedAt || readAt,
       readAt,
     });
   } catch (error) {
@@ -586,7 +585,6 @@ export async function markUserNotificationAsRead(
         doc(db, 'notificationCampaigns', notification.campaignId, 'deliveries', uid),
         {
           isRead: true,
-          openedAt: notification.openedAt || readAt,
           readAt,
         }
       );
