@@ -292,7 +292,6 @@ service cloud.firestore {
         (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
         (!('completedByUid' in data) || (data.completedByUid is string && data.completedByUid.size() <= 128)) &&
         (!('completedByEmail' in data) || (data.completedByEmail is string && data.completedByEmail.size() <= 254)) &&
-        (data.status != 'completed' || ('completedAt' in data && 'completedByUid' in data && data.completedByUid == request.auth.uid)) &&
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
@@ -510,6 +509,25 @@ service cloud.firestore {
 
     // Sensitive assignment data (plate numbers, driver identity and private fleet IDs)
     // is kept out of customer-readable booking documents.
+    function isValidBookingCompletionAuditPayload() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['bookingId', 'completedAt', 'completedByUid', 'completedByEmail']) &&
+        data.keys().hasOnly(['bookingId', 'completedAt', 'completedByUid', 'completedByEmail']) &&
+        data.bookingId is string && data.bookingId.size() > 0 && data.bookingId.size() <= 128 &&
+        data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40 &&
+        data.completedByUid == request.auth.uid &&
+        data.completedByEmail == request.auth.token.email &&
+        exists(/databases/$(database)/documents/bookings/$(data.bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(data.bookingId)).data.status == 'completed';
+    }
+
+    match /bookingCompletionAudit/{auditId} {
+      allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
+      allow create: if isValidId(auditId) && hasPermission('bookings.manage') &&
+        isValidBookingCompletionAuditPayload();
+      allow update, delete: if false;
+    }
+
     match /bookingOperations/{bookingId} {
       allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
       allow create: if isValidId(bookingId) && hasPermission('bookings.manage') &&
