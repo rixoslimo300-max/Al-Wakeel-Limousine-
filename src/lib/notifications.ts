@@ -417,6 +417,7 @@ export async function dispatchAdminNotificationCampaign(params: {
         createdAt: now,
         senderUid: params.senderUid,
         isRead: false,
+        openedAt: null,
         readAt: null,
         campaignId,
         targetScope: params.targetScope,
@@ -433,6 +434,7 @@ export async function dispatchAdminNotificationCampaign(params: {
         status: 'sent',
         sentAt: now,
         isRead: false,
+        openedAt: null,
         readAt: null,
       };
 
@@ -475,6 +477,7 @@ export async function dispatchAdminNotificationCampaign(params: {
             status: 'failed',
             sentAt: now,
             isRead: false,
+            openedAt: null,
             readAt: null,
           });
         } catch {
@@ -529,6 +532,33 @@ export async function dispatchAdminNotificationCampaign(params: {
   };
 }
 
+export async function markUserNotificationAsOpened(
+  uid: string,
+  notification: UserNotification
+): Promise<void> {
+  if (!uid || notification.openedAt) return;
+  const openedAt = new Date().toISOString();
+  const inboxPath = `customers/${uid}/inbox/${notification.id}`;
+
+  try {
+    await updateDoc(doc(db, 'customers', uid, 'inbox', notification.id), { openedAt });
+  } catch (error) {
+    if (isOfflineOrNetworkError(error)) throw error;
+    handleFirestoreError(error, OperationType.UPDATE, inboxPath);
+  }
+
+  if (notification.campaignId && isValidFirestoreId(notification.campaignId)) {
+    try {
+      await updateDoc(
+        doc(db, 'notificationCampaigns', notification.campaignId, 'deliveries', uid),
+        { openedAt }
+      );
+    } catch {
+      // Legacy campaign delivery records may not exist; the inbox remains authoritative.
+    }
+  }
+}
+
 export async function markUserNotificationAsRead(
   uid: string,
   notification: UserNotification
@@ -540,6 +570,7 @@ export async function markUserNotificationAsRead(
   try {
     await updateDoc(doc(db, 'customers', uid, 'inbox', notification.id), {
       isRead: true,
+      openedAt: notification.openedAt || readAt,
       readAt,
     });
   } catch (error) {
@@ -555,6 +586,7 @@ export async function markUserNotificationAsRead(
         doc(db, 'notificationCampaigns', notification.campaignId, 'deliveries', uid),
         {
           isRead: true,
+          openedAt: notification.openedAt || readAt,
           readAt,
         }
       );
