@@ -1,6 +1,15 @@
 name: Admin dashboard validation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "firestore.rules"
+      - "tests/**"
+      - "package.json"
+      - "vite.config.ts"
+      - ".github/workflows/admin-dashboard-validation.yml"
   pull_request:
     branches: [main]
     paths:
