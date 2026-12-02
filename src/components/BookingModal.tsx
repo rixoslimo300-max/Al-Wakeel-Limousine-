@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, addDoc } from '../lib/firebase';
+import { db, auth, signInAnonymously, collection, doc, setDoc } from '../lib/firebase';
 import {
   X,
   Calendar,
@@ -238,6 +238,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
+    bookingId: string;
     waUrl: string;
     waWebUrl: string;
     openedProgrammatically: boolean;
@@ -586,8 +587,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     // Do not create an administrative booking until the customer returns and explicitly
     // confirms that the WhatsApp request was sent. Opening WhatsApp is not proof of sending.
+    const bookingId = doc(collection(db, 'bookings')).id;
     setPreparedSubmission({
       mode: 'transfer',
+      bookingId,
       waUrl,
       waWebUrl,
       openedProgrammatically,
@@ -642,8 +645,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const openedProgrammatically = openWhatsAppSafely(waUrl);
 
     // Persist only after an explicit customer confirmation on returning from WhatsApp.
+    const bookingId = doc(collection(db, 'bookings')).id;
     setPreparedSubmission({
       mode: 'daily_rental',
+      bookingId,
       waUrl,
       waWebUrl,
       openedProgrammatically,
@@ -675,7 +680,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           customerEmail,
           createdAt
         );
-        await addDoc(collection(db, 'bookings'), bookingRecord);
+        await setDoc(doc(db, 'bookings', preparedSubmission.bookingId), bookingRecord);
       } else {
         const pkg = getDailyRentalPackage(dailyPackageId);
         const bookingRecord = {
@@ -701,7 +706,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           pricingType: 'fixed' as const,
           assignmentStatus: 'unassigned' as const,
         };
-        await addDoc(collection(db, 'bookings'), bookingRecord);
+        await setDoc(doc(db, 'bookings', preparedSubmission.bookingId), bookingRecord);
       }
 
       try {
