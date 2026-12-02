@@ -379,10 +379,21 @@ service cloud.firestore {
     match /drivers/{driverId} {
       // All active managers may view operational driver details and phone numbers.
       allow get, list: if hasAdminAssignment() || isSuperAdmin();
-      allow create, update: if isValidId(driverId) &&
-        (hasAdminAssignment() || isSuperAdmin()) && isValidDriverPayload(driverId);
-      allow delete: if isValidId(driverId) &&
-        (hasAdminAssignment() || isSuperAdmin());
+      // Driver records are managed only by drivers.manage administrators.
+      allow create: if isValidId(driverId) && hasPermission('drivers.manage') &&
+        isValidDriverPayload(driverId);
+      // Booking operators may change availability during assignment/completion only.
+      allow update: if isValidId(driverId) &&
+        isValidDriverPayload(driverId) &&
+        (
+          hasPermission('drivers.manage') ||
+          (
+            hasPermission('bookings.manage') &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+            request.resource.data.status in ['available', 'assigned', 'on_trip', 'offline']
+          )
+        );
+      allow delete: if isValidId(driverId) && hasPermission('drivers.manage');
     }
 
     function isValidFleetVehiclePayload(vehicleId) {
@@ -412,15 +423,24 @@ service cloud.firestore {
 
     // Private operational fleet data. Never exposed through the public vehicle catalogue.
     match /fleetVehicles/{vehicleId} {
+      // All active managers may view the internal fleet.
       allow get, list: if hasAdminAssignment() || isSuperAdmin();
-      allow create: if isValidId(vehicleId) &&
-        (hasAdminAssignment() || isSuperAdmin()) && isValidFleetVehiclePayload(vehicleId);
+      // Fleet records are managed only by fleet.manage administrators.
+      allow create: if isValidId(vehicleId) && hasPermission('fleet.manage') &&
+        isValidFleetVehiclePayload(vehicleId);
+      // Booking operators may change only availability fields during assignment/completion.
       allow update: if isValidId(vehicleId) &&
-        (hasAdminAssignment() || isSuperAdmin()) && isValidFleetVehiclePayload(vehicleId) &&
+        isValidFleetVehiclePayload(vehicleId) &&
         request.resource.data.id == resource.data.id &&
-        request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if isValidId(vehicleId) &&
-        (hasAdminAssignment() || isSuperAdmin());
+        request.resource.data.createdAt == resource.data.createdAt &&
+        (
+          hasPermission('fleet.manage') ||
+          (
+            hasPermission('bookings.manage') &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(vehicleId) && hasPermission('fleet.manage');
     }
 
     match /test/{docId} {
