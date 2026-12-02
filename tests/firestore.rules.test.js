@@ -508,7 +508,17 @@ describe("Super Admin controlled admin registry", () => {
       await setDoc(doc(context.firestore(), "bookings/manager-editable"), validBooking());
     });
     await assertSucceeds(getDoc(doc(managerDb(), "bookings/manager-editable")));
-    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), { status: "confirmed" }));
+    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      status: "confirmed",
+      finalAgreedPrice: 900,
+      priceNotes: "السعر النهائي المعتمد",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      assignedVehiclePlate: "س ع د 1234",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/manager-editable"), {
+      assignedDriverId: "private-driver-id",
+    }));
   });
 
   it("allows notification revisions to advance once and rejects jumps, resets, or customer edits", async () => {
