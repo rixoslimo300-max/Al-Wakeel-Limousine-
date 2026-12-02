@@ -281,6 +281,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         await updateDoc(doc(db, 'bookings', bookingId), { status, ...(status === 'completed' ? { completedAt: new Date().toISOString(), completedByUid: auth.currentUser?.uid || '', completedByEmail: auth.currentUser?.email || '' } : {}) });
         showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
       }
+      if (status === 'completed' && targetBooking.assignedFleetVehicleId) {
+        try { await updateDoc(doc(db, 'fleetVehicles', targetBooking.assignedFleetVehicleId), { status: 'available', updatedAt: new Date().toISOString() }); }
+        catch { showNotice('error', 'اكتملت الرحلة، لكن تعذر تحديث حالة السيارة إلى متاحة؛ راجع سجل الأسطول.'); }
+      }
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
         showNotice('error', 'تعذر الاتصال بالخادم. لم يتم تأكيد التحديث؛ أعد المحاولة عند عودة الاتصال.');
@@ -307,6 +311,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       return;
     }
     try {
+      const previousFleetVehicleId = selectedBooking.assignedFleetVehicleId || '';
+      const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
+      if (nextFleetVehicleId && nextFleetVehicleId !== previousFleetVehicleId) {
+        const candidate = await getDocFromServer(doc(db, 'fleetVehicles', nextFleetVehicleId));
+        if (!candidate.exists() || candidate.data().status !== 'available') {
+          showNotice('error', 'السيارة لم تعد متاحة. حدّث القائمة واختر سيارة أخرى.');
+          return;
+        }
+      }
       const nextStatus: BookingStatus =
         selectedBooking.status === 'pending_review' && finalPriceInput > 0
           ? 'quote_provided'
@@ -372,6 +385,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         await updateDoc(doc(db, 'bookings', selectedBooking.id), payload);
       }
 
+      if (previousFleetVehicleId && previousFleetVehicleId !== nextFleetVehicleId) {
+        await updateDoc(doc(db, 'fleetVehicles', previousFleetVehicleId), { status: 'available', updatedAt: new Date().toISOString() });
+      }
+      if (nextFleetVehicleId) {
+        await updateDoc(doc(db, 'fleetVehicles', nextFleetVehicleId), { status: 'assigned', updatedAt: new Date().toISOString() });
+      }
       setSelectedBooking(null);
       showNotice(
         'success',
