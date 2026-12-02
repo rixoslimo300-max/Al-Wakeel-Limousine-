@@ -146,10 +146,10 @@ service cloud.firestore {
     function isValidCampaignDeliveryPayload(campaignId, recipientUid) {
       let data = request.resource.data;
       return data.keys().hasAll([
-          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'openedAt', 'readAt'
+          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
         ]) &&
         data.keys().hasOnly([
-          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
+          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'openedAt', 'readAt'
         ]) &&
         data.campaignId == campaignId &&
         data.recipientUid == recipientUid &&
