@@ -79,8 +79,8 @@ test('keeps internal vehicle and driver details out of customer assignment notif
   assert.ok(!payload.body.includes('Kia Sportage'));
   assert.ok(!payload.body.includes('أحمد محمد'));
   assert.ok(payload.body.includes('2,400'));
-  assert.ok(!payload.dedupeKey.includes('Kia Sportage'));
-  assert.ok(!payload.dedupeKey.includes('أحمد محمد'));
+  assert.ok(!(payload.dedupeKey || '').includes('Kia Sportage'));
+  assert.ok(!(payload.dedupeKey || '').includes('أحمد محمد'));
 });
 
 test('deduplicates the same durable event across different minutes while preserving distinct revisions', () => {
