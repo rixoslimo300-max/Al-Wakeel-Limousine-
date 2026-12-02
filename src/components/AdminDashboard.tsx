@@ -93,6 +93,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [ruleMiniVanPremiumPrice, setRuleMiniVanPremiumPrice] = useState<string>('');
   const [ruleVanPrice, setRuleVanPrice] = useState<string>('');
   const [ruleIsActive, setRuleIsActive] = useState<boolean>(true);
+  const [ruleBidirectional, setRuleBidirectional] = useState<boolean>(false);
   const [ruleNotes, setRuleNotes] = useState<string>('');
   const [confirmDeleteRuleId, setConfirmDeleteRuleId] = useState<string | null>(null);
 
@@ -468,6 +469,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setRuleMiniVanPremiumPrice('');
     setRuleVanPrice('');
     setRuleIsActive(true);
+    setRuleBidirectional(false);
     setRuleNotes('');
   };
 
@@ -482,6 +484,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setRuleMiniVanPremiumPrice(rule.miniVanPremiumPrice != null ? String(rule.miniVanPremiumPrice) : '');
     setRuleVanPrice(rule.vanPrice != null ? String(rule.vanPrice) : '');
     setRuleIsActive(rule.isActive !== false);
+    setRuleBidirectional(rule.bidirectional === true);
     setRuleNotes(rule.notes || '');
   };
 
@@ -511,7 +514,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       vanPrice: parsedVan && parsedVan > 0 ? parsedVan : null,
       baseRate: parsedSedan && parsedSedan > 0 ? parsedSedan : parsedSuv || 0,
       isActive: ruleIsActive,
-      bidirectional: true,
+      bidirectional: ruleBidirectional,
       notes: ruleNotes.trim(),
     };
 
@@ -945,7 +948,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) => setRuleIsActive(e.target.checked)}
                     className="w-4 h-4 accent-[#C9A96B]"
                   />
-                  <span>تفعيل التسعير التلقائي لهذا المسار (بالاتجاهين)</span>
+                  <span>تفعيل التسعير التلقائي لهذا المسار</span>
+                </label>
+
+                <label className="flex items-center gap-2.5 cursor-pointer font-sub text-[#F6F5F1]">
+                  <input
+                    type="checkbox"
+                    checked={ruleBidirectional}
+                    onChange={(e) => setRuleBidirectional(e.target.checked)}
+                    className="w-4 h-4 accent-[#C9A96B]"
+                  />
+                  <span>السماح باستخدام سعر هذا المسار في الاتجاه العكسي عند عدم وجود قاعدة مستقلة</span>
                 </label>
 
                 <div>
