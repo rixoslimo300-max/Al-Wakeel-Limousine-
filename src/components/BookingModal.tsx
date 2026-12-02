@@ -659,29 +659,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setDailyErrors({});
     setIsSubmitting(true);
 
-    // Persist daily rental record to Firestore
+    // Persist the booking when possible, but never block the customer's
+    // WhatsApp handoff because Firebase/Auth is temporarily unavailable.
+    let persistenceWarning: string | null = null;
     try {
       let customerId = auth.currentUser?.uid;
       if (!customerId) {
-        try {
-          const credential = await signInAnonymously(auth);
-          customerId = credential.user.uid;
-        } catch (authErr) {
-          console.error('Anonymous auth failed during daily rental submit:', authErr);
-          setDailyErrors({ ...dailyErrors, general: 'تعذر إنشاء الهوية الآمنة للحجز. يرجى إعادة المحاولة.' });
-          setIsSubmitting(false);
-          return;
-        }
+        const credential = await signInAnonymously(auth);
+        customerId = credential.user.uid;
       }
-
       if (!customerId) {
-        setDailyErrors({ ...dailyErrors, general: 'تعذر توثيق جلسة الحجز. يرجى إعادة المحاولة.' });
-        setIsSubmitting(false);
-        return;
+        throw new Error('Daily rental booking session did not provide a customer UID.');
       }
 
       const customerEmail = auth.currentUser?.email || '';
-
       const bookingRecord = {
         customerId,
         customerName: dailyName.trim(),
@@ -707,16 +698,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       };
 
       await addDoc(collection(db, 'bookings'), bookingRecord);
-      onBookingSubmitted?.();
+      try {
+        onBookingSubmitted?.();
+      } catch (callbackErr) {
+        console.warn('Post-booking UI callback failed after successful daily rental persistence:', callbackErr);
+      }
     } catch (saveErr) {
-      console.error('Daily rental persistence failed; WhatsApp dispatch was blocked:', saveErr);
-      setDailyErrors((prev) => ({
-        ...prev,
-        general:
-          'تعذر حفظ طلب التأجير اليومي حاليًا. لم يتم إرسال الطلب. يرجى المحاولة مرة أخرى بعد التحقق من اتصال الإنترنت.',
-      }));
-      setIsSubmitting(false);
-      return;
+      console.error('Daily rental persistence failed; continuing with WhatsApp handoff:', saveErr);
+      persistenceWarning =
+        'لم نتمكن من تسجيل طلب التأجير اليومي داخل النظام الإداري الآن. يمكنك استكمال إرساله عبر رابط الإرسال؛ ولن يُعتبر مسجلًا لدينا إلا بعد استلامه ومراجعته.';
     }
 
     const message = buildDailyRentalWhatsAppMessage({
@@ -743,6 +733,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       waUrl,
       waWebUrl,
       openedProgrammatically,
+      persistenceWarning,
     });
 
     setTimeout(() => {
