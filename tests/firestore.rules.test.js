@@ -773,3 +773,94 @@ describe("Super Admin controlled admin registry", () => {
 });
 
 });
+
+
+describe("Private fleet and trip operations rules", () => {
+  const managerProfile = {
+    uid: "manager-uid",
+    email: "manager@example.com",
+    displayName: "Operations Manager",
+    role: "operations",
+    active: true,
+    permissions: ["bookings.read", "bookings.manage"],
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  };
+  const fleetVehicle = {
+    id: "fleet-car-1",
+    make: "Soueast",
+    model: "S07",
+    year: 2027,
+    color: "أسود",
+    plateNumber: "س ع د 1234",
+    category: "suv_premium",
+    passengers: 5,
+    luggage: 4,
+    status: "available",
+    notes: "",
+    createdAt: "2026-12-01T00:00:00.000Z",
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  };
+
+  it("allows active managers to read and manage private fleet records but blocks customers", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+    });
+    await assertSucceeds(setDoc(doc(managerDb(), "fleetVehicles/fleet-car-1"), fleetVehicle));
+    await assertSucceeds(getDoc(doc(managerDb(), "fleetVehicles/fleet-car-1")));
+    await assertFails(getDoc(doc(ownerDb(), "fleetVehicles/fleet-car-1")));
+  });
+
+  it("keeps vehicle plates and driver assignment data in manager-only booking operations", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "bookings/booking-ops-private"), validBooking());
+    });
+    const operation = {
+      bookingId: "booking-ops-private",
+      assignedFleetVehicleId: "fleet-car-1",
+      assignedVehicleModel: "Soueast S07",
+      assignedVehiclePlate: "س ع د 1234",
+      assignedDriverId: "driver-1",
+      assignedDriverName: "Test Driver",
+      assignmentStatus: "assigned",
+      assignedByUid: "manager-uid",
+      assignedByEmail: "manager@example.com",
+      assignmentUpdatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "bookingOperations/booking-ops-private"), operation));
+    await assertSucceeds(getDoc(doc(managerDb(), "bookingOperations/booking-ops-private")));
+    await assertFails(getDoc(doc(ownerDb(), "bookingOperations/booking-ops-private")));
+  });
+
+  it("allows manager-only completion audit records and denies customer access", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "bookings/booking-completion-audit"), {
+        ...validBooking(),
+        status: "completed",
+      });
+    });
+    const audit = {
+      bookingId: "booking-completion-audit",
+      completedAt: "2026-12-01T12:00:00.000Z",
+      completedByUid: "manager-uid",
+      completedByEmail: "manager@example.com",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "bookingCompletionAudit/completion-booking-1"), audit));
+    await assertFails(getDoc(doc(ownerDb(), "bookingCompletionAudit/completion-booking-1")));
+  });
+
+  it("allows only the verified super-admin to register the owner UID for the reminder service", async () => {
+    await assertSucceeds(setDoc(doc(verifiedAdminDb(), "systemConfig/superAdmin"), {
+      uid: "admin-uid",
+      email: ADMIN_EMAIL,
+      updatedAt: "2026-12-01T12:00:00.000Z",
+    }));
+    await assertFails(setDoc(doc(managerDb(), "systemConfig/superAdmin"), {
+      uid: "manager-uid",
+      email: "manager@example.com",
+      updatedAt: "2026-12-01T12:00:00.000Z",
+    }));
+  });
+});
