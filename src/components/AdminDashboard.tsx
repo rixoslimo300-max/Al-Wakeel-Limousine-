@@ -122,6 +122,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       }
       const isOwner = current.email?.toLowerCase() === 'eyad.marine30@gmail.com' && current.emailVerified === true;
       if (isOwner) {
+        setDoc(doc(db, 'systemConfig', 'superAdmin'), { uid: current.uid, email: current.email || '', updatedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
         setAdminPermissions(['*']);
         if (!cancelled && revision === authRevision) { setAuthChecked(true); setAdminProfileChecked(true); }
         return;
