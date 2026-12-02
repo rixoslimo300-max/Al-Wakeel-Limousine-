@@ -388,6 +388,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const operationSnapshot = await transaction.get(operationRef);
         if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
         const currentBooking = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+        const storedOperation = operationSnapshot.exists() ? operationSnapshot.data() : null;
+        const actualPreviousVehicleId = String(storedOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '');
+        const actualPreviousDriverId = String(storedOperation?.assignedDriverId || selectedBooking.assignedDriverId || '');
+        if (actualPreviousVehicleId !== previousFleetVehicleId || actualPreviousDriverId !== previousDriverId) {
+          throw new Error('تغير التخصيص منذ فتح النافذة. أغلقها وحدّث الحجز قبل المحاولة مرة أخرى.');
+        }
         if (currentBooking.status === 'completed' || currentBooking.status === 'cancelled') {
           throw new Error('لا يمكن تخصيص موارد لرحلة مكتملة أو ملغاة.');
         }
@@ -445,7 +451,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (previousDriverRef && previousDriverSnapshot?.exists()) {
           transaction.update(previousDriverRef, { status: 'available' });
         }
-        if (nextDriverRef) transaction.update(nextDriverRef, { status: 'assigned' });
+        if (nextDriverRef) transaction.update(nextDriverRef, {
+          status: currentBooking.status === 'in_progress' ? 'on_trip' : 'assigned',
+        });
 
         if (previousVehicleRef && previousVehicleSnapshot?.exists()) {
           transaction.update(previousVehicleRef, { status: 'available', updatedAt: now });
