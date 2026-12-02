@@ -143,10 +143,13 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void markAsOpened(latestLiveNotification)}
+                  onClick={() => {
+                    dismissLiveAlert();
+                    onOpenDrawer();
+                  }}
                   className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#B7B7B7] hover:text-white"
                 >
-                  فتح الرسالة
+                  عرض في الصندوق
                 </button>
               </div>
             </div>
