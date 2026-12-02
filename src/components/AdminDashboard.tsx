@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver, FleetVehicle, BookingOperation } from '../types';
+import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver, FleetVehicle, BookingOperation, PaymentStatus } from '../types';
 import {
   db,
   auth,
@@ -99,6 +99,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Selected booking for Price + Internal Vehicle Assignment modal
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState<number>(0);
+  const [paymentStatusInput, setPaymentStatusInput] = useState<PaymentStatus>('unpaid');
   const [priceNotesInput, setPriceNotesInput] = useState<string>('');
   const [assignedVehicleInput, setAssignedVehicleInput] = useState<string>('');
   const [assignedDriverInput, setAssignedDriverInput] = useState<string>('');
@@ -363,6 +364,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         finalAgreedPrice: Number(finalPriceInput),
         priceNotes: priceNotesInput,
         status: nextStatus,
+        paymentStatus: paymentStatusInput,
         assignmentStatus: resolvedAssignmentStatus,
       };
 
@@ -733,7 +735,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <option value="pending_customer_approval">في انتظار موافقة العميل</option>
                             <option value="confirmed">حجز مؤكد (تنسيق هاتفي)</option>
                             <option value="in_progress">قيد التنفيذ</option>
-                            <option value="completed">مكتمل (تم الدفع نقداً)</option>
+                            <option value="completed">مكتملة</option>
                             <option value="cancelled">ملغى</option>
                           </select> : <span className="text-xs text-[#DFC89B]">حالة الطلب: {booking.status}</span>}
                         </div>
@@ -786,6 +788,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             onClick={() => {
                               setSelectedBooking(booking);
                               setFinalPriceInput(booking.finalAgreedPrice || booking.estimatedPrice || 0);
+                              setPaymentStatusInput(booking.paymentStatus || 'unpaid');
                               setPriceNotesInput(booking.priceNotes || '');
                               setAssignedVehicleInput(bookingOperations[booking.id]?.assignedVehicleModel || booking.assignedVehicleModel || '');
                               setAssignedFleetVehicleIdInput(bookingOperations[booking.id]?.assignedFleetVehicleId || booking.assignedFleetVehicleId || '');
@@ -1090,7 +1093,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
 
         {/* Tab 3: Internal Fleet Reference */}
-        {activeTab === 'fleet' && canManageFleet && (
+        {activeTab === 'fleet' && isAdmin && (
           <div className="space-y-8">
             <div className="space-y-4">
               <h3 className="font-section-heading text-white">موديلات الأسطول الداخلي للتخصيص التشغيلي</h3>
@@ -1244,6 +1247,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) => setFinalPriceInput(Number(e.target.value))}
                   className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                 />
+              </div>
+
+              <div>
+                <label className="block font-label text-[#9A9A96] mb-1.5">حالة التحصيل</label>
+                <select
+                  value={paymentStatusInput}
+                  onChange={(e) => setPaymentStatusInput(e.target.value as PaymentStatus)}
+                  className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
+                >
+                  <option value="unpaid">غير محصل</option>
+                  <option value="cash_collected">تم التحصيل نقدًا</option>
+                </select>
+                <p className="mt-1 text-[11px] text-zinc-500">يُحدّث هذا الاختيار مؤشرات التحصيل في لوحة التحليلات بشكل مستقل عن حالة الرحلة.</p>
               </div>
 
               <div>
