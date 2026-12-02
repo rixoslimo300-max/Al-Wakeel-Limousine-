@@ -186,7 +186,7 @@ export function buildAssignmentNotificationPayload(params: {
     dedupeKey: buildBookingOperationalDedupeKey({
       bookingId: params.booking.id,
       eventKind: 'assignment',
-      signature: `${params.vehicleModel}|${params.driverName}|${params.finalPrice ?? ''}`,
+      signature: `confirmed:${params.finalPrice ?? ''}`,
     }),
   };
 }
