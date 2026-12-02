@@ -68,7 +68,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
   const [adminProfileChecked, setAdminProfileChecked] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal'>('bookings');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNotice, setOfflineNotice] = useState(false);
@@ -99,7 +100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [assignedDriverIdInput, setAssignedDriverIdInput] = useState<string>('');
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driversLoadError, setDriversLoadError] = useState(false);
-  const [assignmentStatusInput, setAssignmentStatusInput] = useState<'unassigned' | 'assigned'>('unassigned');
+  const [assignmentStatusInput, setAssignmentStatusInput] = useState<'unassigned' | 'partial' | 'assigned'>('unassigned');
 
   useEffect(() => {
     let cancelled = false;
@@ -147,7 +148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const isAdmin = isSuperAdmin || adminPermissions.length > 0;
 
   useEffect(() => {
-    if (!canManageDrivers) {
+    if (!isAdmin) {
       setDrivers([]);
       return;
     }
@@ -160,7 +161,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       },
       () => setDriversLoadError(true)
     );
-  }, [canManageDrivers]);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!canReadBookings) {
@@ -241,10 +242,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     try {
       if (targetBooking.customerId && auth.currentUser?.uid) {
+        const completionMeta = status === 'completed' ? {
+          completedAt: new Date().toISOString(),
+          completedByUid: auth.currentUser.uid,
+          completedByEmail: auth.currentUser.email || '',
+        } : {};
         const result = await updateBookingAndDispatchNotification({
           bookingId,
           customerId: targetBooking.customerId,
-          bookingPatch: { status },
+          bookingPatch: { status, ...completionMeta },
           buildNotification: (current) =>
             current.status === status
               ? null
@@ -261,7 +267,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             : 'الحجز محدّث بالفعل؛ لم يتم إنشاء إشعار مكرر.'
         );
       } else {
-        await updateDoc(doc(db, 'bookings', bookingId), { status });
+        await updateDoc(doc(db, 'bookings', bookingId), { status, ...(status === 'completed' ? { completedAt: new Date().toISOString(), completedByUid: auth.currentUser?.uid || '', completedByEmail: auth.currentUser?.email || '' } : {}) });
         showNotice('success', 'تم تحديث حالة الطلب بنجاح.');
       }
     } catch (error) {
@@ -282,7 +288,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     e.preventDefault();
     if (!selectedBooking || !canManageBookings) return;
     if (assignmentStatusInput === 'assigned' && (!assignedVehicleInput.trim() || !assignedDriverIdInput.trim() || !assignedDriverInput.trim())) {
-      showNotice('error', 'لا يمكن تأكيد التخصيص قبل تحديد المركبة واختيار سائق مسجل من الدليل.');
+      showNotice('error', 'التخصيص الكامل يتطلب تحديد السيارة والسائق معًا. يمكنك حفظ أحدهما فقط كتخصيص جزئي.');
+      return;
+    }
+    if (assignmentStatusInput === 'partial' && !assignedVehicleInput.trim() && !assignedDriverIdInput.trim()) {
+      showNotice('error', 'التخصيص الجزئي يتطلب تحديد سيارة أو سائق واحد على الأقل.');
       return;
     }
     try {
@@ -291,10 +301,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           ? 'quote_provided'
           : selectedBooking.status;
 
-      const resolvedAssignmentStatus: 'assigned' | 'unassigned' =
-        assignedVehicleInput.trim() && assignedDriverIdInput.trim() && assignmentStatusInput === 'assigned'
-          ? 'assigned'
-          : 'unassigned';
+      const hasVehicle = Boolean(assignedVehicleInput.trim());
+      const hasDriver = Boolean(assignedDriverIdInput.trim() && assignedDriverInput.trim());
+      const resolvedAssignmentStatus: 'assigned' | 'partial' | 'unassigned' =
+        hasVehicle && hasDriver ? 'assigned' : hasVehicle || hasDriver ? 'partial' : 'unassigned';
 
       const payload: Partial<Booking> = {
         finalAgreedPrice: Number(finalPriceInput),
@@ -579,7 +589,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             إدارة المديرين والصلاحيات
           </button>}
-          {canManageDrivers && <button
+          {isAdmin && <button
             onClick={() => setActiveTab('drivers')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'drivers' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
           >
@@ -591,7 +601,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             التحليلات
           </button>}
-          {canManageFleet && <button
+          {isAdmin && <button
             onClick={() => setActiveTab('fleet')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
               activeTab === 'fleet' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'
@@ -1135,7 +1145,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <label className="block font-label text-[#9A9A96] mb-1.5">حالة التخصيص</label>
                   <select
                     value={assignmentStatusInput}
-                    onChange={(e) => setAssignmentStatusInput(e.target.value as 'unassigned' | 'assigned')}
+                    onChange={(e) => setAssignmentStatusInput(e.target.value as 'unassigned' | 'partial' | 'assigned')}
                     className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B]"
                   >
                     <option value="unassigned">غير معين بعد</option>
