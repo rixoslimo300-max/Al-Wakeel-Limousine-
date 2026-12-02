@@ -373,7 +373,7 @@ service cloud.firestore {
         data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
         data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 35 &&
         data.vehicleAssigned is string && data.vehicleAssigned.size() <= 120 &&
-        data.status in ['available', 'on_trip', 'offline'];
+        data.status in ['available', 'assigned', 'on_trip', 'offline'];
     }
 
     match /drivers/{driverId} {
