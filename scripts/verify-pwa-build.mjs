@@ -40,7 +40,49 @@ const html = readFileSync(htmlPath, 'utf8');
 assert.match(html, /rel=["']manifest["']/, 'Production HTML must link the generated web manifest');
 assert.match(html, /name=["']theme-color["']/, 'Production HTML must define the browser theme color');
 
+// Strict production splash screen verification
+assert.match(html, /id=["']aw-startup-splash["']/, 'Production HTML must contain id="aw-startup-splash"');
+assert.match(html, /id=["']aw-splash-video["']/, 'Production HTML must contain id="aw-splash-video"');
+assert.match(html, /splash-reveal\.mp4/, 'Production HTML must reference the new splash-reveal.mp4 asset');
+assert.match(html, /brand-lockup\.png/, 'Production HTML must reference the Al Wakeel Limousine brand-lockup.png logo');
+assert.ok(html.includes('رحلة تليق بوجهتك'), 'Production HTML must contain the exact Arabic tagline "رحلة تليق بوجهتك"');
+
+for (const obsoletePattern of [
+  /aw-startup-content/,
+  /aw-startup-emblem/,
+  /aw-startup-arrive/,
+  /AL WAKEEL LIMOUSINE · SINCE 2014/,
+]) {
+  assert.doesNotMatch(
+    html,
+    obsoletePattern,
+    `Obsolete splash implementation detected in production HTML: ${obsoletePattern}`
+  );
+}
+
+for (const [label, relPath] of [
+  ['Splash reveal video', 'splash-reveal.mp4'],
+  ['Splash poster image', 'splash-poster.jpg'],
+  ['Splash fallback vehicle image', 'splash-fallback-car.jpg'],
+  ['Splash brand lockup logo', 'brand-lockup.png'],
+  ['Brand emblem PNG', 'brand-emblem.png'],
+]) {
+  const fullPath = join(dist, relPath);
+  assert.ok(existsSync(fullPath), `Missing ${label} in dist output: ${relPath}`);
+  assert.ok(statSync(fullPath).size > 0, `${label} in dist output is empty: ${relPath}`);
+}
+
 const worker = readFileSync(workerPath, 'utf8');
 assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker must include a precache manifest');
+for (const swAsset of [
+  'splash-reveal.mp4',
+  'splash-poster.jpg',
+  'splash-fallback-car.jpg',
+  'brand-lockup.png',
+  'brand-emblem.png',
+]) {
+  assert.ok(worker.includes(swAsset), `Generated service worker must precache ${swAsset}`);
+}
+assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
-console.log('PWA production artifact verification passed: manifest, standalone metadata, icons, HTML link and Workbox service worker are present.');
+console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, fallback assets, and Workbox service worker are verified.');

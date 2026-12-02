@@ -191,11 +191,29 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          cacheId: 'al-wakeel-limousine-v20261202',
+          skipWaiting: true,
+          clientsClaim: true,
           cleanupOutdatedCaches: true,
-          navigateFallback: 'index.html',
+          navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
           runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'al-wakeel-html-pages-v2',
+                networkTimeoutSeconds: 3,
+                expiration: {
+                  maxEntries: 12,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -256,7 +274,13 @@ export default defineConfig(({ mode }) => {
               return;
             }
             if (req.method === 'GET' && req.headers.accept && req.headers.accept.includes('text/html')) {
-              res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+              const originalWriteHead = res.writeHead.bind(res);
+              res.writeHead = ((statusCode: number, ...args: unknown[]) => {
+                res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+                res.setHeader('Pragma', 'no-cache');
+                res.setHeader('Expires', '0');
+                return (originalWriteHead as (...a: unknown[]) => typeof res)(statusCode, ...args);
+              }) as typeof res.writeHead;
             }
             next();
           });

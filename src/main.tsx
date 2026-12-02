@@ -38,13 +38,19 @@ if ('serviceWorker' in navigator) {
       window.addEventListener('load', registerServiceWorker, { once: true });
     }
   } else {
+    const hadDevController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker
       .getRegistrations()
       .then((registrations) => {
         if (registrations.length === 0) return;
         Promise.all(registrations.map((reg) => reg.unregister())).then(() => {
+          const done = () => {
+            if (hadDevController) window.location.reload();
+          };
           if ('caches' in window) {
-            caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {});
+            caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).finally(done);
+          } else {
+            done();
           }
         });
       })
