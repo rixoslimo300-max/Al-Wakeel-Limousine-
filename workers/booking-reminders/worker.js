@@ -55,9 +55,12 @@ function parseCairoLocal(value) {
   return naive-minutes*60000;
 }
 function hash(value) {
-  let h=2166136261;
-  for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}
-  return (h>>>0).toString(16).padStart(8,"0");
+  const seeds=[2166136261,2246822519,3266489917,668265263];
+  return seeds.map(seed=>{
+    let h=seed;
+    for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}
+    return (h>>>0).toString(16).padStart(8,"0");
+  }).join("");
 }
 function strField(value){return {stringValue:String(value??"")};}
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
