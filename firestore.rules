@@ -81,11 +81,17 @@ service cloud.firestore {
 
     function isValidInboxReadReceiptUpdate() {
       let data = request.resource.data;
-      return data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
-        data.isRead == true &&
-        data.readAt is string &&
-        data.readAt.size() >= 10 &&
-        data.readAt.size() <= 40 &&
+      let changed = data.diff(resource.data).affectedKeys();
+      return changed.hasOnly(['isRead', 'openedAt', 'readAt']) &&
+        (data.isRead == resource.data.isRead ||
+          (data.isRead == true && resource.data.isRead == false &&
+            data.get('readAt', null) is string && data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
+        (data.get('readAt', null) == resource.data.get('readAt', null) ||
+          (data.isRead == true && data.get('readAt', null) is string &&
+            data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
+        (data.get('openedAt', null) == resource.data.get('openedAt', null) ||
+          (resource.data.get('openedAt', null) == null && data.get('openedAt', null) is string &&
+            data.get('openedAt', '').size() >= 10 && data.get('openedAt', '').size() <= 40)) &&
         data.title == resource.data.title &&
         data.body == resource.data.body &&
         data.category == resource.data.category &&
@@ -140,7 +146,7 @@ service cloud.firestore {
     function isValidCampaignDeliveryPayload(campaignId, recipientUid) {
       let data = request.resource.data;
       return data.keys().hasAll([
-          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
+          'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'openedAt', 'readAt'
         ]) &&
         data.keys().hasOnly([
           'campaignId', 'recipientUid', 'recipientName', 'status', 'sentAt', 'isRead', 'readAt'
@@ -151,16 +157,24 @@ service cloud.firestore {
         data.status in ['sent', 'failed'] &&
         data.sentAt is string && data.sentAt.size() >= 10 && data.sentAt.size() <= 40 &&
         data.isRead is bool &&
+        (!('openedAt' in data) || data.openedAt == null || (data.openedAt is string && data.openedAt.size() >= 10 && data.openedAt.size() <= 40)) &&
         (data.readAt == null || (data.readAt is string && data.readAt.size() >= 10 && data.readAt.size() <= 40));
     }
 
     function isValidCampaignDeliveryReadReceipt(campaignId, recipientUid) {
       let data = request.resource.data;
+      let changed = data.diff(resource.data).affectedKeys();
       return isValidCampaignDeliveryPayload(campaignId, recipientUid) &&
-        data.diff(resource.data).affectedKeys().hasOnly(['isRead', 'readAt']) &&
-        data.isRead == true &&
-        data.readAt is string &&
-        data.readAt.size() >= 10 && data.readAt.size() <= 40 &&
+        changed.hasOnly(['isRead', 'openedAt', 'readAt']) &&
+        (data.isRead == resource.data.isRead ||
+          (data.isRead == true && resource.data.isRead == false &&
+            data.get('readAt', null) is string && data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
+        (data.get('readAt', null) == resource.data.get('readAt', null) ||
+          (data.isRead == true && data.get('readAt', null) is string &&
+            data.get('readAt', '').size() >= 10 && data.get('readAt', '').size() <= 40)) &&
+        (data.get('openedAt', null) == resource.data.get('openedAt', null) ||
+          (resource.data.get('openedAt', null) == null && data.get('openedAt', null) is string &&
+            data.get('openedAt', '').size() >= 10 && data.get('openedAt', '').size() <= 40)) &&
         data.campaignId == resource.data.campaignId &&
         data.recipientUid == resource.data.recipientUid &&
         data.recipientName == resource.data.recipientName &&
