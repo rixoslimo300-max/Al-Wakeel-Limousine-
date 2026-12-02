@@ -587,8 +587,8 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
           <div className="mt-5 space-y-3">
             {campaigns.map((campaign) => {
               const isExpanded = expandedCampaignId === campaign.id;
-              const readCount = isExpanded ? deliveries.filter((d) => d.isRead).length : undefined;
-              const openedCount = isExpanded ? deliveries.filter((d) => Boolean(d.openedAt)).length : undefined;
+              const readCount = isExpanded ? deliveries.filter((d) => d.status === 'sent' && d.isRead).length : undefined;
+              const openedCount = isExpanded ? deliveries.filter((d) => d.status === 'sent' && Boolean(d.openedAt)).length : undefined;
 
               return (
                 <article
@@ -658,7 +658,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                             <span className="inline-flex items-center gap-1.5 text-[#B7B7B7]">
                               <Clock size={14} />
                               <span>
-                                لم يفتحوا: {deliveries.filter((d) => !d.openedAt).length}
+                                لم يفتحوا: {deliveries.filter((d) => d.status === 'sent' && !d.openedAt).length}
                               </span>
                             </span>
                           </div>
