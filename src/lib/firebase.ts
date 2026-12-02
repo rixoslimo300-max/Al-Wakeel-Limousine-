@@ -7,6 +7,7 @@ import {
   persistentMultipleTabManager,
   doc,
   getDocFromServer,
+  runTransaction,
   collection,
   getDocs,
   setDoc,
@@ -178,5 +179,6 @@ export {
   orderBy,
   onSnapshot,
   doc,
-  getDocFromServer
+  getDocFromServer,
+  runTransaction
 };
