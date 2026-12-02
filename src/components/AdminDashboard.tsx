@@ -174,7 +174,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     return onSnapshot(collection(db, 'fleetVehicles'), snapshot => {
       setFleetVehicles(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FleetVehicle)));
     }, () => setDriversLoadError(true));
-  }, [canReadBookings]);
+  }, [isAdmin]);
 
   useEffect(() => {
     if (!canReadBookings) { setBookingOperations({}); return; }
@@ -183,7 +183,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       snapshot.docs.forEach(item => { next[item.id] = { bookingId: item.id, ...item.data() } as BookingOperation; });
       setBookingOperations(next);
     }, () => showNotice('error', 'تعذر تحميل بيانات التخصيص الداخلية.'));
-  }, [isAdmin]);
+  }, [canReadBookings]);
 
   useEffect(() => {
     if (!canReadBookings) {
