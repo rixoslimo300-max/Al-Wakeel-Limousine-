@@ -1,0 +1,10 @@
+name = "al-wakeel-booking-reminders"
+main = "worker.js"
+compatibility_date = "2026-12-02"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0549936851"
+FIRESTORE_DATABASE_ID = "ai-studio-b275346b-7a44-492c-932b-7c87a20b5557"
