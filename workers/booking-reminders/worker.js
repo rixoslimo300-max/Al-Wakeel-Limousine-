@@ -100,7 +100,9 @@ async function run(env) {
       const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
     }
-    for(const leg of legs) {
+    // Pre-trip operational reminders are meaningful only after the booking is confirmed.
+    if(status==="confirmed") {
+      for(const leg of legs) {
       const tripAt=parseCairoLocal(leg.time);
       if(!tripAt) continue;
       for(const [label,delta] of [["24h",24*HOUR],["12h",12*HOUR],["at",0]]) {
@@ -110,6 +112,7 @@ async function run(env) {
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
         const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
         for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
+      }
       }
     }
   }
