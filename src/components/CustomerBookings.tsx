@@ -63,11 +63,16 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   }, []);
 
   useEffect(() => {
+    // Clear prior account data immediately on sign-out/account switch to avoid
+    // briefly rendering another customer's bookings while the next query loads.
+    setBookings([]);
+    setOfflineNotice(false);
     if (!user) {
       setLoading(false);
       return;
     }
 
+    setLoading(true);
     const timer = setTimeout(() => {
       setLoading(false);
     }, 4500);
