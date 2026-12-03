@@ -97,6 +97,28 @@ describe("Firestore booking rules", () => {
       setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()),
     );
   });
+  it("allows a customer to create only their own booking-received inbox notification", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/booking-notice-owner"), validBooking());
+    });
+    const notice = {
+      title: "تم استلام طلب الحجز",
+      body: "تم استلام طلب رحلتك. يمكنك متابعة حالته من حسابك.",
+      category: "booking",
+      type: "booking_received",
+      bookingId: "booking-notice-owner",
+      createdAt: "2026-12-03T10:00:00.000Z",
+      senderUid: OWNER_UID,
+      isRead: false,
+      openedAt: null,
+      readAt: null,
+      targetScope: "booking_event",
+      targetRoute: "my-bookings",
+      dedupeKey: "booking-received:booking-notice-owner",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "customers/" + OWNER_UID + "/inbox/booking_received_booking-notice-owner"), notice));
+    await assertFails(setDoc(doc(otherDb(), "customers/" + OWNER_UID + "/inbox/forged-booking-notice"), { ...notice, senderUid: OTHER_UID }));
+  });
 
   it("allows Van and Luxury categories for outbound and return trips", async () => {
     await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
