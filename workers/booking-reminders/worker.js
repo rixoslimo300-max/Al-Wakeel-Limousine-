@@ -112,12 +112,16 @@ async function processPushQueue(env, accessToken) {
       url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
       eventId: id
     });
-    await patchDocument(env, accessToken, "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id), {
-      status: { stringValue: result.sent > 0 ? "sent" : "pending" },
-      attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
-      lastAttemptAt: { stringValue: new Date().toISOString() },
-      lastDeliveryCount: { integerValue: String(result.sent) }
-    });
+    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id);
+    if (result.sent > 0) {
+      await firestore(env, accessToken, queuePath, { method: "DELETE" });
+    } else {
+      await patchDocument(env, accessToken, queuePath, {
+        attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
+        lastAttemptAt: { stringValue: new Date().toISOString() },
+        lastDeliveryCount: { integerValue: "0" }
+      });
+    }
   }
 }
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
