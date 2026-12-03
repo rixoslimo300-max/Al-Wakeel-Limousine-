@@ -700,6 +700,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const parsedMiniVan = ruleMiniVanPrice.trim() ? Number(ruleMiniVanPrice) : null;
     const parsedMiniVanPremium = ruleMiniVanPremiumPrice.trim() ? Number(ruleMiniVanPremiumPrice) : null;
     const parsedVan = ruleVanPrice.trim() ? Number(ruleVanPrice) : null;
+    const enteredPrices = [
+      ['سيدان', ruleSedanPrice, parsedSedan],
+      ['SUV', ruleSuvPrice, parsedSuv],
+      ['ميني فان', ruleMiniVanPrice, parsedMiniVan],
+      ['ميني فان فاخرة', ruleMiniVanPremiumPrice, parsedMiniVanPremium],
+      ['Van', ruleVanPrice, parsedVan],
+    ] as const;
+    const invalidPrice = enteredPrices.find(([, raw, parsed]) =>
+      raw.trim() && (!Number.isFinite(parsed) || Number(parsed) <= 0 || Number(parsed) > 1000000)
+    );
+    if (invalidPrice) {
+      showNotice('error', `سعر ${invalidPrice[0]} غير صحيح. اتركه فارغًا لعرض السعر عند الطلب، أو أدخل قيمة أكبر من صفر وحتى مليون جنيه.`);
+      return;
+    }
     const targetId = editingRuleId || `route-${Date.now()}`;
     const existingRule = structuredRules.find((r) => r.id === targetId);
 
