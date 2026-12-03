@@ -395,7 +395,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
-          transaction.update(driverRef, { status: 'on_trip' });
+          transaction.update(driverRef, { status: 'on_trip', assignedBookingId: bookingId });
         }
         if (
           isTerminalStatus &&
@@ -403,7 +403,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           driverSnapshot?.exists() &&
           ['assigned', 'on_trip'].includes(String(driverSnapshot.data().status))
         ) {
-          transaction.update(driverRef, { status: 'available' });
+          transaction.update(driverRef, { status: 'available', assignedBookingId: '' });
         }
         if (
           isTerminalStatus &&
@@ -411,7 +411,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           vehicleSnapshot?.exists() &&
           vehicleSnapshot.data().status === 'assigned'
         ) {
-          transaction.update(vehicleRef, { status: 'available', updatedAt: now });
+          transaction.update(vehicleRef, { status: 'available', assignedBookingId: '', updatedAt: now });
         }
         if (isTerminalStatus) {
           transaction.set(operationRef, {
@@ -711,10 +711,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           previousDriverSnapshot?.exists() &&
           ['assigned', 'on_trip'].includes(String(previousDriverSnapshot.data().status))
         ) {
-          transaction.update(previousDriverRef, { status: 'available' });
+          transaction.update(previousDriverRef, { status: 'available', assignedBookingId: '' });
         }
         if (nextDriverRef) transaction.update(nextDriverRef, {
           status: currentBooking.status === 'in_progress' ? 'on_trip' : 'assigned',
+          assignedBookingId: bookingId,
         });
 
         if (
@@ -722,9 +723,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           previousVehicleSnapshot?.exists() &&
           previousVehicleSnapshot.data().status === 'assigned'
         ) {
-          transaction.update(previousVehicleRef, { status: 'available', updatedAt: now });
+          transaction.update(previousVehicleRef, { status: 'available', assignedBookingId: '', updatedAt: now });
         }
-        if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', updatedAt: now });
+        if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', assignedBookingId: bookingId, updatedAt: now });
       });
 
       setSelectedBooking(null);
