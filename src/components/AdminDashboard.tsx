@@ -601,7 +601,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       `السعر الحالي: ${finalPriceInput.toLocaleString('en-US')} ج.م.`,
                       priceNotesInput.trim() ? `ملاحظات: ${priceNotesInput.trim()}` : '',
                       actualStatusChanged ? `حالة الحجز: ${nextStatus}` : '',
-                    ].filter(Boolean).join('\\n').slice(0, 2000),
+                    ].filter(Boolean).join('\n').slice(0, 2000),
                     category: 'booking' as const,
                     type: 'booking_status' as const,
                     createdAt: now,
