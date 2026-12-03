@@ -847,3 +847,4 @@ service cloud.firestore {
     }
   }
 }
+// Deployment trigger: publish the currently validated booking-resource ownership rules.
