@@ -228,6 +228,15 @@ async function processScheduledNotificationCampaigns(env,token) {
         await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox?documentId="+encodeURIComponent(campaignId),inboxFields);
         await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),deliveryFields);
         campaignDelivered++;
+        try {
+          await sendPushToUid(env, token, uid, get("title") || "رسالة من الوكيل", get("body") || "لديك تحديث جديد", {
+            type: get("type") || "admin_message",
+            url: get("targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+            eventId: campaignId
+          });
+        } catch (pushError) {
+          console.error("Scheduled campaign push delivery failed", { campaignId, uid, error: String(pushError).slice(0, 240) });
+        }
       } catch(error) {
         campaignFailed++;
         console.error("Scheduled notification recipient delivery failed", {campaignId, error:String(error).slice(0,240)});
