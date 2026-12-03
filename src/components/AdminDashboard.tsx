@@ -433,8 +433,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
     const bookingId = selectedBooking.id;
     const previousOperation = bookingOperations[bookingId];
-    const previousFleetVehicleId = previousOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '';
-    const previousDriverId = previousOperation?.assignedDriverId || selectedBooking.assignedDriverId || '';
+    const hasOperationRecord = Object.prototype.hasOwnProperty.call(bookingOperations, bookingId);
+    const previousFleetVehicleId = hasOperationRecord
+      ? String(previousOperation?.assignedFleetVehicleId || '')
+      : String(selectedBooking.assignedFleetVehicleId || '');
+    const previousDriverId = hasOperationRecord
+      ? String(previousOperation?.assignedDriverId || '')
+      : String(selectedBooking.assignedDriverId || '');
     const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
     const nextDriverId = assignedDriverIdInput || '';
     const hasVehicle = Boolean(nextFleetVehicleId && assignedVehicleInput.trim());
@@ -449,7 +454,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const assignmentChanged =
       previousFleetVehicleId !== nextFleetVehicleId ||
       previousDriverId !== nextDriverId ||
-      (previousOperation?.assignmentStatus || selectedBooking.assignmentStatus || 'unassigned') !== resolvedAssignmentStatus;
+      (hasOperationRecord
+        ? previousOperation?.assignmentStatus || 'unassigned'
+        : selectedBooking.assignmentStatus || 'unassigned') !== resolvedAssignmentStatus;
     const priceChanged =
       selectedBooking.finalAgreedPrice !== finalPriceInput ||
       (selectedBooking.priceNotes || '') !== priceNotesInput;
