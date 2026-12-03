@@ -15,7 +15,6 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     void isPushMessagingSupported().then((value) => {
       if (!active) return;
       setSupported(value);
-      setEnabled(typeof Notification !== 'undefined' && Notification.permission === 'granted');
     });
     return () => { active = false; };
   }, []);
@@ -46,7 +45,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
         <div className="min-w-0">
           <p className="text-xs font-bold text-white">إشعارات الهاتف</p>
           <p className="text-[10px] text-[#A9A69E]">
-            {configured ? (enabled ? 'إذن الإشعارات مسموح لهذا المتصفح' : 'استقبل التنبيهات حتى عند إغلاق التطبيق') : 'خدمة الإشعارات قيد استكمال إعداد Firebase'}
+            {configured ? (enabled ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات' : (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'الإذن مسموح؛ سجّل هذا الجهاز لاستقبال التنبيهات' : 'استقبل التنبيهات حتى عند إغلاق التطبيق')) : 'خدمة الإشعارات قيد استكمال إعداد Firebase'}
           </p>
         </div>
       </div>
@@ -54,7 +53,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
         <button type="button" disabled={busy || enabled} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
-          {busy ? 'جارٍ التفعيل...' : enabled ? 'مفعّلة' : 'تفعيل'}
+          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
         </button>
       )}
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
