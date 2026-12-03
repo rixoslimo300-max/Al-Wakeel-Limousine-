@@ -324,6 +324,8 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
   const tripDateVal = sanitizeText(data.tripDate);
   if (!tripDateVal) {
     errors.tripDate = 'حدد تاريخ الرحلة.';
+  } else if (!isValidDateInput(tripDateVal)) {
+    errors.tripDate = 'أدخل تاريخ رحلة صحيحًا.';
   } else if (tripDateVal < today) {
     errors.tripDate = 'تاريخ الرحلة لا يمكن أن يكون في الماضي.';
   }
@@ -357,6 +359,8 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
 
   if (!retDate) {
     errors.returnDate = 'حدد تاريخ العودة.';
+  } else if (!isValidDateInput(retDate)) {
+    errors.returnDate = 'أدخل تاريخ عودة صحيحًا.';
   } else if (retDate < today) {
     errors.returnDate = 'تاريخ العودة لا يمكن أن يكون في الماضي.';
   }
@@ -496,7 +500,8 @@ export function formatReadableTime(timeStr: string): string {
   if (!match) return trimmed;
   const hours = Number(match[1]);
   const minutes = match[2];
-  if (Number.isNaN(hours) || hours < 0 || hours > 23) return trimmed;
+  const minuteValue = Number(minutes);
+  if (Number.isNaN(hours) || hours < 0 || hours > 23 || minuteValue < 0 || minuteValue > 59) return trimmed;
   const period = hours >= 12 ? 'مساءً' : 'صباحاً';
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
   const padded12 = String(hour12).padStart(2, '0');
