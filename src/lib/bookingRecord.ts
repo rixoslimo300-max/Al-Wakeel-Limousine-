@@ -40,7 +40,9 @@ export function buildTransferBookingRecord(
     luggageCount: pricingSummary.luggageCount || 0,
     notes: notesCombined,
     status: 'pending_review' as const,
-    estimatedPrice: pricingSummary.totalPriceEgp ?? (pricingSummary.outboundPriceEgp ?? 0),
+    // The legacy aggregate field must represent the complete trip price only.
+    // Never fall back to the outbound leg when a return leg still requires a quote.
+    estimatedPrice: pricingSummary.totalPriceEgp ?? 0,
     outboundPrice: pricingSummary.outboundPriceEgp,
     outboundPricingType: pricingSummary.outboundPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),
     paymentStatus: 'unpaid' as const,
