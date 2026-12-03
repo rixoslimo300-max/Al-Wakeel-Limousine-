@@ -197,7 +197,7 @@ test('calculates outbound and return prices independently for their own routes',
   assert.equal(outbound.fixedPrice! + returning.fixedPrice!, 1150);
 });
 
-test('official airport route defaults include explicit pricing for van classes', () => {
+test('unapproved official-route van categories require a quote instead of inventing a tariff', () => {
   const miniVan = calculateTripQuote({
     origin: 'الإسكندرية',
     destination: 'مطار القاهرة الدولي',
@@ -222,9 +222,10 @@ test('official airport route defaults include explicit pricing for van classes',
     serviceCategory: 'van',
     pricingRules: [],
   });
-  assert.equal(miniVan.fixedPrice, 1500);
-  assert.equal(premiumMiniVan.fixedPrice, 1800);
-  assert.equal(van.fixedPrice, 2800);
+  for (const quote of [miniVan, premiumMiniVan, van]) {
+    assert.equal(quote.fixedPrice, null);
+    assert.equal(quote.quoteRequired, true);
+  }
 });
 
 test('an explicit direct route price takes precedence over an earlier bidirectional reverse rule', () => {
