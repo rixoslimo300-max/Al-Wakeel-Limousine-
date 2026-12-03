@@ -324,14 +324,15 @@ describe("Firestore booking rules", () => {
     );
   });
 
-  it("allows only a verified admin with the configured email to read and delete bookings", async () => {
+  it("allows verified admins to read bookings but prevents hard deletion for every client", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-admin"), validBooking());
     });
 
     await assertSucceeds(getDoc(doc(verifiedAdminDb(), "bookings/booking-admin")));
     await assertFails(getDoc(doc(unverifiedAdminDb(), "bookings/booking-admin")));
-    await assertSucceeds(deleteDoc(doc(verifiedAdminDb(), "bookings/booking-admin")));
+    await assertFails(deleteDoc(doc(verifiedAdminDb(), "bookings/booking-admin")));
+    await assertFails(deleteDoc(doc(ownerDb(), "bookings/booking-admin")));
   });
 
   it("protects auditLogs: verified admin read/create only, immutable for all", async () => {
