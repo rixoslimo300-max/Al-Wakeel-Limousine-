@@ -46,6 +46,10 @@ export const AdminDriversPanel: React.FC<{ canManage?: boolean }> = ({ canManage
   };
   const edit = (driver: Driver) => { setEditingId(driver.id); setForm({ name: driver.name, phone: driver.phone, vehicleAssigned: driver.vehicleAssigned || '', status: driver.status }); setError(''); };
   const remove = async (driver: Driver) => {
+    if (driver.status === 'assigned' || driver.status === 'on_trip') {
+      setError('لا يمكن حذف سائق مرتبط برحلة نشطة. أنهِ الرحلة أو حرّر التخصيص أولًا.');
+      return;
+    }
     if (!window.confirm(`تأكيد حذف بيانات السائق ${driver.name}؟`)) return;
     try { await deleteDoc(doc(db, 'drivers', driver.id)); if (editingId === driver.id) reset(); }
     catch (err) { setError('تعذر حذف السائق.'); try { handleFirestoreError(err, OperationType.DELETE, `drivers/${driver.id}`); } catch {} }
@@ -61,7 +65,7 @@ export const AdminDriversPanel: React.FC<{ canManage?: boolean }> = ({ canManage
         <label className="block text-sm text-zinc-300">اسم السائق<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={120} required /></label>
         <label className="block text-sm text-zinc-300">رقم الهاتف<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={35} required /></label>
         <label className="block text-sm text-zinc-300">المركبة المرتبطة<input value={form.vehicleAssigned} onChange={e=>setForm({...form,vehicleAssigned:e.target.value})} placeholder="اختياري" className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white" maxLength={120} /></label>
-        <label className="block text-sm text-zinc-300">حالة التشغيل<select value={form.status} onChange={e=>setForm({...form,status:e.target.value as Driver['status']})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white"><option value="available">متاح</option><option value="assigned">مخصص لرحلة</option><option value="on_trip">في رحلة</option><option value="offline">غير متاح</option></select></label>
+        <label className="block text-sm text-zinc-300">حالة التشغيل<select disabled={Boolean(editingId && drivers.find(d => d.id === editingId && (d.status === 'assigned' || d.status === 'on_trip')))} value={form.status} onChange={e=>setForm({...form,status:e.target.value as Driver['status']})} className="mt-1 w-full rounded-xl bg-[#101010] border border-white/10 p-3 text-white"><option value="available">متاح</option><option value="assigned">مخصص لرحلة</option><option value="on_trip">في رحلة</option><option value="offline">غير متاح</option></select></label>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         <button disabled={saving} className="w-full rounded-xl bg-[#C9A96B] text-[#101010] font-bold p-3 flex justify-center gap-2 disabled:opacity-50"><Save size={18}/>{saving ? 'جارٍ الحفظ...' : editingId ? 'حفظ التعديلات' : 'إضافة السائق'}</button>
       </form>}
