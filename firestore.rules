@@ -281,6 +281,41 @@ service cloud.firestore {
         (!('returnActualArrivalTime' in data) || (data.returnActualArrivalTime is string && data.returnActualArrivalTime.size() <= 10));
     }
 
+    function hasCompleteBookingAssignment() {
+      let operationPath = /databases/$(database)/documents/bookingOperations/$(resource.data.id);
+      return exists(operationPath)
+        ? get(operationPath).data.assignmentStatus == 'assigned' &&
+          get(operationPath).data.assignedFleetVehicleId is string &&
+          get(operationPath).data.assignedFleetVehicleId.size() > 0 &&
+          get(operationPath).data.assignedDriverId is string &&
+          get(operationPath).data.assignedDriverId.size() > 0
+        : resource.data.assignmentStatus == 'assigned' &&
+          ('assignedFleetVehicleId' in resource.data) &&
+          resource.data.assignedFleetVehicleId is string &&
+          resource.data.assignedFleetVehicleId.size() > 0 &&
+          ('assignedDriverId' in resource.data) &&
+          resource.data.assignedDriverId is string &&
+          resource.data.assignedDriverId.size() > 0;
+    }
+
+    function isValidBookingStatusTransition() {
+      let currentStatus = resource.data.status;
+      let nextStatus = request.resource.data.status;
+      return (
+          (currentStatus != 'completed' && currentStatus != 'cancelled') ||
+          nextStatus == currentStatus
+        ) &&
+        (
+          currentStatus != 'in_progress' ||
+          nextStatus in ['in_progress', 'completed', 'cancelled']
+        ) &&
+        (
+          nextStatus != 'in_progress' ||
+          currentStatus == 'in_progress' ||
+          hasCompleteBookingAssignment()
+        );
+    }
+
     function isValidBookingAdminUpdate() {
       let data = request.resource.data;
       return data.diff(resource.data).affectedKeys().hasOnly([
@@ -293,6 +328,7 @@ service cloud.firestore {
           'pending_review', 'quote_provided', 'pending_customer_approval',
           'confirmed', 'in_progress', 'completed', 'cancelled'
         ] &&
+        isValidBookingStatusTransition() &&
         data.paymentStatus in ['unpaid', 'cash_collected'] &&
         (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'partial', 'assigned']) &&
         (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
