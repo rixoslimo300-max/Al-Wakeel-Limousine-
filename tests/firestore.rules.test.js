@@ -204,6 +204,16 @@ describe("Firestore booking rules", () => {
         ...validBooking(),
         status: "pending_customer_approval",
       });
+      await setDoc(doc(context.firestore(), "bookings/booking-assigned"), {
+        ...validBooking(),
+        status: "quote_provided",
+        assignmentStatus: "assigned",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-partial"), {
+        ...validBooking(),
+        status: "pending_customer_approval",
+        assignmentStatus: "partial",
+      });
     });
 
     await assertSucceeds(
@@ -217,6 +227,12 @@ describe("Firestore booking rules", () => {
     );
     await assertFails(
       updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { estimatedPrice: 1 }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), "bookings/booking-assigned"), { status: "cancelled" }),
+    );
+    await assertFails(
+      updateDoc(doc(ownerDb(), "bookings/booking-partial"), { status: "cancelled" }),
     );
   });
 
