@@ -892,6 +892,7 @@ service cloud.firestore {
       allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
       allow list: if false;
       allow create, update: if isAuthenticated() &&
+        request.resource.data.keys().hasAll(['uid', 'token', 'updatedAt', 'platform']) &&
         request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt', 'platform']) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.token is string &&
