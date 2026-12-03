@@ -262,6 +262,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setErrors({});
     setDailyErrors({});
     setConsentError(null);
+    setConsentAccepted(false);
     setPreparedSubmission(null);
     setIsSubmitting(false);
 
@@ -604,6 +605,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    if (!consentAccepted) {
+      setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
+      return;
+    }
+    setConsentError(null);
 
     const today = getLocalDateInputValue();
     const nextErr: Record<string, string> = {};
@@ -1095,6 +1101,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   onChange={(e) => setDailyNotes(e.target.value)}
                   className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                 />
+              </div>
+
+              {/* Privacy & Booking Data Consent — required for daily-rental submissions too */}
+              <div className="pt-1">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
+                  <input
+                    type="checkbox"
+                    checked={consentAccepted}
+                    onChange={(e) => {
+                      setConsentAccepted(e.target.checked);
+                      if (e.target.checked) setConsentError(null);
+                    }}
+                    className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
+                  />
+                  <span>
+                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                  </span>
+                </label>
+                {consentError && (
+                  <p role="alert" className="mt-1.5 text-xs text-red-300">
+                    {consentError}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
