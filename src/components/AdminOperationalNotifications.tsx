@@ -1,16 +1,52 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Bell, Clock3, X } from 'lucide-react';
 
 type AdminAlert = { id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean };
+function playAlertTone(audio: AudioContext): void {
+  [880, 1174].forEach((frequency, index) => {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const start = audio.currentTime + index * 0.14;
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.12, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.18);
+    oscillator.connect(gain); gain.connect(audio.destination);
+    oscillator.start(start); oscillator.stop(start + 0.19);
+  });
+}
 export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ adminUid }) => {
   const [items,setItems]=useState<AdminAlert[]>([]);
   const [dismissed,setDismissed]=useState<string[]>([]);
+  const audioRef=useRef<AudioContext|null>(null);
+  const knownIds=useRef<Set<string>>(new Set());
+  const pendingSound=useRef(false);
   useEffect(()=>{
-    if(!adminUid) { setItems([]); return; }
+    const unlock=()=>{
+      if(!audioRef.current && window.AudioContext) audioRef.current=new window.AudioContext();
+      const audio=audioRef.current;
+      if(audio?.state==='suspended') void audio.resume().then(()=>{
+        if(pendingSound.current && audio.state==='running'){ playAlertTone(audio); pendingSound.current=false; }
+      }).catch(()=>undefined);
+    };
+    window.addEventListener('pointerdown',unlock);
+    window.addEventListener('keydown',unlock);
+    return ()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};
+  },[]);
+  useEffect(()=>{
+    if(!adminUid) { setItems([]); knownIds.current.clear(); return; }
     return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',adminUid)),snap=>{
-      setItems(snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30));
+      const next=snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30);
+      const incoming=next.filter(item=>!knownIds.current.has(item.id));
+      next.forEach(item=>knownIds.current.add(item.id));
+      if(incoming.length){
+        const audio=audioRef.current;
+        if(audio?.state==='running') playAlertTone(audio); else pendingSound.current=true;
+      }
+      setItems(next);
     },()=>setItems([]));
   },[adminUid]);
   const visible=items.filter(x=>!dismissed.includes(x.id)).slice(0,5);
