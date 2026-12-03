@@ -34,6 +34,7 @@ import {
 import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
+  buildDeterministicOperationalNotificationId,
   updateBookingAndDispatchNotification,
 } from '../lib/notifications';
 
@@ -315,10 +316,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
 
         const isTerminalStatus = status === 'completed' || status === 'cancelled';
+        const customerId = String(current.customerId || '');
+        const senderUid = auth.currentUser?.uid || '';
+        const notificationRevision = Math.max(0, Math.floor(Number(current.notificationRevision) || 0)) +
+          (customerId && senderUid ? 1 : 0);
         transaction.update(bookingRef, {
           status,
           ...(isTerminalStatus ? { assignmentStatus: 'unassigned' } : {}),
+          ...(customerId && senderUid ? { notificationRevision } : {}),
         });
+        if (customerId && senderUid) {
+          const eventKey = `booking:${bookingId}:status:${notificationRevision}`;
+          const notificationId = buildDeterministicOperationalNotificationId(eventKey);
+          const notificationRef = doc(db, 'customers', customerId, 'inbox', notificationId);
+          const notificationPayload = buildBookingStatusNotificationPayload({
+            booking: current,
+            nextStatus: status,
+            senderUid,
+            createdAt: now,
+          });
+          transaction.set(notificationRef, {
+            ...notificationPayload,
+            dedupeKey: eventKey,
+          });
+        }
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
           transaction.update(driverRef, { status: 'on_trip' });
@@ -370,34 +391,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         return;
       }
 
-      let notificationCreated = false;
-      let notificationFailed = false;
-      if (targetBooking.customerId && auth.currentUser?.uid) {
-        try {
-          const result = await updateBookingAndDispatchNotification({
-            bookingId,
-            customerId: targetBooking.customerId,
-            bookingPatch: {},
-            buildNotification: (current) =>
-              buildBookingStatusNotificationPayload({
-                booking: current,
-                nextStatus: status,
-                senderUid: auth.currentUser!.uid,
-              }),
-          });
-          notificationCreated = result.notificationCreated;
-        } catch {
-          notificationFailed = true;
-        }
-      }
-
+      const notificationCreated = Boolean(targetBooking.customerId && auth.currentUser?.uid);
       showNotice(
-        notificationFailed ? 'error' : 'success',
-        notificationFailed
-          ? 'تم تحديث الحجز والموارد التشغيلية وحفظ سجل إنهاء الحجز، لكن تعذر إرسال إشعار العميل.'
-          : notificationCreated
-            ? 'تم تحديث حالة الحجز والموارد المرتبطة وحفظ سجل الإنهاء وإرسال إشعار للعميل.'
-            : 'تم تحديث حالة الحجز والموارد التشغيلية وحفظ سجل الإنهاء.'
+        'success',
+        notificationCreated
+          ? 'تم تحديث حالة الحجز والموارد المرتبطة وحفظ سجل الإنهاء وإرسال إشعار العميل ضمن العملية الذرية.'
+          : 'تم تحديث حالة الحجز والموارد التشغيلية وحفظ سجل الإنهاء.'
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تحديث حالة الحجز.';
