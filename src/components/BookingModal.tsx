@@ -1332,6 +1332,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-pickup"
+                          autoFocus={!formData.pickupLocation.trim()}
                           type="text"
                           required
                           placeholder="أدخل نقطة التحرك"
@@ -1373,6 +1374,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-dropoff"
+                          autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           type="text"
                           required
                           placeholder="أدخل الوجهة"
@@ -1417,6 +1419,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <Calendar className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-date"
+                          autoFocus={!formData.tripDate}
                           type="date"
                           required
                           min={getLocalDateInputValue()}
@@ -1446,6 +1449,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <Clock className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-time"
+                          autoFocus={Boolean(formData.tripDate) && !formData.tripTime}
                           type="time"
                           required
                           value={formData.tripTime}
@@ -1587,6 +1591,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </label>
                               <input
                                 id="bk-return-date"
+                                autoFocus={!formData.returnDate}
                                 type="date"
                                 min={formData.tripDate || getLocalDateInputValue()}
                                 value={formData.returnDate}
@@ -1610,6 +1615,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </label>
                               <input
                                 id="bk-return-time"
+                                autoFocus={Boolean(formData.returnDate) && !formData.returnTime}
                                 type="time"
                                 value={formData.returnTime}
                                 onChange={(e) => updateField('returnTime', e.target.value)}
@@ -1754,6 +1760,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <Users className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                             <input
                               id="bk-passengers"
+                              autoFocus={!formData.passengersFromQuickBar && !formData.passengersCount}
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
@@ -1817,6 +1824,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <Briefcase className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
+                            autoFocus={!formData.luggageCount}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
@@ -2073,6 +2081,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <UserIcon className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-fullname"
+                          autoFocus={!formData.fullName.trim()}
                           type="text"
                           required
                           autoComplete="name"
@@ -2104,6 +2113,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <Phone className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-phone"
+                          autoFocus={Boolean(formData.fullName.trim()) && !formData.phone.trim()}
                           type="tel"
                           dir="ltr"
                           required
