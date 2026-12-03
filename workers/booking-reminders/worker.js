@@ -260,7 +260,8 @@ async function run(env) {
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
-  await processScheduledNotificationCampaigns(env,token);\n  await processPushQueue(env,token);
+  await processScheduledNotificationCampaigns(env,token);
+  await processPushQueue(env,token);
   const now=Date.now();
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
@@ -280,7 +281,10 @@ async function run(env) {
     if(created>=start && !val(doc,"adminAlertDispatchedAt")) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
-      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"
+"+from+" ← "+to+"
+موعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"
+ملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
       await markBookingAlertDispatched(env,token,id,new Date().toISOString());
     }
@@ -294,7 +298,10 @@ async function run(env) {
         // Cron runs every minute; allow a small retry window, never six hours of late delivery.
         if(now<due || now-due>5*60*1000) continue;
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
-        const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
+        const body="العميل: "+customer+"
+"+leg.from+" ← "+leg.to+"
+موعد الرحلة: "+leg.time+"
+"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
         for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
       }
       }
