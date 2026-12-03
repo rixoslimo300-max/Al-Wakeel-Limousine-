@@ -23,6 +23,6 @@ The Worker already has these non-secret bindings:
 - `FIREBASE_PROJECT_ID`: `gen-lang-client-0549936851`
 - `FIRESTORE_DATABASE_ID`: `ai-studio-b275346b-7a44-492c-932b-7c87a20b5557`
 
-Cron runs every minute. It sends a new-booking alert once, then 24-hour, 12-hour, and due-time reminders for outbound and return legs. Cancelled and completed bookings are skipped. Duplicate alerts are suppressed by deterministic document IDs.
+Cron runs every minute. It sends a new-booking alert once, then 24-hour, 12-hour, and due-time reminders for outbound and return legs. Cancelled and completed bookings are skipped. Duplicate alerts are suppressed by deterministic document IDs. The same cron also dispatches due documents from `scheduledNotificationCampaigns` into each selected customer's `inbox`, records per-recipient delivery status under `notificationCampaigns/{campaignId}/deliveries`, retries partial failures without overwriting existing read receipts, and respects cancellation before dispatch.
 
 After saving both secrets, check the Worker logs for successful scheduled runs and verify a test booking creates notifications under `adminNotifications`. The PWA dashboard reads each manager's own alert feed.
