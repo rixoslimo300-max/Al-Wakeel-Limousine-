@@ -1011,11 +1011,12 @@ describe("Private fleet and trip operations rules", () => {
       });
     });
 
-    const batch = writeBatch(managerDb());
-    batch.update(doc(managerDb(), "bookings/payment-audit-booking"), {
+    const db = managerDb();
+    const batch = writeBatch(db);
+    batch.update(doc(db, "bookings/payment-audit-booking"), {
       paymentStatus: "cash_collected",
     });
-    batch.set(doc(managerDb(), "bookingPaymentAudit/payment-audit-valid"), {
+    batch.set(doc(db, "bookingPaymentAudit/payment-audit-valid"), {
       bookingId: "payment-audit-booking",
       previousStatus: "unpaid",
       newStatus: "cash_collected",
