@@ -982,6 +982,61 @@ describe("Private fleet and trip operations rules", () => {
     }));
   });
 
+  it("binds driver and vehicle status to the booking operation atomically", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(db, "bookings/booking-resource-link"), {
+        ...validBooking(),
+        status: "confirmed",
+      });
+      await setDoc(doc(db, "drivers/driver-link"), {
+        id: "driver-link", name: "Linked Driver", phone: "+201000000000",
+        vehicleAssigned: "Soueast S07", status: "available", assignedBookingId: "",
+      });
+      await setDoc(doc(db, "fleetVehicles/fleet-link"), {
+        ...fleetVehicle, id: "fleet-link", assignedBookingId: "",
+      });
+    });
+
+    const db = managerDb();
+    const operationRef = doc(db, "bookingOperations/booking-resource-link");
+    const driverRef = doc(db, "drivers/driver-link");
+    const vehicleRef = doc(db, "fleetVehicles/fleet-link");
+    const assignedOperation = {
+      bookingId: "booking-resource-link",
+      assignedFleetVehicleId: "fleet-link",
+      assignedVehicleModel: "Soueast S07",
+      assignedVehiclePlate: "س ع د 1234",
+      assignedDriverId: "driver-link",
+      assignedDriverName: "Linked Driver",
+      assignmentStatus: "assigned",
+      assignedByUid: "manager-uid",
+      assignedByEmail: "manager@example.com",
+      assignmentUpdatedAt: "2026-12-03T10:00:00.000Z",
+    };
+    const assign = writeBatch(db);
+    assign.set(operationRef, assignedOperation);
+    assign.update(driverRef, { status: "assigned", assignedBookingId: "booking-resource-link" });
+    assign.update(vehicleRef, { status: "assigned", assignedBookingId: "booking-resource-link", updatedAt: "2026-12-03T10:00:00.000Z" });
+    await assertSucceeds(assign.commit());
+
+    const release = writeBatch(db);
+    release.set(operationRef, {
+      ...assignedOperation,
+      assignedFleetVehicleId: "",
+      assignedVehicleModel: "",
+      assignedVehiclePlate: "",
+      assignedDriverId: "",
+      assignedDriverName: "",
+      assignmentStatus: "unassigned",
+      assignmentUpdatedAt: "2026-12-03T11:00:00.000Z",
+    });
+    release.update(driverRef, { status: "available", assignedBookingId: "" });
+    release.update(vehicleRef, { status: "available", assignedBookingId: "", updatedAt: "2026-12-03T11:00:00.000Z" });
+    await assertSucceeds(release.commit());
+  });
+
   it("keeps vehicle plates and driver assignment data in manager-only booking operations", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
