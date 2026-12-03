@@ -936,6 +936,52 @@ describe("Private fleet and trip operations rules", () => {
     await assertSucceeds(deleteDoc(doc(managerDb(), "fleetVehicles/fleet-car-managed")));
   });
 
+  it("prevents managers from deleting or releasing drivers and vehicles assigned to active trips", async () => {
+    const scopedProfile = {
+      ...managerProfile,
+      permissions: ["bookings.read", "fleet.manage", "drivers.manage"],
+    };
+    const busyDriver = {
+      id: "driver-busy",
+      name: "Busy Driver",
+      phone: "+201000000000",
+      vehicleAssigned: "Soueast S07",
+      status: "on_trip",
+    };
+    const busyVehicle = {
+      ...fleetVehicle,
+      id: "fleet-busy",
+      status: "assigned",
+    };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), scopedProfile);
+      await setDoc(doc(context.firestore(), "drivers/driver-busy"), busyDriver);
+      await setDoc(doc(context.firestore(), "fleetVehicles/fleet-busy"), busyVehicle);
+    });
+
+    await assertFails(deleteDoc(doc(managerDb(), "drivers/driver-busy")));
+    await assertFails(updateDoc(doc(managerDb(), "drivers/driver-busy"), {
+      ...busyDriver,
+      status: "available",
+    }));
+    await assertSucceeds(updateDoc(doc(managerDb(), "drivers/driver-busy"), {
+      ...busyDriver,
+      phone: "+201111111111",
+    }));
+
+    await assertFails(deleteDoc(doc(managerDb(), "fleetVehicles/fleet-busy")));
+    await assertFails(updateDoc(doc(managerDb(), "fleetVehicles/fleet-busy"), {
+      ...busyVehicle,
+      status: "maintenance",
+      updatedAt: "2026-12-03T10:00:00.000Z",
+    }));
+    await assertSucceeds(updateDoc(doc(managerDb(), "fleetVehicles/fleet-busy"), {
+      ...busyVehicle,
+      color: "رمادي",
+      updatedAt: "2026-12-03T10:00:00.000Z",
+    }));
+  });
+
   it("keeps vehicle plates and driver assignment data in manager-only booking operations", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
