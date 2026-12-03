@@ -696,7 +696,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const totalRevenue = bookings
     .filter((b) => b.status === 'completed' || b.status === 'confirmed')
-    .reduce((acc, b) => acc + (b.finalAgreedPrice || b.estimatedPrice || 0), 0);
+    .reduce((acc, b) => acc + (b.finalAgreedPrice ?? b.estimatedPrice ?? 0), 0);
 
   const selectedBookingCategoryKey = selectedBooking ? resolveBookingCategoryKey(selectedBooking) : 'sedan_comfort';
   const selectedBookingPool = selectedBooking
