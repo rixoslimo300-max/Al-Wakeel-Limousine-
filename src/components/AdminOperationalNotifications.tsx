@@ -41,8 +41,9 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     if(!adminUid) { setItems([]); knownIds.current.clear(); initialSnapshot.current=true; return; }
     return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',adminUid)),snap=>{
       const next=snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30);
-      const incoming=next.filter(item=>!knownIds.current.has(item.id));
+      const incoming=initialSnapshot.current ? [] : next.filter(item=>!knownIds.current.has(item.id));
       next.forEach(item=>knownIds.current.add(item.id));
+      initialSnapshot.current=false;
       if(incoming.length){
         const audio=audioRef.current;
         if(audio?.state==='running') playAlertTone(audio); else pendingSound.current=true;
