@@ -1003,6 +1003,49 @@ describe("Private fleet and trip operations rules", () => {
     }));
   });
 
+  it("enforces booking status lifecycle transitions and requires a complete assignment before starting", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "bookings/booking-terminal-guard"), {
+        ...validBooking(), status: "completed",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-progress-guard"), {
+        ...validBooking(), status: "in_progress",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-start-unassigned"), {
+        ...validBooking(), status: "confirmed",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-start-assigned"), {
+        ...validBooking(), status: "confirmed",
+      });
+      await setDoc(doc(context.firestore(), "bookingOperations/booking-start-assigned"), {
+        bookingId: "booking-start-assigned",
+        assignedFleetVehicleId: "fleet-car-1",
+        assignedVehicleModel: "Soueast S07",
+        assignedVehiclePlate: "س ع د 1234",
+        assignedDriverId: "driver-1",
+        assignedDriverName: "Test Driver",
+        assignmentStatus: "assigned",
+        assignedByUid: "manager-uid",
+        assignedByEmail: "manager@example.com",
+        assignmentUpdatedAt: "2026-12-01T10:00:00.000Z",
+      });
+    });
+
+    await assertFails(updateDoc(doc(managerDb(), "bookings/booking-terminal-guard"), {
+      status: "confirmed",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/booking-progress-guard"), {
+      status: "confirmed",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "bookings/booking-start-unassigned"), {
+      status: "in_progress",
+    }));
+    await assertSucceeds(updateDoc(doc(managerDb(), "bookings/booking-start-assigned"), {
+      status: "in_progress",
+    }));
+  });
+
   it("allows manager-only completion audit records and denies customer access", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
