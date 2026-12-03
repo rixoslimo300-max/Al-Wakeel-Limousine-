@@ -281,8 +281,8 @@ service cloud.firestore {
         (!('returnActualArrivalTime' in data) || (data.returnActualArrivalTime is string && data.returnActualArrivalTime.size() <= 10));
     }
 
-    function hasCompleteBookingAssignment() {
-      let operationPath = /databases/$(database)/documents/bookingOperations/$(resource.data.id);
+    function hasCompleteBookingAssignment(bookingId) {
+      let operationPath = /databases/$(database)/documents/bookingOperations/$(bookingId);
       return exists(operationPath)
         ? get(operationPath).data.assignmentStatus == 'assigned' &&
           get(operationPath).data.assignedFleetVehicleId is string &&
@@ -298,7 +298,7 @@ service cloud.firestore {
           resource.data.assignedDriverId.size() > 0;
     }
 
-    function isValidBookingStatusTransition() {
+    function isValidBookingStatusTransition(bookingId) {
       let currentStatus = resource.data.status;
       let nextStatus = request.resource.data.status;
       return (
@@ -312,11 +312,11 @@ service cloud.firestore {
         (
           nextStatus != 'in_progress' ||
           currentStatus == 'in_progress' ||
-          hasCompleteBookingAssignment()
+          hasCompleteBookingAssignment(bookingId)
         );
     }
 
-    function isValidBookingAdminUpdate() {
+    function isValidBookingAdminUpdate(bookingId) {
       let data = request.resource.data;
       return data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'paymentStatus', 'assignmentStatus', 'finalAgreedPrice', 'priceNotes',
@@ -328,7 +328,7 @@ service cloud.firestore {
           'pending_review', 'quote_provided', 'pending_customer_approval',
           'confirmed', 'in_progress', 'completed', 'cancelled'
         ] &&
-        isValidBookingStatusTransition() &&
+        isValidBookingStatusTransition(bookingId) &&
         data.paymentStatus in ['unpaid', 'cash_collected'] &&
         (!('assignmentStatus' in data) || data.assignmentStatus in ['unassigned', 'partial', 'assigned']) &&
         (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() >= 10 && data.completedAt.size() <= 40)) &&
@@ -643,7 +643,7 @@ service cloud.firestore {
       allow get: if isValidId(bookingId) && (canReadBookings() || isBookingOwner(resource.data));
       allow list: if canReadBookings() || isBookingOwner(resource.data);
       allow update: if isValidId(bookingId) && (
-        (hasPermission('bookings.manage') && isValidBookingAdminUpdate()) ||
+        (hasPermission('bookings.manage') && isValidBookingAdminUpdate(bookingId)) ||
         (
           isBookingOwner(resource.data) &&
           isCancellableByOwner(resource.data.status) &&
