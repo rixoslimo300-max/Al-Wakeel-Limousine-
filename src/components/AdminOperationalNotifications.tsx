@@ -24,6 +24,7 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
   const audioRef=useRef<AudioContext|null>(null);
   const knownIds=useRef<Set<string>>(new Set());
   const pendingSound=useRef(false);
+  const initialSnapshot=useRef(true);
   useEffect(()=>{
     const unlock=()=>{
       if(!audioRef.current && window.AudioContext) audioRef.current=new window.AudioContext();
@@ -37,7 +38,7 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     return ()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};
   },[]);
   useEffect(()=>{
-    if(!adminUid) { setItems([]); knownIds.current.clear(); return; }
+    if(!adminUid) { setItems([]); knownIds.current.clear(); initialSnapshot.current=true; return; }
     return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',adminUid)),snap=>{
       const next=snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30);
       const incoming=next.filter(item=>!knownIds.current.has(item.id));
