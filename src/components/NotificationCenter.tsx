@@ -20,6 +20,7 @@ import {
   resolveNotificationType,
 } from '../lib/notifications';
 import type { NotificationType, UserNotification } from '../types';
+import { PushNotificationControl } from './PushNotificationControl';
 
 interface NotificationCenterProps {
   isOpen: boolean;
@@ -201,6 +202,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            <PushNotificationControl />
 
             {/* Filter & Mark All Bar */}
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3 bg-[#1B1B1B]">
