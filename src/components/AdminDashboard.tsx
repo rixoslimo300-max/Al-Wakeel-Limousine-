@@ -267,8 +267,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const bookingRef = doc(db, 'bookings', bookingId);
     const operationRef = doc(db, 'bookingOperations', bookingId);
     const now = new Date().toISOString();
+    const lifecycleAuditRef = doc(db, 'bookingLifecycleAudit', bookingId);
 
     try {
+      if ((status === 'completed' || status === 'cancelled') && (!auth.currentUser?.uid || !auth.currentUser.email)) {
+        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل إنهاء الحجز.');
+      }
       const statusUpdated = await runTransaction(db, async (transaction) => {
         const bookingSnapshot = await transaction.get(bookingRef);
         const operationSnapshot = await transaction.get(operationRef);
@@ -282,9 +286,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           throw new Error('الرحلة بدأت بالفعل؛ لا يمكن إرجاعها إلى حالة سابقة. يمكن اعتماد الإكمال أو الإلغاء الإداري فقط.');
         }
         const operation = operationSnapshot.exists() ? operationSnapshot.data() : null;
-        const vehicleId = String(operation?.assignedFleetVehicleId || current.assignedFleetVehicleId || '');
-        const driverId = String(operation?.assignedDriverId || current.assignedDriverId || '');
-        const assignmentStatus = String(operation?.assignmentStatus || current.assignmentStatus || 'unassigned');
+        const vehicleId = operationSnapshot.exists()
+          ? String(operation?.assignedFleetVehicleId || '')
+          : String(current.assignedFleetVehicleId || '');
+        const driverId = operationSnapshot.exists()
+          ? String(operation?.assignedDriverId || '')
+          : String(current.assignedDriverId || '');
+        const assignmentStatus = operationSnapshot.exists()
+          ? String(operation?.assignmentStatus || 'unassigned')
+          : String(current.assignmentStatus || 'unassigned');
         if (status === 'in_progress' && (assignmentStatus !== 'assigned' || !vehicleId || !driverId)) {
           throw new Error('لا يمكن بدء الرحلة قبل اكتمال تخصيص السيارة والسائق.');
         }
@@ -342,6 +352,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             assignmentUpdatedAt: now,
           });
         }
+        if (isTerminalStatus) {
+          transaction.set(lifecycleAuditRef, {
+            bookingId,
+            terminalStatus: status,
+            closedAt: now,
+            closedByUid: auth.currentUser!.uid,
+            closedByEmail: auth.currentUser!.email!,
+          });
+        }
         return true;
       });
 
@@ -352,7 +371,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       let notificationCreated = false;
       let notificationFailed = false;
-      let auditFailed = false;
       if (targetBooking.customerId && auth.currentUser?.uid) {
         try {
           const result = await updateBookingAndDispatchNotification({
@@ -372,32 +390,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
       }
 
-      if (status === 'completed' && auth.currentUser?.uid && auth.currentUser.email) {
-        const completedAt = new Date().toISOString();
-        const auditId = `completion-${bookingId}-${Date.now()}`;
-        try {
-          await setDoc(doc(db, 'bookingCompletionAudit', auditId), {
-            bookingId,
-            completedAt,
-            completedByUid: auth.currentUser.uid,
-            completedByEmail: auth.currentUser.email,
-          });
-        } catch {
-          auditFailed = true;
-        }
-      }
-
       showNotice(
-        notificationFailed || auditFailed ? 'error' : 'success',
-        [
-          notificationFailed ? 'تم تحديث الحجز والموارد التشغيلية، لكن تعذر إرسال إشعار العميل.' : '',
-          auditFailed ? 'اكتملت الرحلة، لكن تعذر حفظ سجل اعتماد الإكمال؛ راجع سجل العمليات.' : '',
-          !notificationFailed && !auditFailed
-            ? notificationCreated
-              ? 'تم تحديث حالة الحجز والموارد المرتبطة وإرسال إشعار للعميل.'
-              : 'تم تحديث حالة الحجز والموارد التشغيلية المرتبطة به.'
-            : '',
-        ].filter(Boolean).join(' ')
+        notificationFailed ? 'error' : 'success',
+        notificationFailed
+          ? 'تم تحديث الحجز والموارد التشغيلية وحفظ سجل إنهاء الحجز، لكن تعذر إرسال إشعار العميل.'
+          : notificationCreated
+            ? 'تم تحديث حالة الحجز والموارد المرتبطة وحفظ سجل الإنهاء وإرسال إشعار للعميل.'
+            : 'تم تحديث حالة الحجز والموارد التشغيلية وحفظ سجل الإنهاء.'
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر تحديث حالة الحجز.';
@@ -475,8 +474,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
         const currentBooking = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
         const storedOperation = operationSnapshot.exists() ? operationSnapshot.data() : null;
-        const actualPreviousVehicleId = String(storedOperation?.assignedFleetVehicleId || selectedBooking.assignedFleetVehicleId || '');
-        const actualPreviousDriverId = String(storedOperation?.assignedDriverId || selectedBooking.assignedDriverId || '');
+        const actualPreviousVehicleId = operationSnapshot.exists()
+          ? String(storedOperation?.assignedFleetVehicleId || '')
+          : String(selectedBooking.assignedFleetVehicleId || '');
+        const actualPreviousDriverId = operationSnapshot.exists()
+          ? String(storedOperation?.assignedDriverId || '')
+          : String(selectedBooking.assignedDriverId || '');
         if (actualPreviousVehicleId !== previousFleetVehicleId || actualPreviousDriverId !== previousDriverId) {
           throw new Error('تغير التخصيص منذ فتح النافذة. أغلقها وحدّث الحجز قبل المحاولة مرة أخرى.');
         }
