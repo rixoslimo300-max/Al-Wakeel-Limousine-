@@ -557,14 +557,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           assignmentUpdatedAt: now,
         });
 
-        if (previousDriverRef && previousDriverSnapshot?.exists()) {
+        if (
+          previousDriverRef &&
+          previousDriverSnapshot?.exists() &&
+          ['assigned', 'on_trip'].includes(String(previousDriverSnapshot.data().status))
+        ) {
           transaction.update(previousDriverRef, { status: 'available' });
         }
         if (nextDriverRef) transaction.update(nextDriverRef, {
           status: currentBooking.status === 'in_progress' ? 'on_trip' : 'assigned',
         });
 
-        if (previousVehicleRef && previousVehicleSnapshot?.exists()) {
+        if (
+          previousVehicleRef &&
+          previousVehicleSnapshot?.exists() &&
+          previousVehicleSnapshot.data().status === 'assigned'
+        ) {
           transaction.update(previousVehicleRef, { status: 'available', updatedAt: now });
         }
         if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', updatedAt: now });
