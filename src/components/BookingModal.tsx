@@ -731,6 +731,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         }
       }
 
+      // A confirmed booking must not be restored as an unfinished draft later
+      // in the same browser session. Keep the draft only when persistence fails.
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+        } catch {
+          // Ignore storage access errors; booking persistence already succeeded.
+        }
+      }
+
       try {
         onBookingSubmitted?.();
       } catch (callbackErr) {
