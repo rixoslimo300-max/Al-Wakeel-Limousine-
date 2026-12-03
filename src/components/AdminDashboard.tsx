@@ -304,16 +304,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }
         }
 
-        transaction.update(bookingRef, { status });
+        const isTerminalStatus = status === 'completed' || status === 'cancelled';
+        transaction.update(bookingRef, {
+          status,
+          ...(isTerminalStatus ? { assignmentStatus: 'unassigned' } : {}),
+        });
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
           transaction.update(driverRef, { status: 'on_trip' });
         }
-        if ((status === 'completed' || status === 'cancelled') && driverRef && driverSnapshot?.exists()) {
+        if (
+          isTerminalStatus &&
+          driverRef &&
+          driverSnapshot?.exists() &&
+          ['assigned', 'on_trip'].includes(String(driverSnapshot.data().status))
+        ) {
           transaction.update(driverRef, { status: 'available' });
         }
-        if ((status === 'completed' || status === 'cancelled') && vehicleRef && vehicleSnapshot?.exists()) {
+        if (
+          isTerminalStatus &&
+          vehicleRef &&
+          vehicleSnapshot?.exists() &&
+          vehicleSnapshot.data().status === 'assigned'
+        ) {
           transaction.update(vehicleRef, { status: 'available', updatedAt: now });
+        }
+        if (isTerminalStatus && operationSnapshot.exists()) {
+          transaction.update(operationRef, {
+            assignedFleetVehicleId: '',
+            assignedVehicleModel: '',
+            assignedVehiclePlate: '',
+            assignedDriverId: '',
+            assignedDriverName: '',
+            assignmentStatus: 'unassigned',
+            assignedByUid: auth.currentUser?.uid || '',
+            assignedByEmail: auth.currentUser?.email || '',
+            assignmentUpdatedAt: now,
+          });
         }
         return true;
       });
