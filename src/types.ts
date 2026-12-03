@@ -137,6 +137,7 @@ export interface FleetVehicle {
   createdAt: string;
   updatedAt: string;
   assignedBookingId?: string;
+  lastReleasedBookingId?: string;
 }
 
 export interface Driver {
@@ -146,6 +147,7 @@ export interface Driver {
   vehicleAssigned: string;
   status: 'available' | 'assigned' | 'on_trip' | 'offline';
   assignedBookingId?: string;
+  lastReleasedBookingId?: string;
 }
 
 export type NotificationCategory = 'general' | 'booking' | 'offer' | 'service_update';
