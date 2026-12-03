@@ -224,7 +224,7 @@ test('unapproved official-route van categories require a quote instead of invent
   });
   for (const quote of [miniVan, premiumMiniVan, van]) {
     assert.equal(quote.fixedPrice, null);
-    assert.equal(quote.quoteRequired, true);
+    assert.equal(quote.requiresCustomQuote, true);
   }
 });
 
