@@ -573,6 +573,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
 
     setStep(targetStep);
+    if (targetStep === 3) {
+      // Guide customers directly to the first required contact field.
+      window.setTimeout(() => {
+        const firstMissingField = !formData.fullName.trim() ? 'bk-fullname'
+          : !formData.phone.trim() ? 'bk-phone' : null;
+        if (firstMissingField) document.getElementById(firstMissingField)?.focus();
+      }, 0);
+    }
   };
 
   const handleNext = () => {
@@ -587,6 +595,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     if (!consentAccepted) {
       setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
+      window.setTimeout(() => document.getElementById('bk-booking-consent')?.focus(), 0);
       return;
     }
     setConsentError(null);
@@ -594,7 +603,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
-      if (validation.firstInvalidStep) setStep(validation.firstInvalidStep);
+      if (validation.firstInvalidStep) {
+        setStep(validation.firstInvalidStep);
+        if (validation.firstInvalidStep === 3) {
+          window.setTimeout(() => {
+            const firstMissingField = !formData.fullName.trim() ? 'bk-fullname' : 'bk-phone';
+            document.getElementById(firstMissingField)?.focus();
+          }, 0);
+        }
+      }
       return;
     }
 
@@ -1982,9 +1999,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           type="text"
                           required
                           autoComplete="name"
+                          enterKeyHint="next"
                           placeholder="الاسم الثلاثي"
                           value={formData.fullName}
                           onChange={(e) => updateField('fullName', e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              document.getElementById('bk-phone')?.focus();
+                            }
+                          }}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.fullName
                               ? 'border-red-400'
@@ -2011,6 +2035,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           dir="ltr"
                           required
                           autoComplete="tel"
+                          enterKeyHint="send"
                           placeholder="+20 100 000 0000"
                           value={formData.phone}
                           onChange={(e) => updateField('phone', e.target.value)}
@@ -2235,6 +2260,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="pt-1">
                     <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
                       <input
+                        id="bk-booking-consent"
                         type="checkbox"
                         checked={consentAccepted}
                         onChange={(e) => {
