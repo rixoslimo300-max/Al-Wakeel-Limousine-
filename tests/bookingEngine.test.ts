@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue } from '../src/lib/bookingEngine.ts';
 import { buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { validateSectionB, validateReturnSection, formatReadableTime } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('formats the local calendar date without converting it to UTC', () => {
@@ -408,4 +409,19 @@ test('Van is priced only when an explicit Van route price exists', () => {
   });
   assert.equal(priced.fixedPrice, 2400);
   assert.equal(priced.requiresCustomQuote, false);
+});
+
+
+test('rejects impossible calendar dates in outbound and return legs', () => {
+  const form = baseTransferForm();
+  form.tripDate = '2026-02-30';
+  assert.ok(validateSectionB(form).tripDate);
+  form.tripDate = '2026-12-01';
+  form.returnDate = '2026-02-29';
+  assert.ok(validateReturnSection(form).returnDate);
+});
+
+test('time formatter does not normalize impossible minute values', () => {
+  assert.equal(formatReadableTime('12:99'), '12:99');
+  assert.equal(formatReadableTime('09:30'), '09:30 صباحاً');
 });
