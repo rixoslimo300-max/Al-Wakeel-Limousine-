@@ -113,8 +113,11 @@ async function processScheduledNotificationCampaigns(env,token) {
   for(const doc of docs) {
     const fields=doc.fields || {};
     const get=(key)=>decodeFirestoreValue(fields[key]);
-    if(get("status")!=="scheduled" || Date.parse(get("scheduledAt")||"")>now) continue;
+    const scheduledTime=Date.parse(get("scheduledAt")||"");
+    if(get("status")!=="scheduled" || !Number.isFinite(scheduledTime) || scheduledTime>now) continue;
     const campaignId=doc.name.split("/").pop();
+    const latest=await firestore(env,token,"/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId));
+    if(decodeFirestoreValue(latest.data?.fields?.status)!=="scheduled") continue;
     const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
     const sentAt=new Date(now).toISOString();
     const campaignFields={
