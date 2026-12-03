@@ -173,8 +173,10 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   };
 
   const handleCancelBooking = async (booking: Booking) => {
-    if (!CANCELLABLE_STATUSES.includes(booking.status)) {
-      showNotice('error', 'لا يمكن إلغاء الحجز بعد تأكيده أو بدء تنفيذه. يرجى التواصل مع مكتب الحجز.');
+    if (!CANCELLABLE_STATUSES.includes(booking.status) || booking.assignmentStatus !== 'unassigned') {
+      showNotice('error', booking.assignmentStatus !== 'unassigned'
+        ? 'بدأت ترتيبات تخصيص السيارة أو السائق لهذا الحجز. يرجى التواصل مع المكتب لإتمام الإلغاء.'
+        : 'لا يمكن إلغاء الحجز بعد تأكيده أو بدء تنفيذه. يرجى التواصل مع مكتب الحجز.');
       setConfirmCancelId(null);
       return;
     }
@@ -357,7 +359,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
         ) : (
           <div className="space-y-6">
             {bookings.map((booking) => {
-              const canCancel = CANCELLABLE_STATUSES.includes(booking.status);
+              const canCancel = CANCELLABLE_STATUSES.includes(booking.status) && booking.assignmentStatus === 'unassigned';
               return (
                 <div
                   key={booking.id}
