@@ -278,6 +278,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (current.status === 'completed' || current.status === 'cancelled') {
           throw new Error('الحجز مكتمل أو ملغى بالفعل ولا يمكن تغيير حالته.');
         }
+        if (current.status === 'in_progress' && status !== 'completed' && status !== 'cancelled') {
+          throw new Error('الرحلة بدأت بالفعل؛ لا يمكن إرجاعها إلى حالة سابقة. يمكن اعتماد الإكمال أو الإلغاء الإداري فقط.');
+        }
         const operation = operationSnapshot.exists() ? operationSnapshot.data() : null;
         const vehicleId = String(operation?.assignedFleetVehicleId || current.assignedFleetVehicleId || '');
         const driverId = String(operation?.assignedDriverId || current.assignedDriverId || '');
