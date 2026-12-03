@@ -593,14 +593,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   senderUid,
                   createdAt: now,
                 })
-              : actualStatusChanged || (actualPriceChanged && nextStatus === 'quote_provided')
-                ? buildBookingStatusNotificationPayload({
-                    booking: { ...currentBooking, finalAgreedPrice: finalPriceInput },
-                    nextStatus,
-                    senderUid,
+              : actualPriceChanged
+                ? {
+                    title: `تحديث السعر للحجز #${bookingId.slice(0, 8)}`,
+                    body: [
+                      `تم تحديث السعر المعتمد لحجزك (${currentBooking.pickupLocation} ← ${currentBooking.dropoffLocation}).`,
+                      `السعر الحالي: ${finalPriceInput.toLocaleString('en-US')} ج.م.`,
+                      priceNotesInput.trim() ? `ملاحظات: ${priceNotesInput.trim()}` : '',
+                      actualStatusChanged ? `حالة الحجز: ${nextStatus}` : '',
+                    ].filter(Boolean).join('\\n').slice(0, 2000),
+                    category: 'booking' as const,
+                    type: 'booking_status' as const,
                     createdAt: now,
-                  })
-                : null;
+                    senderUid,
+                    isRead: false,
+                    readAt: null,
+                    bookingId,
+                    targetRoute: 'my-bookings' as const,
+                    targetScope: 'booking_event' as const,
+                  }
+                : actualStatusChanged
+                  ? buildBookingStatusNotificationPayload({
+                      booking: { ...currentBooking, finalAgreedPrice: finalPriceInput },
+                      nextStatus,
+                      senderUid,
+                      createdAt: now,
+                    })
+                  : null;
           if (notificationPayload) {
             transaction.set(notificationRef, { ...notificationPayload, dedupeKey: eventKey });
             notificationCreated = true;
