@@ -582,6 +582,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (currentIndex < 0) return;
     const validation = validateWhatsAppBookingForm(formData);
     if (validation.errors[currentKey]) return;
+    if (currentKey === 'tripTime' && coreOutboundReady) {
+      window.setTimeout(() => document.getElementById('bk-return-no')?.focus(), 60);
+      return;
+    }
     const nextField = sequence.slice(currentIndex + 1).find(({ key }) => Boolean(validation.errors[key]));
     if (nextField) {
       focusField(nextField.id, nextField.step);
@@ -1521,6 +1525,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <p className="font-subheading text-white">هل توجد رحلة عودة؟</p>
                         <div className="grid grid-cols-2 gap-2 shrink-0 min-w-[170px]">
                           <button
+                            id="bk-return-no"
                             type="button"
                             onClick={() => {
                               updateField('hasReturnTrip', false);
@@ -1532,6 +1537,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 delete next.returnDropoffLocation;
                                 return next;
                               });
+                              window.setTimeout(() => {
+                                focusField(formData.passengersFromQuickBar ? 'bk-luggage' : 'bk-passengers', 2);
+                              }, 0);
                             }}
                             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
                               !formData.hasReturnTrip
@@ -1543,7 +1551,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => updateField('hasReturnTrip', true)}
+                            onClick={() => {
+                              updateField('hasReturnTrip', true);
+                              window.setTimeout(() => focusField('bk-return-date', 1), 60);
+                            }}
                             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
                               formData.hasReturnTrip
                                 ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
