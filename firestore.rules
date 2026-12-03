@@ -908,23 +908,29 @@ service cloud.firestore {
     match /pushQueue/{pushId} {
       allow create: if isAuthenticated() &&
         isValidId(pushId) &&
+        request.resource.data.keys().hasAll(['targetUid', 'bookingId', 'title', 'body', 'type', 'targetRoute', 'createdAt', 'status', 'attempts']) &&
         request.resource.data.keys().hasOnly(['targetUid', 'bookingId', 'title', 'body', 'type', 'targetRoute', 'createdAt', 'status', 'attempts']) &&
-        request.resource.data.targetUid == request.auth.uid &&
+        request.resource.data.targetUid is string &&
+        isValidId(request.resource.data.targetUid) &&
         request.resource.data.bookingId is string &&
         isValidId(request.resource.data.bookingId) &&
         exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)) &&
-        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.resource.data.targetUid &&
         request.resource.data.title is string &&
         request.resource.data.title.size() > 0 &&
         request.resource.data.title.size() <= 120 &&
         request.resource.data.body is string &&
         request.resource.data.body.size() > 0 &&
         request.resource.data.body.size() <= 2000 &&
-        request.resource.data.type == 'booking_received' &&
+        request.resource.data.type in ['booking_received', 'booking_status', 'assignment_confirmed', 'operational_alert'] &&
         request.resource.data.targetRoute == 'my-bookings' &&
         request.resource.data.createdAt is string &&
         request.resource.data.status == 'pending' &&
-        request.resource.data.attempts == 0;
+        request.resource.data.attempts == 0 &&
+        (
+          (request.auth.uid == request.resource.data.targetUid && request.resource.data.type == 'booking_received') ||
+          (hasPermission('bookings.manage') && request.resource.data.type in ['booking_status', 'assignment_confirmed', 'operational_alert'])
+        );
       allow get, list, update, delete: if false;
     }
 
