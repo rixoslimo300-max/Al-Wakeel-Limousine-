@@ -339,8 +339,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ) {
           transaction.update(vehicleRef, { status: 'available', updatedAt: now });
         }
-        if (isTerminalStatus && operationSnapshot.exists()) {
-          transaction.update(operationRef, {
+        if (isTerminalStatus) {
+          transaction.set(operationRef, {
+            bookingId,
             assignedFleetVehicleId: '',
             assignedVehicleModel: '',
             assignedVehiclePlate: '',
