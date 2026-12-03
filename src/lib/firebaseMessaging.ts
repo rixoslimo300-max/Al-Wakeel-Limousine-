@@ -48,7 +48,8 @@ export async function disablePushNotifications(): Promise<void> {
   const user = auth.currentUser;
   if (!user || !(await isPushMessagingSupported())) return;
   const messaging = getMessaging(getApp());
-  const token = await getToken(messaging, VAPID_KEY ? { vapidKey: VAPID_KEY } : undefined);
+  const registration = await navigator.serviceWorker.ready;
+  const token = await getToken(messaging, VAPID_KEY ? { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration } : { serviceWorkerRegistration: registration });
   if (token) {
     const id = await tokenDocumentId(user.uid, token);
     await deleteDoc(doc(db, 'fcmTokens', id));
