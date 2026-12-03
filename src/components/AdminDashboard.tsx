@@ -35,7 +35,6 @@ import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
   buildDeterministicOperationalNotificationId,
-  updateBookingAndDispatchNotification,
 } from '../lib/notifications';
 
 interface AdminDashboardProps {
@@ -474,8 +473,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? doc(db, 'drivers', previousDriverId)
         : null;
 
+    let notificationCreated = false;
     try {
       await runTransaction(db, async (transaction) => {
+        notificationCreated = false;
         const bookingSnapshot = await transaction.get(bookingRef);
         const operationSnapshot = await transaction.get(operationRef);
         if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
@@ -535,13 +536,63 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }
         }
 
+        const actualAssignmentStatus = operationSnapshot.exists()
+          ? String(storedOperation?.assignmentStatus || 'unassigned')
+          : String(currentBooking.assignmentStatus || 'unassigned');
+        const actualAssignmentChanged =
+          actualPreviousVehicleId !== nextFleetVehicleId ||
+          actualPreviousDriverId !== nextDriverId ||
+          actualAssignmentStatus !== resolvedAssignmentStatus;
+        const actualPriceChanged =
+          currentBooking.finalAgreedPrice !== finalPriceInput ||
+          (currentBooking.priceNotes || '') !== priceNotesInput;
+        const actualStatusChanged = currentBooking.status !== nextStatus;
+        const shouldNotifyCustomer = Boolean(
+          currentBooking.customerId &&
+          auth.currentUser?.uid &&
+          (actualAssignmentChanged || actualPriceChanged || actualStatusChanged)
+        );
+        const nextNotificationRevision = Math.max(
+          0,
+          Math.floor(Number(currentBooking.notificationRevision) || 0)
+        ) + (shouldNotifyCustomer ? 1 : 0);
         transaction.update(bookingRef, {
           finalAgreedPrice: finalPriceInput,
           priceNotes: priceNotesInput,
           status: nextStatus,
           paymentStatus: paymentStatusInput,
           assignmentStatus: resolvedAssignmentStatus,
+          ...(shouldNotifyCustomer ? { notificationRevision: nextNotificationRevision } : {}),
         });
+        if (shouldNotifyCustomer) {
+          const senderUid = auth.currentUser!.uid;
+          const eventKey = `booking:${bookingId}:operation:${nextNotificationRevision}`;
+          const notificationId = buildDeterministicOperationalNotificationId(eventKey);
+          const notificationRef = doc(db, 'customers', currentBooking.customerId, 'inbox', notificationId);
+          const notificationPayload =
+            resolvedAssignmentStatus === 'assigned' && (actualAssignmentChanged || actualPriceChanged)
+              ? buildAssignmentNotificationPayload({
+                  booking: currentBooking,
+                  vehicleModel: assignedVehicleInput.trim(),
+                  driverName: assignedDriverInput.trim(),
+                  finalPrice: finalPriceInput,
+                  priceNotes: priceNotesInput,
+                  senderUid,
+                  createdAt: now,
+                })
+              : actualStatusChanged || (actualPriceChanged && nextStatus === 'quote_provided')
+                ? buildBookingStatusNotificationPayload({
+                    booking: { ...currentBooking, finalAgreedPrice: finalPriceInput },
+                    nextStatus,
+                    senderUid,
+                    createdAt: now,
+                  })
+                : null;
+          if (notificationPayload) {
+            transaction.set(notificationRef, { ...notificationPayload, dedupeKey: eventKey });
+            notificationCreated = true;
+          }
+        }
 
         transaction.set(operationRef, {
           bookingId,
@@ -577,46 +628,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', updatedAt: now });
       });
 
-      let notificationCreated = false;
-      let notificationFailed = false;
-      if (selectedBooking.customerId && auth.currentUser?.uid && (assignmentChanged || priceChanged || statusChanged)) {
-        try {
-          const result = await updateBookingAndDispatchNotification({
-            bookingId,
-            customerId: selectedBooking.customerId,
-            bookingPatch: {},
-            buildNotification: (current) =>
-              resolvedAssignmentStatus === 'assigned' && (assignmentChanged || priceChanged)
-                ? buildAssignmentNotificationPayload({
-                    booking: current,
-                    vehicleModel: assignedVehicleInput.trim(),
-                    driverName: assignedDriverInput.trim(),
-                    finalPrice: finalPriceInput,
-                    priceNotes: priceNotesInput,
-                    senderUid: auth.currentUser!.uid,
-                  })
-                : statusChanged || (priceChanged && nextStatus === 'quote_provided')
-                  ? buildBookingStatusNotificationPayload({
-                      booking: { ...current, finalAgreedPrice: finalPriceInput },
-                      nextStatus,
-                      senderUid: auth.currentUser!.uid,
-                    })
-                  : null,
-          });
-          notificationCreated = result.notificationCreated;
-        } catch {
-          notificationFailed = true;
-        }
-      }
-
       setSelectedBooking(null);
       showNotice(
-        notificationFailed ? 'error' : 'success',
-        notificationFailed
-          ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق، لكن تعذر إرسال إشعار العميل.'
-          : notificationCreated
-            ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق معًا، وإرسال إشعار للعميل.'
-            : 'تم حفظ السعر والتخصيص وحالة السيارة والسائق في عملية واحدة.'
+        'success',
+        notificationCreated
+          ? 'تم حفظ السعر والتخصيص وحالة السيارة والسائق وإشعار العميل ضمن معاملة واحدة.'
+          : 'تم حفظ السعر والتخصيص وحالة السيارة والسائق في عملية واحدة.'
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر حفظ بيانات التخصيص.';
