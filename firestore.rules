@@ -100,6 +100,38 @@ service cloud.firestore {
         data.senderUid == resource.data.senderUid;
     }
 
+    function isValidScheduledNotificationPayload(campaignId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'id', 'title', 'body', 'category', 'type', 'targetScope',
+          'senderUid', 'senderEmail', 'recipients', 'recipientCount',
+          'deliveredCount', 'failedCount', 'scheduledAt', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'body', 'category', 'type', 'targetScope', 'targetRoute',
+          'senderUid', 'senderEmail', 'recipients', 'recipientCount',
+          'deliveredCount', 'failedCount', 'scheduledAt', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id == campaignId &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
+        data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
+        data.category in ['general', 'booking', 'offer', 'service_update'] &&
+        data.type in ['booking_status', 'assignment_confirmed', 'admin_message', 'operational_alert'] &&
+        data.targetScope in ['single_user', 'group', 'all_users'] &&
+        data.senderUid == request.auth.uid &&
+        data.senderEmail is string && data.senderEmail == request.auth.token.email &&
+        data.recipients is list && data.recipients.size() >= 1 && data.recipients.size() <= 5000 &&
+        data.recipientCount == data.recipients.size() &&
+        data.deliveredCount == 0 && data.failedCount == 0 &&
+        data.scheduledAt is string && data.scheduledAt.size() >= 20 && data.scheduledAt.size() <= 40 &&
+        data.status == 'scheduled' &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
+        (!('targetRoute' in data) || data.targetRoute in ['my-bookings', 'profile']);
+    }
+
     function isValidNotificationCampaignPayload(campaignId) {
       let data = request.resource.data;
       return data.keys().hasAll([
@@ -826,6 +858,24 @@ service cloud.firestore {
           );
         allow delete: if false;
       }
+    }
+
+    // Scheduled notification campaigns are authored by authorized admins and
+    // dispatched by the trusted scheduled Worker when their send time arrives.
+    match /scheduledNotificationCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && hasPermission('messages.send');
+      allow list: if hasPermission('messages.send');
+      allow create: if isValidId(campaignId) &&
+        hasPermission('messages.send') &&
+        (hasPermission('members.read') || hasPermission('members.manage')) &&
+        isValidScheduledNotificationPayload(campaignId);
+      allow update: if isValidId(campaignId) &&
+        hasPermission('messages.send') &&
+        resource.data.status == 'scheduled' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        request.resource.data.status == 'cancelled' &&
+        request.resource.data.updatedAt is string;
+      allow delete: if false;
     }
 
     // Private operational alerts are readable only by their intended active manager.

@@ -846,6 +846,44 @@ describe("Super Admin controlled admin registry", () => {
     await assertFails(getDocs(collection(ownerDb(), "notificationCampaigns/camp-1/deliveries")));
     await assertSucceeds(getDocs(collection(managerDb(), "notificationCampaigns/camp-1/deliveries")));
   });
+
+  it("allows authorized message managers to schedule and cancel future campaigns only", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Campaign Manager",
+        role: "manager", active: true, permissions: ["messages.send", "members.read"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+    });
+    const scheduled = {
+      id: "scheduled-camp-1",
+      title: "رسالة مجدولة",
+      body: "سيتم إرسالها في موعدها",
+      category: "general",
+      type: "admin_message",
+      targetScope: "group",
+      senderUid: "manager-uid",
+      senderEmail: "manager@example.com",
+      recipients: [{ id: "customer-uid-1", displayName: "Customer One" }],
+      recipientCount: 1,
+      deliveredCount: 0,
+      failedCount: 0,
+      scheduledAt: "2026-12-04T10:00:00.000Z",
+      status: "scheduled",
+      createdAt: "2026-12-03T10:00:00.000Z",
+      updatedAt: "2026-12-03T10:00:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "scheduledNotificationCampaigns/scheduled-camp-1"), scheduled));
+    await assertSucceeds(getDocs(collection(managerDb(), "scheduledNotificationCampaigns")));
+    await assertSucceeds(updateDoc(doc(managerDb(), "scheduledNotificationCampaigns/scheduled-camp-1"), {
+      status: "cancelled",
+      updatedAt: "2026-12-03T10:05:00.000Z",
+    }));
+    await assertFails(getDoc(doc(ownerDb(), "scheduledNotificationCampaigns/scheduled-camp-1")));
+    await assertFails(setDoc(doc(ownerDb(), "scheduledNotificationCampaigns/forged-schedule"), {
+      ...scheduled, id: "forged-schedule", senderUid: OWNER_UID,
+    }));
+  });
 });
 
 });

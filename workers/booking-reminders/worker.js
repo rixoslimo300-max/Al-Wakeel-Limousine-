@@ -77,6 +77,118 @@ async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminAlertDispatchedAt";
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminAlertDispatchedAt:strField(dispatchedAt)}})});
 }
+function decodeFirestoreValue(value) {
+  if (!value || typeof value !== "object") return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("integerValue" in value) return Number(value.integerValue);
+  if ("doubleValue" in value) return Number(value.doubleValue);
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("nullValue" in value) return null;
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(decodeFirestoreValue);
+  if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k,v]) => [k,decodeFirestoreValue(v)]));
+  return null;
+}
+async function createDocumentIfMissing(env,token,path,fields) {
+  const result=await firestore(env,token,path,{method:"POST",body:JSON.stringify({fields})});
+  return result.status===200 || result.status===409;
+}
+async function patchDocument(env,token,path,fields) {
+  const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
+  return firestore(env,token,path+"?"+mask,{method:"PATCH",body:JSON.stringify({fields})});
+}
+async function processScheduledNotificationCampaigns(env,token) {
+  const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
+  const now=Date.now();
+  let processed=0, delivered=0, failed=0;
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  for(const doc of docs) {
+    const fields=doc.fields || {};
+    const get=(key)=>decodeFirestoreValue(fields[key]);
+    const scheduledTime=Date.parse(get("scheduledAt")||"");
+    if(get("status")!=="scheduled" || !Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    const campaignId=doc.name.split("/").pop();
+    const latest=await firestore(env,token,"/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId));
+    if(decodeFirestoreValue(latest.data?.fields?.status)!=="scheduled") continue;
+    const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
+    const sentAt=new Date(now).toISOString();
+    const campaignFields={
+      id:{stringValue:campaignId},
+      title:{stringValue:String(get("title")||"").slice(0,120)},
+      body:{stringValue:String(get("body")||"").slice(0,2000)},
+      category:{stringValue:String(get("category")||"general")},
+      type:{stringValue:String(get("type")||"admin_message")},
+      targetScope:{stringValue:String(get("targetScope")||"group")},
+      senderUid:{stringValue:String(get("senderUid")||"")},
+      senderEmail:{stringValue:String(get("senderEmail")||"")},
+      recipientCount:{integerValue:String(recipients.length)},
+      deliveredCount:{integerValue:"0"},
+      failedCount:{integerValue:"0"},
+      createdAt:{stringValue:sentAt},
+      updatedAt:{stringValue:sentAt}
+    };
+    if(get("targetRoute")) campaignFields.targetRoute={stringValue:String(get("targetRoute"))};
+    await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns?documentId="+encodeURIComponent(campaignId),campaignFields);
+    let campaignDelivered=0,campaignFailed=0;
+    for(const recipient of recipients) {
+      const uid=String(recipient?.id||"");
+      if(!uid || uid.length>128 || !/^[a-zA-Z0-9_-]+$/.test(uid)) { campaignFailed++; continue; }
+      const recipientName=String(recipient.displayName||"عميل الوكيل").slice(0,120);
+      const inboxFields={
+        title:{stringValue:String(get("title")||"").slice(0,120)},
+        body:{stringValue:String(get("body")||"").slice(0,2000)},
+        category:{stringValue:String(get("category")||"general")},
+        type:{stringValue:String(get("type")||"admin_message")},
+        createdAt:{stringValue:sentAt},
+        senderUid:{stringValue:String(get("senderUid")||"")},
+        isRead:{booleanValue:false},
+        openedAt:{nullValue:null},
+        readAt:{nullValue:null},
+        campaignId:{stringValue:campaignId},
+        targetScope:{stringValue:String(get("targetScope")||"group")},
+        dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
+      };
+      if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
+      const deliveryFields={
+        campaignId:{stringValue:campaignId},
+        recipientUid:{stringValue:uid},
+        recipientName:{stringValue:recipientName},
+        status:{stringValue:"sent"},
+        sentAt:{stringValue:sentAt},
+        isRead:{booleanValue:false},
+        openedAt:{nullValue:null},
+        readAt:{nullValue:null}
+      };
+      try {
+        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox?documentId="+encodeURIComponent(campaignId),inboxFields);
+        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),deliveryFields);
+        campaignDelivered++;
+      } catch(error) {
+        campaignFailed++;
+        console.error("Scheduled notification recipient delivery failed", {campaignId, error:String(error).slice(0,240)});
+      }
+    }
+    const update={
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:new Date().toISOString()}
+    };
+    if(campaignFailed===0) {
+      update.status={stringValue:"sent"};
+      update.sentAt={stringValue:new Date().toISOString()};
+    }
+    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId),{
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:new Date().toISOString()}
+    });
+    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId),update);
+    processed++;
+    delivered+=campaignDelivered;
+    failed+=campaignFailed;
+  }
+  if(processed) console.log("Scheduled notification campaigns processed", {processed, delivered, failed});
+}
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
     console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
@@ -87,6 +199,7 @@ async function run(env) {
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
+  await processScheduledNotificationCampaigns(env,token);
   const now=Date.now();
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
@@ -128,6 +241,6 @@ async function run(env) {
   }
 }
 export default {
-  async scheduled(controller,env,ctx) { ctx.waitUntil(run(env)); },
+  async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
   async fetch() { return new Response("Al Wakeel booking reminders worker"); }
 };
