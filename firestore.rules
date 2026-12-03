@@ -578,6 +578,7 @@ service cloud.firestore {
         (
           isBookingOwner(resource.data) &&
           isCancellableByOwner(resource.data.status) &&
+          resource.data.assignmentStatus == 'unassigned' &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
           request.resource.data.status == 'cancelled' &&
           request.resource.data.customerId == resource.data.customerId &&
