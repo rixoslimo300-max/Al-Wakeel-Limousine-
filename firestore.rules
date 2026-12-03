@@ -434,32 +434,25 @@ service cloud.firestore {
     function validDriverAssignmentTransition(driverId) {
       let oldBookingId = 'assignedBookingId' in resource.data ? resource.data.assignedBookingId : '';
       let newBookingId = request.resource.data.assignedBookingId;
+      let releasedBookingId = request.resource.data.lastReleasedBookingId;
       return (
         oldBookingId == '' && newBookingId is string && newBookingId.size() > 0 &&
         request.resource.data.status == 'assigned' &&
         existsAfter(/databases/$(database)/documents/bookingOperations/$(newBookingId)) &&
         getAfter(/databases/$(database)/documents/bookingOperations/$(newBookingId)).data.assignedDriverId == driverId
       ) || (
-        oldBookingId == '' && newBookingId == '' &&
-        request.resource.data.lastReleasedBookingId is string && request.resource.data.lastReleasedBookingId.size() > 0 &&
-        request.resource.data.status == 'available' &&
-        exists(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)) &&
-        get(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)).data.assignedDriverId == driverId &&
-        existsAfter(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)) &&
-        getAfter(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)).data.assignedDriverId != driverId
-      ) || (
-        oldBookingId == '' && newBookingId == '' &&
-        request.resource.data.lastReleasedBookingId is string && request.resource.data.lastReleasedBookingId.size() > 0 &&
-        request.resource.data.status == 'available' &&
-        exists(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)) &&
-        get(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)).data.assignedFleetVehicleId == vehicleId &&
-        existsAfter(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)) &&
-        getAfter(/databases/$(database)/documents/bookingOperations/$(request.resource.data.lastReleasedBookingId)).data.assignedFleetVehicleId != vehicleId
-      ) || (
         oldBookingId is string && oldBookingId.size() > 0 && newBookingId == '' &&
         request.resource.data.status == 'available' &&
         existsAfter(/databases/$(database)/documents/bookingOperations/$(oldBookingId)) &&
         getAfter(/databases/$(database)/documents/bookingOperations/$(oldBookingId)).data.assignedDriverId != driverId
+      ) || (
+        oldBookingId == '' && newBookingId == '' &&
+        releasedBookingId is string && releasedBookingId.size() > 0 &&
+        request.resource.data.status == 'available' &&
+        exists(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)) &&
+        get(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)).data.assignedDriverId == driverId &&
+        existsAfter(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)) &&
+        getAfter(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)).data.assignedDriverId != driverId
       ) || (
         oldBookingId is string && oldBookingId.size() > 0 && newBookingId == oldBookingId &&
         exists(/databases/$(database)/documents/bookingOperations/$(oldBookingId)) &&
@@ -471,6 +464,7 @@ service cloud.firestore {
     function validVehicleAssignmentTransition(vehicleId) {
       let oldBookingId = 'assignedBookingId' in resource.data ? resource.data.assignedBookingId : '';
       let newBookingId = request.resource.data.assignedBookingId;
+      let releasedBookingId = request.resource.data.lastReleasedBookingId;
       return (
         oldBookingId == '' && newBookingId is string && newBookingId.size() > 0 &&
         request.resource.data.status == 'assigned' &&
@@ -481,6 +475,14 @@ service cloud.firestore {
         request.resource.data.status == 'available' &&
         existsAfter(/databases/$(database)/documents/bookingOperations/$(oldBookingId)) &&
         getAfter(/databases/$(database)/documents/bookingOperations/$(oldBookingId)).data.assignedFleetVehicleId != vehicleId
+      ) || (
+        oldBookingId == '' && newBookingId == '' &&
+        releasedBookingId is string && releasedBookingId.size() > 0 &&
+        request.resource.data.status == 'available' &&
+        exists(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)) &&
+        get(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)).data.assignedFleetVehicleId == vehicleId &&
+        existsAfter(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)) &&
+        getAfter(/databases/$(database)/documents/bookingOperations/$(releasedBookingId)).data.assignedFleetVehicleId != vehicleId
       ) || (
         oldBookingId is string && oldBookingId.size() > 0 && newBookingId == oldBookingId &&
         exists(/databases/$(database)/documents/bookingOperations/$(oldBookingId)) &&
@@ -502,11 +504,12 @@ service cloud.firestore {
           (
             hasPermission('drivers.manage') &&
             (('assignedBookingId' in resource.data ? resource.data.assignedBookingId : '') == ('assignedBookingId' in request.resource.data ? request.resource.data.assignedBookingId : '')) &&
+            (('lastReleasedBookingId' in resource.data ? resource.data.lastReleasedBookingId : '') == ('lastReleasedBookingId' in request.resource.data ? request.resource.data.lastReleasedBookingId : '')) &&
             (resource.data.status in ['available', 'offline'] || request.resource.data.status == resource.data.status)
           ) ||
           (
             hasPermission('bookings.manage') &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assignedBookingId']) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'assignedBookingId', 'lastReleasedBookingId']) &&
             validDriverAssignmentTransition(driverId)
           )
         );
@@ -539,7 +542,8 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
         (!('assignedBookingId' in data) || (data.assignedBookingId is string && data.assignedBookingId.size() <= 128)) &&
-        (request.method != 'create' || !('assignedBookingId' in data) || data.assignedBookingId == '');
+        (!('lastReleasedBookingId' in data) || (data.lastReleasedBookingId is string && data.lastReleasedBookingId.size() <= 128)) &&
+        (request.method != 'create' || ((!('assignedBookingId' in data) || data.assignedBookingId == '') && (!('lastReleasedBookingId' in data) || data.lastReleasedBookingId == '')));
     }
 
     // Permission-scoped management: all active managers read; fleet.manage and drivers.manage control CRUD; bookings.manage can update operational availability only.
@@ -563,7 +567,7 @@ service cloud.firestore {
           ) ||
           (
             hasPermission('bookings.manage') &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'assignedBookingId']) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'assignedBookingId', 'lastReleasedBookingId']) &&
             validVehicleAssignmentTransition(vehicleId)
           )
         );
