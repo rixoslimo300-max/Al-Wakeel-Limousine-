@@ -1824,7 +1824,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <Briefcase className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
-                            autoFocus={!formData.luggageCount}
+                            autoFocus={Boolean(formData.passengersCount) && !formData.luggageCount || (formData.passengersFromQuickBar && !formData.luggageCount)}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
