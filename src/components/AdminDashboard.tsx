@@ -711,7 +711,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           previousDriverSnapshot?.exists() &&
           ['assigned', 'on_trip'].includes(String(previousDriverSnapshot.data().status))
         ) {
-          transaction.update(previousDriverRef, { status: 'available', assignedBookingId: '' });
+          transaction.update(previousDriverRef, { status: 'available', assignedBookingId: '', lastReleasedBookingId: bookingId });
         }
         if (nextDriverRef) transaction.update(nextDriverRef, {
           status: currentBooking.status === 'in_progress' ? 'on_trip' : 'assigned',
@@ -724,7 +724,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           previousVehicleSnapshot?.exists() &&
           previousVehicleSnapshot.data().status === 'assigned'
         ) {
-          transaction.update(previousVehicleRef, { status: 'available', assignedBookingId: '', updatedAt: now });
+          transaction.update(previousVehicleRef, { status: 'available', assignedBookingId: '', lastReleasedBookingId: bookingId, updatedAt: now });
         }
         if (nextVehicleRef) transaction.update(nextVehicleRef, { status: 'assigned', assignedBookingId: bookingId, lastReleasedBookingId: '', updatedAt: now });
       });
