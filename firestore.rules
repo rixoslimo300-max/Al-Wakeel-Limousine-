@@ -763,7 +763,9 @@ service cloud.firestore {
           request.resource.data.createdAt == resource.data.createdAt
         )
       );
-      allow delete: if isValidId(bookingId) && hasPermission('bookings.manage');
+      // Preserve booking history and prevent orphaning linked driver/vehicle assignments.
+      // Operational bookings are closed via status transitions, never hard-deleted.
+      allow delete: if false;
     }
 
     // Account-bound notifications & inbox: only the owning UID can read or mark as read;
