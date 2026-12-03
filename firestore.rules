@@ -438,14 +438,19 @@ service cloud.firestore {
       allow update: if isValidId(driverId) &&
         isValidDriverPayload(driverId) &&
         (
-          hasPermission('drivers.manage') ||
+          (
+            hasPermission('drivers.manage') &&
+            (resource.data.status in ['available', 'offline'] || request.resource.data.status == resource.data.status)
+          ) ||
           (
             hasPermission('bookings.manage') &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
             request.resource.data.status in ['available', 'assigned', 'on_trip', 'offline']
           )
         );
-      allow delete: if isValidId(driverId) && hasPermission('drivers.manage');
+      // A driver linked to an active trip cannot be deleted by a manager.
+      allow delete: if isValidId(driverId) && hasPermission('drivers.manage') &&
+        resource.data.status in ['available', 'offline'];
     }
 
     function isValidFleetVehiclePayload(vehicleId) {
@@ -487,13 +492,18 @@ service cloud.firestore {
         request.resource.data.id == resource.data.id &&
         request.resource.data.createdAt == resource.data.createdAt &&
         (
-          hasPermission('fleet.manage') ||
+          (
+            hasPermission('fleet.manage') &&
+            (resource.data.status != 'assigned' || request.resource.data.status == resource.data.status)
+          ) ||
           (
             hasPermission('bookings.manage') &&
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
           )
         );
-      allow delete: if isValidId(vehicleId) && hasPermission('fleet.manage');
+      // A vehicle assigned to an active trip cannot be deleted by a manager.
+      allow delete: if isValidId(vehicleId) && hasPermission('fleet.manage') &&
+        resource.data.status != 'assigned';
     }
 
     match /test/{docId} {
