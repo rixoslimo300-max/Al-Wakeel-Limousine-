@@ -182,14 +182,14 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 
-  assert.match(messagingClient, /firebase\\/messaging/);
-  assert.match(messagingClient, /getToken\\s*\\(/);
-  assert.match(messagingClient, /Notification\\.requestPermission/);
+  assert.match(messagingClient, /firebase\/messaging/);
+  assert.match(messagingClient, /getToken\s*\(/);
+  assert.match(messagingClient, /Notification\.requestPermission/);
   assert.match(messagingClient, /VITE_FIREBASE_VAPID_KEY/);
   assert.match(messagingWorker, /onBackgroundMessage/);
-  assert.match(bookingWorker, /firebase\\.messaging/);
+  assert.match(bookingWorker, /firebase\.messaging/);
   assert.match(bookingWorker, /messages:send/);
-  assert.match(pwaConfig, /firebase-messaging-sw\\.js/);
+  assert.match(pwaConfig, /firebase-messaging-sw\.js/);
 
   assert.doesNotMatch(messagingWorker, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(messagingClient, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
