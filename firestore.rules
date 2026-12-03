@@ -285,7 +285,9 @@ service cloud.firestore {
       let data = request.resource.data;
       return data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'paymentStatus', 'assignmentStatus', 'finalAgreedPrice', 'priceNotes',
-          'completedAt', 'completedByUid', 'completedByEmail', 'notificationRevision', 'updatedAt'
+          'completedAt', 'completedByUid', 'completedByEmail', 'notificationRevision', 'updatedAt',
+          'assignedFleetVehicleId', 'assignedVehicleModel', 'assignedVehiclePlate',
+          'assignedDriverId', 'assignedDriverName'
         ]) &&
         data.status in [
           'pending_review', 'quote_provided', 'pending_customer_approval',
@@ -300,6 +302,12 @@ service cloud.firestore {
           (data.finalAgreedPrice is number && data.finalAgreedPrice >= 0 && data.finalAgreedPrice <= 1000000)) &&
         (!('priceNotes' in data) || (data.priceNotes is string && data.priceNotes.size() <= 2000)) &&
         (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40)) &&
+        // Legacy embedded assignment fields may only be cleared; sensitive assignment data stays in bookingOperations.
+        (!('assignedFleetVehicleId' in data) || data.assignedFleetVehicleId == '') &&
+        (!('assignedVehicleModel' in data) || data.assignedVehicleModel == '') &&
+        (!('assignedVehiclePlate' in data) || data.assignedVehiclePlate == '') &&
+        (!('assignedDriverId' in data) || data.assignedDriverId == '') &&
+        (!('assignedDriverName' in data) || data.assignedDriverName == '') &&
         data.customerId == resource.data.customerId &&
         data.createdAt == resource.data.createdAt &&
         (
