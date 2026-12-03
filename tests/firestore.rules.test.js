@@ -120,6 +120,38 @@ describe("Firestore booking rules", () => {
     await assertFails(setDoc(doc(otherDb(), "customers/" + OWNER_UID + "/inbox/forged-booking-notice"), { ...notice, senderUid: OTHER_UID }));
   });
 
+  it("restricts push tokens to their authenticated owner and queues only their own booking receipt", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/push-booking-owner"), validBooking());
+    });
+
+    const tokenPayload = {
+      uid: OWNER_UID,
+      token: "fcm-token-" + "x".repeat(160),
+      updatedAt: "2026-12-03T10:00:00.000Z",
+      platform: "android",
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "fcmTokens/owner-device-token"), tokenPayload));
+    await assertFails(setDoc(doc(otherDb(), "fcmTokens/forged-owner-token"), tokenPayload));
+
+    const queuePayload = {
+      targetUid: OWNER_UID,
+      bookingId: "push-booking-owner",
+      title: "تم استلام طلب الحجز",
+      body: "يمكنك متابعة حالة الحجز من حسابك.",
+      type: "booking_received",
+      targetRoute: "my-bookings",
+      createdAt: "2026-12-03T10:00:00.000Z",
+      status: "pending",
+      attempts: 0,
+    };
+    await assertSucceeds(setDoc(doc(ownerDb(), "pushQueue/booking_received_push-booking-owner"), queuePayload));
+    await assertFails(setDoc(doc(otherDb(), "pushQueue/forged-push-booking"), {
+      ...queuePayload,
+      targetUid: OTHER_UID,
+    }));
+  });
+
   it("allows Van and Luxury categories for outbound and return trips", async () => {
     await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
       ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
