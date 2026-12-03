@@ -83,40 +83,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  useEffect(() => {
-    if (!selectedBooking?.id || !canReadBookings) {
-      setPaymentAuditEntries([]);
-      setPaymentAuditLoadError(false);
-      return;
-    }
-    const auditQuery = query(
-      collection(db, 'bookingPaymentAudit'),
-      where('bookingId', '==', selectedBooking.id)
-    );
-    return onSnapshot(
-      auditQuery,
-      (snapshot) => {
-        const entries = snapshot.docs.map((item) => ({
-          id: item.id,
-          ...item.data(),
-        } as {
-          id: string;
-          previousStatus: string;
-          newStatus: string;
-          changedAt: string;
-          changedByEmail: string;
-        }));
-        entries.sort((a, b) => String(b.changedAt).localeCompare(String(a.changedAt)));
-        setPaymentAuditEntries(entries);
-        setPaymentAuditLoadError(false);
-      },
-      () => {
-        setPaymentAuditEntries([]);
-        setPaymentAuditLoadError(true);
-      }
-    );
-  }, [selectedBooking?.id, canReadBookings]);
-
   const structuredRules = extractStructuredRouteRules(pricingRules);
 
   // Route Pricing Configuration Form State (Add or Edit)
@@ -189,6 +155,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const isSuperAdmin = user?.email?.toLowerCase() === 'eyad.marine30@gmail.com' && user.emailVerified === true;
   const hasPermission = (permission: string) => isSuperAdmin || adminPermissions.includes('*') || adminPermissions.includes(permission);
   const canReadBookings = hasPermission('bookings.read') || hasPermission('bookings.manage');
+  useEffect(() => {
+    if (!selectedBooking?.id || !canReadBookings) {
+      setPaymentAuditEntries([]);
+      setPaymentAuditLoadError(false);
+      return;
+    }
+    const auditQuery = query(
+      collection(db, 'bookingPaymentAudit'),
+      where('bookingId', '==', selectedBooking.id)
+    );
+    return onSnapshot(
+      auditQuery,
+      (snapshot) => {
+        const entries = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        } as {
+          id: string;
+          previousStatus: string;
+          newStatus: string;
+          changedAt: string;
+          changedByEmail: string;
+        }));
+        entries.sort((a, b) => String(b.changedAt).localeCompare(String(a.changedAt)));
+        setPaymentAuditEntries(entries);
+        setPaymentAuditLoadError(false);
+      },
+      () => {
+        setPaymentAuditEntries([]);
+        setPaymentAuditLoadError(true);
+      }
+    );
+  }, [selectedBooking?.id, canReadBookings]);
+
   const canManageBookings = hasPermission('bookings.manage');
   const canManagePricing = hasPermission('pricing.manage');
   const canManageFleet = hasPermission('fleet.manage');
