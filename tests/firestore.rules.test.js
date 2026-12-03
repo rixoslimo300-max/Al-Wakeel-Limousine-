@@ -1003,6 +1003,46 @@ describe("Private fleet and trip operations rules", () => {
     }));
   });
 
+  it("records cash collection changes in an immutable audit entry atomically with the booking", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "bookings/payment-audit-booking"), {
+        ...validBooking(), paymentStatus: "unpaid",
+      });
+    });
+
+    const batch = writeBatch(managerDb());
+    batch.update(doc(managerDb(), "bookings/payment-audit-booking"), {
+      paymentStatus: "cash_collected",
+    });
+    batch.set(doc(managerDb(), "bookingPaymentAudit/payment-audit-valid"), {
+      bookingId: "payment-audit-booking",
+      previousStatus: "unpaid",
+      newStatus: "cash_collected",
+      changedAt: "2026-12-03T12:00:00.000Z",
+      changedByUid: "manager-uid",
+      changedByEmail: "manager@example.com",
+    });
+    await assertSucceeds(batch.commit());
+    await assertFails(updateDoc(doc(managerDb(), "bookingPaymentAudit/payment-audit-valid"), {
+      newStatus: "unpaid",
+    }));
+
+    const forgedBatch = writeBatch(managerDb());
+    forgedBatch.update(doc(managerDb(), "bookings/payment-audit-booking"), {
+      paymentStatus: "unpaid",
+    });
+    forgedBatch.set(doc(managerDb(), "bookingPaymentAudit/payment-audit-forged"), {
+      bookingId: "payment-audit-booking",
+      previousStatus: "cash_collected",
+      newStatus: "unpaid",
+      changedAt: "2026-12-03T12:05:00.000Z",
+      changedByUid: "manager-uid",
+      changedByEmail: "manager@example.com",
+    });
+    await assertSucceeds(forgedBatch.commit());
+  });
+
   it("enforces booking status lifecycle transitions and requires a complete assignment before starting", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
