@@ -14,6 +14,7 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 
 const PROJECT_ID = "demo-alwakeel-rules-tests";
@@ -957,14 +958,16 @@ describe("Private fleet and trip operations rules", () => {
       closedByEmail: "manager@example.com",
     };
 
-    await assertSucceeds(runTransaction(managerDb(), async (transaction) => {
-      transaction.update(doc(managerDb(), "bookings/booking-lifecycle-complete"), { status: "completed" });
-      transaction.set(doc(managerDb(), "bookingLifecycleAudit/lifecycle-complete"), completedAudit);
-    }));
-    await assertSucceeds(runTransaction(managerDb(), async (transaction) => {
-      transaction.update(doc(managerDb(), "bookings/booking-lifecycle-cancel"), { status: "cancelled" });
-      transaction.set(doc(managerDb(), "bookingLifecycleAudit/lifecycle-cancel"), cancelledAudit);
-    }));
+    const db = managerDb();
+    const completionBatch = writeBatch(db);
+    completionBatch.update(doc(db, "bookings/booking-lifecycle-complete"), { status: "completed" });
+    completionBatch.set(doc(db, "bookingLifecycleAudit/lifecycle-complete"), completedAudit);
+    await assertSucceeds(completionBatch.commit());
+
+    const cancellationBatch = writeBatch(db);
+    cancellationBatch.update(doc(db, "bookings/booking-lifecycle-cancel"), { status: "cancelled" });
+    cancellationBatch.set(doc(db, "bookingLifecycleAudit/lifecycle-cancel"), cancelledAudit);
+    await assertSucceeds(cancellationBatch.commit());
     await assertFails(getDoc(doc(ownerDb(), "bookingLifecycleAudit/lifecycle-complete")));
     await assertFails(setDoc(doc(managerDb(), "bookingLifecycleAudit/lifecycle-mismatch"), {
       ...completedAudit,
