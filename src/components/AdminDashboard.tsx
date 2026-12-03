@@ -438,6 +438,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const previousDriverId = hasOperationRecord
       ? String(previousOperation?.assignedDriverId || '')
       : String(selectedBooking.assignedDriverId || '');
+    const previousAssignmentStatus = hasOperationRecord
+      ? String(previousOperation?.assignmentStatus || 'unassigned')
+      : String(selectedBooking.assignmentStatus || 'unassigned');
     const nextFleetVehicleId = assignedFleetVehicleIdInput || '';
     const nextDriverId = assignedDriverIdInput || '';
     const hasVehicle = Boolean(nextFleetVehicleId && assignedVehicleInput.trim());
@@ -481,6 +484,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const operationSnapshot = await transaction.get(operationRef);
         if (!bookingSnapshot.exists()) throw new Error('الحجز لم يعد موجودًا.');
         const currentBooking = { id: bookingSnapshot.id, ...bookingSnapshot.data() } as Booking;
+        if (currentBooking.status !== selectedBooking.status) {
+          throw new Error('تغيرت حالة الحجز منذ فتح نافذة الإدارة. أغلقها وحدّث البيانات قبل الحفظ لتجنب الكتابة فوق تحديث أحدث.');
+        }
         const storedOperation = operationSnapshot.exists() ? operationSnapshot.data() : null;
         const actualPreviousVehicleId = operationSnapshot.exists()
           ? String(storedOperation?.assignedFleetVehicleId || '')
@@ -488,7 +494,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const actualPreviousDriverId = operationSnapshot.exists()
           ? String(storedOperation?.assignedDriverId || '')
           : String(selectedBooking.assignedDriverId || '');
-        if (actualPreviousVehicleId !== previousFleetVehicleId || actualPreviousDriverId !== previousDriverId) {
+        const actualPreviousAssignmentStatus = operationSnapshot.exists()
+          ? String(storedOperation?.assignmentStatus || 'unassigned')
+          : String(currentBooking.assignmentStatus || 'unassigned');
+        if (
+          actualPreviousVehicleId !== previousFleetVehicleId ||
+          actualPreviousDriverId !== previousDriverId ||
+          actualPreviousAssignmentStatus !== previousAssignmentStatus
+        ) {
           throw new Error('تغير التخصيص منذ فتح النافذة. أغلقها وحدّث الحجز قبل المحاولة مرة أخرى.');
         }
         if (currentBooking.status === 'completed' || currentBooking.status === 'cancelled') {
