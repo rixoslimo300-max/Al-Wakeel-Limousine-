@@ -34,7 +34,7 @@ export const AdminFleetVehiclesPanel: React.FC<{ canManage?: boolean }> = ({ can
     const id = editing || (crypto.randomUUID ? crypto.randomUUID() : `fleet-${Date.now()}`);
     const now = new Date().toISOString();
     try {
-      await setDoc(doc(db, 'fleetVehicles', id), { ...form, id, make: form.make.trim(), model: form.model.trim(), color: form.color.trim(), plateNumber: form.plateNumber.trim(), notes: form.notes.trim(), assignedBookingId: items.find(vehicle => vehicle.id === id)?.assignedBookingId || '', createdAt: items.find(v => v.id === id)?.createdAt || now, updatedAt: now });
+      await setDoc(doc(db, 'fleetVehicles', id), { ...form, id, make: form.make.trim(), model: form.model.trim(), color: form.color.trim(), plateNumber: form.plateNumber.trim(), notes: form.notes.trim(), assignedBookingId: items.find(vehicle => vehicle.id === id)?.assignedBookingId || '', lastReleasedBookingId: items.find(vehicle => vehicle.id === id)?.lastReleasedBookingId || '', createdAt: items.find(v => v.id === id)?.createdAt || now, updatedAt: now });
       reset();
     } catch { setError('تعذر حفظ السيارة. تحقق من اتصالك وصلاحية الإدارة.'); }
     finally { setSaving(false); }
