@@ -541,11 +541,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     priceNotes: priceNotesInput,
                     senderUid: auth.currentUser!.uid,
                   })
-                : buildBookingStatusNotificationPayload({
-                    booking: { ...current, finalAgreedPrice: finalPriceInput },
-                    nextStatus,
-                    senderUid: auth.currentUser!.uid,
-                  }),
+                : statusChanged || (priceChanged && nextStatus === 'quote_provided')
+                  ? buildBookingStatusNotificationPayload({
+                      booking: { ...current, finalAgreedPrice: finalPriceInput },
+                      nextStatus,
+                      senderUid: auth.currentUser!.uid,
+                    })
+                  : null,
           });
           notificationCreated = result.notificationCreated;
         } catch {
