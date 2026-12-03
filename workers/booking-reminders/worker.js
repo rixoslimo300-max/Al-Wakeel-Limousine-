@@ -71,6 +71,12 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   const result=await firestore(env,token,"/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+id,{method:"POST",body:JSON.stringify({fields})});
   return result.status===200;
 }
+async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminAlertDispatchedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminAlertDispatchedAt:strField(dispatchedAt)}})});
+}
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
     console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
@@ -95,11 +101,14 @@ async function run(env) {
     const legs=[{key:"outbound",time:val(doc,"pickupDateTime"),from:from,to:to}];
     if(val(doc,"hasReturnTrip")===true && val(doc,"returnPickupDateTime")) legs.push({key:"return",time:val(doc,"returnPickupDateTime"),from:val(doc,"returnPickupLocation")||to,to:val(doc,"returnDropoffLocation")||from});
     const created=Date.parse(val(doc,"createdAt")||"")||0;
-    if(created>=start) {
+    // Dispatch a new-booking alert once, then persist a marker on the booking.
+    // Deterministic notification IDs still protect against partial retries if a run fails.
+    if(created>=start && !val(doc,"adminAlertDispatchedAt")) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
       const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
+      await markBookingAlertDispatched(env,token,id,new Date().toISOString());
     }
     // Pre-trip operational reminders are meaningful only after the booking is confirmed.
     if(status==="confirmed") {
