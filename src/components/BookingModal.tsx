@@ -546,6 +546,60 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return validateSectionA(formData);
   };
 
+  // Required-field keyboard flow across all three booking stages.
+  const getRequiredFieldSequence = () => [
+    { key: 'pickupLocation' as const, id: 'bk-pickup', step: 1 as WizardStep },
+    { key: 'dropoffLocation' as const, id: 'bk-dropoff', step: 1 as WizardStep },
+    { key: 'tripDate' as const, id: 'bk-date', step: 1 as WizardStep },
+    { key: 'tripTime' as const, id: 'bk-time', step: 1 as WizardStep },
+    ...(formData.hasReturnTrip ? [
+      { key: 'returnDate' as const, id: 'bk-return-date', step: 1 as WizardStep },
+      { key: 'returnTime' as const, id: 'bk-return-time', step: 1 as WizardStep },
+      { key: 'returnPickupLocation' as const, id: 'bk-return-pickup', step: 1 as WizardStep },
+      { key: 'returnDropoffLocation' as const, id: 'bk-return-dropoff', step: 1 as WizardStep },
+    ] : []),
+    ...(!formData.passengersFromQuickBar ? [
+      { key: 'passengersCount' as const, id: 'bk-passengers', step: 2 as WizardStep },
+    ] : []),
+    { key: 'luggageCount' as const, id: 'bk-luggage', step: 2 as WizardStep },
+    { key: 'fullName' as const, id: 'bk-fullname', step: 3 as WizardStep },
+    { key: 'phone' as const, id: 'bk-phone', step: 3 as WizardStep },
+  ];
+
+  const focusField = (id: string, targetStep: WizardStep) => {
+    if (step !== targetStep) setStep(targetStep);
+    window.setTimeout(() => document.getElementById(id)?.focus(), 60);
+  };
+
+  const focusFirstInvalidBookingField = (validationErrors: BookingValidationErrors) => {
+    const firstInvalid = getRequiredFieldSequence().find(({ key }) => Boolean(validationErrors[key]));
+    if (firstInvalid) focusField(firstInvalid.id, firstInvalid.step);
+  };
+
+  const advanceToNextRequiredField = (currentKey: keyof WhatsAppBookingFormData) => {
+    const sequence = getRequiredFieldSequence();
+    const currentIndex = sequence.findIndex(({ key }) => key === currentKey);
+    if (currentIndex < 0) return;
+    const validation = validateWhatsAppBookingForm(formData);
+    const nextField = sequence.slice(currentIndex + 1).find(({ key }) => Boolean(validation.errors[key]));
+    if (nextField) {
+      focusField(nextField.id, nextField.step);
+      return;
+    }
+    const nextInSequence = sequence[currentIndex + 1];
+    if (nextInSequence) focusField(nextInSequence.id, nextInSequence.step);
+    else focusField('bk-booking-consent', 3);
+  };
+
+  const handleRequiredFieldEnter = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    field: keyof WhatsAppBookingFormData
+  ) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    advanceToNextRequiredField(field);
+  };
+
   const handleGoToStep = (targetStep: WizardStep) => {
     if (targetStep < step) {
       setStep(targetStep);
@@ -573,14 +627,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
 
     setStep(targetStep);
-    if (targetStep === 3) {
-      // Guide customers directly to the first required contact field.
-      window.setTimeout(() => {
-        const firstMissingField = !formData.fullName.trim() ? 'bk-fullname'
-          : !formData.phone.trim() ? 'bk-phone' : null;
-        if (firstMissingField) document.getElementById(firstMissingField)?.focus();
-      }, 0);
-    }
+    const validation = validateWhatsAppBookingForm(formData);
+    window.setTimeout(() => {
+      const firstForStep = getRequiredFieldSequence().find(
+        (field) => field.step === targetStep && Boolean(validation.errors[field.key])
+      );
+      if (firstForStep) document.getElementById(firstForStep.id)?.focus();
+    }, 60);
   };
 
   const handleNext = () => {
@@ -593,27 +646,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     e.preventDefault();
     if (isSubmitting) return;
 
+    const validation = validateWhatsAppBookingForm(formData);
+    if (!validation.isValid) {
+      setErrors(validation.errors);
+      focusFirstInvalidBookingField(validation.errors);
+      return;
+    }
+
     if (!consentAccepted) {
       setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
       window.setTimeout(() => document.getElementById('bk-booking-consent')?.focus(), 0);
       return;
     }
     setConsentError(null);
-
-    const validation = validateWhatsAppBookingForm(formData);
-    if (!validation.isValid) {
-      setErrors(validation.errors);
-      if (validation.firstInvalidStep) {
-        setStep(validation.firstInvalidStep);
-        if (validation.firstInvalidStep === 3) {
-          window.setTimeout(() => {
-            const firstMissingField = !formData.fullName.trim() ? 'bk-fullname' : 'bk-phone';
-            document.getElementById(firstMissingField)?.focus();
-          }, 0);
-        }
-      }
-      return;
-    }
 
     setIsSubmitting(true);
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
@@ -1287,6 +1332,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder="أدخل نقطة التحرك"
                           value={formData.pickupLocation}
                           onChange={(e) => updateField('pickupLocation', e.target.value)}
+                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'pickupLocation')}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.pickupLocation
                               ? 'border-red-400'
@@ -1326,6 +1372,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder="أدخل الوجهة"
                           value={formData.dropoffLocation}
                           onChange={(e) => updateField('dropoffLocation', e.target.value)}
+                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'dropoffLocation')}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.dropoffLocation
                               ? 'border-red-400'
@@ -1368,6 +1415,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           min={getLocalDateInputValue()}
                           value={formData.tripDate}
                           onChange={(e) => updateField('tripDate', e.target.value)}
+                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'tripDate')}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:outline-none ${
                             errors.tripDate
                               ? 'border-red-400'
@@ -1394,6 +1442,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           required
                           value={formData.tripTime}
                           onChange={(e) => updateField('tripTime', e.target.value)}
+                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'tripTime')}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:outline-none ${
                             errors.tripTime
                               ? 'border-red-400'
@@ -1526,6 +1575,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 min={formData.tripDate || getLocalDateInputValue()}
                                 value={formData.returnDate}
                                 onChange={(e) => updateField('returnDate', e.target.value)}
+                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnDate')}
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
                                   errors.returnDate ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -1546,6 +1596,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 type="time"
                                 value={formData.returnTime}
                                 onChange={(e) => updateField('returnTime', e.target.value)}
+                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnTime')}
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
                                   errors.returnTime ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -1567,6 +1618,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 placeholder="نقطة التحرك للعودة"
                                 value={formData.returnPickupLocation}
                                 onChange={(e) => updateField('returnPickupLocation', e.target.value)}
+                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnPickupLocation')}
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -1588,6 +1640,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 placeholder="الوجهة للعودة"
                                 value={formData.returnDropoffLocation}
                                 onChange={(e) => updateField('returnDropoffLocation', e.target.value)}
+                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnDropoffLocation')}
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -1688,6 +1741,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               aria-required="true"
                               value={formData.passengersCount}
                               onChange={(e) => updateField('passengersCount', e.target.value)}
+                              onKeyDown={(e) => handleRequiredFieldEnter(e, 'passengersCount')}
                               className={`w-full min-h-[48px] bg-[#242424] border rounded-xl pr-9 pl-3 py-2 text-center text-base font-bold text-white placeholder:text-[#9A9A96]/60 focus:outline-none tabular-nums ${
                                 errors.passengersCount
                                   ? 'border-red-400'
@@ -1749,6 +1803,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             aria-required="true"
                             value={formData.luggageCount}
                             onChange={(e) => updateField('luggageCount', e.target.value)}
+                            onKeyDown={(e) => handleRequiredFieldEnter(e, 'luggageCount')}
                             className={`w-full min-h-[48px] bg-[#242424] border rounded-xl pr-9 pl-3 py-2 text-center text-base font-bold text-white placeholder:text-[#9A9A96]/60 focus:outline-none tabular-nums ${
                               errors.luggageCount
                                 ? 'border-red-400'
@@ -2039,6 +2094,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           placeholder="+20 100 000 0000"
                           value={formData.phone}
                           onChange={(e) => updateField('phone', e.target.value)}
+                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'phone')}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.phone
                               ? 'border-red-400'
