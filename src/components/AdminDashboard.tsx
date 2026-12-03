@@ -321,7 +321,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           (customerId && senderUid ? 1 : 0);
         transaction.update(bookingRef, {
           status,
-          ...(isTerminalStatus ? { assignmentStatus: 'unassigned' } : {}),
+          ...(isTerminalStatus ? {
+            assignmentStatus: 'unassigned',
+            assignedFleetVehicleId: '',
+            assignedVehicleModel: '',
+            assignedVehiclePlate: '',
+            assignedDriverId: '',
+            assignedDriverName: '',
+          } : {}),
           ...(customerId && senderUid ? { notificationRevision } : {}),
         });
         if (customerId && senderUid) {
