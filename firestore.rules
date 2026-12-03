@@ -850,3 +850,5 @@ service cloud.firestore {
   }
 }
 // Deployment trigger: publish the currently validated booking-resource ownership rules.
+
+// Re-run production deployment after the hard-delete regression test was corrected.
