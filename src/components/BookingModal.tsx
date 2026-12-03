@@ -258,6 +258,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
+    // A successfully recorded booking must not leak its customer/route details
+    // into the next booking when this modal stays mounted between openings.
+    if (preparedSubmission?.confirmed) {
+      setFormData(DEFAULT_FORM_DATA);
+      setStep(1);
+      setDailyPackageId('daily-rental-8h');
+      setDailyUsageDate('');
+      setDailyStartTime('');
+      setDailyName('');
+      setDailyPhone('');
+      setDailyNotes('');
+      try {
+        window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      } catch {
+        // Ignore storage access errors; the in-memory form is still reset.
+      }
+    }
+
     setBookingMode(initialBookingMode);
     setErrors({});
     setDailyErrors({});
