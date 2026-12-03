@@ -929,6 +929,49 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "bookingOperations/booking-ops-private")));
   });
 
+  it("allows atomic lifecycle audit records only when the booking reaches the matching terminal status", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
+      await setDoc(doc(context.firestore(), "bookings/booking-lifecycle-complete"), {
+        ...validBooking(),
+        status: "in_progress",
+      });
+      await setDoc(doc(context.firestore(), "bookings/booking-lifecycle-cancel"), {
+        ...validBooking(),
+        status: "confirmed",
+      });
+    });
+
+    const completedAudit = {
+      bookingId: "booking-lifecycle-complete",
+      terminalStatus: "completed",
+      closedAt: "2026-12-01T12:00:00.000Z",
+      closedByUid: "manager-uid",
+      closedByEmail: "manager@example.com",
+    };
+    const cancelledAudit = {
+      bookingId: "booking-lifecycle-cancel",
+      terminalStatus: "cancelled",
+      closedAt: "2026-12-01T12:05:00.000Z",
+      closedByUid: "manager-uid",
+      closedByEmail: "manager@example.com",
+    };
+
+    await assertSucceeds(runTransaction(managerDb(), async (transaction) => {
+      transaction.update(doc(managerDb(), "bookings/booking-lifecycle-complete"), { status: "completed" });
+      transaction.set(doc(managerDb(), "bookingLifecycleAudit/lifecycle-complete"), completedAudit);
+    }));
+    await assertSucceeds(runTransaction(managerDb(), async (transaction) => {
+      transaction.update(doc(managerDb(), "bookings/booking-lifecycle-cancel"), { status: "cancelled" });
+      transaction.set(doc(managerDb(), "bookingLifecycleAudit/lifecycle-cancel"), cancelledAudit);
+    }));
+    await assertFails(getDoc(doc(ownerDb(), "bookingLifecycleAudit/lifecycle-complete")));
+    await assertFails(setDoc(doc(managerDb(), "bookingLifecycleAudit/lifecycle-mismatch"), {
+      ...completedAudit,
+      bookingId: "booking-lifecycle-cancel",
+    }));
+  });
+
   it("allows manager-only completion audit records and denies customer access", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
