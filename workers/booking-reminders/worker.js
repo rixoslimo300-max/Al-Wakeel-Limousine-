@@ -182,6 +182,11 @@ async function processScheduledNotificationCampaigns(env,token) {
       update.status={stringValue:"sent"};
       update.sentAt={stringValue:new Date().toISOString()};
     }
+    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId),{
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:new Date().toISOString()}
+    });
     await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId),update);
     processed++;
     delivered+=campaignDelivered;
