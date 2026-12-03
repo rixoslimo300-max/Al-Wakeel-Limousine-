@@ -816,6 +816,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         }
       }
 
+      // Create the customer's booking-received inbox item after the booking is persisted.
+      // A deterministic ID makes retries safe if the confirmation flow is repeated.
+      const bookingNotificationId = `booking_received_${preparedSubmission.bookingId}`;
+      const customerNotificationBody = preparedSubmission.mode === 'daily_rental'
+        ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
+        : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
+      await setDoc(
+        doc(db, 'customers', customerId, 'inbox', bookingNotificationId),
+        {
+          title: 'تم استلام طلب الحجز',
+          body: customerNotificationBody,
+          category: 'booking',
+          type: 'booking_received',
+          bookingId: preparedSubmission.bookingId,
+          createdAt,
+          senderUid: customerId,
+          isRead: false,
+          openedAt: null,
+          readAt: null,
+          targetScope: 'booking_event',
+          targetRoute: 'my-bookings',
+          dedupeKey: `booking-received:${preparedSubmission.bookingId}`,
+        },
+        { merge: true }
+      );
+
       // A confirmed booking must not be restored as an unfinished draft later
       // in the same browser session. Keep the draft only when persistence fails.
       if (typeof window !== 'undefined') {
