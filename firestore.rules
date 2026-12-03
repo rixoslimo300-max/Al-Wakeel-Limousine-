@@ -426,7 +426,8 @@ service cloud.firestore {
         data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 35 &&
         data.vehicleAssigned is string && data.vehicleAssigned.size() <= 120 &&
         data.status in ['available', 'assigned', 'on_trip', 'offline'] &&
-        (!('assignedBookingId' in data) || (data.assignedBookingId is string && data.assignedBookingId.size() <= 128));
+        (!('assignedBookingId' in data) || (data.assignedBookingId is string && data.assignedBookingId.size() <= 128)) &&
+        (request.method != 'create' || !('assignedBookingId' in data) || data.assignedBookingId == '');
     }
 
     function validDriverAssignmentTransition(driverId) {
@@ -483,6 +484,7 @@ service cloud.firestore {
         (
           (
             hasPermission('drivers.manage') &&
+            (('assignedBookingId' in resource.data ? resource.data.assignedBookingId : '') == ('assignedBookingId' in request.resource.data ? request.resource.data.assignedBookingId : '')) &&
             (resource.data.status in ['available', 'offline'] || request.resource.data.status == resource.data.status)
           ) ||
           (
@@ -519,7 +521,8 @@ service cloud.firestore {
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
         data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
-        (!('assignedBookingId' in data) || (data.assignedBookingId is string && data.assignedBookingId.size() <= 128));
+        (!('assignedBookingId' in data) || (data.assignedBookingId is string && data.assignedBookingId.size() <= 128)) &&
+        (request.method != 'create' || !('assignedBookingId' in data) || data.assignedBookingId == '');
     }
 
     // Permission-scoped management: all active managers read; fleet.manage and drivers.manage control CRUD; bookings.manage can update operational availability only.
@@ -538,6 +541,7 @@ service cloud.firestore {
         (
           (
             hasPermission('fleet.manage') &&
+            (('assignedBookingId' in resource.data ? resource.data.assignedBookingId : '') == ('assignedBookingId' in request.resource.data ? request.resource.data.assignedBookingId : '')) &&
             (resource.data.status != 'assigned' || request.resource.data.status == resource.data.status)
           ) ||
           (
