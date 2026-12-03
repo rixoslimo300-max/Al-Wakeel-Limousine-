@@ -11,6 +11,8 @@ import {
   runTransaction,
   deleteDoc,
   onSnapshot,
+  query,
+  where,
   OperationType,
   handleFirestoreError,
   isOfflineOrNetworkError,
@@ -81,6 +83,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  useEffect(() => {
+    if (!selectedBooking?.id || !canReadBookings) {
+      setPaymentAuditEntries([]);
+      setPaymentAuditLoadError(false);
+      return;
+    }
+    const auditQuery = query(
+      collection(db, 'bookingPaymentAudit'),
+      where('bookingId', '==', selectedBooking.id)
+    );
+    return onSnapshot(
+      auditQuery,
+      (snapshot) => {
+        const entries = snapshot.docs.map((item) => ({
+          id: item.id,
+          ...item.data(),
+        } as {
+          id: string;
+          previousStatus: string;
+          newStatus: string;
+          changedAt: string;
+          changedByEmail: string;
+        }));
+        entries.sort((a, b) => String(b.changedAt).localeCompare(String(a.changedAt)));
+        setPaymentAuditEntries(entries);
+        setPaymentAuditLoadError(false);
+      },
+      () => {
+        setPaymentAuditEntries([]);
+        setPaymentAuditLoadError(true);
+      }
+    );
+  }, [selectedBooking?.id, canReadBookings]);
+
   const structuredRules = extractStructuredRouteRules(pricingRules);
 
   // Route Pricing Configuration Form State (Add or Edit)
@@ -102,6 +138,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [finalPriceInput, setFinalPriceInput] = useState<number>(0);
   const [paymentStatusInput, setPaymentStatusInput] = useState<PaymentStatus>('unpaid');
+  const [paymentAuditEntries, setPaymentAuditEntries] = useState<Array<{
+    id: string;
+    previousStatus: string;
+    newStatus: string;
+    changedAt: string;
+    changedByEmail: string;
+  }>>([]);
+  const [paymentAuditLoadError, setPaymentAuditLoadError] = useState(false);
   const [priceNotesInput, setPriceNotesInput] = useState<string>('');
   const [assignedVehicleInput, setAssignedVehicleInput] = useState<string>('');
   const [assignedDriverInput, setAssignedDriverInput] = useState<string>('');
@@ -1529,6 +1573,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <option value="cash_collected">تم التحصيل نقدًا</option>
                 </select>
                 <p className="mt-1 text-[11px] text-zinc-500">يُحدّث هذا الاختيار مؤشرات التحصيل في لوحة التحليلات بشكل مستقل عن حالة الرحلة.</p>
+                <div className="mt-3 rounded-xl border border-[#C9A96B]/15 bg-[#0B0B0B] p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#C9A96B]">سجل تغييرات التحصيل</span>
+                    <span className="text-[10px] text-zinc-500">سجل محفوظ وغير قابل للتعديل</span>
+                  </div>
+                  {paymentAuditLoadError ? (
+                    <p className="text-xs text-rose-300">تعذر تحميل سجل التحصيل. تحقق من صلاحيات القراءة والاتصال.</p>
+                  ) : paymentAuditEntries.length === 0 ? (
+                    <p className="text-xs text-zinc-500">لا توجد تغييرات سابقة على حالة التحصيل لهذا الحجز.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {paymentAuditEntries.map((entry) => (
+                        <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                          <div className="text-xs text-zinc-300">
+                            <span>{entry.previousStatus === 'cash_collected' ? 'تم التحصيل نقدًا' : 'غير محصل'}</span>
+                            <span className="mx-2 text-[#C9A96B]">←</span>
+                            <span className="font-semibold text-white">{entry.newStatus === 'cash_collected' ? 'تم التحصيل نقدًا' : 'غير محصل'}</span>
+                            <p className="mt-1 text-[10px] text-zinc-500">
+                              {entry.changedByEmail || 'حساب إداري'} · {entry.changedAt ? new Date(entry.changedAt).toLocaleString('ar-EG') : 'وقت غير متاح'}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div>
