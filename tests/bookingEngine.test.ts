@@ -262,6 +262,26 @@ test('stores return trip as structured booking fields and retains a readable leg
   assert.match(record.notes, /رحلة عودة/);
 });
 
+test('does not misrepresent outbound-only amount as aggregate estimate when return requires a quote', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = true;
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: { effectiveCategory: 'sedan_comfort' },
+    returnAllocation: { effectiveCategory: 'sedan_comfort' },
+    outboundPriceEgp: 500,
+    returnPriceEgp: null,
+    totalPriceEgp: null,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
+  assert.equal(record.outboundPrice, 500);
+  assert.equal(record.outboundPricingType, 'fixed');
+  assert.equal(record.estimatedPrice, 0);
+  assert.equal(record.pricingType, 'quote_required');
+  assert.equal(record.returnPricingType, 'quote_required');
+});
+
 test('does not emit return-leg fields for a one-way booking', () => {
   const form = baseTransferForm();
   form.hasReturnTrip = false;
