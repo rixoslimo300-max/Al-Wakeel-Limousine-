@@ -14,7 +14,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { auth, collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc } from '../lib/firebase';
+import { auth, collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebase';
 import {
   dispatchAdminNotificationCampaign,
   formatNotificationDateTime,
@@ -74,6 +74,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
 
   // Dispatch & Read-Status Log
   const [campaigns, setCampaigns] = useState<NotificationCampaign[]>([]);
+  const [scheduledCampaigns, setScheduledCampaigns] = useState<Array<{id:string;title:string;scheduledAt:string;status:string;recipientCount:number;deliveredCount:number;failedCount:number}>>([]);
   const [campaignsLoading, setCampaignsLoading] = useState(true);
   const [expandedCampaignId, setExpandedCampaignId] = useState<string | null>(null);
   const [deliveries, setDeliveries] = useState<CampaignDelivery[]>([]);
@@ -103,6 +104,37 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
       cancelled = true;
     };
   }, [canReadRecipients]);
+
+  useEffect(() => {
+    if (!canSendMessages) {
+      setScheduledCampaigns([]);
+      return;
+    }
+    return onSnapshot(
+      collection(db, 'scheduledNotificationCampaigns'),
+      (snapshot) => {
+        const rows = snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as {
+          id:string; title:string; scheduledAt:string; status:string;
+          recipientCount:number; deliveredCount:number; failedCount:number;
+        }));
+        rows.sort((a,b) => Date.parse(a.scheduledAt)-Date.parse(b.scheduledAt));
+        setScheduledCampaigns(rows);
+      },
+      () => setFeedback('تعذر تحميل قائمة الرسائل المجدولة.')
+    );
+  }, [canSendMessages]);
+
+  const cancelScheduledCampaign = async (campaignId: string) => {
+    try {
+      await updateDoc(doc(db, 'scheduledNotificationCampaigns', campaignId), {
+        status: 'cancelled',
+        updatedAt: new Date().toISOString(),
+      });
+      setFeedback('تم إلغاء جدولة الرسالة.');
+    } catch {
+      setFeedback('تعذر إلغاء الجدولة. تحقق من الصلاحيات أو حالة الاتصال.');
+    }
+  };
 
   useEffect(() => {
     if (!canSendMessages) {
@@ -637,6 +669,41 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
           >
             {feedback}
           </p>
+        )}
+      </div>
+
+      {/* Scheduled campaigns */}
+      <div className="rounded-3xl border border-[#C9A96B]/20 bg-[#242424] p-5 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-[#DFC89B]">
+            <Clock size={18} />
+            <h3 className="font-semibold text-white">الرسائل المجدولة</h3>
+          </div>
+          <span className="text-xs text-[#9A9A96]">{scheduledCampaigns.filter((item) => item.status === 'scheduled').length} بانتظار الإرسال</span>
+        </div>
+        {scheduledCampaigns.length === 0 ? (
+          <p className="py-7 text-center text-xs text-[#9A9A96]">لا توجد رسائل مجدولة حاليًا.</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {scheduledCampaigns.map((item) => (
+              <article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#171717] p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-white">{item.title}</p>
+                  <p className="mt-1 text-[11px] text-[#9A9A96]">
+                    {formatNotificationDateTime(item.scheduledAt)} · {item.recipientCount} مستلم
+                  </p>
+                  <p className="mt-1 text-[10px] text-[#DFC89B]">
+                    {item.status === 'scheduled' ? 'بانتظار موعد الإرسال' : item.status === 'sent' ? 'تم الإرسال' : item.status === 'cancelled' ? 'تم الإلغاء' : item.status}
+                  </p>
+                </div>
+                {item.status === 'scheduled' && (
+                  <button type="button" onClick={() => void cancelScheduledCampaign(item.id)} className="rounded-lg border border-rose-400/30 px-3 py-2 text-[11px] text-rose-300 hover:bg-rose-400/10">
+                    إلغاء الجدولة
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
         )}
       </div>
 
