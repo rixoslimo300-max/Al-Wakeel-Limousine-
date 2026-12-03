@@ -626,6 +626,35 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    function isValidBookingPaymentAuditPayload() {
+      let data = request.resource.data;
+      let bookingPath = /databases/$(database)/documents/bookings/$(data.bookingId);
+      return data.keys().hasAll([
+          'bookingId', 'previousStatus', 'newStatus', 'changedAt', 'changedByUid', 'changedByEmail'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'previousStatus', 'newStatus', 'changedAt', 'changedByUid', 'changedByEmail'
+        ]) &&
+        data.bookingId is string && data.bookingId.size() > 0 && data.bookingId.size() <= 128 &&
+        data.previousStatus in ['unpaid', 'cash_collected'] &&
+        data.newStatus in ['unpaid', 'cash_collected'] &&
+        data.previousStatus != data.newStatus &&
+        data.changedAt is string && data.changedAt.size() >= 10 && data.changedAt.size() <= 40 &&
+        data.changedByUid == request.auth.uid &&
+        data.changedByEmail == request.auth.token.email &&
+        exists(bookingPath) &&
+        get(bookingPath).data.paymentStatus == data.previousStatus &&
+        existsAfter(bookingPath) &&
+        getAfter(bookingPath).data.paymentStatus == data.newStatus;
+    }
+
+    match /bookingPaymentAudit/{auditId} {
+      allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
+      allow create: if isValidId(auditId) && hasPermission('bookings.manage') &&
+        isValidBookingPaymentAuditPayload();
+      allow update, delete: if false;
+    }
+
     match /bookingOperations/{bookingId} {
       allow get, list: if hasPermission('bookings.read') || hasPermission('bookings.manage');
       allow create: if isValidId(bookingId) && hasPermission('bookings.manage') &&
