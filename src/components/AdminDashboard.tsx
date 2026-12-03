@@ -483,6 +483,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (currentBooking.status === 'completed' || currentBooking.status === 'cancelled') {
           throw new Error('لا يمكن تخصيص موارد لرحلة مكتملة أو ملغاة.');
         }
+        if (
+          currentBooking.status === 'in_progress' &&
+          (actualPreviousVehicleId !== nextFleetVehicleId || actualPreviousDriverId !== nextDriverId)
+        ) {
+          throw new Error('الرحلة بدأت بالفعل؛ لا يمكن تغيير السيارة أو السائق بعد بدء التنفيذ.');
+        }
 
         const reads = await Promise.all([
           nextVehicleRef ? transaction.get(nextVehicleRef) : Promise.resolve(null),
