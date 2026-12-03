@@ -15,7 +15,7 @@ async function accessToken(env) {
   const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const now = Math.floor(Date.now()/1000);
   const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
-  const claim = b64url(JSON.stringify({iss:account.client_email,sub:account.client_email,aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600,scope:"https://www.googleapis.com/auth/datastore"}));
+  const claim = b64url(JSON.stringify({iss:account.client_email,sub:account.client_email,aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600,scope:"https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging"}));
   const unsigned = header+"."+claim;
   const key = await crypto.subtle.importKey("pkcs8",decodePem(account.private_key),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
@@ -63,6 +63,63 @@ function hash(value) {
   }).join("");
 }
 function strField(value){return {stringValue:String(value??"")};}
+async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
+  const tokens = await listDocuments(env, accessToken, "fcmTokens");
+  const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+  let sent = 0;
+  for (const target of targets) {
+    const fcmToken = val(target, "token");
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: fcmToken,
+          notification: { title: String(title).slice(0, 120), body: String(body).slice(0, 2000) },
+          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? "")])),
+          webpush: {
+            headers: { Urgency: "high" },
+            notification: {
+              icon: "/pwa-192x192.png",
+              badge: "/brand-app-icon.svg",
+              tag: String(data.eventId || data.bookingId || "alwakeel-notification"),
+              renotify: true
+            },
+            fcmOptions: { link: String(data.url || "/") }
+          }
+        }
+      })
+    });
+    if (response.ok) sent++;
+    else {
+      const errorText = await response.text();
+      console.error("FCM delivery failed", { uid, status: response.status, error: errorText.slice(0, 300) });
+    }
+  }
+  return { targets: targets.length, sent };
+}
+async function processPushQueue(env, accessToken) {
+  const docs = await listDocuments(env, accessToken, "pushQueue");
+  for (const doc of docs) {
+    const fields = doc.fields || {};
+    if (val(doc, "status") !== "pending") continue;
+    const uid = val(doc, "targetUid");
+    const id = doc.name.split("/").pop();
+    if (!uid || !id) continue;
+    const result = await sendPushToUid(env, accessToken, uid, val(doc, "title") || "الوكيل لخدمات الليموزين", val(doc, "body") || "لديك تحديث جديد", {
+      type: val(doc, "type") || "booking_received",
+      bookingId: val(doc, "bookingId") || "",
+      url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+      eventId: id
+    });
+    await patchDocument(env, accessToken, "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id), {
+      status: { stringValue: result.sent > 0 ? "sent" : "pending" },
+      attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
+      lastAttemptAt: { stringValue: new Date().toISOString() },
+      lastDeliveryCount: { integerValue: String(result.sent) }
+    });
+  }
+}
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -199,7 +256,7 @@ async function run(env) {
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
-  await processScheduledNotificationCampaigns(env,token);
+  await processScheduledNotificationCampaigns(env,token);\n  await processPushQueue(env,token);
   const now=Date.now();
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
