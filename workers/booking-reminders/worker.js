@@ -283,8 +283,7 @@ async function run(env) {
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
       const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"
 "+from+" ← "+to+"
-موعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"
-ملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+موعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
       await markBookingAlertDispatched(env,token,id,new Date().toISOString());
     }
