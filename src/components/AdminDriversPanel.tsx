@@ -37,7 +37,7 @@ export const AdminDriversPanel: React.FC<{ canManage?: boolean }> = ({ canManage
     setSaving(true); setError('');
     const id = editingId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `driver-${Date.now()}`);
     try {
-      await setDoc(doc(db, 'drivers', id), { id, name, phone, vehicleAssigned: form.vehicleAssigned.trim(), status: form.status }, { merge: true });
+      await setDoc(doc(db, 'drivers', id), { id, name, phone, vehicleAssigned: form.vehicleAssigned.trim(), status: form.status, assignedBookingId: drivers.find(driver => driver.id === id)?.assignedBookingId || '' }, { merge: true });
       reset();
     } catch (err) {
       setError(isOfflineOrNetworkError(err) ? 'لا يمكن الحفظ أثناء انقطاع الاتصال.' : 'فشل حفظ بيانات السائق. راجع صلاحية إدارة السائقين.');
