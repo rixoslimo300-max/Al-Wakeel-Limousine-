@@ -155,6 +155,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const isSuperAdmin = user?.email?.toLowerCase() === 'eyad.marine30@gmail.com' && user.emailVerified === true;
   const hasPermission = (permission: string) => isSuperAdmin || adminPermissions.includes('*') || adminPermissions.includes(permission);
   const canReadBookings = hasPermission('bookings.read') || hasPermission('bookings.manage');
+
+
+  const canManageBookings = hasPermission('bookings.manage');
+  const canManagePricing = hasPermission('pricing.manage');
+  const canManageFleet = hasPermission('fleet.manage');
+  const canManageDrivers = hasPermission('drivers.manage');
+  const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
+  const canManageAdmins = isSuperAdmin;
+  const canSendMessages = hasPermission('messages.send');
+  const canReadRecipients = hasPermission('members.read') || hasPermission('members.manage');
+  const isAdmin = isSuperAdmin || adminPermissions.length > 0;
+
   useEffect(() => {
     if (!selectedBooking?.id || !canReadBookings) {
       setPaymentAuditEntries([]);
@@ -189,15 +201,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     );
   }, [selectedBooking?.id, canReadBookings]);
 
-  const canManageBookings = hasPermission('bookings.manage');
-  const canManagePricing = hasPermission('pricing.manage');
-  const canManageFleet = hasPermission('fleet.manage');
-  const canManageDrivers = hasPermission('drivers.manage');
-  const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
-  const canManageAdmins = isSuperAdmin;
-  const canSendMessages = hasPermission('messages.send');
-  const canReadRecipients = hasPermission('members.read') || hasPermission('members.manage');
-  const isAdmin = isSuperAdmin || adminPermissions.length > 0;
 
   useEffect(() => {
     if (!isAdmin) {
