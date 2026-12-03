@@ -88,14 +88,6 @@ function decodeFirestoreValue(value) {
   if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k,v]) => [k,decodeFirestoreValue(v)]));
   return null;
 }
-function firestoreValue(value) {
-  if (value === null || value === undefined) return {nullValue:null};
-  if (typeof value === "string") return {stringValue:value};
-  if (typeof value === "boolean") return {booleanValue:value};
-  if (typeof value === "number") return Number.isInteger(value) ? {integerValue:String(value)} : {doubleValue:value};
-  if (Array.isArray(value)) return {arrayValue:{values:value.map(firestoreValue)}};
-  return {mapValue:{fields:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,firestoreValue(v)]))}};
-}
 async function createDocumentIfMissing(env,token,path,fields) {
   const result=await firestore(env,token,path,{method:"POST",body:JSON.stringify({fields})});
   return result.status===200 || result.status===409;
