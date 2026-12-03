@@ -14,7 +14,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { auth, collection, db, getDocs, isOfflineOrNetworkError, onSnapshot } from '../lib/firebase';
+import { auth, collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc } from '../lib/firebase';
 import {
   dispatchAdminNotificationCampaign,
   formatNotificationDateTime,
@@ -63,6 +63,8 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
   const [preview, setPreview] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sending, setSending] = useState(false);
+  const [scheduledAt, setScheduledAt] = useState('');
+  const [scheduling, setScheduling] = useState(false);
   const [feedback, setFeedback] = useState('');
 
   // Retry-safe campaign tracking
@@ -165,6 +167,59 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
     const selectedSet = new Set(selectedIds);
     return customers.filter((c) => selectedSet.has(c.id));
   }, [targetScope, customers, selectedIds]);
+
+  const executeSchedule = async () => {
+    const validation = validateNotificationDraft({ title, body, recipientIds: effectiveRecipients.map((r) => r.id) });
+    const timestamp = new Date(scheduledAt).getTime();
+    if (!canSendMessages || !canReadRecipients || !auth.currentUser?.uid || !validation.valid) {
+      setFeedback(validation.reason || 'أكمل البيانات المطلوبة وحدد المستلمين.');
+      return;
+    }
+    if (!scheduledAt || !Number.isFinite(timestamp) || timestamp < Date.now() + 60_000) {
+      setFeedback('اختر موعدًا مستقبليًا بعد دقيقة واحدة على الأقل.');
+      return;
+    }
+    setScheduling(true);
+    setFeedback('');
+    try {
+      const campaignId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `scheduled-${Date.now()}`;
+      const now = new Date().toISOString();
+      await setDoc(doc(db, 'scheduledNotificationCampaigns', campaignId), {
+        id: campaignId,
+        title: title.trim().slice(0, 120),
+        body: body.trim().slice(0, 2000),
+        category,
+        type: notificationType,
+        targetScope,
+        ...(targetRoute !== 'none' ? { targetRoute } : {}),
+        senderUid: auth.currentUser.uid,
+        senderEmail: auth.currentUser.email || '',
+        recipients: effectiveRecipients.map((recipient) => ({
+          id: recipient.id,
+          displayName: (recipient.displayName || 'عميل الوكيل').slice(0, 120),
+        })),
+        recipientCount: effectiveRecipients.length,
+        deliveredCount: 0,
+        failedCount: 0,
+        scheduledAt: new Date(timestamp).toISOString(),
+        status: 'scheduled',
+        createdAt: now,
+        updatedAt: now,
+      });
+      setFeedback(`تم حفظ الحملة وجدولة إرسالها في ${new Date(timestamp).toLocaleString('ar-EG')}.`);
+      setScheduledAt('');
+      setSelectedIds([]);
+      setTitle('');
+      setBody('');
+      setPreview(false);
+    } catch (error) {
+      setFeedback(isOfflineOrNetworkError(error) ? 'تعذر حفظ الجدولة بسبب انقطاع الاتصال.' : 'تعذر حفظ الحملة المجدولة. راجع صلاحية جدولة الرسائل.');
+    } finally {
+      setScheduling(false);
+    }
+  };
 
   const handleModeChange = (mode: TargetAudienceMode) => {
     setTargetScope(mode);
@@ -473,7 +528,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                   onChange={(e) => setBody(e.target.value)}
                   maxLength={2000}
                   rows={6}
-                  placeholder="اكتب الإشعار الذي سيصل فورًا داخل حساب المستخدم..."
+                  placeholder="اكتب محتوى الإشعار الذي سيصل داخل حساب المستخدم..."
                   className="mt-2 w-full rounded-xl border border-[#C9A96B]/25 bg-[#101010] p-3 text-sm text-white outline-none focus:border-[#C9A96B]"
                 />
               </label>
@@ -487,6 +542,26 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                   <Eye size={15} />
                   {preview ? 'إخفاء المعاينة' : 'معاينة الإشعار'}
                 </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="text-xs text-[#DFC89B]">موعد الإرسال
+                    <input
+                      type="datetime-local"
+                      value={scheduledAt}
+                      onChange={(e) => setScheduledAt(e.target.value)}
+                      className="mt-1 block min-h-10 rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3 text-xs text-white"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={scheduling || sending || !effectiveRecipients.length || !title.trim() || !body.trim() || !scheduledAt}
+                    onClick={() => void executeSchedule()}
+                    className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-[#C9A96B]/45 px-4 text-xs font-bold text-[#DFC89B] disabled:opacity-40"
+                  >
+                    <Clock size={15} />
+                    {scheduling ? 'جارٍ حفظ الجدولة...' : 'جدولة الإرسال'}
+                  </button>
+                </div>
 
                 {failedIds.length > 0 && activeCampaignId ? (
                   <button
