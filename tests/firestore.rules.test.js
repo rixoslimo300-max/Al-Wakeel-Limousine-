@@ -1028,19 +1028,14 @@ describe("Private fleet and trip operations rules", () => {
       newStatus: "unpaid",
     }));
 
-    const forgedBatch = writeBatch(managerDb());
-    forgedBatch.update(doc(managerDb(), "bookings/payment-audit-booking"), {
-      paymentStatus: "unpaid",
-    });
-    forgedBatch.set(doc(managerDb(), "bookingPaymentAudit/payment-audit-forged"), {
+    await assertFails(setDoc(doc(managerDb(), "bookingPaymentAudit/payment-audit-forged"), {
       bookingId: "payment-audit-booking",
       previousStatus: "cash_collected",
       newStatus: "unpaid",
       changedAt: "2026-12-03T12:05:00.000Z",
       changedByUid: "manager-uid",
       changedByEmail: "manager@example.com",
-    });
-    await assertSucceeds(forgedBatch.commit());
+    }));
   });
 
   it("enforces booking status lifecycle transitions and requires a complete assignment before starting", async () => {
