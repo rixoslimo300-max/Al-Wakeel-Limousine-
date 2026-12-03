@@ -567,6 +567,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           currentBooking.finalAgreedPrice !== finalPriceInput ||
           (currentBooking.priceNotes || '') !== priceNotesInput;
         const actualStatusChanged = currentBooking.status !== nextStatus;
+        const previousPaymentStatus = currentBooking.paymentStatus || 'unpaid';
+        const actualPaymentStatusChanged = previousPaymentStatus !== paymentStatusInput;
         const shouldNotifyCustomer = Boolean(
           currentBooking.customerId &&
           auth.currentUser?.uid &&
@@ -584,6 +586,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           assignmentStatus: resolvedAssignmentStatus,
           ...(shouldNotifyCustomer ? { notificationRevision: nextNotificationRevision } : {}),
         });
+        if (actualPaymentStatusChanged) {
+          const paymentAuditRef = doc(collection(db, 'bookingPaymentAudit'));
+          transaction.set(paymentAuditRef, {
+            bookingId,
+            previousStatus: previousPaymentStatus,
+            newStatus: paymentStatusInput,
+            changedAt: now,
+            changedByUid: auth.currentUser?.uid || '',
+            changedByEmail: auth.currentUser?.email || '',
+          });
+        }
         if (shouldNotifyCustomer) {
           const senderUid = auth.currentUser!.uid;
           const eventKey = `booking:${bookingId}:operation:${nextNotificationRevision}`;
