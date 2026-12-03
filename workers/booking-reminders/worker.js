@@ -126,7 +126,11 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const fields={adminUid:strField(adminUid),bookingId:strField(bookingId),type:strField(eventKey),title:strField(title),body:strField(body),createdAt:strField(new Date().toISOString()),read:{booleanValue:false},eventKey:strField(eventKey)};
   const result=await firestore(env,token,"/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+id,{method:"POST",body:JSON.stringify({fields})});
-  return result.status===200;
+  const created = result.status===200;
+  if (created) {
+    await sendPushToUid(env, token, adminUid, title, body, { type: eventKey, bookingId, url: "/admin", eventId: id });
+  }
+  return created;
 }
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
