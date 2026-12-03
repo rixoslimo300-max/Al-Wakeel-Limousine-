@@ -35,6 +35,24 @@ export interface NotificationContextValue {
   retryConnection: () => void;
 }
 
+function playNotificationTone(audio: AudioContext): void {
+  const startAt = audio.currentTime;
+  [880, 1174].forEach((frequency, index) => {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const noteStart = startAt + index * 0.14;
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, noteStart);
+    gain.gain.setValueAtTime(0.0001, noteStart);
+    gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.18);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(noteStart);
+    oscillator.stop(noteStart + 0.19);
+  });
+}
+
 const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -53,12 +71,14 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const knownIdsRef = useRef<Set<string>>(new Set());
   const audioContextRef = useRef<AudioContext | null>(null);
   const soundPlayedIdsRef = useRef<Set<string>>(new Set());
+  const latestNotificationRef = useRef<UserNotification | null>(null);
+  latestNotificationRef.current = latestLiveNotification;
 
   const isRegisteredUser = Boolean(user && !user.isAnonymous);
 
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, (currentUser) => {
-      const nextUid = currentUser && !currentUser.isAnonymous ? currentUser.uid : null;
+      const nextUid = currentUser ? currentUser.uid : null;
       if (activeUidRef.current !== nextUid) {
         activeUidRef.current = nextUid;
         initialSnapshotDoneRef.current = false;
@@ -83,8 +103,15 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       if (!audioContextRef.current && typeof window !== 'undefined' && window.AudioContext) {
         audioContextRef.current = new window.AudioContext();
       }
-      if (audioContextRef.current?.state === 'suspended') {
-        void audioContextRef.current.resume().catch(() => undefined);
+      const audio = audioContextRef.current;
+      if (audio?.state === 'suspended') {
+        void audio.resume().then(() => {
+          const pending = latestNotificationRef.current;
+          if (pending && audio.state === 'running' && !soundPlayedIdsRef.current.has(pending.id)) {
+            playNotificationTone(audio);
+            soundPlayedIdsRef.current.add(pending.id);
+          }
+        }).catch(() => undefined);
       }
     };
     window.addEventListener('pointerdown', unlockAudio);
@@ -99,22 +126,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const notification = latestLiveNotification;
     const audio = audioContextRef.current;
     if (!notification || !audio || audio.state !== 'running' || soundPlayedIdsRef.current.has(notification.id)) return;
+    playNotificationTone(audio);
     soundPlayedIdsRef.current.add(notification.id);
-    const startAt = audio.currentTime;
-    [880, 1174].forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const noteStart = startAt + index * 0.14;
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency, noteStart);
-      gain.gain.setValueAtTime(0.0001, noteStart);
-      gain.gain.exponentialRampToValueAtTime(0.12, noteStart + 0.025);
-      gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.18);
-      oscillator.connect(gain);
-      gain.connect(audio.destination);
-      oscillator.start(noteStart);
-      oscillator.stop(noteStart + 0.19);
-    });
   }, [latestLiveNotification]);
 
   useEffect(() => {
@@ -134,7 +147,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, []);
 
   useEffect(() => {
-    if (!user || user.isAnonymous) {
+    if (!user) {
       setNotifications([]);
       setLoading(false);
       setError(null);
