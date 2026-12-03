@@ -822,25 +822,29 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const customerNotificationBody = preparedSubmission.mode === 'daily_rental'
         ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
         : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
-      await setDoc(
-        doc(db, 'customers', customerId, 'inbox', bookingNotificationId),
-        {
-          title: 'تم استلام طلب الحجز',
-          body: customerNotificationBody,
-          category: 'booking',
-          type: 'booking_received',
-          bookingId: preparedSubmission.bookingId,
-          createdAt,
-          senderUid: customerId,
-          isRead: false,
-          openedAt: null,
-          readAt: null,
-          targetScope: 'booking_event',
-          targetRoute: 'my-bookings',
-          dedupeKey: `booking-received:${preparedSubmission.bookingId}`,
-        },
-        { merge: true }
-      );
+      try {
+        const customerInboxRef = doc(db, 'customers', customerId, 'inbox', bookingNotificationId);
+        const existingCustomerNotice = await getDocFromServer(customerInboxRef);
+        if (!existingCustomerNotice.exists()) {
+          await setDoc(customerInboxRef, {
+            title: 'تم استلام طلب الحجز',
+            body: customerNotificationBody,
+            category: 'booking',
+            type: 'booking_received',
+            bookingId: preparedSubmission.bookingId,
+            createdAt,
+            senderUid: customerId,
+            isRead: false,
+            openedAt: null,
+            readAt: null,
+            targetScope: 'booking_event',
+            targetRoute: 'my-bookings',
+            dedupeKey: 'booking-received:' + preparedSubmission.bookingId,
+          });
+        }
+      } catch (notificationError) {
+        console.warn('Booking saved, but customer inbox notification could not be created:', notificationError);
+      }
 
       // A confirmed booking must not be restored as an unfinished draft later
       // in the same browser session. Keep the draft only when persistence fails.
