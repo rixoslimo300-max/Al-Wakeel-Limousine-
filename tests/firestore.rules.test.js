@@ -538,6 +538,34 @@ describe("Super Admin controlled admin registry", () => {
     }));
   });
 
+  it("allows terminal booking cleanup to clear legacy embedded assignment fields only", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/legacy-assignment"), {
+        ...validBooking(),
+        status: "confirmed",
+        assignmentStatus: "assigned",
+        assignedFleetVehicleId: "fleet-001",
+        assignedVehicleModel: "Soueast S07",
+        assignedVehiclePlate: "س ع د 1234",
+        assignedDriverId: "driver-001",
+        assignedDriverName: "Test Driver",
+      });
+    });
+
+    await assertSucceeds(updateDoc(doc(verifiedAdminDb(), "bookings/legacy-assignment"), {
+      status: "completed",
+      assignmentStatus: "unassigned",
+      assignedFleetVehicleId: "",
+      assignedVehicleModel: "",
+      assignedVehiclePlate: "",
+      assignedDriverId: "",
+      assignedDriverName: "",
+    }));
+    await assertFails(updateDoc(doc(verifiedAdminDb(), "bookings/legacy-assignment"), {
+      assignedVehiclePlate: "س ع د 9999",
+    }));
+  });
+
   it("allows notification revisions to advance once and rejects jumps, resets, or customer edits", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/revision-guard"), validBooking());
