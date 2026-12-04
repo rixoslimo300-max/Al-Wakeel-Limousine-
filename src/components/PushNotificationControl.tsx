@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { enablePushNotifications, isPushMessagingSupported, listenForForegroundPush, requestAdminPushTest } from '../lib/firebaseMessaging';
+import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush, requestAdminPushTest } from '../lib/firebaseMessaging';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
@@ -70,8 +70,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     setTestBusy(true);
     setMessage('جارٍ إرسال إشعار تجريبي إلى هذا الجهاز فقط...');
     try {
-      await requestAdminPushTest();
-      setMessage('قبلت Firebase الإشعار التجريبي لهذا الجهاز. تحقّق من ظهوره على الشاشة.');
+      const result = await requestAdminPushTest();
+      setMessage(result === 'displayed'
+        ? 'تم تأكيد أن المتصفح نفّذ عرض الإشعار على هذا الجهاز.'
+        : 'قبلت Firebase الإشعار، لكن لم يصل تأكيد من الجهاز بأن المتصفح نفّذ عرضه.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر إرسال الإشعار التجريبي.');
     } finally {
@@ -137,8 +139,10 @@ export const PushForegroundListener: React.FC = () => {
       if (!active || !supported) return;
       const stop = await listenForForegroundPush(async (payload) => {
         if (!active || Notification.permission !== 'granted') return;
-        const title = payload.notification?.title || 'الوكيل لخدمات الليموزين';
-        const body = payload.notification?.body || 'لديك تحديث جديد';
+        const title = payload.notification?.title ||
+          (typeof payload.data?.title === 'string' ? payload.data.title : 'الوكيل لخدمات الليموزين');
+        const body = payload.notification?.body ||
+          (typeof payload.data?.body === 'string' ? payload.data.body : 'لديك تحديث جديد');
         const targetUrl = typeof payload.data?.url === 'string' ? payload.data.url : '/';
         try {
           const registration = await navigator.serviceWorker.ready;
@@ -150,6 +154,9 @@ export const PushForegroundListener: React.FC = () => {
             tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
             data: { url: targetUrl },
           });
+          if (typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
+            await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
+          }
         } catch (error) {
           console.error('[Push] Foreground notification display failed:', error);
         }
