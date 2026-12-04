@@ -68,7 +68,6 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           badge: '/brand-app-icon.svg',
           tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
           data: { url: targetUrl },
-          renotify: true,
         });
       } catch (error) {
         console.error('[Push] Foreground notification display failed:', error);
