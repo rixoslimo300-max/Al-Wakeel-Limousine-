@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, doc, setDoc, getDocFromServer } from '../lib/firebase';
+import { db, auth, signInAnonymously, collection, doc, setDoc } from '../lib/firebase';
 import {
   X,
   Calendar,
@@ -671,11 +671,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         serviceCategoryLabel: pkg.titleAr, pricingType: 'fixed', assignmentStatus: 'unassigned',
       };
     }
-    const bookingRef = doc(db, 'bookings', bookingId);
-    const existingBooking = await getDocFromServer(bookingRef);
-    if (existingBooking.exists()) {
-      if (existingBooking.data().customerId !== customerId) throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
-    } else await setDoc(bookingRef, bookingRecord);
+    // bookingId is generated once per submission and is unique. Create directly:
+    // customer rules intentionally do not allow reading arbitrary booking documents.
+    await setDoc(doc(db, 'bookings', bookingId), bookingRecord);
 
     const notificationId = `booking_received_${bookingId}`;
     const notificationBody = mode === 'daily_rental'
@@ -683,8 +681,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
     try {
       const inboxRef = doc(db, 'customers', customerId, 'inbox', notificationId);
-      const existingInbox = await getDocFromServer(inboxRef);
-      if (!existingInbox.exists()) await setDoc(inboxRef, {
+      await setDoc(inboxRef, {
         title: 'تم استلام طلب الحجز', body: notificationBody, category: 'booking',
         type: 'booking_received', bookingId, createdAt, senderUid: customerId,
         isRead: false, openedAt: null, readAt: null, targetScope: 'booking_event',
@@ -693,8 +690,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) { console.warn('Booking saved, but inbox notification failed:', error); }
     try {
       const pushRef = doc(db, 'pushQueue', notificationId);
-      const existingPush = await getDocFromServer(pushRef);
-      if (!existingPush.exists()) await setDoc(pushRef, {
+      await setDoc(pushRef, {
         targetUid: customerId, bookingId, title: 'تم استلام طلب الحجز', body: notificationBody,
         type: 'booking_received', targetRoute: 'my-bookings', createdAt, status: 'pending', attempts: 0,
       });
