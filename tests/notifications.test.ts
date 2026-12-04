@@ -198,9 +198,9 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
 
 test('claims admin push test requests atomically before sending and distinguishes FCM acceptance from device display', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /currentDocument\\.updateTime=/);
+  assert.match(worker, /currentDocument\.updateTime=/);
   assert.match(worker, /status === "processing"/);
-  assert.match(worker, /10 \\* 60 \\* 1000/);
+  assert.match(worker, /10 \* 60 \* 1000/);
   const claimIndex = worker.indexOf('claimAdminPushTestRequest(env, token, doc, requestPath)');
   const sendIndex = worker.indexOf('https://fcm.googleapis.com/v1/projects/', claimIndex);
   assert.ok(claimIndex >= 0, 'push test handler must claim each request');
