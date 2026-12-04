@@ -1,42 +1,41 @@
 # Firebase Google Authentication on Cloudflare Pages
 
-The application now uses a same-origin Firebase Auth helper proxy and redirect-based Google authentication on the production, development, and dedicated PR test hostnames:
+## Current production configuration
 
-- Production: `al-wakeel-limousine.pages.dev`
-- Development: `ai-development.al-wakeel-limousine.pages.dev`
-- Dedicated PR test host: `fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev`
+- Cloudflare Pages project: `wakeel-limousine`
+- Stable production origin: `https://wakeel-limousine.pages.dev`
+- Firebase project: `gen-lang-client-0549936851`
+- Firebase Auth domain in app config: `gen-lang-client-0549936851.firebaseapp.com`
+- Client flow: Firebase `signInWithPopup` / `linkWithPopup` using the canonical Firebase authDomain (not a same-origin redirect proxy).
 
-## Required one-time console configuration
+## Required Firebase Console configuration
 
-These settings are external to this repository and must be completed before testing the redirect flow on any of the listed hostnames.
+Firebase Console → Authentication → Settings → Authorized domains must include the exact app hostname:
 
-1. In Firebase Console → Authentication → Settings → Authorized domains, add:
-   - `al-wakeel-limousine.pages.dev`
-   - `ai-development.al-wakeel-limousine.pages.dev`
-   - `fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev`
-2. In the Google OAuth 2.0 Web client used by this Firebase project, preserve the existing Firebase callback URI and add all three:
-   - `https://al-wakeel-limousine.pages.dev/__/auth/handler`
-   - `https://ai-development.al-wakeel-limousine.pages.dev/__/auth/handler`
-   - `https://fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev/__/auth/handler`
-3. Do not remove the existing `https://gen-lang-client-0549936851.firebaseapp.com/__/auth/handler` URI.
+- `wakeel-limousine.pages.dev`
 
-## Why the Pages Function is required
+Keep the project's default Firebase auth domain as well:
 
-Firebase redirect authentication on a non-Firebase host can fail in browsers that partition or block third-party storage. The Pages Function at `/__/auth/*` transparently proxies the Firebase helper endpoints on the app's own origin. It forwards request methods, query strings, headers and request bodies; it is not an HTTP redirect.
+- `gen-lang-client-0549936851.firebaseapp.com`
+
+The earlier hostname `al-wakeel-limousine.pages.dev` in legacy notes is not the current Pages project hostname and must not be relied on as the production domain. If that older hostname is still used as a separate live site, authorize it only if intended.
+
+Google provider must be enabled in Firebase Authentication → Sign-in method. Its configured OAuth web client must be the one managed/selected by Firebase for this project and retain the Firebase callback:
+
+- `https://gen-lang-client-0549936851.firebaseapp.com/__/auth/handler`
+
+Do not add Pages callback URIs for the current popup/canonical-authDomain flow unless switching deliberately to a first-party redirect architecture.
 
 ## Account and booking behavior
 
-- Anonymous users are linked to Google with `linkWithRedirect`, preserving the same Firebase UID and therefore the existing Firestore booking ownership.
-- If the Google credential already belongs to another Firebase account, linking is not possible. The user must explicitly choose whether to switch to the existing account. That switch does not silently migrate or delete bookings owned by the anonymous UID.
-- The popup flow remains available on unstable Cloudflare preview hostnames and local development, where the host-specific OAuth callback has not been configured.
+- Anonymous users are linked to Google with `linkWithPopup`, preserving the same Firebase UID and booking ownership.
+- If the Google credential already belongs to another Firebase account, linking can fail with a credential-in-use error; do not silently migrate bookings.
+- Preview/local hosts may require their own authorized-domain entry if Firebase rejects them.
 
 ## Validation
 
-After the console configuration is complete, test the PR preview hostname first. It uses the same production Firebase project, so do not create a dummy booking; verify the redirect and UID continuity with a guest session that has no production bookings. Then test the stable development hostname after its code branch has received the reviewed change:
-1. Create a guest booking.
-2. Choose Google account linking.
-3. Complete the Google flow and return to the same hostname.
-4. Confirm the user is no longer anonymous and retains the same UID.
-5. Confirm the booking remains visible under that account.
-6. Test the existing-account conflict path and verify the guest booking remains owned by the guest UID unless a separately designed migration is approved.
-7. Repeat on production only after the development test succeeds.
+1. Confirm the production hostname is listed under Authorized domains.
+2. Confirm Google provider is enabled and OAuth client configuration is valid.
+3. On production, verify sign-in completes and `auth.currentUser.isAnonymous` becomes false.
+4. For anonymous linking, verify UID remains unchanged and existing booking records remain visible.
+5. Capture exact Firebase `error.code` and message for any failure; never replace it with a generic diagnostic during investigation.
