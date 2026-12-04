@@ -72,7 +72,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     try {
       const result = await requestAdminPushTest();
       setMessage(result === 'displayed'
-        ? 'تم تأكيد أن المتصفح نفّذ عرض الإشعار على هذا الجهاز.'
+        ? 'أكد المتصفح تنفيذ طلب عرض الإشعار على هذا الجهاز؛ وقد يتأثر ظهوره الفعلي بإعدادات النظام.'
         : 'قبلت Firebase الإشعار، لكن لم يصل تأكيد من الجهاز بأن المتصفح نفّذ عرضه.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر إرسال الإشعار التجريبي.');
