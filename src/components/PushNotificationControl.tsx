@@ -129,14 +129,14 @@ export const PushForegroundListener: React.FC = () => {
   useEffect(() => onAuthStateChanged(auth, setUser), []);
 
   useEffect(() => {
-    if (!user || user.isAnonymous || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (!user || user.isAnonymous || typeof Notification === 'undefined') return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
     void isPushMessagingSupported().then(async (supported) => {
       if (!active || !supported) return;
       const stop = await listenForForegroundPush(async (payload) => {
-        if (!active) return;
+        if (!active || Notification.permission !== 'granted') return;
         const title = payload.notification?.title || 'الوكيل لخدمات الليموزين';
         const body = payload.notification?.body || 'لديك تحديث جديد';
         const targetUrl = typeof payload.data?.url === 'string' ? payload.data.url : '/';
