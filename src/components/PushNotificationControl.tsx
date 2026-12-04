@@ -70,7 +70,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     setTestBusy(true);
     setMessage('جارٍ إرسال إشعار تجريبي إلى هذا الجهاز فقط...');
     try {
-      const result = await requestAdminPushTest();
+      const result = await requestAdminPushTest((stage) => setMessage(stage));
       setMessage(result === 'displayed'
         ? 'أكد المتصفح تنفيذ طلب عرض الإشعار على هذا الجهاز؛ وقد يتأثر ظهوره الفعلي بإعدادات النظام.'
         : 'قبلت Firebase الإشعار، لكن لم يصل تأكيد من الجهاز بأن المتصفح نفّذ عرضه.');

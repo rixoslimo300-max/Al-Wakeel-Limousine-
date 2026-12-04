@@ -4,6 +4,18 @@ import { auth, db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updat
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 
+function withTimeout<T>(operation: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    operation,
+    new Promise<T>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error(message)), timeoutMs);
+    }),
+  ]).finally(() => {
+    if (timeoutId) clearTimeout(timeoutId);
+  });
+}
+
 async function tokenDocumentId(uid: string, token: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const suffix = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -45,7 +57,7 @@ export async function enablePushNotifications(): Promise<void> {
 }
 
 
-export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> {
+export async function requestAdminPushTest(onStage?: (message: string) => void): Promise<'displayed' | 'accepted'> {
   const user = auth.currentUser;
   if (!user) throw new Error('سجّل الدخول بحساب الإدارة أولًا.');
   if (!VAPID_KEY?.trim()) throw new Error('إعداد مفتاح إشعارات الويب غير مكتمل.');
@@ -53,9 +65,19 @@ export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> 
     throw new Error('فعّل إذن إشعارات الهاتف على هذا الجهاز أولًا.');
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  onStage?.('جارٍ فحص تسجيل خدمة الإشعارات في المتصفح...');
+  const registration = await withTimeout(
+    navigator.serviceWorker.ready,
+    12000,
+    'توقف المتصفح أثناء تجهيز خدمة الإشعارات (Service Worker). لم يُرسل طلب الاختبار إلى الخادم.'
+  );
+  onStage?.('خدمة الإشعارات جاهزة؛ جارٍ التحقق من تسجيل هذا الجهاز...');
   const messaging = getMessaging(getApp());
-  const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+  const token = await withTimeout(
+    getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
+    20000,
+    'استغرق Firebase وقتًا أطول من اللازم للتحقق من تسجيل الجهاز. لم يبدأ إرسال الاختبار.'
+  );
   if (!token) throw new Error('لم يتم العثور على رمز هذا الجهاز.');
   const tokenId = await tokenDocumentId(user.uid, token);
   const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
@@ -63,14 +85,20 @@ export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> 
     .replace(/=+$/g, '')
     .replaceAll('+', '-')
     .replaceAll('/', '_');
-  const requestRef = await addDoc(collection(db, 'adminPushTestRequests'), {
-    uid: user.uid,
-    tokenDocumentId: tokenId,
-    createdAt: new Date().toISOString(),
-    status: 'pending',
-    receiptNonce
-  });
+  onStage?.('تم التحقق من الجهاز؛ جارٍ إنشاء طلب اختبار آمن...');
+  const requestRef = await withTimeout(
+    addDoc(collection(db, 'adminPushTestRequests'), {
+      uid: user.uid,
+      tokenDocumentId: tokenId,
+      createdAt: new Date().toISOString(),
+      status: 'pending',
+      receiptNonce
+    }),
+    20000,
+    'لم يؤكد Firestore إنشاء طلب الاختبار خلال 20 ثانية. قد يكون الطلب سُجل بالفعل؛ لا تكرر الاختبار فورًا.'
+  );
 
+  onStage?.('تم تسجيل الطلب؛ جارٍ انتظار رد خادم الإشعارات...');
   return await new Promise<'displayed' | 'accepted'>((resolve, reject) => {
     let settled = false;
     let acceptedByFcm = false;
@@ -97,6 +125,7 @@ export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> 
       const result = snapshot.data();
       if (result.status === 'sent') {
         acceptedByFcm = true;
+        onStage?.('قبلت Firebase الطلب؛ جارٍ انتظار تأكيد المتصفح على عرض الإشعار...');
       } else if (result.status === 'displayed') {
         finish('displayed');
       } else if (result.status === 'failed') {

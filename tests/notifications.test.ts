@@ -230,3 +230,16 @@ test('uses one data-only notification path and records a nonce-protected display
   assert.match(rules, /request\.resource\.data\.displayReceiptNonce == resource\.data\.receiptNonce/);
   assert.match(rules, /hasOnly\(\['status', 'displayedAt', 'displayMode', 'displayReceiptNonce'\]\)/);
 });
+
+
+test('bounds every push-test preflight stage and reports progress instead of leaving the UI busy forever', () => {
+  const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+
+  assert.match(messagingClient, /function withTimeout<T>/);
+  assert.match(messagingClient, /navigator\.serviceWorker\.ready,[\s\S]*?12000/);
+  assert.match(messagingClient, /getToken\([\s\S]*?20000/);
+  assert.match(messagingClient, /addDoc\([\s\S]*?20000/);
+  assert.match(messagingClient, /onStage\?\.\(/);
+  assert.match(pushControl, /requestAdminPushTest\(\(stage\) => setMessage\(stage\)\)/);
+});
