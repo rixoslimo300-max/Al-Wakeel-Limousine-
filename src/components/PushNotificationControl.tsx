@@ -69,7 +69,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           : enabled
             ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات.'
             : (typeof Notification !== 'undefined' && Notification.permission === 'granted'
-              ? 'الإذن مسموح؛ اضغط لتسجيل هذا الجهاز لاستقبال التنبيهات.'
+              ? 'الإذن متاح؛ اضغط لتفعيل التنبيهات على هذا الجهاز.'
               : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
 
   return (
@@ -87,7 +87,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
         <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
-          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'السماح بالإشعارات'}
+          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل التنبيهات'}
         </button>
       )}
 
@@ -118,8 +118,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
                 </button>
               )}
               {permissionDenied && (
-                <button type="button" onClick={() => { setOnboardingOpen(false); }} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717]">
-                  فهمت
+                <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] disabled:opacity-60">
+                  {busy ? 'جارٍ التحقق…' : 'إعادة المحاولة بعد السماح'}
                 </button>
               )}
               <button type="button" onClick={() => { setOnboardingOpen(false); if (user) sessionStorage.setItem(`aw-push-dismissed-${user.uid}`, '1'); }} className="w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-[#B9B6AE] transition hover:bg-white/5">
