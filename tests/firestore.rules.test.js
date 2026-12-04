@@ -152,6 +152,42 @@ describe("Firestore booking rules", () => {
     }));
   });
 
+  it("allows an active admin to queue a push test only for their own device and read its result", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid",
+        email: "manager@example.com",
+        active: true,
+        permissions: ["bookings.read"],
+      });
+    });
+
+    const payload = {
+      uid: "manager-uid",
+      tokenDocumentId: "manager-uid_" + "a".repeat(48),
+      createdAt: "2026-12-04T17:00:00.000Z",
+      status: "pending",
+    };
+    const requestRef = doc(managerDb(), "adminPushTestRequests/push-test-manager");
+    await assertSucceeds(setDoc(requestRef, payload));
+    await assertSucceeds(getDoc(requestRef));
+    await assertFails(updateDoc(requestRef, { status: "sent" }));
+    await assertFails(deleteDoc(requestRef));
+
+    await assertFails(setDoc(doc(ownerDb(), "adminPushTestRequests/push-test-forged"), {
+      ...payload,
+      uid: OWNER_UID,
+    }));
+    await assertFails(setDoc(doc(managerDb(), "adminPushTestRequests/push-test-other-device"), {
+      ...payload,
+      tokenDocumentId: "other-user_" + "b".repeat(48),
+    }));
+    await assertFails(setDoc(doc(managerDb(), "adminPushTestRequests/push-test-extra-fields"), {
+      ...payload,
+      token: "must not expose raw FCM tokens in test requests",
+    }));
+  });
+
   it("allows Van and Luxury categories for outbound and return trips", async () => {
     await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
       ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
