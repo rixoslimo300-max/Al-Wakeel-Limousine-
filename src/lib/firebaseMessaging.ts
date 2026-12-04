@@ -35,12 +35,17 @@ export async function enablePushNotifications(): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error('سجّل الدخول أولًا لتفعيل إشعارات الهاتف.');
   if (!VAPID_KEY?.trim()) throw new Error('إعداد مفتاح Web Push في Firebase لم يكتمل بعد.');
-  if (!(await isPushMessagingSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase Push.');
+  if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) {
+    throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
+  }
 
+  // Request browser permission immediately in the click's user-activation context.
+  // Device-token creation and Firestore registration happen only after permission is granted.
   const permission = Notification.permission === 'granted'
     ? 'granted'
     : await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('لم يتم منح إذن إشعارات الهاتف.');
+  if (!(await isPushMessagingSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase Push.');
 
   const registration = await navigator.serviceWorker.ready;
   const messaging = getMessaging(getApp());
