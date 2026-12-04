@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { enablePushNotifications, isPushMessagingSupported } from '../lib/firebaseMessaging';
+import { enablePushNotifications, isPushMessagingSupported, requestAdminPushTest } from '../lib/firebaseMessaging';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [supported, setSupported] = useState(false);
   const [supportChecked, setSupportChecked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [testBusy, setTestBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const autoRegisteredUid = useRef<string | null>(null);
@@ -63,6 +64,21 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     }
   };
 
+
+  const handleTestPush = async () => {
+    if (testBusy || !user || !enabled) return;
+    setTestBusy(true);
+    setMessage('جارٍ إرسال إشعار تجريبي إلى هذا الجهاز فقط...');
+    try {
+      await requestAdminPushTest();
+      setMessage('قبلت Firebase الإشعار التجريبي لهذا الجهاز. تحقّق من ظهوره على الشاشة.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر إرسال الإشعار التجريبي.');
+    } finally {
+      setTestBusy(false);
+    }
+  };
+
   const statusText = !user
     ? 'سجّل الدخول بحساب الإدارة أولًا لتسجيل هذا الجهاز.'
     : !configured
@@ -93,6 +109,12 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
           {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
+        </button>
+      )}
+      {enabled && user && (
+        <button type="button" disabled={testBusy} onClick={() => void handleTestPush()}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/50 px-3 py-2 text-[10px] font-bold text-[#DFC89B] disabled:opacity-50">
+          <BellRing size={13} />{testBusy ? 'جارٍ الاختبار...' : 'إرسال إشعار تجريبي'}
         </button>
       )}
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
