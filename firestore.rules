@@ -913,11 +913,11 @@ service cloud.firestore {
       // service worker to acknowledge that showNotification() succeeded.
       allow update: if resource.data.status == 'sent' &&
         request.resource.data.status == 'displayed' &&
-        request.resource.data.receiptNonce == resource.data.receiptNonce &&
+        request.resource.data.displayReceiptNonce == resource.data.receiptNonce &&
         request.resource.data.uid == resource.data.uid &&
         request.resource.data.tokenDocumentId == resource.data.tokenDocumentId &&
         request.resource.data.createdAt == resource.data.createdAt &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'displayedAt', 'displayMode']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'displayedAt', 'displayMode', 'displayReceiptNonce']) &&
         request.resource.data.displayedAt is string &&
         request.resource.data.displayedAt.size() >= 10 &&
         request.resource.data.displayedAt.size() <= 40 &&
