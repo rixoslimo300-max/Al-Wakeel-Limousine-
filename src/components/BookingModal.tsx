@@ -846,6 +846,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         console.warn('Booking saved, but customer inbox notification could not be created:', notificationError);
       }
 
+      // Queue a background push for the trusted Worker. The customer can enqueue
+      // only a receipt for their own persisted booking under Firestore rules.
+      try {
+        const pushQueueRef = doc(db, 'pushQueue', bookingNotificationId);
+        const existingPush = await getDocFromServer(pushQueueRef);
+        if (!existingPush.exists()) {
+          await setDoc(pushQueueRef, {
+            targetUid: customerId,
+            bookingId: preparedSubmission.bookingId,
+            title: 'تم استلام طلب الحجز',
+            body: customerNotificationBody,
+            type: 'booking_received',
+            targetRoute: 'my-bookings',
+            createdAt,
+            status: 'pending',
+            attempts: 0,
+          });
+        }
+      } catch (pushQueueError) {
+        console.warn('Booking saved, but background push could not be queued:', pushQueueError);
+      }
+
       // A confirmed booking must not be restored as an unfinished draft later
       // in the same browser session. Keep the draft only when persistence fails.
       if (typeof window !== 'undefined') {

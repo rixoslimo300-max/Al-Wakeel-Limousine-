@@ -176,35 +176,21 @@ test('sanitizes Firestore document IDs and validates allowed ID patterns', () =>
   assert.equal(isValidFirestoreId(eventTwo), true);
 });
 
-test('enforces strict exclusion of FCM, VAPID keys, browser Notification permission prompts, and device token registration', () => {
-  const roots = ['src', 'public', 'functions', 'index.html', 'vite.config.ts'];
-  const files: string[] = [];
-  for (const target of roots) {
-    const abs = join(process.cwd(), target);
-    const st = statSync(abs);
-    if (st.isDirectory()) files.push(...collectTextFiles(abs));
-    else files.push(abs);
-  }
+test('configures explicit Firebase Cloud Messaging opt-in and background delivery without exposing server credentials', () => {
+  const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
+  const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
+  const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 
-  const forbiddenPatterns: Array<[string, RegExp]> = [
-    ['firebase/messaging import', /firebase\/messaging/],
-    ['getMessaging call', /\bgetMessaging\s*\(/],
-    ['getToken call', /\bgetToken\s*\(/],
-    ['onBackgroundMessage call', /\bonBackgroundMessage\s*\(/],
-    ['Notification.requestPermission', /Notification\.requestPermission/],
-    ['new Notification constructor', /\bnew\s+Notification\s*\(/],
-    ['vapidKey reference', /\bvapidKey\b/i],
-    ['fcmToken / deviceToken storage', /\b(fcmToken|deviceToken|deviceSubscription)\b/i],
-  ];
+  assert.match(messagingClient, /firebase\/messaging/);
+  assert.match(messagingClient, /getToken\s*\(/);
+  assert.match(messagingClient, /Notification\.requestPermission/);
+  assert.match(messagingClient, /VITE_FIREBASE_VAPID_KEY/);
+  assert.match(messagingWorker, /onBackgroundMessage/);
+  assert.match(bookingWorker, /firebase\.messaging/);
+  assert.match(bookingWorker, /messages:send/);
+  assert.match(pwaConfig, /firebase-messaging-sw\.js/);
 
-  for (const file of files) {
-    const content = readFileSync(file, 'utf8');
-    for (const [label, pattern] of forbiddenPatterns) {
-      assert.doesNotMatch(
-        content,
-        pattern,
-        `Forbidden push/device-registration pattern (${label}) found in ${file}`
-      );
-    }
-  }
+  assert.doesNotMatch(messagingWorker, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
+  assert.doesNotMatch(messagingClient, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
 });

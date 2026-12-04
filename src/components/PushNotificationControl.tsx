@@ -1,0 +1,62 @@
+import React, { useEffect, useState } from 'react';
+import { BellRing, CheckCircle2, Smartphone } from 'lucide-react';
+import { auth } from '../lib/firebase';
+import { enablePushNotifications, isPushMessagingSupported } from '../lib/firebaseMessaging';
+
+export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+  const [supported, setSupported] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [message, setMessage] = useState('');
+  const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
+
+  useEffect(() => {
+    let active = true;
+    void isPushMessagingSupported().then((value) => {
+      if (!active) return;
+      setSupported(value);
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (!auth.currentUser || !supported) return null;
+
+  const handleEnable = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await enablePushNotifications();
+      setEnabled(true);
+      setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={compact
+      ? 'mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C9A96B]/20 bg-[#202020] px-3 py-2'
+      : 'mx-5 my-3 rounded-2xl border border-[#C9A96B]/25 bg-[#202020] p-3'}>
+      <div className="flex min-w-0 items-center gap-2">
+        {enabled ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" /> : <Smartphone className="h-4 w-4 shrink-0 text-[#DFC89B]" />}
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-white">إشعارات الهاتف</p>
+          <p className="text-[10px] text-[#A9A69E]">
+            {configured ? (enabled ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات' : (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'الإذن مسموح؛ سجّل هذا الجهاز لاستقبال التنبيهات' : 'استقبل التنبيهات حتى عند إغلاق التطبيق')) : 'خدمة الإشعارات قيد استكمال إعداد Firebase'}
+          </p>
+        </div>
+      </div>
+      {configured && (
+        <button type="button" disabled={busy || enabled} onClick={() => void handleEnable()}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
+          <BellRing size={13} />
+          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
+        </button>
+      )}
+      {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
+    </div>
+  );
+};

@@ -886,6 +886,54 @@ service cloud.firestore {
 
     // Private operational alerts are readable only by their intended active manager.
     // The scheduled Worker writes these documents with its service identity.
+    // Device tokens are private to their authenticated owner; the trusted Worker
+    // reads the collection with its service account to deliver FCM messages.
+    match /fcmTokens/{tokenId} {
+      allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow list: if false;
+      allow create, update: if isAuthenticated() &&
+        request.resource.data.keys().hasAll(['uid', 'token', 'updatedAt', 'platform']) &&
+        request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt', 'platform']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.token is string &&
+        request.resource.data.token.size() >= 80 &&
+        request.resource.data.token.size() <= 4096 &&
+        request.resource.data.updatedAt is string &&
+        request.resource.data.platform in ['web', 'android', 'ios', 'unknown'];
+      allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
+    }
+
+    // Customers may enqueue only their own initial booking receipt push.
+    // Actual delivery is performed by the trusted scheduled Worker.
+    match /pushQueue/{pushId} {
+      allow create: if isAuthenticated() &&
+        isValidId(pushId) &&
+        request.resource.data.keys().hasAll(['targetUid', 'bookingId', 'title', 'body', 'type', 'targetRoute', 'createdAt', 'status', 'attempts']) &&
+        request.resource.data.keys().hasOnly(['targetUid', 'bookingId', 'title', 'body', 'type', 'targetRoute', 'createdAt', 'status', 'attempts']) &&
+        request.resource.data.targetUid is string &&
+        isValidId(request.resource.data.targetUid) &&
+        request.resource.data.bookingId is string &&
+        isValidId(request.resource.data.bookingId) &&
+        exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)) &&
+        get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.resource.data.targetUid &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 120 &&
+        request.resource.data.body is string &&
+        request.resource.data.body.size() > 0 &&
+        request.resource.data.body.size() <= 2000 &&
+        request.resource.data.type in ['booking_received', 'booking_status', 'assignment_confirmed', 'operational_alert'] &&
+        request.resource.data.targetRoute == 'my-bookings' &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.attempts == 0 &&
+        (
+          (request.auth.uid == request.resource.data.targetUid && request.resource.data.type == 'booking_received') ||
+          (hasPermission('bookings.manage') && request.resource.data.type in ['booking_status', 'assignment_confirmed', 'operational_alert'])
+        );
+      allow get, list, update, delete: if false;
+    }
+
     match /adminNotifications/{notificationId} {
       allow get, list: if isAuthenticated() &&
         (isSuperAdmin() || hasAdminAssignment()) &&

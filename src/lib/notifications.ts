@@ -338,10 +338,23 @@ export async function updateBookingAndDispatchNotification(params: {
     const eventKey = `booking:${bookingId}:event:${nextRevision}`;
     const notificationId = buildDeterministicOperationalNotificationId(eventKey);
     const notificationRef = doc(db, 'customers', customerId, 'inbox', notificationId);
+    const notificationCreatedAt = notification.createdAt || new Date().toISOString();
     transaction.set(notificationRef, {
       ...notification,
-      createdAt: notification.createdAt || new Date().toISOString(),
+      createdAt: notificationCreatedAt,
       dedupeKey: eventKey,
+    });
+    const pushQueueRef = doc(db, 'pushQueue', notificationId);
+    transaction.set(pushQueueRef, {
+      targetUid: customerId,
+      bookingId,
+      title: notification.title,
+      body: notification.body,
+      type: notification.type || 'booking_status',
+      targetRoute: notification.targetRoute || 'my-bookings',
+      createdAt: notificationCreatedAt,
+      status: 'pending',
+      attempts: 0,
     });
 
     return { updated: true, notificationCreated: true, notificationId };
