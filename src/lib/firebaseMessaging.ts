@@ -60,9 +60,9 @@ export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> 
   const tokenId = await tokenDocumentId(user.uid, token);
   const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
   const receiptNonce = btoa(Array.from(nonceBytes, (byte) => String.fromCharCode(byte)).join(''))
-    .replace(/=/g, '')
-    .replace(/\\+/g, '-')
-    .replace(/\\//g, '_');
+    .replace(/=+$/g, '')
+    .replaceAll('+', '-')
+    .replaceAll('/', '_');
   const requestRef = await addDoc(collection(db, 'adminPushTestRequests'), {
     uid: user.uid,
     tokenDocumentId: tokenId,
