@@ -647,44 +647,90 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   };
 
+  const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
+    let customerId = auth.currentUser?.uid;
+    if (!customerId) {
+      const credential = await signInAnonymously(auth);
+      customerId = credential.user.uid;
+    }
+    if (!customerId) throw new Error('تعذر إنشاء جلسة آمنة لتسجيل الحجز.');
+    const createdAt = new Date().toISOString();
+    const customerEmail = auth.currentUser?.email || '';
+    let bookingRecord: Record<string, unknown>;
+    if (mode === 'transfer') {
+      bookingRecord = buildTransferBookingRecord(formData, pricingSummary, customerId, customerEmail, createdAt);
+    } else {
+      const pkg = getDailyRentalPackage(dailyPackageId);
+      bookingRecord = {
+        customerId, customerName: dailyName.trim(), customerPhone: dailyPhone.trim(), customerEmail,
+        serviceId: 'daily-rental', serviceName: `تأجير يومي - ${pkg.titleAr}`,
+        vehicleCategoryId: 'sedan_comfort', pickupLocation: 'الإسكندرية', dropoffLocation: pkg.titleAr,
+        pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`, passengersCount: 4, luggageCount: 0,
+        notes: dailyNotes.trim(), status: 'pending_review', estimatedPrice: pkg.priceEgp,
+        paymentStatus: 'unpaid', createdAt, serviceCategory: 'sedan_comfort',
+        serviceCategoryLabel: pkg.titleAr, pricingType: 'fixed', assignmentStatus: 'unassigned',
+      };
+    }
+    const bookingRef = doc(db, 'bookings', bookingId);
+    const existingBooking = await getDocFromServer(bookingRef);
+    if (existingBooking.exists()) {
+      if (existingBooking.data().customerId !== customerId) throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
+    } else await setDoc(bookingRef, bookingRecord);
+
+    const notificationId = `booking_received_${bookingId}`;
+    const notificationBody = mode === 'daily_rental'
+      ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
+      : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
+    try {
+      const inboxRef = doc(db, 'customers', customerId, 'inbox', notificationId);
+      const existingInbox = await getDocFromServer(inboxRef);
+      if (!existingInbox.exists()) await setDoc(inboxRef, {
+        title: 'تم استلام طلب الحجز', body: notificationBody, category: 'booking',
+        type: 'booking_received', bookingId, createdAt, senderUid: customerId,
+        isRead: false, openedAt: null, readAt: null, targetScope: 'booking_event',
+        targetRoute: 'my-bookings', dedupeKey: 'booking-received:' + bookingId,
+      });
+    } catch (error) { console.warn('Booking saved, but inbox notification failed:', error); }
+    try {
+      const pushRef = doc(db, 'pushQueue', notificationId);
+      const existingPush = await getDocFromServer(pushRef);
+      if (!existingPush.exists()) await setDoc(pushRef, {
+        targetUid: customerId, bookingId, title: 'تم استلام طلب الحجز', body: notificationBody,
+        type: 'booking_received', targetRoute: 'my-bookings', createdAt, status: 'pending', attempts: 0,
+      });
+    } catch (error) { console.warn('Booking saved, but push queue failed:', error); }
+    try { onBookingSubmitted?.(); } catch (error) { console.warn('Post-booking callback failed:', error); }
+    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* ignore */ }
+  };
+
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
-
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
       focusFirstInvalidBookingField(validation.errors);
       return;
     }
-
     if (!consentAccepted) {
       setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
       window.setTimeout(() => document.getElementById('bk-booking-consent')?.focus(), 0);
       return;
     }
     setConsentError(null);
-
     setIsSubmitting(true);
+    const bookingId = doc(collection(db, 'bookings')).id;
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
     const waUrl = buildWhatsAppClickToChatUrl(message);
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-    const openedProgrammatically = openWhatsAppSafely(waUrl);
-
-    // Do not create an administrative booking until the customer returns and explicitly
-    // confirms that the WhatsApp request was sent. Opening WhatsApp is not proof of sending.
-    const bookingId = doc(collection(db, 'bookings')).id;
-    setPreparedSubmission({
-      mode: 'transfer',
-      bookingId,
-      waUrl,
-      waWebUrl,
-      openedProgrammatically,
-      persistenceWarning: null,
-      confirmed: false,
-    });
-
-    setTimeout(() => setIsSubmitting(false), 500);
+    try {
+      await persistBookingBeforeWhatsApp(bookingId, 'transfer');
+      const openedProgrammatically = openWhatsAppSafely(waUrl);
+      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
+    } catch (error) {
+      console.error('Booking could not be saved; WhatsApp was not opened:', error);
+      window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
+    } finally { setIsSubmitting(false); }
   };
 
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
@@ -695,211 +741,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       return;
     }
     setConsentError(null);
-
     const today = getLocalDateInputValue();
     const nextErr: Record<string, string> = {};
-    if (!dailyUsageDate.trim()) {
-      nextErr.dailyUsageDate = 'حدد تاريخ الاستخدام.';
-    } else if (dailyUsageDate.trim() < today) {
-      nextErr.dailyUsageDate = 'تاريخ الاستخدام لا يمكن أن يكون في الماضي.';
-    }
+    if (!dailyUsageDate.trim()) nextErr.dailyUsageDate = 'حدد تاريخ الاستخدام.';
+    else if (dailyUsageDate.trim() < today) nextErr.dailyUsageDate = 'تاريخ الاستخدام لا يمكن أن يكون في الماضي.';
     if (!dailyStartTime.trim()) nextErr.dailyStartTime = 'حدد وقت البدء.';
     if (!dailyName.trim()) nextErr.dailyName = 'أدخل الاسم بالكامل.';
-    if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) {
-      nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
-    }
-
-    if (Object.keys(nextErr).length > 0) {
-      setDailyErrors(nextErr);
-      return;
-    }
-
+    if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
+    if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
     setDailyErrors({});
     setIsSubmitting(true);
+    const bookingId = doc(collection(db, 'bookings')).id;
     const message = buildDailyRentalWhatsAppMessage({
-      customerName: dailyName.trim(),
-      customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId),
-      usageDate: dailyUsageDate,
-      startTime: dailyStartTime,
-      notes: dailyNotes,
+      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
+      startTime: dailyStartTime, notes: dailyNotes,
     });
     const waUrl = buildDailyRentalWhatsAppUrl({
-      customerName: dailyName.trim(),
-      customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId),
-      usageDate: dailyUsageDate,
-      startTime: dailyStartTime,
-      notes: dailyNotes,
+      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
+      startTime: dailyStartTime, notes: dailyNotes,
     });
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-    const openedProgrammatically = openWhatsAppSafely(waUrl);
-
-    // Persist only after an explicit customer confirmation on returning from WhatsApp.
-    const bookingId = doc(collection(db, 'bookings')).id;
-    setPreparedSubmission({
-      mode: 'daily_rental',
-      bookingId,
-      waUrl,
-      waWebUrl,
-      openedProgrammatically,
-      persistenceWarning: null,
-      confirmed: false,
-    });
-
-    setTimeout(() => setIsSubmitting(false), 500);
-  };
-
-  const handleConfirmPreparedSubmission = async () => {
-    if (!preparedSubmission || preparedSubmission.confirmed || isSubmitting) return;
-    setIsSubmitting(true);
     try {
-      let customerId = auth.currentUser?.uid;
-      if (!customerId) {
-        const credential = await signInAnonymously(auth);
-        customerId = credential.user.uid;
-      }
-      if (!customerId) throw new Error('Booking confirmation did not provide a customer UID.');
-
-      const createdAt = new Date().toISOString();
-      const customerEmail = auth.currentUser?.email || '';
-      if (preparedSubmission.mode === 'transfer') {
-        const bookingRecord = buildTransferBookingRecord(
-          formData,
-          pricingSummary,
-          customerId,
-          customerEmail,
-          createdAt
-        );
-        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
-        const existingBooking = await getDocFromServer(bookingRef);
-        if (existingBooking.exists()) {
-          if (existingBooking.data().customerId !== customerId) {
-            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
-          }
-        } else {
-          await setDoc(bookingRef, bookingRecord);
-        }
-      } else {
-        const pkg = getDailyRentalPackage(dailyPackageId);
-        const bookingRecord = {
-          customerId,
-          customerName: dailyName.trim(),
-          customerPhone: dailyPhone.trim(),
-          customerEmail,
-          serviceId: 'daily-rental',
-          serviceName: `تأجير يومي - ${pkg.titleAr}`,
-          vehicleCategoryId: 'sedan_comfort',
-          pickupLocation: 'الإسكندرية',
-          dropoffLocation: pkg.titleAr,
-          pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`,
-          passengersCount: 4,
-          luggageCount: 0,
-          notes: dailyNotes.trim(),
-          status: 'pending_review' as const,
-          estimatedPrice: pkg.priceEgp,
-          paymentStatus: 'unpaid' as const,
-          createdAt,
-          serviceCategory: 'sedan_comfort' as const,
-          serviceCategoryLabel: pkg.titleAr,
-          pricingType: 'fixed' as const,
-          assignmentStatus: 'unassigned' as const,
-        };
-        const bookingRef = doc(db, 'bookings', preparedSubmission.bookingId);
-        const existingBooking = await getDocFromServer(bookingRef);
-        if (existingBooking.exists()) {
-          if (existingBooking.data().customerId !== customerId) {
-            throw new Error('هذا المعرّف مرتبط بحساب آخر؛ لم يتم تعديل أي حجز.');
-          }
-        } else {
-          await setDoc(bookingRef, bookingRecord);
-        }
-      }
-
-      // Create the customer's booking-received inbox item after the booking is persisted.
-      // A deterministic ID makes retries safe if the confirmation flow is repeated.
-      const bookingNotificationId = `booking_received_${preparedSubmission.bookingId}`;
-      const customerNotificationBody = preparedSubmission.mode === 'daily_rental'
-        ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
-        : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${preparedSubmission.bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
-      try {
-        const customerInboxRef = doc(db, 'customers', customerId, 'inbox', bookingNotificationId);
-        const existingCustomerNotice = await getDocFromServer(customerInboxRef);
-        if (!existingCustomerNotice.exists()) {
-          await setDoc(customerInboxRef, {
-            title: 'تم استلام طلب الحجز',
-            body: customerNotificationBody,
-            category: 'booking',
-            type: 'booking_received',
-            bookingId: preparedSubmission.bookingId,
-            createdAt,
-            senderUid: customerId,
-            isRead: false,
-            openedAt: null,
-            readAt: null,
-            targetScope: 'booking_event',
-            targetRoute: 'my-bookings',
-            dedupeKey: 'booking-received:' + preparedSubmission.bookingId,
-          });
-        }
-      } catch (notificationError) {
-        console.warn('Booking saved, but customer inbox notification could not be created:', notificationError);
-      }
-
-      // Queue a background push for the trusted Worker. The customer can enqueue
-      // only a receipt for their own persisted booking under Firestore rules.
-      try {
-        const pushQueueRef = doc(db, 'pushQueue', bookingNotificationId);
-        const existingPush = await getDocFromServer(pushQueueRef);
-        if (!existingPush.exists()) {
-          await setDoc(pushQueueRef, {
-            targetUid: customerId,
-            bookingId: preparedSubmission.bookingId,
-            title: 'تم استلام طلب الحجز',
-            body: customerNotificationBody,
-            type: 'booking_received',
-            targetRoute: 'my-bookings',
-            createdAt,
-            status: 'pending',
-            attempts: 0,
-          });
-        }
-      } catch (pushQueueError) {
-        console.warn('Booking saved, but background push could not be queued:', pushQueueError);
-      }
-
-      // A confirmed booking must not be restored as an unfinished draft later
-      // in the same browser session. Keep the draft only when persistence fails.
-      if (typeof window !== 'undefined') {
-        try {
-          window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
-        } catch {
-          // Ignore storage access errors; booking persistence already succeeded.
-        }
-      }
-
-      try {
-        onBookingSubmitted?.();
-      } catch (callbackErr) {
-        console.warn('Post-confirmation UI callback failed:', callbackErr);
-      }
-      setPreparedSubmission((current) =>
-        current ? { ...current, confirmed: true, persistenceWarning: null } : current
-      );
-    } catch (saveErr) {
-      console.error('Customer confirmed WhatsApp submission, but booking persistence failed:', saveErr);
-      setPreparedSubmission((current) =>
-        current
-          ? {
-              ...current,
-              persistenceWarning:
-                'تعذر تسجيل الطلب داخل النظام الإداري. لم يتم تأكيد استلامه لدينا؛ أعد المحاولة بعد استقرار الاتصال أو تواصل معنا مباشرة.',
-            }
-          : current
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+      await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
+      const openedProgrammatically = openWhatsAppSafely(waUrl);
+      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
+    } catch (error) {
+      console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
+      window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
+    } finally { setIsSubmitting(false); }
   };
 
   const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
