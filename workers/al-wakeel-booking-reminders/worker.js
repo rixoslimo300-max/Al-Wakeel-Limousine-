@@ -75,16 +75,15 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
       body: JSON.stringify({
         message: {
           token: fcmToken,
-          notification: { title: String(title).slice(0, 120), body: String(body).slice(0, 2000) },
-          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? "")])),
+          // Use data-only messages so the service worker owns exactly one
+          // notification display path in both foreground and background.
+          data: Object.fromEntries(Object.entries({
+            title: String(title).slice(0, 120),
+            body: String(body).slice(0, 2000),
+            ...data
+          }).map(([key, value]) => [key, String(value ?? "")])),
           webpush: {
             headers: { Urgency: "high" },
-            notification: {
-              icon: "/pwa-192x192.png",
-              badge: "/brand-app-icon.svg",
-              tag: String(data.eventId || data.bookingId || "alwakeel-notification"),
-              renotify: true
-            },
             fcmOptions: { link: String(data.url || "/") }
           }
         }
@@ -220,6 +219,7 @@ async function processAdminPushTestRequests(env, token) {
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
+    const receiptNonce = String(val(doc, "receiptNonce") || "");
     // Firestore REST resource names are relative paths; keep the leading slash
     // when passing them to firestore(), which prefixes the /v1 API base.
     const requestPath = "/" + String(doc.name || "").replace(/^\/+/, "");
@@ -235,8 +235,8 @@ async function processAdminPushTestRequests(env, token) {
         });
       };
 
-      if (!uid || !tokenId.startsWith(uid + "_") || !/^[a-zA-Z0-9_-]{1,128}$/.test(tokenId)) {
-        await fail("بيانات الجهاز غير صالحة");
+      if (!uid || !tokenId.startsWith(uid + "_") || !/^[a-zA-Z0-9_-]{1,128}$/.test(tokenId) || !/^[A-Za-z0-9_-]{43}$/.test(receiptNonce)) {
+        await fail("بيانات الجهاز أو إثبات الاستلام غير صالحة");
         continue;
       }
       const tokens = await listDocuments(env, token, "fcmTokens");
@@ -251,11 +251,17 @@ async function processAdminPushTestRequests(env, token) {
         body: JSON.stringify({
           message: {
             token: val(target, "token"),
-            notification: { title: "الوكيل | اختبار الإشعارات", body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح." },
-            data: { type: "push_test", url: "/admin", eventId: doc.name.split("/").pop() },
+            data: {
+              type: "push_test",
+              title: "الوكيل | اختبار الإشعارات",
+              body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
+              url: "/admin",
+              eventId: doc.name.split("/").pop(),
+              receiptRequestId: doc.name.split("/").pop(),
+              receiptNonce
+            },
             webpush: {
               headers: { Urgency: "high" },
-              notification: { icon: "/pwa-192x192.png", badge: "/brand-app-icon.svg", tag: "alwakeel-push-test", renotify: true },
               fcmOptions: { link: "/admin" }
             }
           }
