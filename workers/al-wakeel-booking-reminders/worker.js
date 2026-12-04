@@ -222,7 +222,7 @@ async function processAdminPushTestRequests(env, token) {
     const tokenId = String(val(doc, "tokenDocumentId") || "");
     // Firestore REST resource names are relative paths; keep the leading slash
     // when passing them to firestore(), which prefixes the /v1 API base.
-    const requestPath = "/" + String(doc.name || "").replace(/^\\/+/, "");
+    const requestPath = "/" + String(doc.name || "").replace(/^\/+/, "");
     try {
       if (!(await claimAdminPushTestRequest(env, token, doc, requestPath))) continue;
 
