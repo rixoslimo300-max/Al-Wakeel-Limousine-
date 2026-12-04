@@ -49,42 +49,6 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     return () => { active = false; };
   }, [user, supportChecked, supported, configured]);
 
-  useEffect(() => {
-    if (!enabled || !user || !supported || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
-    let active = true;
-    let unsubscribe: (() => void) | undefined;
-
-    void listenForForegroundPush(async (payload) => {
-      if (!active) return;
-      const title = payload.notification?.title || 'الوكيل لخدمات الليموزين';
-      const body = payload.notification?.body || 'لديك تحديث جديد';
-      const targetUrl = typeof payload.data?.url === 'string' ? payload.data.url : '/';
-      try {
-        const registration = await navigator.serviceWorker.ready;
-        if (!active) return;
-        await registration.showNotification(title, {
-          body,
-          icon: '/pwa-192x192.png',
-          badge: '/brand-app-icon.svg',
-          tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
-          data: { url: targetUrl },
-        });
-      } catch (error) {
-        console.error('[Push] Foreground notification display failed:', error);
-      }
-    }).then((stop) => {
-      if (active) unsubscribe = stop;
-      else stop();
-    }).catch((error) => {
-      console.error('[Push] Foreground message listener failed:', error);
-    });
-
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, [enabled, user, supported]);
-
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
     setBusy(true);
@@ -156,4 +120,51 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
     </div>
   );
+};
+
+
+export const PushForegroundListener: React.FC = () => {
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+
+  useEffect(() => {
+    if (!user || user.isAnonymous || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    void isPushMessagingSupported().then(async (supported) => {
+      if (!active || !supported) return;
+      const stop = await listenForForegroundPush(async (payload) => {
+        if (!active) return;
+        const title = payload.notification?.title || 'الوكيل لخدمات الليموزين';
+        const body = payload.notification?.body || 'لديك تحديث جديد';
+        const targetUrl = typeof payload.data?.url === 'string' ? payload.data.url : '/';
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          if (!active) return;
+          await registration.showNotification(title, {
+            body,
+            icon: '/pwa-192x192.png',
+            badge: '/brand-app-icon.svg',
+            tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
+            data: { url: targetUrl },
+          });
+        } catch (error) {
+          console.error('[Push] Foreground notification display failed:', error);
+        }
+      });
+      if (active) unsubscribe = stop;
+      else stop();
+    }).catch((error) => {
+      console.error('[Push] Foreground message listener failed:', error);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [user]);
+
+  return null;
 };
