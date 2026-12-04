@@ -2,14 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush, requestAdminPushTest } from '../lib/firebaseMessaging';
+import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush } from '../lib/firebaseMessaging';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [supported, setSupported] = useState(false);
   const [supportChecked, setSupportChecked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [testBusy, setTestBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const autoRegisteredUid = useRef<string | null>(null);
@@ -65,22 +64,6 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
   };
 
 
-  const handleTestPush = async () => {
-    if (testBusy || !user || !enabled) return;
-    setTestBusy(true);
-    setMessage('جارٍ إرسال إشعار تجريبي إلى هذا الجهاز فقط...');
-    try {
-      const result = await requestAdminPushTest((stage) => setMessage(stage));
-      setMessage(result === 'displayed'
-        ? 'أكد المتصفح تنفيذ طلب عرض الإشعار على هذا الجهاز؛ وقد يتأثر ظهوره الفعلي بإعدادات النظام.'
-        : 'قبلت Firebase الإشعار، لكن لم يصل تأكيد من الجهاز بأن المتصفح نفّذ عرضه.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر إرسال الإشعار التجريبي.');
-    } finally {
-      setTestBusy(false);
-    }
-  };
-
   const statusText = !user
     ? 'سجّل الدخول بحساب الإدارة أولًا لتسجيل هذا الجهاز.'
     : !configured
@@ -110,15 +93,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
         <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
-          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
+          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'السماح بالإشعارات'}
         </button>
       )}
-      {enabled && user && (
-        <button type="button" disabled={testBusy} onClick={() => void handleTestPush()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/50 px-3 py-2 text-[10px] font-bold text-[#DFC89B] disabled:opacity-50">
-          <BellRing size={13} />{testBusy ? 'جارٍ الاختبار...' : 'إرسال إشعار تجريبي'}
-        </button>
-      )}
+
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
     </div>
   );
