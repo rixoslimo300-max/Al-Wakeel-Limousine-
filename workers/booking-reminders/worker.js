@@ -96,6 +96,7 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
       console.error("FCM delivery failed", { uid, status: response.status, error: errorText.slice(0, 300) });
     }
   }
+  console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
   return { targets: targets.length, sent };
 }
 async function processPushQueue(env, accessToken) {
@@ -300,6 +301,7 @@ async function run(env) {
   await processScheduledNotificationCampaigns(env,token);
   await processPushQueue(env,token);
   const now=Date.now();
+  console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
   const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
@@ -348,6 +350,7 @@ async function run(env) {
       }
     }
   }
+  console.log("Booking reminders run completed", { bookingCount: bookingDocs.length, adminCount: recipients.length, completedAt: new Date().toISOString() });
 }
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
