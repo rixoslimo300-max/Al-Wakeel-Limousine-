@@ -82,7 +82,30 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   );
 
   if (!isRegisteredUser) {
-    return null;
+    return isOpen ? (
+      <div className="fixed inset-0 z-[95] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="مركز الإشعارات">
+        <button type="button" aria-label="إغلاق مركز الإشعارات" className="fixed inset-0 bg-[#101010]/75 backdrop-blur-sm" onClick={onClose} />
+        <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#C9A96B]/25 bg-[#171717] p-5 text-[#F6F5F1] shadow-2xl">
+          <div className="flex items-center justify-between border-b border-[#C9A96B]/20 pb-4">
+            <div className="flex items-center gap-2.5">
+              <Bell className="h-5 w-5 text-[#DFC89B]" />
+              <h2 className="text-base font-bold text-white">مركز الإشعارات</h2>
+            </div>
+            <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-lg p-2 text-[#9A9A96] hover:text-white">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <Bell className="h-10 w-10 text-[#C9A96B]/70" />
+            <h3 className="mt-4 text-sm font-bold text-white">سجّل الدخول لمتابعة إشعاراتك</h3>
+            <p className="mt-2 max-w-xs text-xs leading-6 text-[#9A9A96]">مركز الإشعارات مرتبط بحسابك المسجل. سجّل الدخول بحساب Google لعرض تحديثات الحجوزات ورسائل الإدارة على هذا الجهاز.</p>
+            <button type="button" onClick={() => { onClose(); onNavigateTarget('profile'); }} className="mt-5 rounded-xl bg-[#C9A96B] px-5 py-3 text-xs font-bold text-[#171717]">
+              الانتقال إلى حسابي
+            </button>
+          </div>
+        </aside>
+      </div>
+    ) : null;
   }
 
   const handleNotificationAction = async (item: UserNotification) => {
