@@ -35,20 +35,24 @@ messaging.onBackgroundMessage(async (payload) => {
     const endpoint = 'https://firestore.googleapis.com/v1/projects/gen-lang-client-0549936851/databases/' +
       encodeURIComponent(databaseId) + '/documents/adminPushTestRequests/' + encodeURIComponent(requestId) +
       '?updateMask.fieldPaths=status&updateMask.fieldPaths=displayedAt&updateMask.fieldPaths=displayMode&updateMask.fieldPaths=displayReceiptNonce';
-    const response = await fetch(endpoint, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fields: {
-          status: { stringValue: 'displayed' },
-          displayedAt: { stringValue: new Date().toISOString() },
-          displayMode: { stringValue: 'background' },
-          displayReceiptNonce: { stringValue: receiptNonce }
-        }
-      })
-    });
-    if (!response.ok) {
-      console.error('[Push] Background display receipt failed:', response.status, await response.text());
+    try {
+      const response = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fields: {
+            status: { stringValue: 'displayed' },
+            displayedAt: { stringValue: new Date().toISOString() },
+            displayMode: { stringValue: 'background' },
+            displayReceiptNonce: { stringValue: receiptNonce }
+          }
+        })
+      });
+      if (!response.ok) {
+        console.error('[Push] Background display receipt failed:', response.status, await response.text());
+      }
+    } catch (error) {
+      console.error('[Push] Background display receipt request failed:', error);
     }
   }
 });
