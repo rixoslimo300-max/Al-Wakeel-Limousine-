@@ -1,40 +1,63 @@
 import React, { useEffect, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { enablePushNotifications, isPushMessagingSupported } from '../lib/firebaseMessaging';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+  const [user, setUser] = useState<User | null>(auth.currentUser);
   const [supported, setSupported] = useState(false);
+  const [supportChecked, setSupportChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      if (!currentUser) setEnabled(false);
+    });
     let active = true;
     void isPushMessagingSupported().then((value) => {
       if (!active) return;
       setSupported(value);
+      setSupportChecked(true);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      unsubscribeAuth();
+    };
   }, []);
 
-  if (!auth.currentUser || !supported) return null;
-
   const handleEnable = async () => {
-    if (busy) return;
+    if (busy || !user || !supported || !configured) return;
     setBusy(true);
     setMessage('');
     try {
       await enablePushNotifications();
       setEnabled(true);
-      setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز.');
+      setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز وتسجيله لاستقبال التنبيهات.');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
     } finally {
       setBusy(false);
     }
   };
+
+  const statusText = !user
+    ? 'سجّل الدخول بحساب الإدارة أولًا لتسجيل هذا الجهاز.'
+    : !configured
+      ? 'مفتاح إشعارات الويب غير مضمّن في نسخة التطبيق الحالية.'
+      : !supportChecked
+        ? 'جارٍ التحقق من دعم المتصفح للإشعارات...'
+        : !supported
+          ? 'هذا المتصفح أو وضع التصفح الحالي لا يدعم إشعارات Firebase.'
+          : enabled
+            ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات.'
+            : (typeof Notification !== 'undefined' && Notification.permission === 'granted'
+              ? 'الإذن مسموح؛ اضغط لتسجيل هذا الجهاز لاستقبال التنبيهات.'
+              : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
 
   return (
     <div className={compact
@@ -44,13 +67,11 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
         {enabled ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" /> : <Smartphone className="h-4 w-4 shrink-0 text-[#DFC89B]" />}
         <div className="min-w-0">
           <p className="text-xs font-bold text-white">إشعارات الهاتف</p>
-          <p className="text-[10px] text-[#A9A69E]">
-            {configured ? (enabled ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات' : (typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'الإذن مسموح؛ سجّل هذا الجهاز لاستقبال التنبيهات' : 'استقبل التنبيهات حتى عند إغلاق التطبيق')) : 'خدمة الإشعارات قيد استكمال إعداد Firebase'}
-          </p>
+          <p className="text-[10px] text-[#A9A69E]">{statusText}</p>
         </div>
       </div>
       {configured && (
-        <button type="button" disabled={busy || enabled} onClick={() => void handleEnable()}
+        <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
           {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
