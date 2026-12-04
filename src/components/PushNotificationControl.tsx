@@ -144,6 +144,7 @@ export const PushForegroundListener: React.FC = () => {
         const body = payload.notification?.body ||
           (typeof payload.data?.body === 'string' ? payload.data.body : 'لديك تحديث جديد');
         const targetUrl = typeof payload.data?.url === 'string' ? payload.data.url : '/';
+        let displaySucceeded = false;
         try {
           const registration = await navigator.serviceWorker.ready;
           if (!active) return;
@@ -154,11 +155,17 @@ export const PushForegroundListener: React.FC = () => {
             tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
             data: { url: targetUrl },
           });
-          if (typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
-            await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
-          }
+          displaySucceeded = true;
         } catch (error) {
           console.error('[Push] Foreground notification display failed:', error);
+        }
+
+        if (displaySucceeded && typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
+          try {
+            await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
+          } catch (error) {
+            console.error('[Push] Foreground display receipt failed:', error);
+          }
         }
       });
       if (active) unsubscribe = stop;
