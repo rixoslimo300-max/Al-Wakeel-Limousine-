@@ -11,13 +11,16 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<'intro' | 'result'>('intro');
   const autoRegisteredUid = useRef<string | null>(null);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (!currentUser) setEnabled(false);
+      if (!currentUser) { setEnabled(false); setOnboardingOpen(false); }
+      else if (!localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`)) setOnboardingOpen(true);
     });
     let active = true;
     void isPushMessagingSupported().then((value) => {
@@ -40,6 +43,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       if (!active) return;
       setEnabled(true);
       setMessage('تم تسجيل هذا الجهاز تلقائيًا لاستقبال تنبيهات الإدارة.');
+      localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
+      setOnboardingStep('result');
     }).catch((error) => {
       if (!active) return;
       autoRegisteredUid.current = null;
@@ -56,8 +61,11 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       await enablePushNotifications();
       setEnabled(true);
       setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز وتسجيله لاستقبال التنبيهات.');
+      localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
+      setOnboardingStep('result');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setOnboardingStep('result');
     } finally {
       setBusy(false);
     }
@@ -98,6 +106,32 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       )}
 
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
+      {onboardingOpen && user && supported && configured && !enabled && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="aw-push-onboarding-title">
+          <div className="w-full max-w-lg rounded-3xl border border-[#C9A96B]/50 bg-[#202020] p-6 text-[#F6F5F1] shadow-2xl sm:p-8">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
+              <BellRing className="h-8 w-8 text-[#DFC89B]" />
+            </div>
+            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold">ابقَ على اطلاع برحلتك</h2>
+            <p className="mt-3 text-center text-sm leading-7 text-[#C9C6BD]">فعّل الإشعارات لتصلك تنبيهات تأكيد الحجز وتحديثات الرحلة فور حدوثها، حتى لا يفوتك أي جديد.</p>
+            {onboardingStep === 'result' && typeof Notification !== 'undefined' && Notification.permission === 'denied' ? (
+              <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+                تم رفض الإذن من المتصفح. افتح إعدادات الموقع من علامة القفل بجوار العنوان، وغيّر الإشعارات إلى «السماح»، ثم أعد تحميل الصفحة.
+              </div>
+            ) : (
+              <p className="mt-4 text-center text-xs leading-6 text-[#9F9C94]">بعد المتابعة سيطلب المتصفح إذنك. عند الموافقة، سنسجّل هذا الجهاز تلقائيًا دون خطوة إضافية.</p>
+            )}
+            <div className="mt-6 flex flex-col gap-3">
+              <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] disabled:opacity-60">
+                {busy ? 'جارٍ تفعيل الإشعارات وتسجيل الجهاز…' : 'متابعة وتفعيل الإشعارات'}
+              </button>
+              <button type="button" onClick={() => { setOnboardingOpen(false); if (user) localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'dismissed'); }} className="w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-[#B9B6AE] hover:bg-white/5">
+                ليس الآن
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
