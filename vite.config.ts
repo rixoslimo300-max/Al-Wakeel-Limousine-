@@ -119,6 +119,13 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
   html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlAttr(title) + '</title>');
   html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, '<meta name="description" content="' + escapeHtmlAttr(description) + '" />');
   html = replaceTagAttr(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, '<link rel="canonical" href="' + escapeHtmlAttr(pageUrl) + '" />');
+  // The booking form is a conversion endpoint, not a search landing page.
+  // Keep links crawlable while preventing a thin form-only page from entering the index.
+  if (/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i.test(html)) {
+    html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, '<meta name="robots" content="noindex,follow" />');
+  } else {
+    html = html.replace('</head>', `    <meta name="robots" content="noindex,follow" />\n  </head>`);
+  }
   html = replaceTagAttr(html, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:type" content="website" />');
   html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:title" content="' + escapeHtmlAttr(title) + '" />');
   html = replaceTagAttr(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:description" content="' + escapeHtmlAttr(description) + '" />');
