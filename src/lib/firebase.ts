@@ -25,23 +25,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-export const FIRST_PARTY_AUTH_HOSTS = new Set([
-  'wakeel-limousine.pages.dev',
-  'al-wakeel-limousine.pages.dev',
-  'ai-development.al-wakeel-limousine.pages.dev',
-  'fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev'
-]);
-
-export function isFirstPartyAuthHost(): boolean {
-  return typeof window !== 'undefined' && FIRST_PARTY_AUTH_HOSTS.has(window.location.hostname);
-}
-
-const runtimeFirebaseConfig = {
-  ...firebaseConfig,
-  ...(isFirstPartyAuthHost() ? { authDomain: window.location.hostname } : {})
-};
-
-const app = initializeApp(runtimeFirebaseConfig);
+const app = initializeApp(firebaseConfig);
 
 // Prevent @firebase/firestore internal SDK retry/WebChannel transport logs from
 // surfacing as uncaught console errors; application-level errors are still
