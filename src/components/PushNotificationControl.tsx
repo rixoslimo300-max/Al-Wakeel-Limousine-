@@ -131,7 +131,7 @@ export const PushForegroundListener: React.FC = () => {
   useEffect(() => onAuthStateChanged(auth, setUser), []);
 
   useEffect(() => {
-    if (!user || user.isAnonymous || typeof Notification === 'undefined') return;
+    if (!user || typeof Notification === 'undefined') return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
