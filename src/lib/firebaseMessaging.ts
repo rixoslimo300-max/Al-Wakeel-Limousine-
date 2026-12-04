@@ -47,18 +47,30 @@ export async function enablePushNotifications(): Promise<void> {
   if (permission !== 'granted') throw new Error('لم يتم منح إذن إشعارات الهاتف.');
   if (!(await isPushMessagingSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase Push.');
 
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await withTimeout(
+    navigator.serviceWorker.ready,
+    12000,
+    'استغرق تجهيز خدمة الإشعارات وقتًا أطول من اللازم. حاول مرة أخرى.'
+  );
   const messaging = getMessaging(getApp());
-  const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
+  const token = await withTimeout(
+    getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
+    20000,
+    'تعذر تجهيز رمز الإشعارات في الوقت المحدد. حاول مرة أخرى.'
+  );
   if (!token) throw new Error('لم يتمكن المتصفح من إنشاء رمز الإشعارات.');
 
   const id = await tokenDocumentId(user.uid, token);
-  await setDoc(doc(db, 'fcmTokens', id), {
+  await withTimeout(
+    setDoc(doc(db, 'fcmTokens', id), {
     uid: user.uid,
     token,
     updatedAt: new Date().toISOString(),
     platform: /Android/i.test(navigator.userAgent) ? 'android' : /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'web',
-  }, { merge: true });
+    }, { merge: true }),
+    20000,
+    'لم يؤكد الخادم حفظ تسجيل هذا الجهاز خلال 20 ثانية. لم نعلن اكتمال التفعيل؛ يمكنك المحاولة مرة أخرى.'
+  );
 }
 
 
