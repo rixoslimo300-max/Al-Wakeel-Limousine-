@@ -1,25 +1,47 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush, requestAdminPushTest } from '../lib/firebaseMessaging';
+import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush } from '../lib/firebaseMessaging';
 
-export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [supported, setSupported] = useState(false);
   const [supportChecked, setSupportChecked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [testBusy, setTestBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
-  const autoRegisteredUid = useRef<string | null>(null);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+  const [successNotice, setSuccessNotice] = useState(false);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
+    let previousUid: string | null = null;
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (!currentUser) setEnabled(false);
+      if (!currentUser) {
+        if (previousUid) sessionStorage.removeItem(`aw-push-dismissed-${previousUid}`);
+        previousUid = null;
+        setEnabled(false);
+        setOnboardingOpen(false);
+        setPermissionDenied(false);
+      } else {
+        previousUid = currentUser.uid;
+        const completed = localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done';
+        const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+        setEnabled(completed && permissionGranted);
+        setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+        setOnboardingOpen(!suppressOnboarding && (!completed || !permissionGranted) && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
+      }
     });
+    const syncRegistrationState = () => {
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        setEnabled(localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done');
+      }
+    };
+    window.addEventListener('aw-push-registration-updated', syncRegistrationState);
     let active = true;
     void isPushMessagingSupported().then((value) => {
       if (!active) return;
@@ -29,25 +51,15 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     return () => {
       active = false;
       unsubscribeAuth();
+      window.removeEventListener('aw-push-registration-updated', syncRegistrationState);
     };
-  }, []);
+  }, [suppressOnboarding]);
 
   useEffect(() => {
-    if (!user || !supportChecked || !supported || !configured || typeof Notification === 'undefined') return;
-    if (Notification.permission !== 'granted' || autoRegisteredUid.current === user.uid) return;
-    autoRegisteredUid.current = user.uid;
-    let active = true;
-    void enablePushNotifications().then(() => {
-      if (!active) return;
-      setEnabled(true);
-      setMessage('تم تسجيل هذا الجهاز تلقائيًا لاستقبال تنبيهات الإدارة.');
-    }).catch((error) => {
-      if (!active) return;
-      autoRegisteredUid.current = null;
-      setMessage(error instanceof Error ? error.message : 'تعذر تسجيل هذا الجهاز للإشعارات.');
-    });
-    return () => { active = false; };
-  }, [user, supportChecked, supported, configured]);
+    if (!successNotice) return;
+    const timeout = window.setTimeout(() => setSuccessNotice(false), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [successNotice]);
 
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
@@ -56,30 +68,21 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     try {
       await enablePushNotifications();
       setEnabled(true);
-      setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز وتسجيله لاستقبال التنبيهات.');
+      setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
+      localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
+      window.dispatchEvent(new Event('aw-push-registration-updated'));
+      setSuccessNotice(true);
+      sessionStorage.removeItem(`aw-push-dismissed-${user.uid}`);
+      setPermissionDenied(false);
+      setOnboardingOpen(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPermissionDenied(true);
     } finally {
       setBusy(false);
     }
   };
 
-
-  const handleTestPush = async () => {
-    if (testBusy || !user || !enabled) return;
-    setTestBusy(true);
-    setMessage('جارٍ إرسال إشعار تجريبي إلى هذا الجهاز فقط...');
-    try {
-      const result = await requestAdminPushTest((stage) => setMessage(stage));
-      setMessage(result === 'displayed'
-        ? 'أكد المتصفح تنفيذ طلب عرض الإشعار على هذا الجهاز؛ وقد يتأثر ظهوره الفعلي بإعدادات النظام.'
-        : 'قبلت Firebase الإشعار، لكن لم يصل تأكيد من الجهاز بأن المتصفح نفّذ عرضه.');
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر إرسال الإشعار التجريبي.');
-    } finally {
-      setTestBusy(false);
-    }
-  };
 
   const statusText = !user
     ? 'سجّل الدخول بحساب الإدارة أولًا لتسجيل هذا الجهاز.'
@@ -92,13 +95,14 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           : enabled
             ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات.'
             : (typeof Notification !== 'undefined' && Notification.permission === 'granted'
-              ? 'الإذن مسموح؛ اضغط لتسجيل هذا الجهاز لاستقبال التنبيهات.'
+              ? 'الإذن متاح؛ اضغط لتفعيل التنبيهات على هذا الجهاز.'
               : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
 
   return (
-    <div className={compact
+    <div className={onboardingOnly ? 'contents' : compact
       ? 'mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C9A96B]/20 bg-[#202020] px-3 py-2'
       : 'mx-5 my-3 rounded-2xl border border-[#C9A96B]/25 bg-[#202020] p-3'}>
+      {!onboardingOnly && <>
       <div className="flex min-w-0 items-center gap-2">
         {enabled ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" /> : <Smartphone className="h-4 w-4 shrink-0 text-[#DFC89B]" />}
         <div className="min-w-0">
@@ -106,20 +110,65 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           <p className="text-[10px] text-[#A9A69E]">{statusText}</p>
         </div>
       </div>
-      {configured && (
+      {configured && !onboardingOpen && (
         <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
-          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل هذا الجهاز'}
+          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل التنبيهات'}
         </button>
       )}
-      {enabled && user && (
-        <button type="button" disabled={testBusy} onClick={() => void handleTestPush()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/50 px-3 py-2 text-[10px] font-bold text-[#DFC89B] disabled:opacity-50">
-          <BellRing size={13} />{testBusy ? 'جارٍ الاختبار...' : 'إرسال إشعار تجريبي'}
-        </button>
-      )}
+
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
+      </>}
+      {onboardingOnly && successNotice && (
+        <div role="status" aria-live="polite" dir="rtl" className="fixed bottom-5 right-4 left-4 z-[160] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#C9A96B]/55 bg-[#1B1B1B] p-4 text-[#F6F5F1] shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:left-auto">
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-[#DFC89B]" />
+          <p className="flex-1 text-sm font-semibold leading-6">تم تفعيل إشعارات رحلتك وتسجيل هذا الجهاز بنجاح.</p>
+          <button type="button" onClick={() => setSuccessNotice(false)} aria-label="إغلاق رسالة نجاح التفعيل" className="rounded-lg p-1 text-[#9A9A96] hover:text-white"><X className="h-4 w-4" /></button>
+        </div>
+      )}
+      {!suppressOnboarding && onboardingOpen && user && supported && configured && !enabled && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="aw-push-onboarding-title">
+          <div className="w-full max-w-lg rounded-3xl border border-[#C9A96B]/50 bg-[#202020] p-6 text-[#F6F5F1] shadow-2xl sm:p-8">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
+              <BellRing className="h-8 w-8 text-[#DFC89B]" />
+            </div>
+            <p className="mb-2 text-center text-[10px] font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
+            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold sm:text-2xl">رحلتك… وإحنا معاك في كل تحديث</h2>
+            <p className="mt-3 text-center text-sm leading-7 text-[#D5D2C9]">استقبل تأكيد الحجز وأي تحديث مهم يخص رحلتك فور صدوره، من غير ما تحتاج تتابع التطبيق بنفسك.</p>
+            {permissionDenied ? (
+              <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+                الإشعارات مرفوضة من إعدادات المتصفح حاليًا. افتح إعدادات الموقع من علامة القفل بجوار عنوان الصفحة، وغيّر الإشعارات إلى «السماح»، ثم ارجع واضغط إعادة المحاولة.
+              </div>
+            ) : (
+              <div className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-black/20 p-4 text-right">
+                <p className="text-xs font-semibold text-[#DFC89B]">تفعيل واحد… وخطوتك خلصت</p>
+                <p className="mt-2 text-xs leading-6 text-[#BDB9B0]">{typeof Notification !== 'undefined' && Notification.permission === 'granted'
+                  ? 'إذن الإشعارات من المتصفح متاح بالفعل. بالضغط على الزر، هنسجل هذا الجهاز بأمان لاستقبال تأكيدات الحجز وتحديثات الرحلة.'
+                  : 'لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تأكيدات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.'}</p>
+              </div>
+            )}
+            {message && !permissionDenied && (
+              <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-center text-xs leading-6 text-amber-100">{message}</p>
+            )}
+            <div className="mt-6 flex flex-col gap-3">
+              {!permissionDenied && (
+                <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
+                  {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل إشعارات رحلتك'}
+                </button>
+              )}
+              {permissionDenied && (
+                <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] disabled:opacity-60">
+                  {busy ? 'جارٍ التحقق…' : 'إعادة المحاولة بعد السماح'}
+                </button>
+              )}
+              <button type="button" onClick={() => { setOnboardingOpen(false); if (user) sessionStorage.setItem(`aw-push-dismissed-${user.uid}`, '1'); }} className="w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-[#B9B6AE] transition hover:bg-white/5">
+                ليس الآن
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

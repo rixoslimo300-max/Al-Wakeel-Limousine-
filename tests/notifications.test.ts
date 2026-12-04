@@ -232,16 +232,28 @@ test('uses one data-only notification path and records a nonce-protected display
 });
 
 
-test('bounds every push-test preflight stage and reports progress instead of leaving the UI busy forever', () => {
+test('uses one global explicit opt-in action and bounds every device-registration stage', () => {
   const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const notificationCenter = readFileSync(join(process.cwd(), 'src/components/NotificationCenter.tsx'), 'utf8');
+  const adminNotifications = readFileSync(join(process.cwd(), 'src/components/AdminOperationalNotifications.tsx'), 'utf8');
 
-  assert.match(messagingClient, /function withTimeout<T>/);
+  const enableStart = messagingClient.indexOf('export async function enablePushNotifications');
+  const permissionRequest = messagingClient.indexOf('Notification.requestPermission()', enableStart);
+  const supportAwait = messagingClient.indexOf('await isPushMessagingSupported()', enableStart);
+  assert.ok(enableStart >= 0 && permissionRequest > enableStart && permissionRequest < supportAwait,
+    'browser permission must be requested directly from the user action before asynchronous support checks');
   assert.match(messagingClient, /navigator\.serviceWorker\.ready,[\s\S]*?12000/);
   assert.match(messagingClient, /getToken\([\s\S]*?20000/);
-  assert.match(messagingClient, /addDoc\([\s\S]*?20000/);
-  assert.match(messagingClient, /onStage\?\.\(/);
-  assert.match(pushControl, /requestAdminPushTest\(\(stage\) => setMessage\(stage\)\)/);
+  assert.match(messagingClient, /setDoc\([\s\S]*?20000/);
+  assert.match(pushControl, /await enablePushNotifications\(\)/);
+  assert.match(pushControl, /تفعيل إشعارات رحلتك/);
+  assert.match(app, /<PushNotificationControl onboardingOnly \/>/);
+  assert.match(notificationCenter, /<PushNotificationControl suppressOnboarding \/>/);
+  assert.match(adminNotifications, /<PushNotificationControl compact suppressOnboarding \/>/);
+  assert.doesNotMatch(pushControl, /requestAdminPushTest\(/);
+  assert.doesNotMatch(pushControl, /إرسال إشعار تجريبي/);
 });
 
 

@@ -226,7 +226,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               </button>
             </div>
 
-            <PushNotificationControl />
+            <PushNotificationControl suppressOnboarding />
 
             {/* Filter & Mark All Bar */}
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3 bg-[#1B1B1B]">
