@@ -194,3 +194,39 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   assert.doesNotMatch(messagingWorker, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(messagingClient, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
 });
+
+
+test('claims admin push test requests atomically before sending and distinguishes FCM acceptance from device display', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /currentDocument\.updateTime=/);
+  assert.match(worker, /status === "processing"/);
+  assert.match(worker, /10 \* 60 \* 1000/);
+  const claimIndex = worker.indexOf('claimAdminPushTestRequest(env, token, doc, requestPath)');
+  const sendIndex = worker.indexOf('https://fcm.googleapis.com/v1/projects/', claimIndex);
+  assert.ok(claimIndex >= 0, 'push test handler must claim each request');
+  assert.ok(sendIndex > claimIndex, 'FCM send must occur only after the atomic claim');
+  assert.match(worker, /FCM accepted the message; device display is not independently confirmed/);
+});
+
+
+test('uses one data-only notification path and records a nonce-protected display receipt', () => {
+  const pushWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
+  const rules = readFileSync(join(process.cwd(), 'firestore.rules'), 'utf8');
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+
+  assert.doesNotMatch(pushControl.slice(pushControl.indexOf('export const PushForegroundListener')), /user\.isAnonymous/);
+  assert.match(app, /<PushForegroundListener \/>/);
+  assert.doesNotMatch(navbar, /<PushForegroundListener \/>/);
+  assert.match(pushWorker, /Use data-only messages/);
+  assert.match(pushWorker, /receiptRequestId/);
+  assert.match(pushWorker, /receiptNonce/);
+  assert.doesNotMatch(pushWorker.slice(pushWorker.indexOf('async function sendPushToUid'), pushWorker.indexOf('async function processPushQueue')), /notification:\s*\{/);
+  assert.match(messagingWorker, /self\.registration\.showNotification/);
+  assert.match(messagingWorker, /displayReceiptNonce/);
+  assert.match(messagingWorker, /displayMode: \{ stringValue: 'background' \}/);
+  assert.match(rules, /request\.resource\.data\.displayReceiptNonce == resource\.data\.receiptNonce/);
+  assert.match(rules, /hasOnly\(\['status', 'displayedAt', 'displayMode', 'displayReceiptNonce'\]\)/);
+});
