@@ -723,11 +723,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
     const waUrl = buildWhatsAppClickToChatUrl(message);
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
+    // Reserve the tab during the user's click so the browser does not block
+    // WhatsApp navigation after the asynchronous Firestore write completes.
+    const whatsappTab = window.open('about:blank', '_blank');
     try {
       await persistBookingBeforeWhatsApp(bookingId, 'transfer');
-      const openedProgrammatically = openWhatsAppSafely(waUrl);
+      let openedProgrammatically = false;
+      if (whatsappTab && !whatsappTab.closed) {
+        whatsappTab.opener = null;
+        whatsappTab.location.href = waUrl;
+        openedProgrammatically = true;
+      } else {
+        openedProgrammatically = openWhatsAppSafely(waUrl);
+      }
       setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
     } catch (error) {
+      whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
     } finally { setIsSubmitting(false); }
@@ -763,11 +774,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       startTime: dailyStartTime, notes: dailyNotes,
     });
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
+    const whatsappTab = window.open('about:blank', '_blank');
     try {
       await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
-      const openedProgrammatically = openWhatsAppSafely(waUrl);
+      let openedProgrammatically = false;
+      if (whatsappTab && !whatsappTab.closed) {
+        whatsappTab.opener = null;
+        whatsappTab.location.href = waUrl;
+        openedProgrammatically = true;
+      } else {
+        openedProgrammatically = openWhatsAppSafely(waUrl);
+      }
       setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
     } catch (error) {
+      whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
     } finally { setIsSubmitting(false); }
