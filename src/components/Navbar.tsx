@@ -134,7 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             : code === 'auth/popup-blocked'
               ? 'المتصفح منع نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.'
               : code === 'auth/unauthorized-domain'
-                ? 'عنوان الموقع غير معتمد في إعدادات Firebase Authentication.'
+                ? `عنوان الموقع (${window.location.hostname}) غير معتمد في إعدادات Firebase Authentication.`
                 : code === 'auth/operation-not-allowed'
                   ? 'تسجيل الدخول باستخدام Google غير مفعّل في إعدادات Firebase.'
                   : `تعذر تسجيل الدخول باستخدام Google (رمز الخطأ: ${code || 'unknown'}). حاول مرة أخرى.`;
