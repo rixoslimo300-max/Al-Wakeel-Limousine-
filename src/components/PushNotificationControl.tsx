@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone } from 'lucide-react';
 import { auth } from '../lib/firebase';
@@ -11,6 +11,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
+  const autoRegisteredUid = useRef<string | null>(null);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
@@ -29,6 +30,23 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       unsubscribeAuth();
     };
   }, []);
+
+  useEffect(() => {
+    if (!user || !supportChecked || !supported || !configured || typeof Notification === 'undefined') return;
+    if (Notification.permission !== 'granted' || autoRegisteredUid.current === user.uid) return;
+    autoRegisteredUid.current = user.uid;
+    let active = true;
+    void enablePushNotifications().then(() => {
+      if (!active) return;
+      setEnabled(true);
+      setMessage('تم تسجيل هذا الجهاز تلقائيًا لاستقبال تنبيهات الإدارة.');
+    }).catch((error) => {
+      if (!active) return;
+      autoRegisteredUid.current = null;
+      setMessage(error instanceof Error ? error.message : 'تعذر تسجيل هذا الجهاز للإشعارات.');
+    });
+    return () => { active = false; };
+  }, [user, supportChecked, supported, configured]);
 
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
