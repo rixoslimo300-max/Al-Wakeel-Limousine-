@@ -886,8 +886,10 @@ service cloud.firestore {
 
     // Private operational alerts are readable only by their intended active manager.
     // The scheduled Worker writes these documents with its service identity.
-    // One-shot push tests can be queued only by an active, authorized admin.
-    // The trusted Cloudflare Worker alone updates delivery results.
+    // Device tokens are private to their authenticated owner; the trusted Worker
+    // reads the collection with its service account to deliver FCM messages.
+    // One-shot push tests are queued only by an active admin with booking-read access.
+    // The trusted Cloudflare Worker alone writes the delivery result.
     match /adminPushTestRequests/{requestId} {
       allow create: if isValidId(requestId) &&
         (hasPermission('bookings.read') || hasPermission('bookings.manage')) &&
@@ -895,8 +897,7 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(['uid', 'tokenDocumentId', 'createdAt', 'status']) &&
         request.resource.data.uid == request.auth.uid &&
         request.resource.data.tokenDocumentId is string &&
-        request.resource.data.tokenDocumentId.matches('^[a-zA-Z0-9_-]{1,80}_[a-f0-9]{48}    // reads the collection with its service account to deliver FCM messages.
-    match /fcmTokens/{tokenId} {
+        request.resource.data.tokenDocumentId.matches('^[a-zA-Z0-9_-]{1,80}_[a-f0-9]{48}
       allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
       allow list: if false;
       allow create, update: if isAuthenticated() &&
@@ -964,9 +965,9 @@ service cloud.firestore {
 // Deployment trigger: publish the currently validated booking-resource ownership rules.
 
 // Re-run production deployment after the hard-delete regression test was corrected.
+
 ) &&
-        request.resource.data.tokenDocumentId.matches('^' + request.auth.uid + '_[a-f0-9]{48}    // reads the collection with its service account to deliver FCM messages.
-    match /fcmTokens/{tokenId} {
+        request.resource.data.tokenDocumentId.matches('^' + request.auth.uid + '_[a-f0-9]{48}
       allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
       allow list: if false;
       allow create, update: if isAuthenticated() &&
@@ -1034,6 +1035,7 @@ service cloud.firestore {
 // Deployment trigger: publish the currently validated booking-resource ownership rules.
 
 // Re-run production deployment after the hard-delete regression test was corrected.
+
 ) &&
         request.resource.data.createdAt is string &&
         request.resource.data.createdAt.size() >= 10 &&
@@ -1045,8 +1047,6 @@ service cloud.firestore {
       allow list, update, delete: if false;
     }
 
-    // Device tokens are private to their authenticated owner; the trusted Worker
-    // reads the collection with its service account to deliver FCM messages.
     match /fcmTokens/{tokenId} {
       allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
       allow list: if false;
@@ -1115,3 +1115,4 @@ service cloud.firestore {
 // Deployment trigger: publish the currently validated booking-resource ownership rules.
 
 // Re-run production deployment after the hard-delete regression test was corrected.
+
