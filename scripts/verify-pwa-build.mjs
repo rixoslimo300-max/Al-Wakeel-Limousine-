@@ -73,6 +73,11 @@ for (const [label, relPath] of [
 }
 
 const worker = readFileSync(workerPath, 'utf8');
+const messagingWorkerPath = join(dist, 'firebase-messaging-sw.js');
+assert.ok(existsSync(messagingWorkerPath), 'Firebase Messaging service worker handler must be copied to production output');
+const messagingWorker = readFileSync(messagingWorkerPath, 'utf8');
+assert.match(messagingWorker, /onBackgroundMessage/, 'Firebase Messaging background handler must be present in production output');
+assert.match(worker, /firebase-messaging-sw\\.js/, 'Generated PWA service worker must import the Firebase Messaging handler');
 assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker must include a precache manifest');
 for (const swAsset of [
   'splash-reveal.mp4',
