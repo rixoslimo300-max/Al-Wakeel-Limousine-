@@ -4,7 +4,7 @@ import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush } from '../lib/firebaseMessaging';
 
-export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [supported, setSupported] = useState(false);
   const [supportChecked, setSupportChecked] = useState(false);
@@ -16,13 +16,20 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
+    let previousUid: string | null = null;
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (!currentUser) { setEnabled(false); setOnboardingOpen(false); setPermissionDenied(false); }
-      else {
+      if (!currentUser) {
+        if (previousUid) sessionStorage.removeItem(`aw-push-dismissed-${previousUid}`);
+        previousUid = null;
+        setEnabled(false);
+        setOnboardingOpen(false);
+        setPermissionDenied(false);
+      } else {
+        previousUid = currentUser.uid;
         const completed = localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done';
         setEnabled(completed);
-        setOnboardingOpen(!completed && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
+        setOnboardingOpen(!suppressOnboarding && !completed && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
       }
     });
     let active = true;
@@ -35,7 +42,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       active = false;
       unsubscribeAuth();
     };
-  }, []);
+  }, [suppressOnboarding]);
 
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
@@ -73,9 +80,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
               : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
 
   return (
-    <div className={compact
+    <div className={onboardingOnly ? 'contents' : compact
       ? 'mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C9A96B]/20 bg-[#202020] px-3 py-2'
       : 'mx-5 my-3 rounded-2xl border border-[#C9A96B]/25 bg-[#202020] p-3'}>
+      {!onboardingOnly && <>
       <div className="flex min-w-0 items-center gap-2">
         {enabled ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" /> : <Smartphone className="h-4 w-4 shrink-0 text-[#DFC89B]" />}
         <div className="min-w-0">
@@ -92,7 +100,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
       )}
 
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
-      {onboardingOpen && user && supported && configured && !enabled && (
+      </>}
+      {!suppressOnboarding && onboardingOpen && user && supported && configured && !enabled && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="aw-push-onboarding-title">
           <div className="w-full max-w-lg rounded-3xl border border-[#C9A96B]/50 bg-[#202020] p-6 text-[#F6F5F1] shadow-2xl sm:p-8">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
