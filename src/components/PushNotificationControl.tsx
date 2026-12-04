@@ -13,6 +13,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   const [message, setMessage] = useState('');
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const [successNotice, setSuccessNotice] = useState(false);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
@@ -32,6 +33,13 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         setOnboardingOpen(!suppressOnboarding && !completed && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
       }
     });
+    const syncRegistrationState = () => {
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        setEnabled(localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done');
+      }
+    };
+    window.addEventListener('aw-push-registration-updated', syncRegistrationState);
     let active = true;
     void isPushMessagingSupported().then((value) => {
       if (!active) return;
@@ -41,8 +49,15 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     return () => {
       active = false;
       unsubscribeAuth();
+      window.removeEventListener('aw-push-registration-updated', syncRegistrationState);
     };
   }, [suppressOnboarding]);
+
+  useEffect(() => {
+    if (!successNotice) return;
+    const timeout = window.setTimeout(() => setSuccessNotice(false), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [successNotice]);
 
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
@@ -53,6 +68,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       setEnabled(true);
       setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
       localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
+      window.dispatchEvent(new Event('aw-push-registration-updated'));
+      setSuccessNotice(true);
       sessionStorage.removeItem(`aw-push-dismissed-${user.uid}`);
       setPermissionDenied(false);
       setOnboardingOpen(false);
@@ -101,6 +118,13 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
 
       {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
       </>}
+      {onboardingOnly && successNotice && (
+        <div role="status" aria-live="polite" dir="rtl" className="fixed bottom-5 right-4 left-4 z-[160] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#C9A96B]/55 bg-[#1B1B1B] p-4 text-[#F6F5F1] shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:left-auto">
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-[#DFC89B]" />
+          <p className="flex-1 text-sm font-semibold leading-6">تم تفعيل إشعارات رحلتك وتسجيل هذا الجهاز بنجاح.</p>
+          <button type="button" onClick={() => setSuccessNotice(false)} aria-label="إغلاق رسالة نجاح التفعيل" className="rounded-lg p-1 text-[#9A9A96] hover:text-white"><X className="h-4 w-4" /></button>
+        </div>
+      )}
       {!suppressOnboarding && onboardingOpen && user && supported && configured && !enabled && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="aw-push-onboarding-title">
           <div className="w-full max-w-lg rounded-3xl border border-[#C9A96B]/50 bg-[#202020] p-6 text-[#F6F5F1] shadow-2xl sm:p-8">
