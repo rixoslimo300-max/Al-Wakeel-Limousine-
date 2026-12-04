@@ -890,7 +890,7 @@ service cloud.firestore {
     // reads the collection with its service account to deliver FCM messages.
     // One-shot push tests are queued only by an active admin with booking-read access.
     // Requests carry only the hashed token document ID; raw FCM tokens stay in fcmTokens.
-    // The trusted Cloudflare Worker alone writes the delivery result.
+    // The trusted Worker records FCM acceptance; a one-time nonce permits the service worker to acknowledge display.
     match /adminPushTestRequests/{requestId} {
       allow create: if isValidId(requestId) &&
         (hasPermission('bookings.read') || hasPermission('bookings.manage')) &&
