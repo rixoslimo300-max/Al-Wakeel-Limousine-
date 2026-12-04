@@ -6,6 +6,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
+import { PushForegroundListener } from './PushNotificationControl';
 
 interface NavbarProps {
   activeTab: string;
@@ -574,6 +575,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           </div>
         </div>
       )}
+      <PushForegroundListener />
       <NotificationCenter
         isOpen={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}
