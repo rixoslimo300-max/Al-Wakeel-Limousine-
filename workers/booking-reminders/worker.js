@@ -128,19 +128,43 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const collectionPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+encodeURIComponent(id);
+  const documentPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications/"+encodeURIComponent(id);
   const fields={adminUid:strField(adminUid),bookingId:strField(bookingId),type:strField(eventKey),title:strField(title),body:strField(body),createdAt:strField(new Date().toISOString()),read:{booleanValue:false},eventKey:strField(eventKey)};
-  const result=await firestore(env,token,"/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+id,{method:"POST",body:JSON.stringify({fields})});
-  const created = result.status===200;
-  if (created) {
-    await sendPushToUid(env, token, adminUid, title, body, { type: eventKey, bookingId, url: "/admin", eventId: id });
+  const result=await firestore(env,token,collectionPath,{method:"POST",body:JSON.stringify({fields})});
+  let notificationDoc=result.data;
+  if(result.status===409 || !notificationDoc?.fields) {
+    const existing=await firestore(env,token,documentPath);
+    notificationDoc=existing.data;
   }
-  return created;
+  // Keep the inbox alert idempotent, but retry FCM independently until at least
+  // one registered device accepts the push. This also covers admins who enable
+  // push after the booking was first recorded.
+  if(!val(notificationDoc,"pushSentAt")) {
+    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id});
+    if(delivery.sent>0) {
+      const sentAt=new Date().toISOString();
+      await patchDocument(env,token,documentPath,{
+        pushSentAt:strField(sentAt),
+        pushTargetCount:{integerValue:String(delivery.targets)},
+        pushSentCount:{integerValue:String(delivery.sent)}
+      });
+    }
+    return {created:result.status===200,pushSent:delivery.sent>0};
+  }
+  return {created:result.status===200,pushSent:true};
 }
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminAlertDispatchedAt";
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminAlertDispatchedAt:strField(dispatchedAt)}})});
+}
+async function markBookingPushDispatched(env,token,bookingId,dispatchedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminPushDispatchedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminPushDispatchedAt:strField(dispatchedAt)}})});
 }
 function decodeFirestoreValue(value) {
   if (!value || typeof value !== "object") return null;
@@ -289,14 +313,24 @@ async function run(env) {
     const legs=[{key:"outbound",time:val(doc,"pickupDateTime"),from:from,to:to}];
     if(val(doc,"hasReturnTrip")===true && val(doc,"returnPickupDateTime")) legs.push({key:"return",time:val(doc,"returnPickupDateTime"),from:val(doc,"returnPickupLocation")||to,to:val(doc,"returnDropoffLocation")||from});
     const created=Date.parse(val(doc,"createdAt")||"")||0;
-    // Dispatch a new-booking alert once, then persist a marker on the booking.
-    // Deterministic notification IDs still protect against partial retries if a run fails.
-    if(created>=start && !val(doc,"adminAlertDispatchedAt")) {
+    // Create the in-app alert once. Track FCM delivery separately so a device
+    // enabled later, or a temporary delivery failure, does not permanently lose
+    // the admin push after the inbox document already exists.
+    const alertAlreadyCreated=Boolean(val(doc,"adminAlertDispatchedAt"));
+    const pushAlreadyDelivered=Boolean(val(doc,"adminPushDispatchedAt"));
+    const shouldCreateAlert=created>=start && !alertAlreadyCreated;
+    const shouldRetryAdminPush=alertAlreadyCreated && !pushAlreadyDelivered;
+    if(shouldCreateAlert || shouldRetryAdminPush) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
-      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
-      for(const uid of recipients) await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
-      await markBookingAlertDispatched(env,token,id,new Date().toISOString());
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      let allAdminPushesDelivered=recipients.length>0;
+      for(const uid of recipients) {
+        const delivery=await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
+        if(!delivery.pushSent) allAdminPushesDelivered=false;
+      }
+      if(shouldCreateAlert) await markBookingAlertDispatched(env,token,id,new Date().toISOString());
+      if(allAdminPushesDelivered) await markBookingPushDispatched(env,token,id,new Date().toISOString());
     }
     // Pre-trip operational reminders are meaningful only after the booking is confirmed.
     if(status==="confirmed") {
