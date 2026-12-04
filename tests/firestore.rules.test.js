@@ -167,12 +167,30 @@ describe("Firestore booking rules", () => {
       tokenDocumentId: "manager-uid_" + "a".repeat(48),
       createdAt: "2026-12-04T17:00:00.000Z",
       status: "pending",
+      receiptNonce: "A".repeat(43),
     };
     const requestRef = doc(managerDb(), "adminPushTestRequests/push-test-manager");
     await assertSucceeds(setDoc(requestRef, payload));
     await assertSucceeds(getDoc(requestRef));
     await assertFails(updateDoc(requestRef, { status: "sent" }));
     await assertFails(deleteDoc(requestRef));
+
+    const anonymousRequestRef = doc(
+      testEnv.unauthenticatedContext().firestore(),
+      "adminPushTestRequests/push-test-manager",
+    );
+    await assertFails(updateDoc(anonymousRequestRef, {
+      status: "displayed",
+      displayedAt: "2026-12-04T17:01:00.000Z",
+      displayMode: "background",
+      displayReceiptNonce: "B".repeat(43),
+    }));
+    await assertSucceeds(updateDoc(anonymousRequestRef, {
+      status: "displayed",
+      displayedAt: "2026-12-04T17:01:00.000Z",
+      displayMode: "background",
+      displayReceiptNonce: payload.receiptNonce,
+    }));
 
     await assertFails(setDoc(doc(ownerDb(), "adminPushTestRequests/push-test-forged"), {
       ...payload,
