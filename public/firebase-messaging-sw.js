@@ -12,17 +12,45 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || 'الوكيل لخدمات الليموزين';
+messaging.onBackgroundMessage(async (payload) => {
+  const data = payload.data || {};
+  const title = payload.notification?.title || data.title || 'الوكيل لخدمات الليموزين';
   const options = {
-    body: payload.notification?.body || 'لديك تحديث جديد',
+    body: payload.notification?.body || data.body || 'لديك تحديث جديد',
     icon: '/pwa-192x192.png',
     badge: '/brand-app-icon.svg',
-    tag: payload.data?.eventId || payload.data?.bookingId || 'alwakeel-notification',
-    renotify: true,
-    data: { url: payload.data?.url || '/' }
+    tag: data.eventId || data.bookingId || 'alwakeel-notification',
+    data: { url: data.url || '/' }
   };
-  return self.registration.showNotification(title, options);
+
+  // Data-only messages are displayed here in the background, then acknowledged
+  // with a one-time nonce so the admin UI can distinguish FCM acceptance from
+  // successful execution of the browser's showNotification() call.
+  await self.registration.showNotification(title, options);
+
+  const requestId = data.receiptRequestId;
+  const receiptNonce = data.receiptNonce;
+  if (requestId && receiptNonce && /^[A-Za-z0-9_-]{1,128}$/.test(requestId) && /^[A-Za-z0-9_-]{43}$/.test(receiptNonce)) {
+    const databaseId = 'ai-studio-b275346b-7a44-492c-932b-7c87a20b5557';
+    const endpoint = 'https://firestore.googleapis.com/v1/projects/gen-lang-client-0549936851/databases/' +
+      encodeURIComponent(databaseId) + '/documents/adminPushTestRequests/' + encodeURIComponent(requestId) +
+      '?updateMask.fieldPaths=status&updateMask.fieldPaths=displayedAt&updateMask.fieldPaths=displayMode&updateMask.fieldPaths=displayReceiptNonce';
+    const response = await fetch(endpoint, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fields: {
+          status: { stringValue: 'displayed' },
+          displayedAt: { stringValue: new Date().toISOString() },
+          displayMode: { stringValue: 'background' },
+          displayReceiptNonce: { stringValue: receiptNonce }
+        }
+      })
+    });
+    if (!response.ok) {
+      console.error('[Push] Background display receipt failed:', response.status, await response.text());
+    }
+  }
 });
 
 self.addEventListener('notificationclick', (event) => {
