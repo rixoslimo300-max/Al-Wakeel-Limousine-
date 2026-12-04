@@ -83,7 +83,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
           <p className="text-[10px] text-[#A9A69E]">{statusText}</p>
         </div>
       </div>
-      {configured && (
+      {configured && !onboardingOpen && (
         <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
@@ -98,19 +98,23 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
               <BellRing className="h-8 w-8 text-[#DFC89B]" />
             </div>
-            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold">تنبيهات رحلتك… في وقتها</h2>
-            <p className="mt-3 text-center text-sm leading-7 text-[#C9C6BD]">خلّيك مطمئن إنك هتعرف كل جديد يخص حجزك. فعّل التنبيهات لتصلك تأكيدات الحجز وتحديثات الرحلة أولًا بأول.</p>
+            <p className="mb-2 text-center text-[10px] font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
+            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold sm:text-2xl">رحلتك… وإحنا معاك في كل تحديث</h2>
+            <p className="mt-3 text-center text-sm leading-7 text-[#D5D2C9]">استقبل تأكيد الحجز وأي تحديث مهم يخص رحلتك فور صدوره، من غير ما تحتاج تتابع التطبيق بنفسك.</p>
             {permissionDenied ? (
               <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
                 الإشعارات مرفوضة من إعدادات المتصفح حاليًا. افتح إعدادات الموقع من علامة القفل بجوار عنوان الصفحة، وغيّر الإشعارات إلى «السماح»، ثم ارجع واضغط إعادة المحاولة.
               </div>
             ) : (
-              <p className="mt-4 text-center text-xs leading-6 text-[#9F9C94]">بالضغط على الزر، سيطلب المتصفح إذنك. عند الموافقة، سنربط هذا الجهاز بحسابك لتصلك التنبيهات عليه. لن يتم التسجيل قبل موافقتك.</p>
+              <div className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-black/20 p-4 text-right">
+                <p className="text-xs font-semibold text-[#DFC89B]">تفعيل واحد… وخطوتك خلصت</p>
+                <p className="mt-2 text-xs leading-6 text-[#BDB9B0]">لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تنبيهات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.</p>
+              </div>
             )}
             <div className="mt-6 flex flex-col gap-3">
               {!permissionDenied && (
                 <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
-                  {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل التنبيهات'}
+                  {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل إشعارات رحلتك'}
                 </button>
               )}
               {permissionDenied && (
