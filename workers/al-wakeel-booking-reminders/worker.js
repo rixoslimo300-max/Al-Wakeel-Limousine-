@@ -418,7 +418,6 @@ async function run(env) {
   console.log("Booking reminders run completed", { bookingCount: bookingDocs.length, adminCount: recipients.length, completedAt: new Date().toISOString() });
 }
 export default {
-  async scheduled(controlle
-
---- TRUNCATED ---
-Response was ~6,057 tokens (limit: 6,000). Use more specific queries to reduce response size.
+  async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
+  async fetch() { return new Response("Al Wakeel booking reminders worker"); }
+};
