@@ -120,6 +120,9 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
                 <p className="mt-2 text-xs leading-6 text-[#BDB9B0]">لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تنبيهات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.</p>
               </div>
             )}
+            {message && !permissionDenied && (
+              <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-center text-xs leading-6 text-amber-100">{message}</p>
+            )}
             <div className="mt-6 flex flex-col gap-3">
               {!permissionDenied && (
                 <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
