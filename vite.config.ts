@@ -124,7 +124,7 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
   if (/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i.test(html)) {
     html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, '<meta name="robots" content="noindex,follow" />');
   } else {
-    html = html.replace('</head>', '    <meta name="robots" content="noindex,follow" />\\n  </head>');
+    html = html.replace('</head>', `    <meta name="robots" content="noindex,follow" />\n  </head>`);
   }
   html = replaceTagAttr(html, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:type" content="website" />');
   html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:title" content="' + escapeHtmlAttr(title) + '" />');
