@@ -890,12 +890,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       : preparedSubmission.persistenceWarning
                         ? 'تعذر تسجيل الطلب داخل النظام'
                         : preparedSubmission.openedProgrammatically
-                          ? 'الخطوة الأخيرة: استكمال إرسال الطلب'
+                          ? 'تم تسجيل الطلب؛ يمكنك استكمال التواصل عبر واتساب'
                           : 'تعذر فتح رابط الإرسال'}
                   </h3>
                   <p className="font-body text-[#F6F5F1] leading-relaxed">
                     {preparedSubmission.confirmed
-                      ? 'تم تسجيل طلبك في النظام الإداري بعد تأكيدك إتمام الإرسال، وسيظهر لفريق التشغيل للمراجعة.'
+                      ? 'تم تسجيل طلبك في النظام الإداري، وسيظهر لفريق التشغيل للمراجعة. لا تحتاج إلى الرجوع للتطبيق بعد إرسال رسالة واتساب.'
                       : preparedSubmission.persistenceWarning || (preparedSubmission.openedProgrammatically
                         ? BOOKING_PREPARED_INSTRUCTION_AR
                         : BOOKING_OPEN_FAILED_INSTRUCTION_AR)}
@@ -929,22 +929,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <ExternalLink className="w-3.5 h-3.5 shrink-0 text-[#C9A96B]" />
                 </a>
 
-                {!preparedSubmission.confirmed && (
-                  <button
-                    type="button"
-                    onClick={handleConfirmPreparedSubmission}
-                    disabled={isSubmitting}
-                    className="min-h-[46px] px-4 py-2 rounded-xl bg-[#C9A96B] text-[#101010] text-xs sm:text-sm font-bold disabled:opacity-50 whitespace-nowrap"
-                  >
-                    {isSubmitting ? 'جارٍ تسجيل الطلب...' : 'تأكيد إتمام الإرسال'}
-                  </button>
-                )}
                 <button
                   type="button"
-                  onClick={() => setPreparedSubmission(null)}
+                  onClick={onClose}
                   className="min-h-[46px] px-4 py-2 rounded-xl border border-[#C9A96B]/20 text-xs sm:text-sm text-[#DFC89B] hover:text-white transition-colors whitespace-nowrap"
                 >
-                  تعديل البيانات
+                  إغلاق
                 </button>
               </div>
             </div>
