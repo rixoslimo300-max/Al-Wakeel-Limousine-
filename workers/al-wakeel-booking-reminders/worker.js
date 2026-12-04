@@ -83,8 +83,7 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
             ...data
           }).map(([key, value]) => [key, String(value ?? "")])),
           webpush: {
-            headers: { Urgency: "high" },
-            fcmOptions: { link: String(data.url || "/") }
+            headers: { Urgency: "high" }
           }
         }
       })
@@ -261,8 +260,7 @@ async function processAdminPushTestRequests(env, token) {
               receiptNonce
             },
             webpush: {
-              headers: { Urgency: "high" },
-              fcmOptions: { link: "/admin" }
+              headers: { Urgency: "high" }
             }
           }
         })
