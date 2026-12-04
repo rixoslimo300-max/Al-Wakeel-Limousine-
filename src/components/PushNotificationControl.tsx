@@ -85,7 +85,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
 
 
   const statusText = !user
-    ? 'سجّل الدخول بحساب الإدارة أولًا لتسجيل هذا الجهاز.'
+    ? 'سجّل الدخول إلى حسابك أولًا لتسجيل هذا الجهاز.'
     : !configured
       ? 'مفتاح إشعارات الويب غير مضمّن في نسخة التطبيق الحالية.'
       : !supportChecked
