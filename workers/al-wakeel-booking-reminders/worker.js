@@ -1,0 +1,424 @@
+const API = "https://firestore.googleapis.com/v1";
+const HOUR = 60 * 60 * 1000;
+
+function b64url(input) {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function decodePem(pem) {
+  const base64 = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+}
+async function accessToken(env) {
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now()/1000);
+  const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
+  const claim = b64url(JSON.stringify({iss:account.client_email,sub:account.client_email,aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600,scope:"https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging"}));
+  const unsigned = header+"."+claim;
+  const key = await crypto.subtle.importKey("pkcs8",decodePem(account.private_key),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
+  const assertion = unsigned+"."+b64url(new Uint8Array(signature));
+  const response = await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})});
+  if(!response.ok) throw new Error("Google OAuth token exchange failed: "+response.status);
+  return (await response.json()).access_token;
+}
+async function firestore(env, token, path, options={}) {
+  const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
+  if(!response.ok && response.status!==409) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
+  return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
+}
+async function listDocuments(env,token,collectionName) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  let path="/projects/"+project+"/databases/"+db+"/documents/"+collectionName+"?pageSize=1000";
+  const all=[];
+  while(path) {
+    const result=await firestore(env,token,path);
+    all.push(...(result.data?.documents||[]));
+    const next=result.data?.nextPageToken;
+    path=next?"/projects/"+project+"/databases/"+db+"/documents/"+collectionName+"?pageSize=1000&pageToken="+encodeURIComponent(next):"";
+  }
+  return all;
+}
+const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
+function parseCairoLocal(value) {
+  if(!value || typeof value!=="string") return null;
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if(!match) return null;
+  const parts=match.slice(1).map(Number);
+  const naive=Date.UTC(parts[0],parts[1]-1,parts[2],parts[3],parts[4]);
+  const offsetText=new Intl.DateTimeFormat("en-US",{timeZone:"Africa/Cairo",timeZoneName:"shortOffset"}).formatToParts(new Date(naive)).find(p=>p.type==="timeZoneName")?.value||"GMT+2";
+  const off=offsetText.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  const minutes=off?(Number(off[2])*60+Number(off[3]||0))*(off[1]==="-"?-1:1):120;
+  return naive-minutes*60000;
+}
+function hash(value) {
+  const seeds=[2166136261,2246822519,3266489917,668265263];
+  return seeds.map(seed=>{
+    let h=seed;
+    for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}
+    return (h>>>0).toString(16).padStart(8,"0");
+  }).join("");
+}
+function strField(value){return {stringValue:String(value??"")};}
+async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
+  const tokens = await listDocuments(env, accessToken, "fcmTokens");
+  const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+  let sent = 0;
+  for (const target of targets) {
+    const fcmToken = val(target, "token");
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: fcmToken,
+          notification: { title: String(title).slice(0, 120), body: String(body).slice(0, 2000) },
+          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? "")])),
+          webpush: {
+            headers: { Urgency: "high" },
+            notification: {
+              icon: "/pwa-192x192.png",
+              badge: "/brand-app-icon.svg",
+              tag: String(data.eventId || data.bookingId || "alwakeel-notification"),
+              renotify: true
+            },
+            fcmOptions: { link: String(data.url || "/") }
+          }
+        }
+      })
+    });
+    if (response.ok) sent++;
+    else {
+      const errorText = await response.text();
+      console.error("FCM delivery failed", { uid, status: response.status, error: errorText.slice(0, 300) });
+    }
+  }
+  console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
+  return { targets: targets.length, sent };
+}
+async function processPushQueue(env, accessToken) {
+  const docs = await listDocuments(env, accessToken, "pushQueue");
+  for (const doc of docs) {
+    const fields = doc.fields || {};
+    if (val(doc, "status") !== "pending") continue;
+    const uid = val(doc, "targetUid");
+    const id = doc.name.split("/").pop();
+    if (!uid || !id) continue;
+    const result = await sendPushToUid(env, accessToken, uid, val(doc, "title") || "الوكيل لخدمات الليموزين", val(doc, "body") || "لديك تحديث جديد", {
+      type: val(doc, "type") || "booking_received",
+      bookingId: val(doc, "bookingId") || "",
+      url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+      eventId: id
+    });
+    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id);
+    if (result.sent > 0) {
+      await firestore(env, accessToken, queuePath, { method: "DELETE" });
+    } else {
+      await patchDocument(env, accessToken, queuePath, {
+        attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
+        lastAttemptAt: { stringValue: new Date().toISOString() },
+        lastDeliveryCount: { integerValue: "0" }
+      });
+    }
+  }
+}
+async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
+  const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const collectionPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+encodeURIComponent(id);
+  const documentPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications/"+encodeURIComponent(id);
+  const fields={adminUid:strField(adminUid),bookingId:strField(bookingId),type:strField(eventKey),title:strField(title),body:strField(body),createdAt:strField(new Date().toISOString()),read:{booleanValue:false},eventKey:strField(eventKey)};
+  const result=await firestore(env,token,collectionPath,{method:"POST",body:JSON.stringify({fields})});
+  let notificationDoc=result.data;
+  if(result.status===409 || !notificationDoc?.fields) {
+    const existing=await firestore(env,token,documentPath);
+    notificationDoc=existing.data;
+  }
+  // Keep the inbox alert idempotent, but retry FCM independently until at least
+  // one registered device accepts the push. This also covers admins who enable
+  // push after the booking was first recorded.
+  if(!val(notificationDoc,"pushSentAt")) {
+    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id});
+    if(delivery.sent>0) {
+      const sentAt=new Date().toISOString();
+      await patchDocument(env,token,documentPath,{
+        pushSentAt:strField(sentAt),
+        pushTargetCount:{integerValue:String(delivery.targets)},
+        pushSentCount:{integerValue:String(delivery.sent)}
+      });
+    }
+    return {created:result.status===200,pushSent:delivery.sent>0};
+  }
+  return {created:result.status===200,pushSent:true};
+}
+async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminAlertDispatchedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminAlertDispatchedAt:strField(dispatchedAt)}})});
+}
+async function markBookingPushDispatched(env,token,bookingId,dispatchedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminPushDispatchedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminPushDispatchedAt:strField(dispatchedAt)}})});
+}
+function decodeFirestoreValue(value) {
+  if (!value || typeof value !== "object") return null;
+  if ("stringValue" in value) return value.stringValue;
+  if ("integerValue" in value) return Number(value.integerValue);
+  if ("doubleValue" in value) return Number(value.doubleValue);
+  if ("booleanValue" in value) return value.booleanValue;
+  if ("nullValue" in value) return null;
+  if ("arrayValue" in value) return (value.arrayValue.values || []).map(decodeFirestoreValue);
+  if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k,v]) => [k,decodeFirestoreValue(v)]));
+  return null;
+}
+async function createDocumentIfMissing(env,token,path,fields) {
+  const result=await firestore(env,token,path,{method:"POST",body:JSON.stringify({fields})});
+  return result.status===200 || result.status===409;
+}
+async function patchDocument(env,token,path,fields) {
+  const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
+  return firestore(env,token,path+"?"+mask,{method:"PATCH",body:JSON.stringify({fields})});
+}
+
+async function processAdminPushTestRequests(env, token) {
+  const docs = await listDocuments(env, token, "adminPushTestRequests");
+  for (const doc of docs) {
+    if (val(doc, "status") !== "pending") continue;
+    const uid = String(val(doc, "uid") || "");
+    const tokenId = String(val(doc, "tokenDocumentId") || "");
+    const requestPath = doc.name;
+    const fail = async (reason, status = 400) => {
+      await patchDocument(env, token, requestPath, {
+        status: { stringValue: "failed" },
+        processedAt: strField(new Date().toISOString()),
+        fcmStatus: { integerValue: String(status) },
+        resultMessage: strField(String(reason).slice(0, 180))
+      });
+    };
+    try {
+      if (!uid || !tokenId.startsWith(uid + "_") || !/^[a-zA-Z0-9_-]{1,128}$/.test(tokenId)) {
+        await fail("بيانات الجهاز غير صالحة");
+        continue;
+      }
+      const tokens = await listDocuments(env, token, "fcmTokens");
+      const target = tokens.find(item => item.name.split("/").pop() === tokenId && val(item, "uid") === uid && val(item, "token"));
+      if (!target) {
+        await fail("لم يتم العثور على تسجيل هذا الجهاز", 404);
+        continue;
+      }
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token: val(target, "token"),
+            notification: { title: "الوكيل | اختبار الإشعارات", body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح." },
+            data: { type: "push_test", url: "/admin", eventId: doc.name.split("/").pop() },
+            webpush: {
+              headers: { Urgency: "high" },
+              notification: { icon: "/pwa-192x192.png", badge: "/brand-app-icon.svg", tag: "alwakeel-push-test", renotify: true },
+              fcmOptions: { link: "/admin" }
+            }
+          }
+        })
+      });
+      const responseBody = await response.json().catch(() => ({}));
+      if (response.ok) {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "sent" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: String(response.status) },
+          resultMessage: strField("FCM accepted the message"),
+          fcmMessageId: strField(String(responseBody.name || "").slice(0, 300))
+        });
+        console.log("Admin push test accepted by FCM", { uid, status: response.status });
+      } else {
+        const detail = responseBody?.error?.message || "FCM request failed";
+        await fail(detail, response.status);
+        console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
+      }
+    } catch (error) {
+      await fail(error instanceof Error ? error.message : String(error), 500);
+      console.error("Admin push test processing failed", String(error).slice(0, 240));
+    }
+  }
+}
+async function processScheduledNotificationCampaigns(env,token) {
+  const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
+  const now=Date.now();
+  let processed=0, delivered=0, failed=0;
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  for(const doc of docs) {
+    const fields=doc.fields || {};
+    const get=(key)=>decodeFirestoreValue(fields[key]);
+    const scheduledTime=Date.parse(get("scheduledAt")||"");
+    if(get("status")!=="scheduled" || !Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    const campaignId=doc.name.split("/").pop();
+    const latest=await firestore(env,token,"/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId));
+    if(decodeFirestoreValue(latest.data?.fields?.status)!=="scheduled") continue;
+    const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
+    const sentAt=new Date(now).toISOString();
+    const campaignFields={
+      id:{stringValue:campaignId},
+      title:{stringValue:String(get("title")||"").slice(0,120)},
+      body:{stringValue:String(get("body")||"").slice(0,2000)},
+      category:{stringValue:String(get("category")||"general")},
+      type:{stringValue:String(get("type")||"admin_message")},
+      targetScope:{stringValue:String(get("targetScope")||"group")},
+      senderUid:{stringValue:String(get("senderUid")||"")},
+      senderEmail:{stringValue:String(get("senderEmail")||"")},
+      recipientCount:{integerValue:String(recipients.length)},
+      deliveredCount:{integerValue:"0"},
+      failedCount:{integerValue:"0"},
+      createdAt:{stringValue:sentAt},
+      updatedAt:{stringValue:sentAt}
+    };
+    if(get("targetRoute")) campaignFields.targetRoute={stringValue:String(get("targetRoute"))};
+    await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns?documentId="+encodeURIComponent(campaignId),campaignFields);
+    let campaignDelivered=0,campaignFailed=0;
+    for(const recipient of recipients) {
+      const uid=String(recipient?.id||"");
+      if(!uid || uid.length>128 || !/^[a-zA-Z0-9_-]+$/.test(uid)) { campaignFailed++; continue; }
+      const recipientName=String(recipient.displayName||"عميل الوكيل").slice(0,120);
+      const inboxFields={
+        title:{stringValue:String(get("title")||"").slice(0,120)},
+        body:{stringValue:String(get("body")||"").slice(0,2000)},
+        category:{stringValue:String(get("category")||"general")},
+        type:{stringValue:String(get("type")||"admin_message")},
+        createdAt:{stringValue:sentAt},
+        senderUid:{stringValue:String(get("senderUid")||"")},
+        isRead:{booleanValue:false},
+        openedAt:{nullValue:null},
+        readAt:{nullValue:null},
+        campaignId:{stringValue:campaignId},
+        targetScope:{stringValue:String(get("targetScope")||"group")},
+        dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
+      };
+      if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
+      const deliveryFields={
+        campaignId:{stringValue:campaignId},
+        recipientUid:{stringValue:uid},
+        recipientName:{stringValue:recipientName},
+        status:{stringValue:"sent"},
+        sentAt:{stringValue:sentAt},
+        isRead:{booleanValue:false},
+        openedAt:{nullValue:null},
+        readAt:{nullValue:null}
+      };
+      try {
+        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox?documentId="+encodeURIComponent(campaignId),inboxFields);
+        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),deliveryFields);
+        campaignDelivered++;
+        try {
+          await sendPushToUid(env, token, uid, get("title") || "رسالة من الوكيل", get("body") || "لديك تحديث جديد", {
+            type: get("type") || "admin_message",
+            url: get("targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+            eventId: campaignId
+          });
+        } catch (pushError) {
+          console.error("Scheduled campaign push delivery failed", { campaignId, uid, error: String(pushError).slice(0, 240) });
+        }
+      } catch(error) {
+        campaignFailed++;
+        console.error("Scheduled notification recipient delivery failed", {campaignId, error:String(error).slice(0,240)});
+      }
+    }
+    const update={
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:new Date().toISOString()}
+    };
+    if(campaignFailed===0) {
+      update.status={stringValue:"sent"};
+      update.sentAt={stringValue:new Date().toISOString()};
+    }
+    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId),{
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:new Date().toISOString()}
+    });
+    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId),update);
+    processed++;
+    delivered+=campaignDelivered;
+    failed+=campaignFailed;
+  }
+  if(processed) console.log("Scheduled notification campaigns processed", {processed, delivered, failed});
+}
+async function run(env) {
+  if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
+    console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
+    return;
+  }
+  const token=await accessToken(env);
+  const [adminDocs,bookingDocs]=await Promise.all([listDocuments(env,token,"adminUsers"),listDocuments(env,token,"bookings")]);
+  const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
+  admins.push(env.SUPER_ADMIN_UID);
+  const recipients=[...new Set(admins.filter(Boolean))];
+  await processAdminPushTestRequests(env,token);
+  await processScheduledNotificationCampaigns(env,token);
+  await processPushQueue(env,token);
+  const now=Date.now();
+  console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
+  // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
+  const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
+  const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
+  for(const doc of bookingDocs) {
+    const id=doc.name.split("/").pop();
+    const status=val(doc,"status");
+    if(status==="cancelled" || status==="completed") continue;
+    const customer=val(doc,"customerName")||"عميل";
+    const from=val(doc,"pickupLocation")||"";
+    const to=val(doc,"dropoffLocation")||"";
+    const legs=[{key:"outbound",time:val(doc,"pickupDateTime"),from:from,to:to}];
+    if(val(doc,"hasReturnTrip")===true && val(doc,"returnPickupDateTime")) legs.push({key:"return",time:val(doc,"returnPickupDateTime"),from:val(doc,"returnPickupLocation")||to,to:val(doc,"returnDropoffLocation")||from});
+    const created=Date.parse(val(doc,"createdAt")||"")||0;
+    // Create the in-app alert once. Track FCM delivery separately so a device
+    // enabled later, or a temporary delivery failure, does not permanently lose
+    // the admin push after the inbox document already exists.
+    const alertAlreadyCreated=Boolean(val(doc,"adminAlertDispatchedAt"));
+    const pushAlreadyDelivered=Boolean(val(doc,"adminPushDispatchedAt"));
+    const shouldCreateAlert=created>=start && !alertAlreadyCreated;
+    const shouldRetryAdminPush=alertAlreadyCreated && !pushAlreadyDelivered;
+    if(shouldCreateAlert || shouldRetryAdminPush) {
+      const lateBookingAlert=now-created>5*60*1000;
+      const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
+      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      let allAdminPushesDelivered=recipients.length>0;
+      for(const uid of recipients) {
+        const delivery=await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
+        if(!delivery.pushSent) allAdminPushesDelivered=false;
+      }
+      if(shouldCreateAlert) await markBookingAlertDispatched(env,token,id,new Date().toISOString());
+      if(allAdminPushesDelivered) await markBookingPushDispatched(env,token,id,new Date().toISOString());
+    }
+    // Pre-trip operational reminders are meaningful only after the booking is confirmed.
+    if(status==="confirmed") {
+      for(const leg of legs) {
+      const tripAt=parseCairoLocal(leg.time);
+      if(!tripAt) continue;
+      for(const [label,delta] of [["24h",24*HOUR],["12h",12*HOUR],["at",0]]) {
+        const due=tripAt-delta;
+        // Cron runs every minute; allow a small retry window, never six hours of late delivery.
+        if(now<due || now-due>5*60*1000) continue;
+        const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
+        const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
+        for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
+      }
+      }
+    }
+  }
+  console.log("Booking reminders run completed", { bookingCount: bookingDocs.length, adminCount: recipients.length, completedAt: new Date().toISOString() });
+}
+export default {
+  async scheduled(controlle
+
+--- TRUNCATED ---
+Response was ~6,057 tokens (limit: 6,000). Use more specific queries to reduce response size.
