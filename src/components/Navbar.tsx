@@ -125,10 +125,22 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       const code = (error as { code?: string })?.code || '';
       if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
         setAuthConflictOpen(true);
-      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        console.error('Login error:', error);
-        setAuthNotice('تعذر بدء تسجيل الدخول بحساب جوجل. تحقق من الاتصال وإعدادات المصادقة ثم حاول مجدداً.');
-        setTimeout(() => setAuthNotice(null), 7000);
+      } else {
+        console.error('[Google Auth] navbar login failed:', { code: code || 'unknown', error });
+        const message = code === 'auth/popup-closed-by-user'
+          ? 'أُغلقت نافذة Google قبل اكتمال تسجيل الدخول. لم يتم تأكيد الدخول؛ حاول مرة أخرى.'
+          : code === 'auth/cancelled-popup-request'
+            ? 'تم إلغاء طلب تسجيل الدخول. انتظر لحظة ثم حاول مرة أخرى.'
+            : code === 'auth/popup-blocked'
+              ? 'المتصفح منع نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.'
+              : code === 'auth/unauthorized-domain'
+                ? 'عنوان الموقع غير معتمد في إعدادات Firebase Authentication.'
+                : code === 'auth/operation-not-allowed'
+                  ? 'تسجيل الدخول باستخدام Google غير مفعّل في إعدادات Firebase.'
+                  : `تعذر تسجيل الدخول باستخدام Google (رمز الخطأ: ${code || 'unknown'}). حاول مرة أخرى.`;
+        setAuthNotice(message);
+        setMobileMenuOpen(false);
+        setTimeout(() => setAuthNotice(null), 10000);
       }
     }
   };
@@ -141,10 +153,18 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        console.error('Switch login error:', error);
-        setAuthNotice('تعذر التبديل إلى حساب جوجل المسجل.');
-        setTimeout(() => setAuthNotice(null), 7000);
+      if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+        setAuthConflictOpen(true);
+      } else {
+        console.error('[Google Auth] account switch failed:', { code: code || 'unknown', error });
+        const message = code === 'auth/popup-closed-by-user'
+          ? 'أُغلقت نافذة Google قبل اكتمال التبديل إلى الحساب.'
+          : code === 'auth/cancelled-popup-request'
+            ? 'تم إلغاء طلب التبديل إلى حساب Google.'
+            : `تعذر التبديل إلى حساب Google (رمز الخطأ: ${code || 'unknown'}).`;
+        setAuthNotice(message);
+        setMobileMenuOpen(false);
+        setTimeout(() => setAuthNotice(null), 10000);
       }
     }
   };
