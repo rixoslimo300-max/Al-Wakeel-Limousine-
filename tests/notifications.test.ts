@@ -213,7 +213,11 @@ test('uses one data-only notification path and records a nonce-protected display
   const pushWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
   const rules = readFileSync(join(process.cwd(), 'firestore.rules'), 'utf8');
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
 
+  assert.match(app, /<PushForegroundListener \/>/);
+  assert.doesNotMatch(navbar, /<PushForegroundListener \/>/);
   assert.match(pushWorker, /Use data-only messages/);
   assert.match(pushWorker, /receiptRequestId/);
   assert.match(pushWorker, /receiptNonce/);
