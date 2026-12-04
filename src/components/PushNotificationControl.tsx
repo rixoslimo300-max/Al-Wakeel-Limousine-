@@ -29,8 +29,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       } else {
         previousUid = currentUser.uid;
         const completed = localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done';
-        setEnabled(completed);
-        setOnboardingOpen(!suppressOnboarding && !completed && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
+        const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+        setEnabled(completed && permissionGranted);
+        setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+        setOnboardingOpen(!suppressOnboarding && (!completed || !permissionGranted) && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
       }
     });
     const syncRegistrationState = () => {
