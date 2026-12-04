@@ -26,6 +26,7 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const FIRST_PARTY_AUTH_HOSTS = new Set([
+  'wakeel-limousine.pages.dev',
   'al-wakeel-limousine.pages.dev',
   'ai-development.al-wakeel-limousine.pages.dev',
   'fix-google-auth-redirect-pwa.al-wakeel-limousine.pages.dev'
