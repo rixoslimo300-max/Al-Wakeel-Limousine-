@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { auth } from '../lib/firebase';
@@ -12,15 +12,18 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
   const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const [onboardingStep, setOnboardingStep] = useState<'intro' | 'result'>('intro');
-  const autoRegisteredUid = useRef<string | null>(null);
+  const [permissionDenied, setPermissionDenied] = useState(false);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      if (!currentUser) { setEnabled(false); setOnboardingOpen(false); }
-      else if (!localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`)) setOnboardingOpen(true);
+      if (!currentUser) { setEnabled(false); setOnboardingOpen(false); setPermissionDenied(false); }
+      else {
+        const completed = localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done';
+        setEnabled(completed);
+        setOnboardingOpen(!completed && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
+      }
     });
     let active = true;
     void isPushMessagingSupported().then((value) => {
@@ -34,25 +37,6 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     };
   }, []);
 
-  useEffect(() => {
-    if (!user || !supportChecked || !supported || !configured || typeof Notification === 'undefined') return;
-    if (Notification.permission !== 'granted' || autoRegisteredUid.current === user.uid) return;
-    autoRegisteredUid.current = user.uid;
-    let active = true;
-    void enablePushNotifications().then(() => {
-      if (!active) return;
-      setEnabled(true);
-      setMessage('تم تسجيل هذا الجهاز تلقائيًا لاستقبال تنبيهات الإدارة.');
-      localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
-      setOnboardingStep('result');
-    }).catch((error) => {
-      if (!active) return;
-      autoRegisteredUid.current = null;
-      setMessage(error instanceof Error ? error.message : 'تعذر تسجيل هذا الجهاز للإشعارات.');
-    });
-    return () => { active = false; };
-  }, [user, supportChecked, supported, configured]);
-
   const handleEnable = async () => {
     if (busy || !user || !supported || !configured) return;
     setBusy(true);
@@ -60,12 +44,14 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
     try {
       await enablePushNotifications();
       setEnabled(true);
-      setMessage('تم تفعيل إشعارات الهاتف على هذا الجهاز وتسجيله لاستقبال التنبيهات.');
+      setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
       localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
-      setOnboardingStep('result');
+      sessionStorage.removeItem(`aw-push-dismissed-${user.uid}`);
+      setPermissionDenied(false);
+      setOnboardingOpen(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
-      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setOnboardingStep('result');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPermissionDenied(true);
     } finally {
       setBusy(false);
     }
@@ -112,20 +98,27 @@ export const PushNotificationControl: React.FC<{ compact?: boolean }> = ({ compa
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
               <BellRing className="h-8 w-8 text-[#DFC89B]" />
             </div>
-            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold">ابقَ على اطلاع برحلتك</h2>
-            <p className="mt-3 text-center text-sm leading-7 text-[#C9C6BD]">فعّل الإشعارات لتصلك تنبيهات تأكيد الحجز وتحديثات الرحلة فور حدوثها، حتى لا يفوتك أي جديد.</p>
-            {onboardingStep === 'result' && typeof Notification !== 'undefined' && Notification.permission === 'denied' ? (
+            <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold">تنبيهات رحلتك… في وقتها</h2>
+            <p className="mt-3 text-center text-sm leading-7 text-[#C9C6BD]">خلّيك مطمئن إنك هتعرف كل جديد يخص حجزك. فعّل التنبيهات لتصلك تأكيدات الحجز وتحديثات الرحلة أولًا بأول.</p>
+            {permissionDenied ? (
               <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
-                تم رفض الإذن من المتصفح. افتح إعدادات الموقع من علامة القفل بجوار العنوان، وغيّر الإشعارات إلى «السماح»، ثم أعد تحميل الصفحة.
+                الإشعارات مرفوضة من إعدادات المتصفح حاليًا. افتح إعدادات الموقع من علامة القفل بجوار عنوان الصفحة، وغيّر الإشعارات إلى «السماح»، ثم ارجع واضغط إعادة المحاولة.
               </div>
             ) : (
-              <p className="mt-4 text-center text-xs leading-6 text-[#9F9C94]">بعد المتابعة سيطلب المتصفح إذنك. عند الموافقة، سنسجّل هذا الجهاز تلقائيًا دون خطوة إضافية.</p>
+              <p className="mt-4 text-center text-xs leading-6 text-[#9F9C94]">بالضغط على الزر، سيطلب المتصفح إذنك. عند الموافقة، سنربط هذا الجهاز بحسابك لتصلك التنبيهات عليه. لن يتم التسجيل قبل موافقتك.</p>
             )}
             <div className="mt-6 flex flex-col gap-3">
-              <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] disabled:opacity-60">
-                {busy ? 'جارٍ تفعيل الإشعارات وتسجيل الجهاز…' : 'متابعة وتفعيل الإشعارات'}
-              </button>
-              <button type="button" onClick={() => { setOnboardingOpen(false); if (user) localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'dismissed'); }} className="w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-[#B9B6AE] hover:bg-white/5">
+              {!permissionDenied && (
+                <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
+                  {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل التنبيهات'}
+                </button>
+              )}
+              {permissionDenied && (
+                <button type="button" onClick={() => { setOnboardingOpen(false); }} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717]">
+                  فهمت
+                </button>
+              )}
+              <button type="button" onClick={() => { setOnboardingOpen(false); if (user) sessionStorage.setItem(`aw-push-dismissed-${user.uid}`, '1'); }} className="w-full rounded-xl border border-white/10 px-5 py-3 text-sm text-[#B9B6AE] transition hover:bg-white/5">
                 ليس الآن
               </button>
             </div>
