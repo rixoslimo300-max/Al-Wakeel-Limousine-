@@ -174,6 +174,9 @@ describe("Firestore booking rules", () => {
     await assertSucceeds(getDoc(requestRef));
     await assertFails(updateDoc(requestRef, { status: "sent" }));
     await assertFails(deleteDoc(requestRef));
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "adminPushTestRequests/push-test-manager"), { status: "sent" });
+    });
 
     const anonymousRequestRef = doc(
       testEnv.unauthenticatedContext().firestore(),
