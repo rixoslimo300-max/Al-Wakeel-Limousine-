@@ -249,7 +249,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
   const login = async () => {
     setError('');
     try { await startGoogleLogin(true); }
-    catch { setError('تعذر بدء تسجيل الدخول. حاول مرة أخرى.'); }
+    catch (error) { const authError = error as { code?: string; message?: string }; console.error('[Google Auth] sign-in failed', { code: authError?.code ?? 'unknown', message: authError?.message ?? String(error) }); setError(`تعذر تسجيل الدخول (${authError?.code ?? 'unknown'}). ${authError?.message ?? 'راجع إعدادات Google Authentication.'}`); }
   };
 
   const navItems = [
