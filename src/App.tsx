@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
+import { PushForegroundListener } from './components/PushNotificationControl';
 import { Hero } from './components/Hero';
 import { QuickBookingBar, QuickBookingPreset } from './components/QuickBookingBar';
 import { ServicesSection, AirportTransferSelection } from './components/ServicesSection';
@@ -612,6 +613,7 @@ export default function App() {
 
   return (
     <NotificationProvider>
+      <PushForegroundListener />
       <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {!isStandaloneBookingPage && (
