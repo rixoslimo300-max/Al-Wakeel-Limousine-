@@ -301,26 +301,24 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span className="hidden sm:inline">احجز رحلتك</span>
             </button>
 
-            {/* Account Notification Bell (Desktop & Mobile for registered users) */}
-            {isGoogleUser && user && (
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen(true)}
-                aria-label={
-                  unreadCount > 0
-                    ? `مركز الإشعارات (${unreadCount} غير مقروءة)`
-                    : 'فتح مركز الإشعارات'
-                }
-                className="relative flex h-10 w-10 min-w-[40px] min-h-[40px] items-center justify-center rounded-xl border border-[#C9A96B]/30 bg-[#252525] text-[#F6F5F1] hover:border-[#C9A96B]/65 transition-colors shrink-0"
-              >
-                <Bell className="w-4 h-4 text-[#C9A96B]" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A96B] text-[#171717] text-[10px] font-bold flex items-center justify-center tabular-nums shadow">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </button>
-            )}
+            {/* Notification Bell — always visible; the drawer guides guests to sign in. */}
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              aria-label={
+                unreadCount > 0
+                  ? `مركز الإشعارات (${unreadCount} غير مقروءة)`
+                  : 'فتح مركز الإشعارات'
+              }
+              className="relative flex h-10 w-10 min-w-[40px] min-h-[40px] items-center justify-center rounded-xl border border-[#C9A96B]/30 bg-[#252525] text-[#F6F5F1] hover:border-[#C9A96B]/65 transition-colors shrink-0"
+            >
+              <Bell className="w-4 h-4 text-[#C9A96B]" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A96B] text-[#171717] text-[10px] font-bold flex items-center justify-center tabular-nums shadow">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </span>
+              )}
+            </button>
 
             {/* Desktop Auth */}
             <div className="hidden lg:flex items-center">
