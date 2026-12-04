@@ -243,3 +243,16 @@ test('bounds every push-test preflight stage and reports progress instead of lea
   assert.match(messagingClient, /onStage\?\.\(/);
   assert.match(pushControl, /requestAdminPushTest\(\(stage\) => setMessage\(stage\)\)/);
 });
+
+
+test('renders foreground FCM messages inside the open PWA with a same-origin navigation target', () => {
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const listener = pushControl.slice(pushControl.indexOf('export const PushForegroundListener'));
+
+  assert.match(listener, /setForegroundToast\(\{ id: toastId, title, body, url: targetUrl \}\)/);
+  assert.match(listener, /new URL\(requestedUrl, window\.location\.origin\)/);
+  assert.match(listener, /parsedTarget\.origin === window\.location\.origin/);
+  assert.match(listener, /aria-live="assertive"/);
+  assert.match(listener, /window\.location\.assign\(foregroundToast\.url\)/);
+  assert.match(listener, /إشعار جديد/);
+});
