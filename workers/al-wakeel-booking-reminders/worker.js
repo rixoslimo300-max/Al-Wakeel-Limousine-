@@ -193,7 +193,9 @@ async function processAdminPushTestRequests(env, token) {
     if (val(doc, "status") !== "pending") continue;
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
-    const requestPath = doc.name;
+    // Firestore REST resource names are relative paths; keep the leading slash
+    // when passing them to firestore(), which prefixes the /v1 API base.
+    const requestPath = "/" + String(doc.name || "").replace(/^\/+/, "");
     const fail = async (reason, status = 400) => {
       await patchDocument(env, token, requestPath, {
         status: { stringValue: "failed" },
