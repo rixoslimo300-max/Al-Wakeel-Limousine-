@@ -194,7 +194,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (isStandaloneBookingPage) return;
+    const routeRobotsMeta = document.head.querySelector(
+      'meta[name="robots"][data-aw-route-robots="true"]'
+    ) as HTMLMetaElement | null;
+
+    if (isStandaloneBookingPage) {
+      const robotsMeta = routeRobotsMeta || document.createElement('meta');
+      robotsMeta.name = 'robots';
+      robotsMeta.content = 'noindex,follow';
+      robotsMeta.dataset.awRouteRobots = 'true';
+      if (!robotsMeta.parentNode) document.head.appendChild(robotsMeta);
+      return;
+    }
+
+    routeRobotsMeta?.remove();
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
   }, [activeTab, activeCategorySlug, isStandaloneBookingPage]);
 
