@@ -187,24 +187,54 @@ async function patchDocument(env,token,path,fields) {
   return firestore(env,token,path+"?"+mask,{method:"PATCH",body:JSON.stringify({fields})});
 }
 
+async function claimAdminPushTestRequest(env, token, doc, requestPath) {
+  const status = val(doc, "status");
+  const processingAt = Date.parse(String(val(doc, "processingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 10 * 60 * 1000;
+  if (status !== "pending" && !staleProcessing) return false;
+  if (!doc.updateTime) {
+    console.error("Admin push test request has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+
+  const fields = {
+    status: { stringValue: "processing" },
+    processingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map((key) => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const result = await firestore(env, token, requestPath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  // Firestore returns 409 when another cron invocation claimed this request first.
+  return result.status === 200;
+}
+
 async function processAdminPushTestRequests(env, token) {
   const docs = await listDocuments(env, token, "adminPushTestRequests");
   for (const doc of docs) {
-    if (val(doc, "status") !== "pending") continue;
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
     // Firestore REST resource names are relative paths; keep the leading slash
     // when passing them to firestore(), which prefixes the /v1 API base.
-    const requestPath = "/" + String(doc.name || "").replace(/^\/+/, "");
-    const fail = async (reason, status = 400) => {
-      await patchDocument(env, token, requestPath, {
-        status: { stringValue: "failed" },
-        processedAt: strField(new Date().toISOString()),
-        fcmStatus: { integerValue: String(status) },
-        resultMessage: strField(String(reason).slice(0, 180))
-      });
-    };
+    const requestPath = "/" + String(doc.name || "").replace(/^\\/+/, "");
     try {
+      if (!(await claimAdminPushTestRequest(env, token, doc, requestPath))) continue;
+
+      const fail = async (reason, status = 400) => {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "failed" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: String(status) },
+          resultMessage: strField(String(reason).slice(0, 180))
+        });
+      };
+
       if (!uid || !tokenId.startsWith(uid + "_") || !/^[a-zA-Z0-9_-]{1,128}$/.test(tokenId)) {
         await fail("بيانات الجهاز غير صالحة");
         continue;
@@ -237,7 +267,7 @@ async function processAdminPushTestRequests(env, token) {
           status: { stringValue: "sent" },
           processedAt: strField(new Date().toISOString()),
           fcmStatus: { integerValue: String(response.status) },
-          resultMessage: strField("FCM accepted the message"),
+          resultMessage: strField("FCM accepted the message; device display is not independently confirmed"),
           fcmMessageId: strField(String(responseBody.name || "").slice(0, 300))
         });
         console.log("Admin push test accepted by FCM", { uid, status: response.status });
@@ -247,7 +277,16 @@ async function processAdminPushTestRequests(env, token) {
         console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
       }
     } catch (error) {
-      await fail(error instanceof Error ? error.message : String(error), 500);
+      try {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "failed" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: "500" },
+          resultMessage: strField(String(error instanceof Error ? error.message : error).slice(0, 180))
+        });
+      } catch (writeError) {
+        console.error("Could not persist admin push test failure", String(writeError).slice(0, 180));
+      }
       console.error("Admin push test processing failed", String(error).slice(0, 240));
     }
   }
