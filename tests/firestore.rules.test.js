@@ -194,6 +194,12 @@ describe("Firestore booking rules", () => {
       displayMode: "background",
       displayReceiptNonce: payload.receiptNonce,
     }));
+    await assertFails(updateDoc(anonymousRequestRef, {
+      status: "displayed",
+      displayedAt: "2026-12-04T17:02:00.000Z",
+      displayMode: "background",
+      displayReceiptNonce: payload.receiptNonce,
+    }));
 
     await assertFails(setDoc(doc(ownerDb(), "adminPushTestRequests/push-test-forged"), {
       ...payload,
