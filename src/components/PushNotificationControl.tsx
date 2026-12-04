@@ -141,7 +141,9 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
             ) : (
               <div className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-black/20 p-4 text-right">
                 <p className="text-xs font-semibold text-[#DFC89B]">تفعيل واحد… وخطوتك خلصت</p>
-                <p className="mt-2 text-xs leading-6 text-[#BDB9B0]">لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تنبيهات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.</p>
+                <p className="mt-2 text-xs leading-6 text-[#BDB9B0]">{typeof Notification !== 'undefined' && Notification.permission === 'granted'
+                  ? 'إذن الإشعارات من المتصفح متاح بالفعل. بالضغط على الزر، هنسجل هذا الجهاز بأمان لاستقبال تأكيدات الحجز وتحديثات الرحلة.'
+                  : 'لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تأكيدات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.'}</p>
               </div>
             )}
             {message && !permissionDenied && (
