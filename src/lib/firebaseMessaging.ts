@@ -1,6 +1,6 @@
 import { getApp } from 'firebase/app';
 import { deleteToken, getMessaging, getToken, isSupported, onMessage, type MessagePayload } from 'firebase/messaging';
-import { auth, db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc } from './firebase';
+import { auth, db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebase';
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 
@@ -45,7 +45,7 @@ export async function enablePushNotifications(): Promise<void> {
 }
 
 
-export async function requestAdminPushTest(): Promise<void> {
+export async function requestAdminPushTest(): Promise<'displayed' | 'accepted'> {
   const user = auth.currentUser;
   if (!user) throw new Error('سجّل الدخول بحساب الإدارة أولًا.');
   if (!VAPID_KEY?.trim()) throw new Error('إعداد مفتاح إشعارات الويب غير مكتمل.');
@@ -58,38 +58,65 @@ export async function requestAdminPushTest(): Promise<void> {
   const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
   if (!token) throw new Error('لم يتم العثور على رمز هذا الجهاز.');
   const tokenId = await tokenDocumentId(user.uid, token);
+  const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
+  const receiptNonce = btoa(Array.from(nonceBytes, (byte) => String.fromCharCode(byte)).join(''))
+    .replace(/=/g, '')
+    .replace(/\\+/g, '-')
+    .replace(/\\//g, '_');
   const requestRef = await addDoc(collection(db, 'adminPushTestRequests'), {
     uid: user.uid,
     tokenDocumentId: tokenId,
     createdAt: new Date().toISOString(),
-    status: 'pending'
+    status: 'pending',
+    receiptNonce
   });
 
-  await new Promise<void>((resolve, reject) => {
+  return await new Promise<'displayed' | 'accepted'>((resolve, reject) => {
     let settled = false;
-    const finish = (error?: Error) => {
+    let acceptedByFcm = false;
+    const finish = (result?: 'displayed' | 'accepted', error?: Error) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
       unsubscribe();
       if (error) reject(error);
-      else resolve();
+      else resolve(result || 'accepted');
     };
     const timeout = setTimeout(() => {
-      finish(new Error('لم يصل رد خادم الإشعارات خلال 75 ثانية. أعد المحاولة بعد قليل.'));
+      if (acceptedByFcm) {
+        finish('accepted');
+      } else {
+        finish(undefined, new Error('لم يصل رد خادم الإشعارات خلال 75 ثانية. أعد المحاولة بعد قليل.'));
+      }
     }, 75000);
     const unsubscribe = onSnapshot(requestRef, (snapshot) => {
       if (!snapshot.exists()) {
-        finish(new Error('تعذر العثور على نتيجة اختبار الإشعار.'));
+        finish(undefined, new Error('تعذر العثور على نتيجة اختبار الإشعار.'));
         return;
       }
       const result = snapshot.data();
       if (result.status === 'sent') {
-        finish();
+        acceptedByFcm = true;
+      } else if (result.status === 'displayed') {
+        finish('displayed');
       } else if (result.status === 'failed') {
-        finish(new Error(typeof result.resultMessage === 'string' ? result.resultMessage : 'رفض خادم الإشعارات إرسال الرسالة.'));
+        finish(undefined, new Error(typeof result.resultMessage === 'string' ? result.resultMessage : 'رفض خادم الإشعارات إرسال الرسالة.'));
       }
-    }, (error) => finish(new Error(error.message || 'تعذر متابعة نتيجة اختبار الإشعار.')));
+    }, (error) => finish(undefined, new Error(error.message || 'تعذر متابعة نتيجة اختبار الإشعار.')));
+  });
+}
+
+export async function acknowledgePushDisplay(
+  requestId: string,
+  receiptNonce: string,
+  displayMode: 'foreground' | 'background'
+): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId) || !/^[A-Za-z0-9_-]{43}$/.test(receiptNonce)) return;
+  await updateDoc(doc(db, 'adminPushTestRequests', requestId), {
+    status: 'displayed',
+    displayedAt: new Date().toISOString(),
+    displayMode,
+    displayReceiptNonce: receiptNonce
   });
 }
 
