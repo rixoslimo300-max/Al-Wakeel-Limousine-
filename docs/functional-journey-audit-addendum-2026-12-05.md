@@ -57,3 +57,41 @@
 ## Current decision
 
 These findings are documentation and test-contract work only. They do not authorize changes to booking policy, prices, Firestore schema/rules, notifications, or UI. The next implementation slice should be tests around the quote-required numeric-zero contract and cache freshness, followed by explicit state handling for customer/admin data subscriptions. Any code patch should be isolated, draft, and validated by the relevant workflows before release.
+
+
+## Evidence refinement after deeper test-file inspection
+
+The first pass flagged the `estimatedPrice: 0` quote-required sentinel as a risk. **The source test suite already contains a direct regression test** titled “does not misrepresent outbound-only amount as aggregate estimate when return requires a quote,” asserting:
+- outbound remains 500,
+- aggregate `estimatedPrice` is 0,
+- `pricingType` is `quote_required`,
+- return pricing type is `quote_required`.
+
+Therefore this is **not an uncovered record-builder defect**. The remaining question is downstream rendering/serialization: every consumer of `estimatedPrice` must branch on `pricingType`. No presentation-layer failure was confirmed in this pass; it remains a targeted audit item.
+
+## More precise confirmed findings
+
+### FJ-08 — Customer bookings has no explicit timeout state
+**Evidence:** `CustomerBookings.tsx` starts a 4,500ms timer that only calls `setLoading(false)`. Snapshot success clears it; network error sets `offlineNotice`; other errors stop loading and are passed to `handleFirestoreError`. There is no dedicated `timedOut` state in the inspected component.  
+**Impact:** after a query that neither emits nor errors in the expected interval, render logic may have to infer the situation from `loading=false`, `bookings=[]`, and `offlineNotice=false`. This can be ambiguous with a genuine empty result unless a separate snapshot-completed flag exists in render logic.  
+**Acceptance:** add explicit `hasResolvedSnapshot` / `loadState` semantics (loading, success-empty, success-data, offline, permission/error, timeout) and a retry path; do not label timeout as “no bookings.” Test delayed snapshot, denied read, offline, genuine empty and retry.
+
+### FJ-09 — Cache validation accepts missing/invalid timestamps
+**Evidence:** `readCatalogCache()` parses `CatalogCache`, requires nonempty `services` and `pricingRules`, then returns the payload. It does not validate `timestamp` type/range or freshness. `writeCatalogCache()` writes `Date.now()`.  
+**Impact:** old or malformed cache entries can pass the structural checks. The broader app does live Firestore sync and fallback, so stale pricing display is not proven; freshness is nevertheless not enforced at cache admission.  
+**Acceptance:** reject malformed timestamp; define maximum stale age and clock-skew handling; preserve offline access with an explicit stale-data label; online stale cache must be superseded before price is treated as authoritative. Test missing timestamp, future timestamp, expired cache, fresh cache and offline-only startup.
+
+### FJ-10 — Main app routing is state-driven rather than a dedicated route tree
+**Evidence:** `App.tsx` maps pathname to `activeTab`, category slug, and standalone booking state; manually subscribes to `popstate`; route SEO behavior is coordinated in effects.  
+**Impact:** this is not inherently wrong, but URL, tab state, category selection, booking modal, and SEO metadata form a coupled contract. New route additions need consistent initial-load, history-back/forward, canonical/noindex and scroll behavior.  
+**Acceptance:** maintain route contract tests for direct load, internal navigation, back/forward, unknown path, category deep-link, /book and private-route robots metadata. No router migration is recommended until those tests expose an actual limitation.
+
+## Refined implementation order
+
+1. **Test-only first:** cache shape/freshness helper tests and customer bookings load-state tests.
+2. **Small behavior patch:** explicit stale-cache policy and timeout/error/empty state separation, preserving offline functionality.
+3. **Presentation audit:** trace `estimatedPrice`, `pricingType`, `outboundPrice`, `returnPrice` consumers and verify quote-required labels; avoid changing legacy storage schema.
+4. **Route contract tests:** verify existing state-driven routing before considering architecture refactor.
+5. **Only then** begin component/design-system modernization.
+
+No application code has been modified by this audit addendum.
