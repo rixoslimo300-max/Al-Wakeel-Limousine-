@@ -297,6 +297,9 @@ test('an unlisted return route requires a quote while outbound remains priced', 
 
 test('stores return trip as structured booking fields and retains a readable legacy note', () => {
   const form = baseTransferForm();
+  form.airline = 'Air Cairo';
+  form.flightNumber = 'SM456';
+  form.actualArrivalTime = '09:45';
   form.returnAirline = 'EgyptAir';
   form.returnFlightNumber = 'MS123';
   form.returnActualArrivalTime = '18:10';
@@ -313,6 +316,10 @@ test('stores return trip as structured booking fields and retains a readable leg
   assert.equal(record.hasReturnTrip, true);
   assert.equal(record.returnPickupLocation, 'مطار برج العرب الدولي');
   assert.equal(record.returnDropoffLocation, 'الإسكندرية');
+  assert.equal(record.tripType, 'توصيل إلى المطار');
+  assert.equal(record.airline, 'Air Cairo');
+  assert.equal(record.flightNumber, 'SM456');
+  assert.equal(record.actualArrivalTime, '09:45');
   assert.equal(record.returnPickupDateTime, '2026-12-05T18:30');
   assert.equal(record.returnAirline, 'EgyptAir');
   assert.equal(record.returnFlightNumber, 'MS123');
