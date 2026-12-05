@@ -100,7 +100,7 @@ assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkF
 
 // Measure the actual generated Workbox manifest, not the whole dist directory.
 const precachePaths = [...worker.matchAll(/url:"([^"]+)"/g)]
-  .map((match) => decodeURIComponent(match[1].split('?')[0]).replace(/^\\/+/, ''));
+  .map((match) => decodeURIComponent(match[1].split('?')[0]).replace(/^\/+/, ''));
 const uniquePrecachePaths = [...new Set(precachePaths)];
 assert.ok(uniquePrecachePaths.length > 0, 'Generated Workbox precache manifest must expose measurable file URLs');
 const precacheBytes = uniquePrecachePaths.reduce((total, relativePath) => {
