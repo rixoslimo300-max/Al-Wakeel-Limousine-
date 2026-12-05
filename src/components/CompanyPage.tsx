@@ -116,6 +116,22 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
         })),
       };
     }
+    const pageEntities: Array<Record<string, unknown>> = [];
+    if (slug === 'el-alamein-airport') {
+      const airportServiceId = `${pageUrl}#service`;
+      pageNode.mainEntity = { '@id': airportServiceId };
+      pageEntities.push({
+        '@type': 'Service',
+        '@id': airportServiceId,
+        name: 'ليموزين مطار العلمين الدولي DBB',
+        alternateName: 'El Alamein International Airport Private Transfer',
+        serviceType: 'Airport transfer and private chauffeur service',
+        description,
+        url: pageUrl,
+        provider: { '@id': `${origin}#organization` },
+        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
+      });
+    }
     const homeSchema = buildHomeSchemaGraph(origin);
     const homeGraph = Array.isArray(homeSchema['@graph'])
       ? homeSchema['@graph'] as Array<Record<string, unknown>>
@@ -124,6 +140,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       '@context': 'https://schema.org',
       '@graph': [
         ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
+        ...pageEntities,
         pageNode,
         { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
       ],
