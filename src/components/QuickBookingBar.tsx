@@ -104,10 +104,10 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
           onSubmit={handleSubmit}
           className="aw-booking-panel aw-quick-booking-metal bg-[#252525]/95 backdrop-blur-md border border-[#C9A96B]/30 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl shadow-black/40 space-y-3.5"
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 lg:gap-4 items-end text-right">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-12 gap-3.5 lg:gap-4 items-end text-right">
 
             {/* Pickup Origin */}
-            <div className="lg:col-span-3">
+            <div className="col-span-2 md:col-span-1 lg:col-span-3">
               <label htmlFor="qb-origin" className="block font-label text-[#B7B7B7] mb-1.5">
                 نقطة الانطلاق
               </label>
@@ -139,7 +139,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Destination + Quick Swap */}
-            <div className="lg:col-span-3">
+            <div className="col-span-2 md:col-span-1 lg:col-span-3">
               <div className="flex items-center justify-between mb-1.5">
                 <label htmlFor="qb-destination" className="block font-label text-[#B7B7B7]">
                   الوجهة المقصودة
@@ -182,7 +182,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Passengers Count (1..10) */}
-            <div className="lg:col-span-1">
+            <div className="col-span-1 lg:col-span-1">
               <label htmlFor="qb-passengers" className="block font-label text-[#B7B7B7] mb-1.5">
                 عدد الركاب
               </label>
@@ -204,7 +204,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Luggage Count */}
-            <div className="lg:col-span-1">
+            <div className="col-span-1 lg:col-span-1">
               <label htmlFor="qb-luggage" className="block font-label text-[#B7B7B7] mb-1.5">عدد الحقائب</label>
               <select id="qb-luggage" value={luggageCount} onChange={(e) => setLuggageCount(Number(e.target.value))} className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
                 {LUGGAGE_OPTIONS.map((count) => <option key={count} value={count}>{count}</option>)}
@@ -212,7 +212,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Preferred Date */}
-            <div className="lg:col-span-2">
+            <div className="col-span-2 md:col-span-1 lg:col-span-2">
               <label htmlFor="qb-date" className="block font-label text-[#B7B7B7] mb-1.5">
                 تاريخ الرحلة
               </label>
@@ -230,7 +230,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
             </div>
 
             {/* Primary CTA */}
-            <div className="lg:col-span-2">
+            <div className="col-span-2 md:col-span-1 lg:col-span-2">
               <button
                 type="submit"
                 className="aw-premium-cta w-full min-h-[46px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-4 py-2.5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm whitespace-nowrap"
@@ -245,6 +245,9 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
           {livePreview && (
             <div
               aria-busy={isPricingSyncBusy}
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
               className={`pt-2.5 border-t border-[#C9A96B]/15 text-right font-sub space-y-2 ${
                 livePreview.type === 'error'
                   ? 'text-red-300'

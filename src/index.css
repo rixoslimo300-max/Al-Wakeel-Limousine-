@@ -1051,9 +1051,10 @@ footer#contact-footer {
 }
 
 
-/* SITE-WIDE PREMIUM 3D BUTTON SYSTEM
+/* SITE-WIDE PREMIUM 3D CONTROL SYSTEM
    Shared by the responsive website and installed PWA.
-   Default controls use graphite; primary conversion actions use champagne gold. */
+   Conversion actions use champagne gold; navigation and utility controls
+   preserve their quieter component-specific surfaces. */
 :root {
   --aw-button-gold-top: #F0DFB9;
   --aw-button-gold-mid: #D7BD8D;
@@ -1090,23 +1091,8 @@ a.aw-primary-action {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Quiet graphite 3D finish for utility, secondary and neutral controls. */
-button,
-[role="button"],
-input[type="button"],
-input[type="reset"] {
-  color: #F1F0EC;
-  background: linear-gradient(180deg,
-    var(--aw-button-graphite-top) 0%,
-    var(--aw-button-graphite-mid) 52%,
-    var(--aw-button-graphite-bottom) 100%);
-  border: 1px solid rgba(255,255,255,.18);
-  box-shadow:
-    0 4px 0 var(--aw-button-graphite-edge),
-    0 7px 14px rgba(0,0,0,.28),
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(0,0,0,.22);
-}
+/* Generic controls keep their component-defined tone and hierarchy.
+   Only conversion/action surfaces receive the filled champagne-gold treatment. */
 
 /* Primary actions: restrained champagne-metallic gold with a real lower edge. */
 .aw-premium-cta,
@@ -1129,20 +1115,21 @@ input[type="submit"] {
   text-shadow: 0 1px 0 rgba(255,255,255,.18);
 }
 
-/* Secondary branded actions remain graphite, but keep the same 3D geometry. */
+/* Secondary branded actions retain their hierarchy through tone and outline,
+   while respecting the approved all-gold action system. */
 .aw-royal-secondary,
 .aw-signature-secondary {
-  color: #F4F1E9 !important;
+  color: #211A10 !important;
   background: linear-gradient(180deg,
-    #555555 0%,
-    #393939 54%,
-    #292929 100%) !important;
-  border: 1px solid rgba(255,255,255,.2) !important;
+    var(--aw-button-gold-top) 0%,
+    var(--aw-button-gold-mid) 54%,
+    var(--aw-button-gold-bottom) 100%) !important;
+  border: 1px solid rgba(255,239,207,.82) !important;
   box-shadow:
-    0 4px 0 #171717,
-    0 8px 17px rgba(0,0,0,.26),
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(0,0,0,.24) !important;
+    0 4px 0 var(--aw-button-gold-edge),
+    0 8px 17px rgba(0,0,0,.24),
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 -1px 0 rgba(111,79,39,.20) !important;
 }
 
 /* Hover is a subtle lift, not a jump or exaggerated glow. */
@@ -1240,20 +1227,24 @@ a.aw-primary-action:focus-visible {
 }
 
 
-/* Enforce the raised graphite treatment even when a component carries utility
-   background classes. Primary gold actions are deliberately excluded. */
-button:not(.aw-premium-cta):not(.aw-royal-primary):not(.aw-signature-primary):not(.aw-primary-action):not(:disabled),
-[role="button"]:not(.aw-premium-cta):not(.aw-royal-primary):not(.aw-signature-primary):not(.aw-primary-action):not([aria-disabled="true"]),
-input[type="button"]:not(:disabled),
-input[type="reset"]:not(:disabled) {
-  color: #F1F0EC !important;
-  background: linear-gradient(180deg, #555555 0%, #383838 52%, #272727 100%) !important;
-  border: 1px solid rgba(255,255,255,.18) !important;
+/* Enforce gold only on deliberate action classes. Navigation, icon-only
+   utilities, tabs, and disclosure controls retain their quieter component styling. */
+.aw-premium-cta,
+.aw-royal-primary,
+.aw-signature-primary,
+.aw-primary-action,
+.aw-royal-secondary,
+.aw-signature-secondary,
+button[type="submit"],
+input[type="submit"] {
+  color: #211A10 !important;
+  background: linear-gradient(180deg, #F0DFB9 0%, #D7BD8D 54%, #B89560 100%) !important;
+  border: 1px solid rgba(255,239,207,.82) !important;
   box-shadow:
-    0 4px 0 #171717,
-    0 7px 14px rgba(0,0,0,.28),
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(0,0,0,.22) !important;
+    0 4px 0 #80643E,
+    0 7px 14px rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.52),
+    inset 0 -1px 0 rgba(111,79,39,.20) !important;
 }
 
 

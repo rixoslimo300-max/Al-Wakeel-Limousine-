@@ -904,13 +904,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
             className="grid grid-cols-2 gap-2 p-1 bg-[#101010] border border-[#C9A96B]/25 rounded-xl"
-            role="tablist"
+            role="group"
             aria-label="نوع الطلب"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={bookingMode === 'transfer'}
+              aria-pressed={bookingMode === 'transfer'}
               onClick={() => {
                 setBookingMode('transfer');
                 setPreparedSubmission(null);
@@ -925,8 +924,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={bookingMode === 'daily_rental'}
+              aria-pressed={bookingMode === 'daily_rental'}
               onClick={() => {
                 setBookingMode('daily_rental');
                 setPreparedSubmission(null);
@@ -1237,7 +1235,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               {/* Simple 3-Stage Progress Indicator */}
               <div className="space-y-2.5">
-                <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="مراحل الحجز">
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="مراحل الحجز">
                   {stepMeta.map((item) => {
                     const isCurrent = step === item.num;
                     const isCompleted = step > item.num;
@@ -1246,6 +1244,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         key={item.num}
                         type="button"
                         onClick={() => handleGoToStep(item.num)}
+                        aria-current={isCurrent ? "step" : undefined}
+                        aria-label={`المرحلة ${item.num} من 3: ${item.shortLabel}`}
                         className={`min-h-[44px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors text-center truncate whitespace-nowrap ${
                           isCurrent
                             ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
@@ -1259,7 +1259,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     );
                   })}
                 </div>
-                <div className="w-full h-1.5 bg-[#101010] rounded-full overflow-hidden" aria-hidden="true">
+                <div className="w-full h-1.5 bg-[#101010] rounded-full overflow-hidden" role="progressbar" aria-label="تقدم الحجز" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-valuetext={`المرحلة ${step} من 3`}>
                   <div
                     className="h-full bg-[#C9A96B] transition-all duration-200 ease-out"
                     style={{ width: `${(step / 3) * 100}%` }}
@@ -1671,7 +1671,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   )}
 
-                  <div className="flex justify-end pt-3 border-t border-[#C9A96B]/15">
+                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex justify-end border-t border-[#C9A96B]/15 bg-[#171717]/95 backdrop-blur-md">
                     <button
                       type="button"
                       onClick={handleNext}
@@ -2025,11 +2025,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/15">
+                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#C9A96B]/15 bg-[#171717]/95 backdrop-blur-md">
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+                      className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <ArrowRight className="w-4 h-4" />
                       <span>السابق</span>
@@ -2038,7 +2038,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <button
                       type="button"
                       onClick={handleNext}
-                      className="min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center gap-2 transition-all whitespace-nowrap"
+                      className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
                     >
                       <span>التالي: البيانات والمراجعة</span>
                       <ArrowLeft className="w-4 h-4 shrink-0" />
@@ -2354,7 +2354,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   {/* Primary Submit CTA */}
-                  <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#C9A96B]/20">
+                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
                     <button
                       type="button"
                       onClick={() => setStep(2)}

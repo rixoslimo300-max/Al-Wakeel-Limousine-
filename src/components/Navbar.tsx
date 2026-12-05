@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { auth, signOut } from '../lib/firebase';
 import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
@@ -30,6 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [user, setUser] = useState<User | null>(null);
   const [avatarError, setAvatarError] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
+  const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -102,21 +104,57 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       if (e.key === 'Escape') {
         setMobileMenuOpen(false);
         setAuthConflictOpen(false);
+        return;
+      }
+
+      if (e.key !== 'Tab' || !mobileMenuOpen) return;
+      const dialog = mobileMenuDialogRef.current;
+      if (!dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
+    if (!mobileMenuOpen) {
       document.body.style.overflow = '';
+      return;
     }
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    document.body.style.overflow = 'hidden';
+    const focusFrame = window.requestAnimationFrame(() => mobileMenuCloseRef.current?.focus());
+
     return () => {
+      window.cancelAnimationFrame(focusFrame);
       document.body.style.overflow = '';
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [mobileMenuOpen]);
 
@@ -261,6 +299,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
+                  aria-current={isActive ? "page" : undefined}
                   className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-md ${
                     item.isAdmin
                       ? isActive
@@ -375,6 +414,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
+              aria-controls="mobile-navigation-dialog"
               aria-label="فتح قائمة التنقل"
               aria-expanded={mobileMenuOpen}
               className="lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 flex items-center justify-center text-[#F6F5F1] hover:border-[#C9A96B]/60 transition-colors shrink-0"
@@ -393,7 +433,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
       {/* Mobile Slide-Over Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="قائمة التنقل">
+        <div id="mobile-navigation-dialog" ref={mobileMenuDialogRef} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" tabIndex={-1}>
           <div
             className="fixed inset-0 bg-[#171717]/80 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
@@ -408,11 +448,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                     <img src="/brand-emblem.png?v=20261201" alt="" width="40" height="40" className="h-10 w-10 rounded-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>
+                    <p id="mobile-menu-title" className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>
                     <p className="font-latin text-[11px] text-[#C9A96B]/90 truncate" dir="ltr">Al Wakeel Limousine · Since 2014</p>
                   </div>
                 </div>
                 <button
+                  ref={mobileMenuCloseRef}
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="إغلاق القائمة"
@@ -433,6 +474,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                       key={item.id}
                       type="button"
                       onClick={() => handleNav(item.id)}
+                      aria-current={isActive ? "page" : undefined}
                       className={`w-full flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
                         isActive
                           ? 'bg-[#252525] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'

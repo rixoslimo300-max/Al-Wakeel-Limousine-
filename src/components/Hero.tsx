@@ -18,7 +18,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           <img src={heroSuvImg} alt="مشهد تمثيلي لفئة الليموزين التنفيذي من الوكيل" width={1440} height={900} loading="eager" decoding="async" fetchPriority="high" className="aw-signature-image block h-full w-full object-cover" />
         </picture>
         <div className="aw-signature-image-shade" aria-hidden="true" />
-        <div className="aw-signature-image-index" aria-hidden="true"><span className="font-latin">01 / 04</span><span className="aw-signature-index-line" /><span>تجربة انتقال مختلفة</span></div>
+        <div className="aw-signature-image-index" aria-hidden="true"><span className="aw-signature-index-line" /><span>تجربة انتقال مختلفة</span></div>
         <div className="aw-signature-image-caption" dir="ltr">AL WAKEEL <span>—</span> EXECUTIVE MOBILITY</div>
       </div>
       <div className="aw-signature-copy relative order-2 mx-auto w-full max-w-[650px] px-5 pb-9 pt-5 text-right sm:px-8 sm:pb-12 lg:px-0 lg:py-20">
