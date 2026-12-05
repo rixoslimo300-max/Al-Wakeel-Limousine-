@@ -396,3 +396,20 @@ test('treats a missing per-recipient delivery receipt as a first delivery, not a
   assert.match(worker, /const deliveryExists=Boolean\(existing\.data\?\.name\)/);
   assert.match(worker, /if\(!deliveryExists \|\| existingStatus!==\"sent\"\)/);
 });
+
+
+test('recovers a missing initial customer booking inbox and push queue from recent durable bookings', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const recovery = worker.slice(worker.indexOf('async function ensureRecentCustomerBookingReceipt'), worker.indexOf('async function processPushQueue'));
+  const queue = worker.slice(worker.indexOf('async function processPushQueue'), worker.indexOf('async function claimAdminNotificationPush'));
+  const scheduledRun = worker.slice(worker.indexOf('async function run(env)'), worker.indexOf('export default'));
+
+  assert.match(recovery, /customerReceiptPushAcceptedAt/);
+  assert.match(recovery, /now-createdAt>24\*HOUR/);
+  assert.match(recovery, /createDocumentIfMissing\(env,token,inboxPath/);
+  assert.match(recovery, /createDocumentIfMissing\(env,token,queuePath/);
+  assert.match(recovery, /status:strField\("pending"\)/);
+  assert.match(queue, /markBookingReceiptPushAccepted\(env,accessToken,bookingId/);
+  assert.match(queue, /customerReceiptPushAcceptedAt/);
+  assert.match(scheduledRun, /ensureRecentCustomerBookingReceipt\(env,token,bookingDoc,recoveryNow\)/);
+});
