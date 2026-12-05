@@ -1,4 +1,5 @@
 import React from 'react';
+import { BookingShareButton } from './BookingShareButton';
 import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
 import {
   ALL_SERVICE_SLUGS,
@@ -59,13 +60,16 @@ export const Footer: React.FC<FooterProps> = ({
             <p className="font-sub text-[#A7A6A1] max-w-md leading-7">
               تنقّل خاص من الإسكندرية إلى المطارات والوجهات المختلفة. اختر فئة الخدمة المناسبة لرحلتك، وراجع السعر أو اطلب عرض سعر قبل إرسال الحجز.
             </p>
-            <button
-              type="button"
-              onClick={() => onOpenBooking?.()}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C9A96B] to-[#E2CB99] text-[#171717] px-5 py-2.5 text-sm font-bold shadow-lg shadow-black/20 hover:-translate-y-0.5 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2CB99]"
-            >
-              ابدأ الحجز <ArrowUpLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onOpenBooking?.()}
+                className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#C9A96B] to-[#E2CB99] text-[#171717] px-5 py-2.5 text-sm font-bold shadow-lg shadow-black/20 hover:-translate-y-0.5 transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E2CB99]"
+              >
+                ابدأ الحجز <ArrowUpLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <BookingShareButton />
+            </div>
           </section>
 
           <nav aria-label="روابط الموقع" className="lg:col-span-2 space-y-3">
