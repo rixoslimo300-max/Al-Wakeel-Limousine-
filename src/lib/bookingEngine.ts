@@ -449,7 +449,7 @@ export function allocateVehicleForTrip(params: {
   } else if (pax <= 3 && bags === 5) {
     defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
-  } else if (pax === 4 || pax === 5) {
+  } else if ((pax <= 3 && bags === 4) || pax === 4 || pax === 5) {
     defaultCategory = 'suv_premium';
     matchedRuleNumber = 6;
   } else {
