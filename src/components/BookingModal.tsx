@@ -904,13 +904,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
             className="grid grid-cols-2 gap-2 p-1 bg-[#101010] border border-[#C9A96B]/25 rounded-xl"
-            role="tablist"
+            role="group"
             aria-label="نوع الطلب"
           >
             <button
               type="button"
-              role="tab"
-              aria-selected={bookingMode === 'transfer'}
+              aria-pressed={bookingMode === 'transfer'}
               onClick={() => {
                 setBookingMode('transfer');
                 setPreparedSubmission(null);
@@ -925,8 +924,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </button>
             <button
               type="button"
-              role="tab"
-              aria-selected={bookingMode === 'daily_rental'}
+              aria-pressed={bookingMode === 'daily_rental'}
               onClick={() => {
                 setBookingMode('daily_rental');
                 setPreparedSubmission(null);
