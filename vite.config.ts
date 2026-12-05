@@ -317,7 +317,18 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     '@context': 'https://schema.org',
     '@graph': [
       ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
-      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
+      ...(slug === 'el-alamein-airport' ? [{
+        '@type': 'Service',
+        '@id': `${pageUrl}#service`,
+        name: 'ليموزين مطار العلمين الدولي DBB',
+        alternateName: 'El Alamein International Airport Private Transfer',
+        serviceType: 'Airport transfer and private chauffeur service',
+        description: entry.description,
+        url: pageUrl,
+        provider: { '@id': `${siteOrigin}/#organization` },
+        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
+      }] : []),
+      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
