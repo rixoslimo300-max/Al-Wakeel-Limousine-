@@ -139,6 +139,15 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
   return html;
 }
 
+
+function injectPrivateRouteRobotsHtml(baseHtml: string): string {
+  const robotsTag = '<meta name="robots" content="noindex,nofollow" />';
+  if (/<meta\s+name="robots"[^>]*>/i.test(baseHtml)) {
+    return baseHtml.replace(/<meta\s+name="robots"[^>]*>/i, robotsTag);
+  }
+  return baseHtml.replace('</head>', `  ${robotsTag}\n</head>`);
+}
+
 type CompanySeoEntry = { title: string; description: string };
 const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
@@ -432,6 +441,18 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               injectCompanySeoHtml(baseHtml, slug, siteOrigin),
+              'utf-8'
+            );
+          }
+
+          // Private account and administration routes must be noindex in the
+          // initial HTML response, before any client-side JavaScript executes.
+          for (const slug of ['admin', 'profile', 'my-bookings']) {
+            const routeDir = path.resolve(distDir, slug);
+            fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(routeDir, 'index.html'),
+              injectPrivateRouteRobotsHtml(baseHtml),
               'utf-8'
             );
           }
