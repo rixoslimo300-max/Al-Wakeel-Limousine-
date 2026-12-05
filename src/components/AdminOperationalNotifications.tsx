@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { PushNotificationControl } from './PushNotificationControl';
-import { Bell, Clock3, X } from 'lucide-react';
+import { Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
+import { requestAdminPushTest } from '../lib/firebaseMessaging';
 
 type AdminAlert = { id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean };
 function playAlertTone(audio: AudioContext): void {
@@ -22,6 +23,9 @@ function playAlertTone(audio: AudioContext): void {
 export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ adminUid }) => {
   const [items,setItems]=useState<AdminAlert[]>([]);
   const [dismissed,setDismissed]=useState<string[]>([]);
+  const [pushTestBusy,setPushTestBusy]=useState(false);
+  const [pushTestMessage,setPushTestMessage]=useState('');
+  const [pushTestSuccess,setPushTestSuccess]=useState(false);
   const audioRef=useRef<AudioContext|null>(null);
   const knownIds=useRef<Set<string>>(new Set());
   const pendingSound=useRef(false);
@@ -53,8 +57,28 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     },()=>setItems([]));
   },[adminUid]);
   const visible=items.filter(x=>!dismissed.includes(x.id)).slice(0,5);
+  const runPushTest=async()=>{
+    if(pushTestBusy) return;
+    setPushTestBusy(true);
+    setPushTestMessage('بدء اختبار هذا الجهاز...');
+    setPushTestSuccess(false);
+    try {
+      const result=await requestAdminPushTest(setPushTestMessage);
+      setPushTestSuccess(true);
+      setPushTestMessage(result==='displayed'?'تم إرسال الإشعار التجريبي وعرضه على هذا الجهاز بنجاح.':'قبلت Firebase الإشعار، لكن المتصفح لم يؤكد عرضه خلال المهلة.');
+    } catch(error) {
+      setPushTestMessage(error instanceof Error?error.message:'تعذر إكمال اختبار الإشعارات.');
+    } finally {
+      setPushTestBusy(false);
+    }
+  };
   return <section dir="rtl" aria-label="التنبيهات التشغيلية" className="space-y-2">
     <PushNotificationControl compact suppressOnboarding />
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C9A96B]/15 bg-[#202020] px-3 py-2">
+      <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-300"><BellRing size={14} className="shrink-0 text-[#DFC89B]"/><span>اختبار وصول الإشعارات لهذا الجهاز</span></div>
+      <button type="button" onClick={()=>void runPushTest()} disabled={pushTestBusy} className="rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">{pushTestBusy?'جارٍ الاختبار...':'اختبار الإشعار'}</button>
+      {pushTestMessage&&<p role="status" aria-live="polite" className={`w-full text-[10px] leading-5 ${pushTestSuccess?'text-emerald-300':'text-[#DFC89B]'}`}>{pushTestSuccess&&<CheckCircle2 size={12} className="ml-1 inline"/>}{pushTestMessage}</p>}
+    </div>
     {visible.map(item=><article key={item.id} className="flex items-start gap-3 rounded-2xl border border-[#C9A96B]/30 bg-[#242424] p-3 shadow-lg">
       <Bell className="mt-0.5 shrink-0 text-[#DFC89B]" size={17}/>
       <div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-white">{item.title}</h3><p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{item.body}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-zinc-500"><Clock3 size={11}/>{new Date(item.createdAt).toLocaleString('ar-EG')}</p></div>
