@@ -1327,24 +1327,24 @@ input[type="submit"] {
 .aw-booking-metal-form input[type="checkbox"] {
   accent-color: #D6BD8D;
 }
-.aw-booking-metal-form .bg-\\[\\#101010\\],
-.aw-booking-metal-form .bg-\\[\\#101010\\]\\/80,
-.aw-booking-metal-form .bg-\\[\\#101010\\]\\/75,
-.aw-booking-metal-form .bg-\\[\\#242424\\],
-.aw-quick-booking-metal .bg-\\[\\#171717\\] {
+.aw-booking-metal-form .bg-\[\#101010\],
+.aw-booking-metal-form .bg-\[\#101010\]\/80,
+.aw-booking-metal-form .bg-\[\#101010\]\/75,
+.aw-booking-metal-form .bg-\[\#242424\],
+.aw-quick-booking-metal .bg-\[\#171717\] {
   background-image: linear-gradient(145deg, rgba(255,255,255,.045), transparent 48%, rgba(0,0,0,.12)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255,255,255,.07),
     0 8px 20px rgba(0,0,0,.18) !important;
 }
-.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/25,
-.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/30,
-.aw-booking-metal-form .border-\\[\\#C9A96B\\]\\/45,
+.aw-booking-metal-form .border-\[\#C9A96B\]\/25,
+.aw-booking-metal-form .border-\[\#C9A96B\]\/30,
+.aw-booking-metal-form .border-\[\#C9A96B\]\/45,
 .aw-quick-booking-metal {
   border-color: rgba(218,193,148,.34);
 }
-.aw-booking-metal-form .text-\\[\\#DFC89B\\],
-.aw-booking-metal-form .text-\\[\\#C9A96B\\],
+.aw-booking-metal-form .text-\[\#DFC89B\],
+.aw-booking-metal-form .text-\[\#C9A96B\],
 .aw-quick-booking-metal label {
   text-shadow: 0 1px 8px rgba(214,189,141,.12);
 }
