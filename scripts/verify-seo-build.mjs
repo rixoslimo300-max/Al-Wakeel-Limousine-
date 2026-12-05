@@ -84,6 +84,16 @@ for (const route of publicRoutes) {
   assert.equal(webPages[0].url, canonical.href, route.path + ': JSON-LD WebPage URL must match canonical');
   assert.ok(nodes.some((node) => hasType(node, 'LocalBusiness')), route.path + ': LocalBusiness entity must be connected');
   assert.ok(nodes.some((node) => hasType(node, 'WebSite')), route.path + ': WebSite entity must be connected');
+  if (route.kind === 'home') {
+    const businessNode = nodes.find((node) => hasType(node, 'LocalBusiness'));
+    const servedAreas = JSON.stringify(businessNode?.areaServed || []);
+    assert.match(servedAreas, /مطار العلمين الدولي/, 'Home LocalBusiness schema must include El Alamein Airport');
+    assert.match(servedAreas, /DBB/, 'Home LocalBusiness schema must include DBB airport code');
+  }
+  if (route.path === '/el-alamein-airport/') {
+    assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
+    assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
+  }
   if (route.kind !== 'home') {
     assert.ok(nodes.some((node) => hasType(node, 'BreadcrumbList')), route.path + ': BreadcrumbList is required');
   }
@@ -131,4 +141,4 @@ for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookin
   const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
   assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
 }
-console.log('SEO production artifact verification passed: all 21 public routes, unique metadata, canonical URLs, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
+console.log('SEO production artifact verification passed: all 22 public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
