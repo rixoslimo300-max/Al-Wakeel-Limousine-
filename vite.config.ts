@@ -139,6 +139,61 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
   return html;
 }
 
+type CompanySeoEntry = { title: string; description: string };
+const COMPANY_SEO: Record<string, CompanySeoEntry> = {
+  about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
+  vision: { title: 'رؤيتنا ورسالتنا | الوكيل لخدمات الليموزين', description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
+  'privacy-policy': { title: 'سياسة الخصوصية | الوكيل لخدمات الليموزين', description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
+  'company-policy': { title: 'سياسة الشركة وشروط الخدمة | الوكيل', description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
+  'booking-confirmation': { title: 'طلب الحجز وتأكيده | الوكيل ليموزين', description: 'تعرف على مراحل طلب خدمة الليموزين، والبيانات التي نراجعها، ومتى يصبح الحجز مؤكدًا بعد قبول الشركة والاتفاق على التفاصيل.' },
+  'pricing-quotes': { title: 'الأسعار وعروض الأسعار | الوكيل ليموزين', description: 'توضيح الأسعار المعتمدة على الموقع، وطلبات عروض الأسعار للمسارات والخدمات التي تحتاج إلى مراجعة خاصة قبل التأكيد.' },
+  'service-category': { title: 'فئات خدمة الليموزين والسيارات | الوكيل', description: 'كيف تختار فئة الانتقال المناسبة، وكيف تحدد الشركة السيارة المتاحة وفق السعة والتوافر ومتطلبات الرحلة.' },
+  'passengers-luggage': { title: 'الركاب والحقائب وسعة السيارة | الوكيل', description: 'إرشادات تسجيل عدد الركاب والحقائب وتقييم السعة الفعلية لاختيار فئة الليموزين المناسبة للرحلة.' },
+  'schedule-pickup': { title: 'مواعيد الرحلات ونقاط الالتقاء | الوكيل', description: 'إرشادات تحديد موعد التحرك والعنوان ونقطة الالتقاء وبيانات الرحلات الجوية وتحديث أي تغيير قبل التنفيذ.' },
+  'changes-cancellation': { title: 'تعديل أو إلغاء حجز الليموزين | الوكيل', description: 'كيفية طلب تعديل أو إلغاء حجز الليموزين، ومراجعة التوافر وأي شروط أو رسوم يتم الاتفاق عليها مسبقًا.' },
+  'waiting-emergencies': { title: 'الانتظار وتأخر الرحلات والظروف الطارئة | الوكيل', description: 'تعرف على تنظيم الانتظار والتعامل مع تأخر الرحلات والازدحام والظروف الطارئة وفق تفاصيل الاتفاق عند تأكيد الحجز.' },
+  payment: { title: 'سياسة الدفع | الوكيل لخدمات الليموزين', description: 'معلومات عن الاتفاق على وسيلة السداد وتوقيته، وتوضيح أن الموقع لا يجمع مدفوعات إلكترونية مقدمة حاليًا.' },
+  'customer-responsibilities': { title: 'مسؤوليات العميل | الوكيل ليموزين', description: 'المعلومات والاستعدادات المطلوبة من العميل للمساعدة في تنفيذ رحلة الليموزين وفق الموعد والتفاصيل المتفق عليها.' },
+  'communication-complaints': { title: 'التواصل والاستفسارات والشكاوى | الوكيل', description: 'قنوات التواصل مع الوكيل لخدمات الليموزين للاستفسارات والحجوزات والتعديلات وإرسال الملاحظات والشكاوى.' },
+  'terms-updates': { title: 'تحديث الشروط والأحكام | الوكيل ليموزين', description: 'كيفية مراجعة النسخة المنشورة من سياسة الشركة وشروط الخدمة، ومراعاة الاتفاقات الخاصة المؤكدة كتابةً.' },
+};
+
+function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string): string {
+  const entry = COMPANY_SEO[slug];
+  if (!entry) return baseHtml;
+  const pageUrl = `${siteOrigin}/${slug}`;
+  const esc = escapeHtmlAttr;
+  let html = baseHtml;
+  const replacements: Array<[RegExp, string]> = [
+    [/<title>[\\s\\S]*?<\\/title>/i, `<title>${esc(entry.title)}</title>`],
+    [/<meta\\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(entry.description)}" />`],
+    [/<link\\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(pageUrl)}" />`],
+    [/<meta\\s+property="og:type"[^>]*>/i, '<meta property="og:type" content="website" />'],
+    [/<meta\\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(entry.title)}" />`],
+    [/<meta\\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(entry.description)}" />`],
+    [/<meta\\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(pageUrl)}" />`],
+    [/<meta\\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(entry.title)}" />`],
+    [/<meta\\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(entry.description)}" />`],
+  ];
+  for (const [pattern, replacement] of replacements) {
+    if (pattern.test(html)) html = html.replace(pattern, replacement);
+    else html = html.replace('</head>', `  ${replacement}\\n</head>`);
+  }
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
+      { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy` },
+        ...(slug === 'company-policy' ? [] : [{ '@type': 'ListItem', position: 3, name: entry.title, item: pageUrl }]),
+      ] },
+    ],
+  };
+  html = html.replace('</head>', `  <meta property="og:locale" content="ar_EG" />\\n  <meta property="og:site_name" content="Al Wakeel Limousine" />\\n  <meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\\n  <meta name="twitter:card" content="summary_large_image" />\\n  <meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\\n  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\\n</head>`);
+  return html;
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const siteOrigin = resolveSiteOrigin(env.VITE_SITE_URL);
@@ -359,6 +414,19 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               prerenderedHtml,
+              'utf-8'
+            );
+          }
+
+          // Pre-render unique SEO head/schema for every company and policy route.
+          // This ensures crawlers and social unfurlers receive page-specific metadata
+          // before React hydrates, rather than the homepage shell metadata.
+          for (const slug of Object.keys(COMPANY_SEO)) {
+            const routeDir = path.resolve(distDir, slug);
+            fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(routeDir, 'index.html'),
+              injectCompanySeoHtml(baseHtml, slug, siteOrigin),
               'utf-8'
             );
           }
