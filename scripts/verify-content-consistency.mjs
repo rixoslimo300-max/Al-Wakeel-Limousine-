@@ -57,6 +57,7 @@ forbidText('booking', 'route-alex-alamein', 'unapproved fixed price for DBB rout
 forbidText('faq', 'Mercedes-Benz S-Class 2026', 'retired Luxury category claim');
 forbidText('faq', 'Toyota Hiace M55 2026', 'outdated Hiace model year');
 forbidText('categories', '0–5 حقائب', 'overbroad Mini Van capacity statement');
+forbidText('categories', 'كحد أقصى كحد أقصى', 'duplicated capacity wording');
 forbidText('booking', 'حجز وتأكيد سريع عبر واتساب', 'automatic-confirmation implication');
 
 if (failures.length) {
