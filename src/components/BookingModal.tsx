@@ -370,7 +370,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   ]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -381,7 +380,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
-    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    const focusFrame = window.requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (!dialog || dialog.contains(document.activeElement)) return;
+
+      const visibleFields = Array.from(
+        dialog.querySelectorAll<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+      ).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      const firstFocusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+      ).find((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+
+      (visibleFields[0] || firstFocusable || dialog).focus();
+    });
 
     const handleDialogKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -878,7 +889,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </p>
           </div>
           <button
-            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة الحجز"
