@@ -28,7 +28,7 @@ requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary')
 requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium exception');
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
 requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
-requireText('categories', 'حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة', 'Mini Van capacity summary');
+requireText('categories', '3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة', 'Mini Van capacity summary');
 requireText('faq', 'Toyota Hiace M55 2027', 'current Van representative model year');
 requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر السيارة أو تثبيت موعد التنفيذ', 'booking confirmation distinction');
 
