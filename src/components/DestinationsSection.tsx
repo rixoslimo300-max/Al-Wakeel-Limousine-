@@ -157,6 +157,11 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                       <p className="font-sub text-[#9A9A96]">{dest.subtitleAr}</p>
                     </div>
 
+                    {dest.id === 'dest-alamein-airport' && (
+                      <a href="/el-alamein-airport/" className="text-xs text-[#D6C19A] underline underline-offset-4 hover:text-white">
+                        تفاصيل انتقال مطار العلمين
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => onSelectDestination(dest.origin, dest.destination)}
