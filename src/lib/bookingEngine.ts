@@ -459,7 +459,7 @@ export function allocateVehicleForTrip(params: {
 
   // If Premium Mini Van was explicitly requested but Carnival cannot carry four passengers,
   // capacity takes priority and the booking is escalated to the full-size Van (Hiace).
-  if (params.preferredCategory === 'mini_van_premium' && pax === 4 && defaultCategory === 'suv_premium') {
+  if ((params.preferredCategory === 'mini_van_premium' || params.preferredCategory === 'van') && pax === 4 && defaultCategory === 'suv_premium') {
     defaultCategory = 'van';
     matchedRuleNumber = 2;
     if (!allowedCategories.includes('van')) allowedCategories.push('van');
