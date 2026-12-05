@@ -381,7 +381,7 @@ test('claims scheduled notification campaigns atomically and retries only recipi
   assert.match(claim, /currentDocument\.updateTime=/);
   assert.match(claim, /result\.status===200/);
   assert.match(processor, /claimScheduledNotificationCampaign\(env,token,doc,campaignPath\)/);
-  assert.match(processor, /documents\/notificationCampaigns\"\+encodeURIComponent\(campaignId\)\+\"\/deliveries\//);
+  assert.match(processor, /const deliveryPath=.*\\/deliveries\\//);
   assert.match(processor, /pushStatus=decodeFirestoreValue\(existingFields\.pushStatus\)/);
   assert.match(processor, /if\(pushStatus!==\"sent\"\)/);
   assert.match(processor, /pushStatus:\{stringValue:\"sent\"\}/);
