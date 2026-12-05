@@ -373,6 +373,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -385,7 +387,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const handleDialogKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -422,7 +424,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       window.removeEventListener('keydown', handleDialogKeyDown);
       previouslyFocusedRef.current?.focus();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const pricingSummary = useMemo(
     () => computeBookingPricingSummary(formData, pricingRules),
