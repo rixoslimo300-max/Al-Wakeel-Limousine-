@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { PushNotificationControl } from './PushNotificationControl';
-import { Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
+import { AlertTriangle, Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
 import { requestAdminPushTest } from '../lib/firebaseMessaging';
 
 type AdminAlert = { id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean };
@@ -23,6 +23,7 @@ function playAlertTone(audio: AudioContext): void {
 export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ adminUid }) => {
   const [items,setItems]=useState<AdminAlert[]>([]);
   const [dismissed,setDismissed]=useState<string[]>([]);
+  const [readError,setReadError]=useState('');
   const [pushTestBusy,setPushTestBusy]=useState(false);
   const [pushTestMessage,setPushTestMessage]=useState('');
   const [pushTestSuccess,setPushTestSuccess]=useState(false);
@@ -43,8 +44,12 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     return ()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);};
   },[]);
   useEffect(()=>{
-    if(!adminUid) { setItems([]); knownIds.current.clear(); initialSnapshot.current=true; return; }
+    if(!adminUid) { setItems([]); setReadError('لم يتم تحديد حساب الإدارة لقراءة التنبيهات.'); knownIds.current.clear(); initialSnapshot.current=true; return; }
+    setReadError('');
+    knownIds.current.clear();
+    initialSnapshot.current=true;
     return onSnapshot(query(collection(db,'adminNotifications'),where('adminUid','==',adminUid)),snap=>{
+      setReadError('');
       const next=snap.docs.map(d=>({id:d.id,...d.data()} as AdminAlert)).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,30);
       const incoming=initialSnapshot.current ? [] : next.filter(item=>!knownIds.current.has(item.id));
       next.forEach(item=>knownIds.current.add(item.id));
@@ -54,7 +59,11 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
         if(audio?.state==='running') playAlertTone(audio); else pendingSound.current=true;
       }
       setItems(next);
-    },()=>setItems([]));
+    },error=>{
+      const code = typeof error?.code === 'string' ? error.code : 'unknown';
+      const message = typeof error?.message === 'string' ? error.message : 'تعذر قراءة إشعارات الإدارة.';
+      setReadError(`فشل تحميل إشعارات الإدارة (${code}): ${message}`);
+    });
   },[adminUid]);
   const visible=items.filter(x=>!dismissed.includes(x.id)).slice(0,5);
   const runPushTest=async()=>{
@@ -79,6 +88,7 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
       <button type="button" onClick={()=>void runPushTest()} disabled={pushTestBusy} className="rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">{pushTestBusy?'جارٍ الاختبار...':'اختبار الإشعار'}</button>
       {pushTestMessage&&<p role="status" aria-live="polite" className={`w-full text-[10px] leading-5 ${pushTestSuccess?'text-emerald-300':'text-[#DFC89B]'}`}>{pushTestSuccess&&<CheckCircle2 size={12} className="ml-1 inline"/>}{pushTestMessage}</p>}
     </div>
+    {readError && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-950/25 p-3 text-xs leading-5 text-red-200"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><span>{readError}</span></div>}
     {visible.map(item=><article key={item.id} className="flex items-start gap-3 rounded-2xl border border-[#C9A96B]/30 bg-[#242424] p-3 shadow-lg">
       <Bell className="mt-0.5 shrink-0 text-[#DFC89B]" size={17}/>
       <div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-white">{item.title}</h3><p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{item.body}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-zinc-500"><Clock3 size={11}/>{new Date(item.createdAt).toLocaleString('ar-EG')}</p></div>
