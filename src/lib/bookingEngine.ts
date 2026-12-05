@@ -474,6 +474,13 @@ export function allocateVehicleForTrip(params: {
             : 'toyota-hiace-m55';
 
   const meta = MATRIX_VEHICLE_META[representativeVehicleId];
+  // If Premium Mini Van was explicitly requested but Carnival cannot carry four passengers,
+  // capacity takes priority and the booking is escalated to the full-size Van (Hiace).
+  if (params.preferredCategory === 'mini_van_premium' && pax === 4 && defaultCategory === 'suv_premium') {
+    defaultCategory = 'van';
+    matchedRuleNumber = 2;
+  }
+
   const forcedMiniVan = defaultCategory === 'mini_van' || defaultCategory === 'van';
   const forcedMiniVanByLuggage = pax <= 3 && bags === 5 && defaultCategory === 'mini_van';
   const forcedMiniVanByPassengers = pax > 3 && defaultCategory === 'van';
