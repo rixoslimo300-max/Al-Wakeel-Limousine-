@@ -98,6 +98,12 @@ for (const route of publicRoutes) {
     assert.match(JSON.stringify(airportService.areaServed || {}), /DBB/, 'DBB Service entity must include IATA code');
     const dbbPage = nodes.find((node) => hasType(node, 'WebPage'));
     assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#service', 'DBB WebPage must point to its airport transfer Service entity');
+    const dbbBreadcrumb = nodes.find((node) => hasType(node, 'BreadcrumbList'));
+    assert.deepEqual(
+      (dbbBreadcrumb?.itemListElement || []).map((item) => item.position),
+      [1, 2],
+      'DBB breadcrumb must be Home > El Alamein Airport, not nested under company policy'
+    );
   }
   if (route.kind !== 'home') {
     assert.ok(nodes.some((node) => hasType(node, 'BreadcrumbList')), route.path + ': BreadcrumbList is required');
