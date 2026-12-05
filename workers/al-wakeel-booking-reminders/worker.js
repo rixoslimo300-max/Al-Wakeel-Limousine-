@@ -26,7 +26,7 @@ async function accessToken(env) {
 }
 async function firestore(env, token, path, options={}) {
   const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
-  if(!response.ok && response.status!==409) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
+  if(!response.ok && response.status!==409 && response.status!==404) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
 async function listDocuments(env,token,collectionName) {
@@ -399,20 +399,39 @@ async function processAdminPushTestRequests(env, token) {
     }
   }
 }
+async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
+  const status=val(doc,"status");
+  const processingAt=Date.parse(String(val(doc,"processingAt")||""));
+  const staleProcessing=status==="processing" && Number.isFinite(processingAt) && Date.now()-processingAt>10*60*1000;
+  if(status!=="scheduled" && !staleProcessing) return false;
+  if(!doc.updateTime) {
+    console.error("Scheduled notification campaign has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+  const fields={status:strField("processing"),processingAt:strField(new Date().toISOString())};
+  const mask=Object.keys(fields).map(key=>"updateMask.fieldPaths="+encodeURIComponent(key)).join("&");
+  const precondition="currentDocument.updateTime="+encodeURIComponent(doc.updateTime);
+  const result=await firestore(env,token,documentPath+"?"+mask+"&"+precondition,{method:"PATCH",body:JSON.stringify({fields})});
+  return result.status===200;
+}
+
 async function processScheduledNotificationCampaigns(env,token) {
   const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
-  let processed=0, delivered=0, failed=0;
+  let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   for(const doc of docs) {
     const fields=doc.fields || {};
     const get=(key)=>decodeFirestoreValue(fields[key]);
     const scheduledTime=Date.parse(get("scheduledAt")||"");
-    if(get("status")!=="scheduled" || !Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    if(!Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    const nextAttemptAt=Date.parse(get("nextAttemptAt")||"");
+    if(Number.isFinite(nextAttemptAt) && nextAttemptAt>now) continue;
     const campaignId=doc.name.split("/").pop();
-    const latest=await firestore(env,token,"/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId));
-    if(decodeFirestoreValue(latest.data?.fields?.status)!=="scheduled") continue;
+    const campaignPath="/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId);
+    if(!(await claimScheduledNotificationCampaign(env,token,doc,campaignPath))) continue;
+
     const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
     const sentAt=new Date(now).toISOString();
     const campaignFields={
@@ -432,74 +451,120 @@ async function processScheduledNotificationCampaigns(env,token) {
     };
     if(get("targetRoute")) campaignFields.targetRoute={stringValue:String(get("targetRoute"))};
     await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns?documentId="+encodeURIComponent(campaignId),campaignFields);
+
     let campaignDelivered=0,campaignFailed=0;
     for(const recipient of recipients) {
       const uid=String(recipient?.id||"");
       if(!uid || uid.length>128 || !/^[a-zA-Z0-9_-]+$/.test(uid)) { campaignFailed++; continue; }
       const recipientName=String(recipient.displayName||"عميل الوكيل").slice(0,120);
-      const inboxFields={
-        title:{stringValue:String(get("title")||"").slice(0,120)},
-        body:{stringValue:String(get("body")||"").slice(0,2000)},
-        category:{stringValue:String(get("category")||"general")},
-        type:{stringValue:String(get("type")||"admin_message")},
-        createdAt:{stringValue:sentAt},
-        senderUid:{stringValue:String(get("senderUid")||"")},
-        isRead:{booleanValue:false},
-        openedAt:{nullValue:null},
-        readAt:{nullValue:null},
-        campaignId:{stringValue:campaignId},
-        targetScope:{stringValue:String(get("targetScope")||"group")},
-        dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
-      };
-      if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
-      const deliveryFields={
-        campaignId:{stringValue:campaignId},
-        recipientUid:{stringValue:uid},
-        recipientName:{stringValue:recipientName},
-        status:{stringValue:"sent"},
-        sentAt:{stringValue:sentAt},
-        isRead:{booleanValue:false},
-        openedAt:{nullValue:null},
-        readAt:{nullValue:null}
-      };
+      const deliveryPath="/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries/"+encodeURIComponent(uid);
+      const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox/"+encodeURIComponent(campaignId);
       try {
-        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox?documentId="+encodeURIComponent(campaignId),inboxFields);
-        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),deliveryFields);
+        const existing=await firestore(env,token,deliveryPath);
+        const existingFields=existing.data?.fields || {};
+        const deliveryExists=Boolean(existing.data?.name);
+        const existingStatus=decodeFirestoreValue(existingFields.status);
+        let pushStatus=decodeFirestoreValue(existingFields.pushStatus);
+
+        if(!deliveryExists || existingStatus!=="sent") {
+          const inboxFields={
+            title:{stringValue:String(get("title")||"").slice(0,120)},
+            body:{stringValue:String(get("body")||"").slice(0,2000)},
+            category:{stringValue:String(get("category")||"general")},
+            type:{stringValue:String(get("type")||"admin_message")},
+            createdAt:{stringValue:sentAt},
+            senderUid:{stringValue:String(get("senderUid")||"")},
+            isRead:{booleanValue:false},
+            openedAt:{nullValue:null},
+            readAt:{nullValue:null},
+            campaignId:{stringValue:campaignId},
+            targetScope:{stringValue:String(get("targetScope")||"group")},
+            dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
+          };
+          if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
+          await createDocumentIfMissing(env,token,inboxPath,inboxFields);
+          const deliveryFields={
+            campaignId:{stringValue:campaignId},
+            recipientUid:{stringValue:uid},
+            recipientName:{stringValue:recipientName},
+            status:{stringValue:"sent"},
+            sentAt:{stringValue:sentAt},
+            isRead:{booleanValue:false},
+            openedAt:{nullValue:null},
+            readAt:{nullValue:null},
+            pushStatus:{stringValue:"pending"},
+            pushAttempts:{integerValue:"0"}
+          };
+          if(deliveryExists) {
+            await patchDocument(env,token,deliveryPath,{
+              status:{stringValue:"sent"},
+              sentAt:{stringValue:sentAt},
+              pushStatus:pushStatus?{stringValue:String(pushStatus)}:{stringValue:"pending"}
+            });
+            if(!pushStatus) pushStatus="pending";
+          } else {
+            await createDocumentIfMissing(env,token,
+              "/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),
+              deliveryFields);
+            pushStatus="pending";
+          }
+        }
         campaignDelivered++;
-        try {
-          await sendPushToUid(env, token, uid, get("title") || "رسالة من الوكيل", get("body") || "لديك تحديث جديد", {
-            type: get("type") || "admin_message",
-            url: get("targetRoute") === "my-bookings" ? "/my-bookings" : "/",
-            eventId: campaignId
+
+        // A durable per-recipient receipt prevents cron retries from sending
+        // the same push again after the inbox write has already succeeded.
+        if(pushStatus!=="sent") {
+          const pushResult=await sendPushToUid(env,token,uid,get("title")||"رسالة من الوكيل",get("body")||"لديك تحديث جديد",{
+            type:get("type")||"admin_message",
+            url:get("targetRoute")==="my-bookings"?"/my-bookings":"/",
+            eventId:campaignId
           });
-        } catch (pushError) {
-          console.error("Scheduled campaign push delivery failed", { campaignId, uid, error: String(pushError).slice(0, 240) });
+          const previousAttempts=Number(decodeFirestoreValue(existingFields.pushAttempts))||0;
+          if(pushResult.sent>0) {
+            await patchDocument(env,token,deliveryPath,{
+              pushStatus:{stringValue:"sent"},
+              pushSentAt:{stringValue:new Date().toISOString()},
+              pushTargetCount:{integerValue:String(pushResult.targets)},
+              pushSentCount:{integerValue:String(pushResult.sent)},
+              pushAttempts:{integerValue:String(previousAttempts+1)}
+            });
+          } else {
+            campaignFailed++;
+            await patchDocument(env,token,deliveryPath,{
+              pushStatus:{stringValue:"pending"},
+              pushAttempts:{integerValue:String(previousAttempts+1)},
+              pushLastAttemptAt:{stringValue:new Date().toISOString()}
+            });
+          }
         }
       } catch(error) {
         campaignFailed++;
-        console.error("Scheduled notification recipient delivery failed", {campaignId, error:String(error).slice(0,240)});
+        console.error("Scheduled notification recipient delivery failed",{campaignId,uid,error:String(error).slice(0,240)});
       }
     }
-    const update={
-      deliveredCount:{integerValue:String(campaignDelivered)},
-      failedCount:{integerValue:String(campaignFailed)},
-      updatedAt:{stringValue:new Date().toISOString()}
-    };
-    if(campaignFailed===0) {
-      update.status={stringValue:"sent"};
-      update.sentAt={stringValue:new Date().toISOString()};
-    }
+
+    const completedAt=new Date().toISOString();
+    const attempts=(Number(get("attempts"))||0)+1;
+    const retryDelayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
     await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId),{
       deliveredCount:{integerValue:String(campaignDelivered)},
       failedCount:{integerValue:String(campaignFailed)},
-      updatedAt:{stringValue:new Date().toISOString()}
+      updatedAt:{stringValue:completedAt}
     });
-    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId),update);
+    await patchDocument(env,token,campaignPath,{
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:completedAt},
+      status:{stringValue:campaignFailed===0?"sent":"scheduled"},
+      processingAt:{nullValue:null},
+      attempts:{integerValue:String(attempts)},
+      ...(campaignFailed===0?{sentAt:{stringValue:completedAt}}:{nextAttemptAt:{stringValue:new Date(now+retryDelayMinutes*60*1000).toISOString()}})
+    });
     processed++;
     delivered+=campaignDelivered;
     failed+=campaignFailed;
   }
-  if(processed) console.log("Scheduled notification campaigns processed", {processed, delivered, failed});
+  if(processed) console.log("Scheduled notification campaigns processed",{processed,delivered,failed});
 }
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {

@@ -369,3 +369,30 @@ test('syncs every authenticated customer profile into the admin message-center d
   assert.match(notifications, /if \(!user \|\| user\.isAnonymous\) return/);
   assert.match(notifications, /payload\.email = user\.email\.trim\(\)/);
 });
+
+
+test('claims scheduled notification campaigns atomically and retries only recipients whose push was not accepted', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const claim = worker.slice(worker.indexOf('async function claimScheduledNotificationCampaign'), worker.indexOf('async function processScheduledNotificationCampaigns'));
+  const processor = worker.slice(worker.indexOf('async function processScheduledNotificationCampaigns'), worker.indexOf('async function run(env)'));
+
+  assert.match(claim, /status===\"processing\"/);
+  assert.match(claim, /10\*60\*1000/);
+  assert.match(claim, /currentDocument\.updateTime=/);
+  assert.match(claim, /result\.status===200/);
+  assert.match(processor, /claimScheduledNotificationCampaign\(env,token,doc,campaignPath\)/);
+  assert.match(processor, /const deliveryPath=.*\/deliveries\//);
+  assert.match(processor, /pushStatus=decodeFirestoreValue\(existingFields\.pushStatus\)/);
+  assert.match(processor, /if\(pushStatus!==\"sent\"\)/);
+  assert.match(processor, /pushStatus:\{stringValue:\"sent\"\}/);
+  assert.match(processor, /campaignFailed===0/);
+  assert.match(processor, /\"scheduled\"/);
+  assert.match(processor, /nextAttemptAt/);
+});
+
+test('treats a missing per-recipient delivery receipt as a first delivery, not a worker failure', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /response\.status!==409 && response\.status!==404/);
+  assert.match(worker, /const deliveryExists=Boolean\(existing\.data\?\.name\)/);
+  assert.match(worker, /if\(!deliveryExists \|\| existingStatus!==\"sent\"\)/);
+});
