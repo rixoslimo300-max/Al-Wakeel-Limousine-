@@ -24,14 +24,14 @@ interface CompanyPageProps { slug: CompanyPageSlug; onBack: () => void; }
 export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   const isPolicyIndex = slug === 'company-policy';
   const detail = !isPolicyIndex && slug in policyDetails ? policyDetails[slug as PolicyDetailSlug] : null;
-  const general = slug === 'about' || slug === 'vision' || slug === 'privacy-policy' ? pageContent[slug] : null;
+  const general = slug in pageContent ? pageContent[slug as keyof typeof pageContent] : null;
   const pageTitle = isPolicyIndex ? 'سياسة الشركة وشروط الخدمة' : detail?.title || general?.title || 'سياسة الشركة وشروط الخدمة';
   const intro = isPolicyIndex
     ? 'وضوح التفاصيل هو بداية كل تجربة مميزة. تعرّف على الإطار الذي ينظم طلب الخدمة وتأكيد الرحلة والتعامل مع مختلف تفاصيلها.'
     : detail?.intro || general?.intro || '';
   const description = detail?.seo || intro;
   const sections = detail?.sections || general?.sections || [];
-  const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : FileText;
+  const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : slug === 'el-alamein-airport' ? MapPin : FileText;
 
   useEffect(() => {
     const origin = 'https://al-wakeel-limousine.pages.dev';
