@@ -76,7 +76,8 @@ function buildHomeStaticSeoContent(): string {
     'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
     'الموقع مخصص لإرسال طلب الحجز ومراجعته، ولا يجمع مدفوعات إلكترونية مقدمة حاليًا. يبدأ التأكيد بعد مراجعة الشركة للطلب والاتفاق على تفاصيل التنفيذ.'
   ].map((p) => '<p>' + escapeHtmlText(p) + '</p>').join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  const airportLink = '<p>للتعرف على انتقالات <a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a> من وإلى الإسكندرية والساحل الشمالي، راجع تفاصيل المسار واطلب عرض سعر مسبقًا.</p>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + airportLink + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
@@ -252,6 +253,7 @@ function injectPrivateRouteRobotsHtml(baseHtml: string): string {
 type CompanySeoEntry = { title: string; description: string };
 const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
+  'el-alamein-airport': { title: 'ليموزين مطار العلمين الدولي DBB من وإلى الإسكندرية | الوكيل', description: 'انتقالات خاصة من وإلى مطار العلمين الدولي DBB بمنطقة الضبعة. أرسل مسار الرحلة والموعد والركاب والحقائب لعرض سعر قبل التأكيد.' },
   vision: { title: 'رؤيتنا ورسالتنا | الوكيل لخدمات الليموزين', description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
   'privacy-policy': { title: 'سياسة الخصوصية | الوكيل لخدمات الليموزين', description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
   'company-policy': { title: 'سياسة الشركة وشروط الخدمة | الوكيل', description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
