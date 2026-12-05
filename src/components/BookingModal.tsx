@@ -1237,7 +1237,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               {/* Simple 3-Stage Progress Indicator */}
               <div className="space-y-2.5">
-                <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="مراحل الحجز">
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="مراحل الحجز">
                   {stepMeta.map((item) => {
                     const isCurrent = step === item.num;
                     const isCompleted = step > item.num;
@@ -1246,6 +1246,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         key={item.num}
                         type="button"
                         onClick={() => handleGoToStep(item.num)}
+                        aria-current={isCurrent ? "step" : undefined}
+                        aria-label={`المرحلة ${item.num} من 3: ${item.shortLabel}`}
                         className={`min-h-[44px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors text-center truncate whitespace-nowrap ${
                           isCurrent
                             ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
@@ -1259,7 +1261,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     );
                   })}
                 </div>
-                <div className="w-full h-1.5 bg-[#101010] rounded-full overflow-hidden" aria-hidden="true">
+                <div className="w-full h-1.5 bg-[#101010] rounded-full overflow-hidden" role="progressbar" aria-label="تقدم الحجز" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-valuetext={`المرحلة ${step} من 3`}>
                   <div
                     className="h-full bg-[#C9A96B] transition-all duration-200 ease-out"
                     style={{ width: `${(step / 3) * 100}%` }}
