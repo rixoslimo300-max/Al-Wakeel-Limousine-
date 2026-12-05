@@ -227,7 +227,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'حتى 3 ركاب مع 4 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 4 حقائب وفق عدد الركاب',
     capacityRuleSummaryAr:
-      'تختلف السعة داخل فئة بريميوم وفق الفئة الفرعية المتاحة: حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة.',
+      'السعة المعتمدة: حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب، أو 5 ركاب مع حقيبة واحدة.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر والتخصيص الذكي',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
     supportsAirportFixedPricing: true,
@@ -354,7 +354,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacitySummaryAr: 'حتى 3 ركاب مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة',
     luggageSummaryAr: 'حتى 5 حقائب وفق عدد الركاب',
     capacityRuleSummaryAr:
-      'السعة المعتمدة: 1–3 ركاب مع 0–5 حقائب، أو 5 ركاب مع 0–1 حقيبة.',
+      'السعة المعتمدة: حتى 3 ركاب مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
