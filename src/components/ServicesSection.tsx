@@ -20,6 +20,7 @@ import {
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
+import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 
 import {
   ServiceCategorySlug,
@@ -39,39 +40,7 @@ interface ServicesSectionProps {
   onOpenCategoryPage: (slug: ServiceCategorySlug) => void;
 }
 
-interface AirportRouteSpec {
-  id: string;
-  origin: string;
-  destination: string;
-  routeTitleAr: string;
-}
 
-const AIRPORT_ROUTES: AirportRouteSpec[] = [
-  {
-    id: 'borg-el-arab-airport',
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    routeTitleAr: 'الإسكندرية ↔ مطار برج العرب الدولي',
-  },
-  {
-    id: 'cairo-airport',
-    origin: 'الإسكندرية',
-    destination: 'مطار القاهرة الدولي',
-    routeTitleAr: 'الإسكندرية ↔ مطار القاهرة الدولي',
-  },
-  {
-    id: 'sphinx-airport',
-    origin: 'الإسكندرية',
-    destination: 'مطار سفنكس الدولي',
-    routeTitleAr: 'الإسكندرية ↔ مطار سفنكس الدولي',
-  },
-  {
-    id: 'el-alamein-airport',
-    origin: 'الإسكندرية',
-    destination: 'مطار العلمين الدولي (DBB)',
-    routeTitleAr: 'الإسكندرية ↔ مطار العلمين الدولي (DBB)',
-  },
-];
 
 const ADVANTAGE_ICONS = [
   PlaneLanding,
@@ -217,7 +186,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                         </div>
 
                         <div className="divide-y divide-[#C9A96B]/15">
-                          {AIRPORT_ROUTES.map((route) => {
+                          {AIRPORT_TRANSFER_ROUTES.map((route) => {
                             const price = resolvePrice(route.origin, route.destination, item.key);
                             return (
                               <button
@@ -234,7 +203,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                 className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#242424]/90 transition-colors flex items-center justify-between gap-3 text-right"
                               >
                                 <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium">
-                                  {route.routeTitleAr}
+                                  {route.titleAr}
                                 </span>
                                 <span className="shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap">
                                   {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر بعد مراجعة التفاصيل'}
