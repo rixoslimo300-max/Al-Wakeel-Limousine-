@@ -701,8 +701,8 @@ footer#contact-footer {
   color: #C4C0B7 !important;
 }
 .aw-editorial-paper .font-label,
-.aw-editorial-paper .text-\\[\\#C9A96B\\],
-.aw-editorial-paper .text-\\[\\#DFC89B\\],
+.aw-editorial-paper .text-\[\#C9A96B\],
+.aw-editorial-paper .text-\[\#DFC89B\],
 .aw-editorial-dark .font-label {
   color: #D8BD87 !important;
 }
@@ -717,17 +717,17 @@ footer#contact-footer {
 }
 .aw-editorial-card h3,
 .aw-editorial-card .text-white,
-.aw-editorial-card .text-\\[\\#F6F5F1\\] {
+.aw-editorial-card .text-\[\#F6F5F1\] {
   color: #F7F4EC !important;
 }
 .aw-editorial-card p,
-.aw-editorial-card .text-\\[\\#9A9A96\\],
-.aw-editorial-card .text-\\[\\#B7B7B7\\] {
+.aw-editorial-card .text-\[\#9A9A96\],
+.aw-editorial-card .text-\[\#B7B7B7\] {
   color: #C4C0B7 !important;
 }
-.aw-editorial-card .border-\\[\\#C9A96B\\]\\/15,
-.aw-editorial-card .border-\\[\\#C9A96B\\]\\/20,
-.aw-editorial-card .border-\\[\\#C9A96B\\]\\/25 {
+.aw-editorial-card .border-\[\#C9A96B\]\/15,
+.aw-editorial-card .border-\[\#C9A96B\]\/20,
+.aw-editorial-card .border-\[\#C9A96B\]\/25 {
   border-color: rgba(201,169,107,.22) !important;
 }
 .aw-editorial-card:hover {
@@ -735,9 +735,9 @@ footer#contact-footer {
   box-shadow: 0 20px 42px rgba(0,0,0,.32) !important;
   transform: translateY(-3px);
 }
-.aw-editorial-paper .bg-\\[\\#252525\\],
-.aw-editorial-paper .bg-\\[\\#252525\\]\\/75,
-.aw-editorial-paper .bg-\\[\\#252525\\]\\/80 {
+.aw-editorial-paper .bg-\[\#252525\],
+.aw-editorial-paper .bg-\[\#252525\]\/75,
+.aw-editorial-paper .bg-\[\#252525\]\/80 {
   background: #242320 !important;
 }
 @media (max-width: 767px) {
@@ -793,13 +793,13 @@ footer#contact-footer {
 #destinations .luxury-card-surface p {
   color: #C4C0B7 !important;
 }
-#services .bg-\\[\\#101010\\],
-#services .bg-\\[\\#242424\\],
-#why-al-wakeel .bg-\\[\\#101010\\],
-#destinations .bg-\\[\\#101010\\],
-#faq .bg-\\[\\#101010\\],
-#faq .bg-\\[\\#171717\\],
-#faq .bg-\\[\\#242424\\] {
+#services .bg-\[\#101010\],
+#services .bg-\[\#242424\],
+#why-al-wakeel .bg-\[\#101010\],
+#destinations .bg-\[\#101010\],
+#faq .bg-\[\#101010\],
+#faq .bg-\[\#171717\],
+#faq .bg-\[\#242424\] {
   background: #242320 !important;
   color: #F5F2EA !important;
 }
