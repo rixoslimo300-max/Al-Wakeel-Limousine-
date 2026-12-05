@@ -182,6 +182,31 @@ async function processPushQueue(env, accessToken) {
     }
   }
 }
+async function claimAdminNotificationPush(env, token, doc, documentPath) {
+  const status = val(doc, "pushStatus");
+  const processingAt = Date.parse(String(val(doc, "pushProcessingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 5 * 60 * 1000;
+  if (status === "sent" || (status === "processing" && !staleProcessing)) return false;
+  if (!doc.updateTime) {
+    console.error("Admin notification has no updateTime; refusing an unsafe push claim");
+    return false;
+  }
+  const fields = {
+    pushStatus: strField("processing"),
+    pushProcessingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map(key => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const claimed = await firestore(env, token, documentPath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  return claimed.status === 200;
+}
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -195,22 +220,42 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
     const existing=await firestore(env,token,documentPath);
     notificationDoc=existing.data;
   }
-  // Keep the inbox alert idempotent, but retry FCM independently until at least
-  // one registered device accepts the push. This also covers admins who enable
-  // push after the booking was first recorded.
-  if(!val(notificationDoc,"pushSentAt")) {
+  // Claim the push independently from inbox creation. The Firestore updateTime
+  // precondition ensures only one overlapping cron invocation sends this alert.
+  if(val(notificationDoc,"pushSentAt")) return {created:result.status===200,pushSent:true};
+  if(!(await claimAdminNotificationPush(env,token,notificationDoc,documentPath))) {
+    return {created:result.status===200,pushSent:false};
+  }
+  try {
     const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id});
     if(delivery.sent>0) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
+        pushStatus:strField("sent"),
         pushSentAt:strField(sentAt),
         pushTargetCount:{integerValue:String(delivery.targets)},
         pushSentCount:{integerValue:String(delivery.sent)}
       });
+      return {created:result.status===200,pushSent:true};
     }
-    return {created:result.status===200,pushSent:delivery.sent>0};
+    await patchDocument(env,token,documentPath,{
+      pushStatus:strField("pending"),
+      pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
+      pushLastAttemptAt:strField(new Date().toISOString())
+    });
+    return {created:result.status===200,pushSent:false};
+  } catch(error) {
+    try {
+      await patchDocument(env,token,documentPath,{
+        pushStatus:strField("pending"),
+        pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
+        pushLastAttemptAt:strField(new Date().toISOString())
+      });
+    } catch(releaseError) {
+      console.error("Could not release admin notification push claim",{id,error:String(releaseError).slice(0,180)});
+    }
+    throw error;
   }
-  return {created:result.status===200,pushSent:true};
 }
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
