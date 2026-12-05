@@ -32,9 +32,9 @@ export function resolveSiteOrigin(explicitOrigin?: string | null): string {
 }
 
 export const HOME_SEO = {
-  title: 'ليموزين خاص من الإسكندرية للمطارات والرحلات | Al Wakeel Limousine',
+  title: 'ليموزين الإسكندرية للمطارات والرحلات | الوكيل',
   metaDescription:
-    'خدمات ليموزين خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس، وإلى الساحل الشمالي ووجهات أخرى حسب الطلب. اختر فئة الخدمة وفق عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.',
+    'ليموزين خاص من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والساحل الشمالي. اختر الفئة المناسبة وراجع السعر قبل إرسال الحجز.',
   ogTitle: 'ليموزين خاص من الإسكندرية إلى المطارات والوجهات | Al Wakeel Limousine',
   ogDescription:
     'من الإسكندرية إلى المطارات والوجهات الرئيسية، اختر فئة الليموزين الملائمة لعدد الركاب والحقائب. راجع السعر المعتمد أو اطلب عرض سعر للمسارات غير المدرجة قبل إرسال الحجز.',
@@ -81,7 +81,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     nameEn: 'Mini Van',
     seoTitle: 'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية | الوكيل',
     metaDescription:
-      'ليموزين ميني فان للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات المتاحة. يحدد النظام التخصيص وفق عدد الركاب والحقائب معًا، حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة وفق حدود السعة.',
+      'ميني فان خاص للعائلات والمجموعات من الإسكندرية إلى المطارات والوجهات. تتحدد الفئة حسب عدد الركاب والحقائب، ويُراجع السعر وفق المسار.',
     ogTitle: 'ميني فان للعائلات والمجموعات | Al Wakeel Limousine',
     ogDescription:
       'اجمع مجموعتك في رحلة واحدة عندما تسمح السعة. يوازن نظام الحجز بين عدد الركاب والحقائب ويعرض السعر بعد مراجعة تفاصيل المسار.',
@@ -222,7 +222,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
               alternateName: entry.nameEn,
               serviceType: 'Private Limousine & Chauffeur Transfer',
               description: entry.metaDescription,
-              url: `${origin}${entry.path}`,
+              url: `${origin}${entry.path}/`,
               provider: { '@id': businessId },
             };
           }),
@@ -256,7 +256,7 @@ export function buildServiceCategorySchemaGraph(
 ): Record<string, unknown> {
   const origin = resolveSiteOrigin(siteOriginInput);
   const entry = SERVICE_SEO_CATALOG[slug];
-  const pageUrl = `${origin}${entry.path}`;
+  const pageUrl = `${origin}${entry.path}/`;
   const businessId = `${origin}/#organization`;
   const websiteId = `${origin}/#website`;
 
