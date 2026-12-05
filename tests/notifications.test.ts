@@ -288,3 +288,19 @@ test('queues customer device pushes atomically for admin status and assignment u
     assert.match(handler, /attempts:\s*0/);
   }
 });
+
+
+test('claims customer push queue items atomically and backs off failed deliveries', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const claim = worker.slice(worker.indexOf('async function claimPushQueueItem'), worker.indexOf('async function processPushQueue'));
+  const processor = worker.slice(worker.indexOf('async function processPushQueue'), worker.indexOf('async function createAlert'));
+
+  assert.match(claim, /status: \{ stringValue: "processing" \}/);
+  assert.match(claim, /currentDocument\.updateTime=/);
+  assert.match(claim, /result\.status === 200/);
+  assert.match(processor, /claimPushQueueItem\(env, accessToken, doc, queuePath\)/);
+  assert.match(processor, /nextAttemptAt/);
+  assert.match(processor, /Math\.min\(60, Math\.pow\(2/);
+  assert.match(processor, /status: \{ stringValue: "pending" \}/);
+  assert.match(processor, /method: "DELETE"/);
+});
