@@ -5,7 +5,7 @@ import { join } from 'node:path';
 const dist = join(process.cwd(), 'dist');
 const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
 const companySlugs = [
-  'about', 'vision', 'privacy-policy', 'company-policy', 'booking-confirmation',
+  'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
   'changes-cancellation', 'waiting-emergencies', 'payment',
   'customer-responsibilities', 'communication-complaints', 'terms-updates',
