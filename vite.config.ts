@@ -122,15 +122,6 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
-function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
-  const entry = SERVICE_SEO_CATALOG[slug];
-  const related = ALL_SERVICE_SLUGS.filter((item) => item !== slug).map((item) => {
-    const sibling = SERVICE_SEO_CATALOG[item];
-    return '<li><a href="' + escapeHtmlAttr(sibling.path + '/') + '">' + escapeHtmlText(sibling.nameAr) + '</a></li>';
-  }).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p><p>تعرّف على تفاصيل فئة ' + escapeHtmlText(entry.nameAr) + '، وراجع مدى ملاءمتها لعدد الركاب والحقائب وطبيعة مسارك قبل إرسال طلب الحجز.</p><p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
-}
-
 function replaceTagAttr(
   html: string,
   pattern: RegExp,
