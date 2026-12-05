@@ -304,3 +304,18 @@ test('claims customer push queue items atomically and backs off failed deliverie
   assert.match(processor, /status: \{ stringValue: "pending" \}/);
   assert.match(processor, /method: "DELETE"/);
 });
+
+
+test('claims admin notification pushes atomically and retries failed FCM delivery', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const claim = worker.slice(worker.indexOf('async function claimAdminNotificationPush'), worker.indexOf('async function createAlert'));
+  const alert = worker.slice(worker.indexOf('async function createAlert'), worker.indexOf('async function markBookingAlertDispatched'));
+
+  assert.match(claim, /pushStatus: strField\("processing"\)/);
+  assert.match(claim, /currentDocument\.updateTime=/);
+  assert.match(claim, /result\.status === 200|claimed\.status === 200/);
+  assert.match(alert, /claimAdminNotificationPush\(env,token,notificationDoc,documentPath\)/);
+  assert.match(alert, /pushStatus:strField\("sent"\)/);
+  assert.match(alert, /pushStatus:strField\("pending"\)/);
+  assert.match(alert, /pushAttempts/);
+});
