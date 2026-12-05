@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
 import { db, auth, signInAnonymously, collection, doc, setDoc } from '../lib/firebase';
 import {
@@ -47,7 +47,6 @@ import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
   BOOKING_OPEN_FAILED_INSTRUCTION_AR,
-  WHATSAPP_COMPANY_PHONE_DISPLAY,
   WhatsAppBookingFormData,
   BookingValidationErrors,
   TripTypeOption,
@@ -371,13 +370,58 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     preselectedCategory,
   ]);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!isOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+
+    previouslyFocusedRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      const visibleFocusable = Array.from(focusable || []).filter((element) =>
+        element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0
+      );
+
+      if (!visibleFocusable.length) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
+      const first = visibleFocusable[0];
+      const last = visibleFocusable[visibleFocusable.length - 1];
+
+      if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+
+    window.addEventListener('keydown', handleDialogKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener('keydown', handleDialogKeyDown);
+      previouslyFocusedRef.current?.focus();
+    };
   }, [isOpen, onClose]);
 
   const pricingSummary = useMemo(
@@ -809,9 +853,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#171717]/85 backdrop-blur-md overflow-y-auto"
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="booking-modal-title"
+      tabIndex={-1}
       dir="rtl"
     >
       <div className="aw-booking-metal-shell relative w-full max-w-3xl h-[92dvh] max-h-[92dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
@@ -825,13 +871,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 : 'حجز رحلة — Al Wakeel Limousine'}
             </h2>
             <p className="font-label text-[#DFC89B] mt-0.5">
-              خدمة الحجوزات{' '}
-              <span dir="ltr" className="font-latin text-[#C9A96B] tabular-nums">
-                {WHATSAPP_COMPANY_PHONE_DISPLAY}
-              </span>
+              راجع تفاصيل الرحلة والسعر قبل إرسال طلب الحجز
             </p>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             aria-label="إغلاق نافذة الحجز"
