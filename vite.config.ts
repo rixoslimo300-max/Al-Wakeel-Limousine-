@@ -304,17 +304,27 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
         ...(slug === 'company-policy'
           ? []
-          : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy` }]),
+          : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy/` }]),
         { '@type': 'ListItem', position: slug === 'company-policy' ? 2 : 3, name: entry.title, item: pageUrl },
       ];
+  const homeSchema = buildHomeSchemaGraph(siteOrigin);
+  const homeGraph = Array.isArray(homeSchema['@graph'])
+    ? homeSchema['@graph'] as Array<Record<string, unknown>>
+    : [];
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
+      ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
       { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
-  html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+  const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
+  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\\s\\S]*?<\\/script>/i.test(html)) {
+    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\\s\\S]*?<\\/script>/i, schemaTag);
+  } else {
+    throw new Error('Company SEO prerender could not find the shared JSON-LD script in index.html');
+  }
   return injectStaticSeoContent(html, buildCompanyStaticSeoContent(slug, entry));
 }
 
