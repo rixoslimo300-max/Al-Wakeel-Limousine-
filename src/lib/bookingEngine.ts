@@ -63,7 +63,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium',
     fullLabelAr: 'Premium — بريميوم',
     descriptionAr:
-      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
+      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب بسيارة سوايست S07، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
     maxPassengers: 5,
