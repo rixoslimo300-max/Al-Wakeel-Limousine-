@@ -1051,9 +1051,10 @@ footer#contact-footer {
 }
 
 
-/* SITE-WIDE PREMIUM 3D BUTTON SYSTEM
+/* SITE-WIDE PREMIUM 3D CONTROL SYSTEM
    Shared by the responsive website and installed PWA.
-   Default controls use graphite; primary conversion actions use champagne gold. */
+   Conversion actions use champagne gold; navigation and utility controls
+   preserve their quieter component-specific surfaces. */
 :root {
   --aw-button-gold-top: #F0DFB9;
   --aw-button-gold-mid: #D7BD8D;
@@ -1090,23 +1091,8 @@ a.aw-primary-action {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* All actionable controls share the approved champagne-gold 3D finish. */
-button,
-[role="button"],
-input[type="button"],
-input[type="reset"] {
-  color: #211A10;
-  background: linear-gradient(180deg,
-    var(--aw-button-gold-top) 0%,
-    var(--aw-button-gold-mid) 54%,
-    var(--aw-button-gold-bottom) 100%);
-  border: 1px solid rgba(255,239,207,.82);
-  box-shadow:
-    0 4px 0 var(--aw-button-gold-edge),
-    0 7px 14px rgba(0,0,0,.25),
-    inset 0 1px 0 rgba(255,255,255,.52),
-    inset 0 -1px 0 rgba(111,79,39,.20);
-}
+/* Generic controls keep their component-defined tone and hierarchy.
+   Only conversion/action surfaces receive the filled champagne-gold treatment. */
 
 /* Primary actions: restrained champagne-metallic gold with a real lower edge. */
 .aw-premium-cta,
@@ -1241,11 +1227,16 @@ a.aw-primary-action:focus-visible {
 }
 
 
-/* Enforce the approved raised gold finish despite legacy utility backgrounds. */
-button:not(:disabled),
-[role="button"]:not([aria-disabled="true"]),
-input[type="button"]:not(:disabled),
-input[type="reset"]:not(:disabled) {
+/* Enforce gold only on deliberate action classes. Navigation, icon-only
+   utilities, tabs, and disclosure controls retain their quieter component styling. */
+.aw-premium-cta,
+.aw-royal-primary,
+.aw-signature-primary,
+.aw-primary-action,
+.aw-royal-secondary,
+.aw-signature-secondary,
+button[type="submit"],
+input[type="submit"] {
   color: #211A10 !important;
   background: linear-gradient(180deg, #F0DFB9 0%, #D7BD8D 54%, #B89560 100%) !important;
   border: 1px solid rgba(255,239,207,.82) !important;
