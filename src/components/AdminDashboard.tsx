@@ -417,6 +417,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             ...notificationPayload,
             dedupeKey: eventKey,
           });
+          // Queue the matching device push in the same transaction as the inbox item.
+          const pushQueueRef = doc(db, 'pushQueue', notificationId);
+          transaction.set(pushQueueRef, {
+            targetUid: customerId,
+            bookingId,
+            title: notificationPayload.title,
+            body: notificationPayload.body,
+            type: notificationPayload.type || 'booking_status',
+            targetRoute: notificationPayload.targetRoute || 'my-bookings',
+            createdAt: now,
+            status: 'pending',
+            attempts: 0,
+          });
         }
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {
@@ -714,6 +727,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   : null;
           if (notificationPayload) {
             transaction.set(notificationRef, { ...notificationPayload, dedupeKey: eventKey });
+            // Keep customer inbox and push delivery in one atomic booking update.
+            const pushQueueRef = doc(db, 'pushQueue', notificationId);
+            transaction.set(pushQueueRef, {
+              targetUid: currentBooking.customerId,
+              bookingId,
+              title: notificationPayload.title,
+              body: notificationPayload.body,
+              type: notificationPayload.type || 'booking_status',
+              targetRoute: notificationPayload.targetRoute || 'my-bookings',
+              createdAt: now,
+              status: 'pending',
+              attempts: 0,
+            });
             notificationCreated = true;
           }
         }
