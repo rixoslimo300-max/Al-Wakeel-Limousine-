@@ -27,7 +27,7 @@ function escapeHtmlText(value: string): string {
 }
 
 function injectStaticSeoContent(baseHtml: string, content: string): string {
-  const rootPattern = /<div id="root"><\\/div>/i;
+  const rootPattern = /<div id="root"><\/div>/i;
   if (!rootPattern.test(baseHtml)) {
     throw new Error('SEO prerender could not find the #root mount point in index.html');
   }
