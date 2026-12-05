@@ -52,7 +52,7 @@ function upsertJsonLdScript(payload: Record<string, unknown>): void {
 
 export function getPublicShareUrl(slug: ServiceCategorySlug): string {
   const path = getServiceCategoryPath(slug);
-  return `${DEFAULT_PUBLIC_SITE_URL}${path}`;
+  return `${DEFAULT_PUBLIC_SITE_URL}${path}/`;
 }
 
 export function syncPageSeoAndSchema(activeSlug: ServiceCategorySlug | null): void {
@@ -89,7 +89,7 @@ export function syncPageSeoAndSchema(activeSlug: ServiceCategorySlug | null): vo
   }
 
   const entry = SERVICE_SEO_CATALOG[activeSlug];
-  const url = `${origin}${entry.path}`;
+  const url = `${origin}${entry.path}/`;
   const ogImage = `${origin}${entry.ogImagePath}`;
 
   document.title = entry.seoTitle;
