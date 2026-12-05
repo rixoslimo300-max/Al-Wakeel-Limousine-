@@ -304,10 +304,10 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
       ]
     : [
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
-        ...(slug === 'company-policy'
+        ...(['company-policy', 'el-alamein-airport'].includes(slug)
           ? []
           : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy/` }]),
-        { '@type': 'ListItem', position: slug === 'company-policy' ? 2 : 3, name: entry.title, item: pageUrl },
+        { '@type': 'ListItem', position: ['company-policy', 'el-alamein-airport'].includes(slug) ? 2 : 3, name: entry.title, item: pageUrl },
       ];
   const homeSchema = buildHomeSchemaGraph(siteOrigin);
   const homeGraph = Array.isArray(homeSchema['@graph'])
