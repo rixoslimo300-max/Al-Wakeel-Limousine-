@@ -45,6 +45,8 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   const [user, setUser] = useState<User | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const [queryTimedOut, setQueryTimedOut] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -67,6 +69,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     // briefly rendering another customer's bookings while the next query loads.
     setBookings([]);
     setOfflineNotice(false);
+    setQueryTimedOut(false);
     if (!user) {
       setLoading(false);
       return;
@@ -75,6 +78,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     setLoading(true);
     const timer = setTimeout(() => {
       setLoading(false);
+      setQueryTimedOut(true);
     }, 4500);
 
     try {
@@ -88,6 +92,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
         (snapshot) => {
           clearTimeout(timer);
           setOfflineNotice(false);
+          setQueryTimedOut(false);
           const list: Booking[] = [];
           snapshot.forEach((docSnap) => {
             list.push({ id: docSnap.id, ...docSnap.data() } as Booking);
@@ -123,7 +128,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       }
       setLoading(false);
     }
-  }, [user]);
+  }, [user, retryNonce]);
 
   const showNotice = (type: 'success' | 'error', message: string) => {
     setFeedback({ type, message });
@@ -342,6 +347,13 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
 
         {loading ? (
           <div className="text-center py-20 font-body text-[#9A9A96]">جاري تحميل الحجوزات...</div>
+        ) : queryTimedOut ? (
+          <div role="alert" className="bg-[#222222] border border-amber-500/30 rounded-3xl p-8 sm:p-12 text-center space-y-4">
+            <WifiOff className="w-12 h-12 text-amber-300 mx-auto" />
+            <h3 className="font-section-heading text-white">لم يصل رد من خدمة الحجوزات</h3>
+            <p className="font-body text-[#9A9A96] max-w-lg mx-auto">لم نتمكن من التحقق من سجل حجوزاتك خلال المهلة المحددة. هذا لا يعني أنه لا توجد حجوزات؛ حاول إعادة الاتصال.</p>
+            <button type="button" onClick={() => { setQueryTimedOut(false); setLoading(true); setRetryNonce((value) => value + 1); }} className="min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold px-6 py-3 rounded-xl">إعادة المحاولة</button>
+          </div>
         ) : bookings.length === 0 ? (
           <div className="bg-[#222222] border border-[#C6A66B]/20 rounded-3xl p-10 sm:p-14 text-center space-y-4 shadow-2xl">
             <Calendar className="w-14 h-14 text-[#C6A66B]/60 mx-auto" />
