@@ -26,7 +26,7 @@ async function accessToken(env) {
 }
 async function firestore(env, token, path, options={}) {
   const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
-  if(!response.ok && response.status!==409) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
+  if(!response.ok && response.status!==409 && response.status!==404) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
 async function listDocuments(env,token,collectionName) {
