@@ -299,6 +299,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
+                  aria-current={isActive ? "page" : undefined}
                   className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-md ${
                     item.isAdmin
                       ? isActive
