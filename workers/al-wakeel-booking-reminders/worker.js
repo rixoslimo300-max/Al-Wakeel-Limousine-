@@ -124,11 +124,58 @@ async function claimPushQueueItem(env, token, doc, queuePath) {
   return result.status === 200;
 }
 
+async function markBookingReceiptPushAccepted(env,token,bookingId,acceptedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=customerReceiptPushAcceptedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{customerReceiptPushAcceptedAt:strField(acceptedAt)}})});
+}
+
+async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
+  const bookingId=String(bookingDoc.name?.split("/").pop()||"");
+  const customerId=String(val(bookingDoc,"customerId")||"");
+  const createdAt=Date.parse(String(val(bookingDoc,"createdAt")||""));
+  const acceptedAt=val(bookingDoc,"customerReceiptPushAcceptedAt");
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(bookingId) ||
+     !/^[a-zA-Z0-9_-]{1,128}$/.test(customerId) ||
+     !Number.isFinite(createdAt) || now-createdAt<0 || now-createdAt>24*HOUR ||
+     acceptedAt) return false;
+
+  const notificationId="booking_received_"+bookingId;
+  const title="تم استلام طلب الحجز";
+  const pickup=String(val(bookingDoc,"pickupLocation")||"");
+  const dropoff=String(val(bookingDoc,"dropoffLocation")||"");
+  const body=("تم استلام طلب رحلتك من "+pickup+" إلى "+dropoff+
+    ". رقم الطلب: "+bookingId.slice(0,8)+". يمكنك متابعة حالته من حسابك.").slice(0,2000);
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(customerId)+"/inbox?documentId="+encodeURIComponent(notificationId);
+  const queuePath="/projects/"+project+"/databases/"+db+"/documents/pushQueue?documentId="+encodeURIComponent(notificationId);
+
+  await createDocumentIfMissing(env,token,inboxPath,{
+    title:strField(title),body:strField(body),category:strField("booking"),
+    type:strField("booking_received"),bookingId:strField(bookingId),
+    createdAt:strField(new Date(createdAt).toISOString()),senderUid:strField(customerId),
+    isRead:{booleanValue:false},openedAt:{nullValue:null},readAt:{nullValue:null},
+    targetScope:strField("booking_event"),targetRoute:strField("my-bookings"),
+    dedupeKey:strField("booking-received:"+bookingId)
+  });
+  await createDocumentIfMissing(env,token,queuePath,{
+    targetUid:strField(customerId),bookingId:strField(bookingId),
+    title:strField(title),body:strField(body),type:strField("booking_received"),
+    targetRoute:strField("my-bookings"),createdAt:strField(new Date(createdAt).toISOString()),
+    status:strField("pending"),attempts:{integerValue:"0"}
+  });
+  return true;
+}
+
 async function processPushQueue(env, accessToken) {
   const docs = await listDocuments(env, accessToken, "pushQueue");
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
+    const bookingId = String(val(doc,"bookingId")||"");
+    const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
     const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) +
       "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") +
@@ -137,6 +184,16 @@ async function processPushQueue(env, accessToken) {
     const nextAttemptAt = Date.parse(String(val(doc, "nextAttemptAt") || ""));
     if (status === "pending" && Number.isFinite(nextAttemptAt) && nextAttemptAt > Date.now()) continue;
     try {
+      if(isBookingReceipt && bookingId) {
+        const bookingPath="/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+
+          "/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+
+          "/documents/bookings/"+encodeURIComponent(bookingId);
+        const bookingSnapshot=await firestore(env,accessToken,bookingPath);
+        if(val(bookingSnapshot.data,"customerReceiptPushAcceptedAt")) {
+          await firestore(env,accessToken,queuePath,{method:"DELETE"});
+          continue;
+        }
+      }
       if (!(await claimPushQueueItem(env, accessToken, doc, queuePath))) continue;
       const attempts = Number(val(doc, "attempts")) || 0;
       const result = await sendPushToUid(
@@ -147,12 +204,17 @@ async function processPushQueue(env, accessToken) {
         val(doc, "body") || "لديك تحديث جديد",
         {
           type: val(doc, "type") || "booking_received",
-          bookingId: val(doc, "bookingId") || "",
+          bookingId,
           url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
           eventId: id
         }
       );
       if (result.sent > 0) {
+        // Record customer booking-receipt acceptance before deleting the queue.
+        // If deletion later fails, the durable booking marker prevents a resend.
+        if(isBookingReceipt && bookingId) {
+          await markBookingReceiptPushAccepted(env,accessToken,bookingId,new Date().toISOString());
+        }
         await firestore(env, accessToken, queuePath, { method: "DELETE" });
         continue;
       }
@@ -578,6 +640,11 @@ async function run(env) {
   const recipients=[...new Set(admins.filter(Boolean))];
   await processAdminPushTestRequests(env,token);
   await processScheduledNotificationCampaigns(env,token);
+  const recoveryNow=Date.now();
+  for(const bookingDoc of bookingDocs) {
+    try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
+    catch(error) { console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)}); }
+  }
   await processPushQueue(env,token);
   const now=Date.now();
   console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
