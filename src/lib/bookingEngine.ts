@@ -328,6 +328,8 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
       'مطار العلمين',
       'العلمين الدولي',
       'مطار العلمين الدولي (dbb)',
+      'العلمين الدولي dbb',
+      'alamein dbb',
       'el alamein international airport',
       'al alamein international airport',
       'el alamein airport',
