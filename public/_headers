@@ -6,3 +6,16 @@
   X-Robots-Tag: noindex, follow
 /book/*
   X-Robots-Tag: noindex, follow
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/profile
+  X-Robots-Tag: noindex, nofollow
+/profile/*
+  X-Robots-Tag: noindex, nofollow
+/my-bookings
+  X-Robots-Tag: noindex, nofollow
+/my-bookings/*
+  X-Robots-Tag: noindex, nofollow
