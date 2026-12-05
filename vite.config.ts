@@ -320,8 +320,8 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     ],
   };
   const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
-  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\\s\\S]*?<\\/script>/i.test(html)) {
-    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\\s\\S]*?<\\/script>/i, schemaTag);
+  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
+    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i, schemaTag);
   } else {
     throw new Error('Company SEO prerender could not find the shared JSON-LD script in index.html');
   }
