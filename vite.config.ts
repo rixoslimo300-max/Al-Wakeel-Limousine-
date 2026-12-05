@@ -174,7 +174,12 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     [/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(pageUrl)}" />`],
     [/<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(entry.title)}" />`],
     [/<meta\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(entry.description)}" />`],
-  ];
+
+    [/<meta\\s+property="og:locale"[^>]*>/i, '<meta property="og:locale" content="ar_EG" />'],
+    [/<meta\\s+property="og:site_name"[^>]*>/i, '<meta property="og:site_name" content="Al Wakeel Limousine" />'],
+    [/<meta\\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />`],
+    [/<meta\\s+name="twitter:card"[^>]*>/i, '<meta name="twitter:card" content="summary_large_image" />'],
+    [/<meta\\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />`],  ];
   for (const [pattern, replacement] of replacements) {
     if (pattern.test(html)) html = html.replace(pattern, replacement);
     else html = html.replace('</head>', `  ${replacement}\n</head>`);
@@ -190,7 +195,7 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
       ] },
     ],
   };
-  html = html.replace('</head>', `  <meta property="og:locale" content="ar_EG" />\n  <meta property="og:site_name" content="Al Wakeel Limousine" />\n  <meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\n  <meta name="twitter:card" content="summary_large_image" />\n  <meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\n  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+  html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\\n</head>`);
   return html;
 }
 
