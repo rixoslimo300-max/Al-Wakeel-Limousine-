@@ -682,7 +682,7 @@ export default function App() {
         <main>
           <Hero
             onOpenBooking={handleOpenBooking}
-            onNavigateServices={() => handleNavigateSection('services')}
+            onNavigateServices={() => handleNavigateSection('fleet')}
           />
           <QuickBookingBar
             pricingRules={pricingRules}
