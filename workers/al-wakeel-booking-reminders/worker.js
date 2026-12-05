@@ -97,29 +97,88 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
   console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
   return { targets: targets.length, sent };
 }
+async function claimPushQueueItem(env, token, doc, queuePath) {
+  const status = val(doc, "status");
+  const processingAt = Date.parse(String(val(doc, "processingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 10 * 60 * 1000;
+  if (status !== "pending" && !staleProcessing) return false;
+  if (!doc.updateTime) {
+    console.error("Push queue item has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+  const fields = {
+    status: { stringValue: "processing" },
+    processingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map(key => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const result = await firestore(env, token, queuePath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  // A 409 means another scheduled invocation claimed this queue item first.
+  return result.status === 200;
+}
+
 async function processPushQueue(env, accessToken) {
   const docs = await listDocuments(env, accessToken, "pushQueue");
   for (const doc of docs) {
-    const fields = doc.fields || {};
-    if (val(doc, "status") !== "pending") continue;
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
     if (!uid || !id) continue;
-    const result = await sendPushToUid(env, accessToken, uid, val(doc, "title") || "الوكيل لخدمات الليموزين", val(doc, "body") || "لديك تحديث جديد", {
-      type: val(doc, "type") || "booking_received",
-      bookingId: val(doc, "bookingId") || "",
-      url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
-      eventId: id
-    });
-    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id);
-    if (result.sent > 0) {
-      await firestore(env, accessToken, queuePath, { method: "DELETE" });
-    } else {
+    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) +
+      "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") +
+      "/documents/pushQueue/" + encodeURIComponent(id);
+    const status = val(doc, "status");
+    const nextAttemptAt = Date.parse(String(val(doc, "nextAttemptAt") || ""));
+    if (status === "pending" && Number.isFinite(nextAttemptAt) && nextAttemptAt > Date.now()) continue;
+    try {
+      if (!(await claimPushQueueItem(env, accessToken, doc, queuePath))) continue;
+      const attempts = Number(val(doc, "attempts")) || 0;
+      const result = await sendPushToUid(
+        env,
+        accessToken,
+        uid,
+        val(doc, "title") || "الوكيل لخدمات الليموزين",
+        val(doc, "body") || "لديك تحديث جديد",
+        {
+          type: val(doc, "type") || "booking_received",
+          bookingId: val(doc, "bookingId") || "",
+          url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+          eventId: id
+        }
+      );
+      if (result.sent > 0) {
+        await firestore(env, accessToken, queuePath, { method: "DELETE" });
+        continue;
+      }
+      const retryCount = attempts + 1;
+      const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
       await patchDocument(env, accessToken, queuePath, {
-        attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
-        lastAttemptAt: { stringValue: new Date().toISOString() },
+        status: { stringValue: "pending" },
+        attempts: { integerValue: String(retryCount) },
+        lastAttemptAt: strField(new Date().toISOString()),
+        nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+    } catch (error) {
+      console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
+      try {
+        const retryCount = (Number(val(doc, "attempts")) || 0) + 1;
+        const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
+        await patchDocument(env, accessToken, queuePath, {
+          status: { stringValue: "pending" },
+          attempts: { integerValue: String(retryCount) },
+          lastAttemptAt: strField(new Date().toISOString()),
+          nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString())
+        });
+      } catch (retryError) {
+        console.error("Could not release failed push queue item", { id, error: String(retryError).slice(0, 240) });
+      }
     }
   }
 }
