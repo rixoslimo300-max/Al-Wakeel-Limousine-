@@ -147,6 +147,13 @@ for (const slug of ['admin', 'profile', 'my-bookings']) {
   assert.match(privateHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i, slug + ' must be noindex,nofollow before JavaScript');
 }
 const headers = readDistFile('_headers');
+assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i, 'Hashed Vite assets must use immutable long-lived caching');
+for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
+  assert.match(headers, new RegExp('\\/\\*\\.' + extension + '[\\s\\S]*?Cache-Control:\\s*public,\\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
+}
+const homeHtml = readDistFile('index.html');
+assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
+assert.match(homeHtml, /preload=["']metadata["']/i, 'Splash video must not eagerly preload the full media file');
 for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
   assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
   const start = headers.indexOf(route);
