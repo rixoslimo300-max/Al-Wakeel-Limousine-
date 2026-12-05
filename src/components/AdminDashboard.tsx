@@ -63,6 +63,31 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
   return 'sedan_comfort';
 }
 
+const BookingFlightDetails: React.FC<{ booking: Booking }> = ({ booking }) => {
+  const hasOutbound = Boolean(booking.airline || booking.flightNumber || booking.actualArrivalTime);
+  const hasReturn = Boolean(booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber || booking.returnActualArrivalTime));
+  if (!hasOutbound && !hasReturn) return null;
+
+  const renderLeg = (title: string, airline?: string, flightNumber?: string, arrivalTime?: string) => (
+    <div className="space-y-1.5">
+      <p className="text-xs font-bold text-white">{title}</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+        {airline && <p><span className="text-[#9A9A96]">شركة الطيران: </span><span className="text-white">{airline}</span></p>}
+        {flightNumber && <p><span className="text-[#9A9A96]">رقم الرحلة: </span><span className="text-white" dir="ltr">{flightNumber}</span></p>}
+        {arrivalTime && <p><span className="text-[#9A9A96]">موعد الوصول الفعلي: </span><span className="text-white" dir="ltr">{arrivalTime}</span></p>}
+      </div>
+    </div>
+  );
+
+  return (
+    <section aria-label="بيانات رحلات الطيران" className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 space-y-3">
+      <h4 className="text-sm font-bold text-[#C9A96B]">بيانات الطيران</h4>
+      {hasOutbound && renderLeg('رحلة الذهاب', booking.airline, booking.flightNumber, booking.actualArrivalTime)}
+      {hasReturn && <div className="border-t border-white/10 pt-3">{renderLeg('رحلة العودة', booking.returnAirline, booking.returnFlightNumber, booking.returnActualArrivalTime)}</div>}
+    </section>
+  );
+};
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   services,
   vehicles,
@@ -1118,6 +1143,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           <p>{booking.notes}</p>
                         </div>
                       )}
+                      <BookingFlightDetails booking={booking} />
 
                     </div>
                   );
@@ -1481,7 +1507,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <section dir="rtl" className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A96B]/30 bg-[#242424] p-5 text-white shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">السجل الكامل للعميل</h2><p className="mt-1 text-xs text-zinc-400">{bookings.filter(b=>b.customerId===selectedCustomerId)[0]?.customerName || 'عميل'}</p></div><button onClick={()=>setSelectedCustomerId(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm">إغلاق</button></div>
             <div className="mb-4 grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-xl bg-[#101010] p-3">إجمالي الرحلات<strong className="mt-1 block text-lg text-[#DFC89B]">{bookings.filter(b=>b.customerId===selectedCustomerId).length}</strong></div><div className="rounded-xl bg-[#101010] p-3">المكتملة<strong className="mt-1 block text-lg text-emerald-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='completed').length}</strong></div><div className="rounded-xl bg-[#101010] p-3">الملغاة<strong className="mt-1 block text-lg text-red-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='cancelled').length}</strong></div></div>
-            <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice ?? b.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {bookingOperations[b.id]?.assignedVehicleModel || b.assignedVehicleModel || 'غير مخصصة'} · السائق: {bookingOperations[b.id]?.assignedDriverName || b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}{b.hasReturnTrip && <p className="mt-2 text-xs text-[#DFC89B]">رحلة العودة: {b.returnPickupLocation} ← {b.returnDropoffLocation} · {b.returnPickupDateTime?.replace('T',' ')}</p>}</article>)}</div>
+            <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice ?? b.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {bookingOperations[b.id]?.assignedVehicleModel || b.assignedVehicleModel || 'غير مخصصة'} · السائق: {bookingOperations[b.id]?.assignedDriverName || b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}<BookingFlightDetails booking={b} />{b.hasReturnTrip && <p className="mt-2 text-xs text-[#DFC89B]">رحلة العودة: {b.returnPickupLocation} ← {b.returnDropoffLocation} · {b.returnPickupDateTime?.replace('T',' ')}</p>}</article>)}</div>
           </section>
         </div>
       )}
