@@ -89,9 +89,15 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
 
     const breadcrumbItems = [
       { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${origin}/company-policy/` },
+      ...(slug === 'el-alamein-airport' ? [] : [
+        { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${origin}/company-policy/` },
+      ]),
     ];
-    if (!isPolicyIndex && detail) breadcrumbItems.push({ '@type': 'ListItem', position: 3, name: pageTitle, item: pageUrl });
+    if (slug === 'el-alamein-airport') {
+      breadcrumbItems.push({ '@type': 'ListItem', position: 2, name: pageTitle, item: pageUrl });
+    } else if (!isPolicyIndex && detail) {
+      breadcrumbItems.push({ '@type': 'ListItem', position: 3, name: pageTitle, item: pageUrl });
+    }
     const pageNode: Record<string, unknown> = {
       '@type': 'WebPage',
       '@id': `${pageUrl}#webpage`,
