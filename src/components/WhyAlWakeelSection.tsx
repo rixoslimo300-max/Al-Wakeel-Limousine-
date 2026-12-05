@@ -1,37 +1,37 @@
 import React from 'react';
-import { UserCheck, Clock, ShieldCheck, Route, ClipboardCheck } from 'lucide-react';
+import { UserCheck, Clock, ShieldCheck, Route, Receipt } from 'lucide-react';
 import { RevealBlock, CinematicSectionIntro } from './MotionCard';
 
 const PILLARS = [
   {
-    id: 'drivers',
-    icon: UserCheck,
-    titleAr: 'تنسيق استقبال يناسب رحلتك',
-    descriptionAr: 'من استقبال المطار إلى نقطة الانطلاق، تُرتب تفاصيل الرحلة وفق بيانات الحجز وطبيعة الخدمة.',
+    id: 'airport-waiting',
+    icon: Clock,
+    titleAr: 'وقت انتظار معلن',
+    descriptionAr: 'في استقبال رحلات الوصول بالمطار، تتاح 45 دقيقة انتظار مجانية، و30 دقيقة للرحلات العادية.',
   },
   {
-    id: 'punctuality',
-    icon: Clock,
-    titleAr: 'تنسيق الرحلة وفق موعدك',
-    descriptionAr: 'تُستخدم بيانات الموعد والوصول لتنسيق نقطة الاستقبال وتوقيت التحرك بما يناسب تفاصيل رحلتك.',
+    id: 'route-cost',
+    icon: Receipt,
+    titleAr: 'التكلفة واضحة قبل الإرسال',
+    descriptionAr: 'راجع سعر المسار المعتمد داخل التطبيق، أو اطلب عرض سعر للمسارات والفئات التي تحتاج إلى مراجعة.',
   },
   {
     id: 'privacy',
     icon: ShieldCheck,
-    titleAr: 'رحلة خاصة بك وبمرافقيك',
-    descriptionAr: 'تنتقل أنت ومرافقوك في رحلة خاصة لا يشارككم فيها ركاب آخرون.',
+    titleAr: 'رحلة خاصة دون مشاركة',
+    descriptionAr: 'تنتقل أنت ومرافقوك في سيارة مخصصة لرحلتكم، دون مشاركة الرحلة مع ركاب آخرين.',
   },
   {
-    id: 'coordination',
+    id: 'airport-fees',
     icon: Route,
-    titleAr: 'كل تفاصيل انتقالك واضحة قبل التنفيذ',
-    descriptionAr: 'تتحدد تفاصيل الانتقال من نقطة الانطلاق إلى الوجهة، بما في ذلك أي توقفات يتم الاتفاق عليها مسبقًا.',
+    titleAr: 'رسوم الطريق والمطار مشمولة',
+    descriptionAr: 'في انتقالات المطارات، يشمل السعر المعروض رسوم الطريق ودخول المطار وفق سياسة الخدمة.',
   },
   {
-    id: 'management',
-    icon: ClipboardCheck,
-    titleAr: 'السعر واضح قبل إرسال الطلب',
-    descriptionAr: 'راجع سعر المسار المعتمد أو اطلب عرض سعر، ثم استكمل تفاصيلك مع فريق الحجز دون دفع إلكتروني مسبق.',
+    id: 'capacity',
+    icon: UserCheck,
+    titleAr: 'اختيار الفئة حسب الحمولة',
+    descriptionAr: 'يراجع نظام الحجز عدد الركاب والحقائب معًا حتى لا تختار فئة لا تناسب احتياج رحلتك.',
   },
 ];
 
@@ -54,7 +54,7 @@ export const WhyAlWakeelSection: React.FC = () => {
               من اختيار الفئة إلى تفاصيل رحلة واضحة
             </h2>
             <p className="font-body text-[#9A9A96] leading-relaxed">
-              اختيارك يبدأ من طبيعة الرحلة: عدد الركاب، والحقائب، والوجهة. حدّد فئة الليموزين الأقرب لاحتياجك، ثم راجع السعر المعروض أو اطلب عرض سعر إذا لم يكن المسار مدرجًا. السيارة الفعلية تُحدد وفق الفئة والتوافر، دون وعد بموديل بعينه.
+              اختيارك يبدأ من تفاصيل الرحلة: الوجهة، وعدد الركاب، والحقائب. حدّد الفئة التي تناسب احتياجك، ثم راجع السعر المعتمد أو اطلب عرض سعر للمسارات غير المدرجة. وتظهر لك حدود السعة قبل إرسال الطلب حتى تختار على أساس واضح.
             </p>
           </CinematicSectionIntro>
 

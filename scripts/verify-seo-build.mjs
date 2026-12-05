@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const dist = join(process.cwd(), 'dist');
+const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
+const companySlugs = [
+  'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
+  'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
+  'changes-cancellation', 'waiting-emergencies', 'payment',
+  'customer-responsibilities', 'communication-complaints', 'terms-updates',
+];
+const publicRoutes = [
+  { path: '/', file: 'index.html', kind: 'home' },
+  ...serviceSlugs.map((slug) => ({ path: '/services/' + slug + '/', file: 'services/' + slug + '/index.html', kind: 'service' })),
+  ...companySlugs.map((slug) => ({ path: '/' + slug + '/', file: slug + '/index.html', kind: 'company' })),
+];
+
+function readDistFile(relativePath) {
+  const fullPath = join(dist, relativePath);
+  assert.ok(existsSync(fullPath), 'Missing production artifact: ' + relativePath);
+  return readFileSync(fullPath, 'utf8');
+}
+function findTags(html, tagName, attribute, value) {
+  const tags = html.match(new RegExp('<' + tagName + '\\b[^>]*>', 'gi')) || [];
+  return tags.filter((tag) => {
+    const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
+    return match && match[1] === value;
+  });
+}
+function getAttribute(tag, attribute) {
+  const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
+  return match ? match[1] : '';
+}
+function getJsonLd(html, id) {
+  const scripts = html.match(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+  const matching = scripts.filter((tag) => {
+    const idMatch = tag.match(/\bid=["']([^"']+)["']/i);
+    return idMatch && idMatch[1] === id;
+  });
+  assert.equal(matching.length, 1, 'Expected exactly one JSON-LD script #' + id);
+  const content = matching[0].replace(/^<script\b[^>]*>/i, '').replace(/<\/script>$/i, '');
+  return JSON.parse(content);
+}
+function graphNodes(schema) {
+  return Array.isArray(schema['@graph']) ? schema['@graph'] : [];
+}
+function hasType(node, type) {
+  return node && (node['@type'] === type || (Array.isArray(node['@type']) && node['@type'].includes(type)));
+}
+
+const canonicalByRoute = new Map();
+for (const route of publicRoutes) {
+  const html = readDistFile(route.file);
+  const titles = html.match(/<title>[\s\S]*?<\/title>/gi) || [];
+  assert.equal(titles.length, 1, route.path + ': exactly one title is required');
+  assert.ok(titles[0].replace(/<[^>]+>/g, '').trim(), route.path + ': title must not be empty');
+
+  const descriptions = findTags(html, 'meta', 'name', 'description');
+  assert.equal(descriptions.length, 1, route.path + ': exactly one meta description is required');
+  assert.ok(getAttribute(descriptions[0], 'content').trim(), route.path + ': description must not be empty');
+
+  const canonicals = findTags(html, 'link', 'rel', 'canonical');
+  assert.equal(canonicals.length, 1, route.path + ': exactly one canonical URL is required');
+  const canonical = new URL(getAttribute(canonicals[0], 'href'));
+  assert.equal(canonical.pathname, route.path, route.path + ': canonical path must match the route');
+  assert.equal(canonical.search, '', route.path + ': canonical must not contain query parameters');
+  assert.equal(canonical.hash, '', route.path + ': canonical must not contain a fragment');
+  canonicalByRoute.set(route.path, canonical);
+
+  const ogUrls = findTags(html, 'meta', 'property', 'og:url');
+  assert.equal(ogUrls.length, 1, route.path + ': exactly one og:url is required');
+  assert.equal(getAttribute(ogUrls[0], 'content'), canonical.href, route.path + ': og:url must match canonical');
+
+  const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) || [];
+  assert.equal(h1s.length, 1, route.path + ': exactly one prerendered H1 is required');
+  assert.ok(h1s[0].replace(/<[^>]+>/g, '').trim(), route.path + ': H1 must not be empty');
+  assert.match(html, /class=["'][^"']*aw-static-seo-content/i, route.path + ': crawlable static content wrapper is required');
+
+  const schema = getJsonLd(html, 'al-wakeel-schema-ld');
+  const nodes = graphNodes(schema);
+  const webPages = nodes.filter((node) => hasType(node, 'WebPage'));
+  assert.equal(webPages.length, 1, route.path + ': JSON-LD must describe exactly one current WebPage');
+  assert.equal(webPages[0].url, canonical.href, route.path + ': JSON-LD WebPage URL must match canonical');
+  assert.ok(nodes.some((node) => hasType(node, 'LocalBusiness')), route.path + ': LocalBusiness entity must be connected');
+  assert.ok(nodes.some((node) => hasType(node, 'WebSite')), route.path + ': WebSite entity must be connected');
+  if (route.kind === 'home') {
+    const businessNode = nodes.find((node) => hasType(node, 'LocalBusiness'));
+    const servedAreas = JSON.stringify(businessNode?.areaServed || []);
+    assert.match(servedAreas, /مطار العلمين الدولي/, 'Home LocalBusiness schema must include El Alamein Airport');
+    assert.match(servedAreas, /DBB/, 'Home LocalBusiness schema must include DBB airport code');
+  }
+  if (route.path === '/el-alamein-airport/') {
+    assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
+    assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
+    const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
+    assert.ok(airportService, 'DBB landing page must identify its airport transfer Service entity');
+    assert.match(JSON.stringify(airportService.areaServed || {}), /DBB/, 'DBB Service entity must include IATA code');
+    const dbbPage = nodes.find((node) => hasType(node, 'WebPage'));
+    assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#service', 'DBB WebPage must point to its airport transfer Service entity');
+    const dbbBreadcrumb = nodes.find((node) => hasType(node, 'BreadcrumbList'));
+    assert.deepEqual(
+      (dbbBreadcrumb?.itemListElement || []).map((item) => item.position),
+      [1, 2],
+      'DBB breadcrumb must be Home > El Alamein Airport, not nested under company policy'
+    );
+  }
+  if (route.kind !== 'home') {
+    assert.ok(nodes.some((node) => hasType(node, 'BreadcrumbList')), route.path + ': BreadcrumbList is required');
+  }
+
+  assert.equal(findTags(html, 'meta', 'name', 'robots').length, 0, route.path + ': public landing pages must not carry noindex robots meta');
+  const ogImages = findTags(html, 'meta', 'property', 'og:image');
+  assert.equal(ogImages.length, 1, route.path + ': exactly one og:image is required');
+  const imageUrl = new URL(getAttribute(ogImages[0], 'content'), canonical.origin);
+  assert.equal(imageUrl.origin, canonical.origin, route.path + ': OG image must use the canonical site origin');
+  const imagePath = imageUrl.pathname.replace(/^\/+/, '');
+  assert.ok(existsSync(join(dist, imagePath)), route.path + ': OG image is missing from production output: ' + imagePath);
+}
+
+const homeCanonical = canonicalByRoute.get('/');
+for (const canonical of canonicalByRoute.values()) {
+  assert.equal(canonical.origin, homeCanonical.origin, 'All public routes must use one canonical site origin');
+}
+const sitemap = readDistFile('sitemap.xml');
+const sitemapUrls = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => new URL(match[1]));
+const sitemapPaths = new Set(sitemapUrls.map((url) => url.pathname));
+assert.equal(sitemapUrls.length, publicRoutes.length, 'Sitemap must contain every public landing page exactly once');
+for (const route of publicRoutes) assert.ok(sitemapPaths.has(route.path), 'Sitemap is missing public route ' + route.path);
+for (const url of sitemapUrls) {
+  assert.equal(url.origin, homeCanonical.origin, 'Sitemap URLs must use the canonical site origin');
+  assert.equal(url.search, '', 'Sitemap URLs must not contain query parameters');
+  assert.equal(url.hash, '', 'Sitemap URLs must not contain fragments');
+  assert.ok(!['/book/', '/admin/', '/profile/', '/my-bookings/'].includes(url.pathname), 'Private/conversion routes must not be in the sitemap');
+}
+const robotsTxt = readDistFile('robots.txt');
+assert.match(robotsTxt, /^User-agent:\s*\*/m, 'robots.txt must declare the global crawler policy');
+assert.match(robotsTxt, /^Allow:\s*\/$/m, 'Global crawler policy must allow public pages');
+assert.doesNotMatch(robotsTxt, /^User-agent:\s*(?:GPTBot|OAI-SearchBot|ChatGPT-User|Google-Extended|PerplexityBot|ClaudeBot)\s*\nDisallow:\s*\/\s*$/im, 'robots.txt must not block major AI crawlers from the public site');
+const escapedOrigin = homeCanonical.origin.replaceAll('.', '\\.');
+assert.match(robotsTxt, new RegExp('^Sitemap:\\s*' + escapedOrigin + '/sitemap\\.xml$', 'm'), 'robots.txt sitemap URL must match the canonical origin');
+
+const bookingHtml = readDistFile('book/index.html');
+assert.match(bookingHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'Booking form must be noindex,follow');
+for (const slug of ['admin', 'profile', 'my-bookings']) {
+  const privateHtml = readDistFile(slug + '/index.html');
+  assert.match(privateHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i, slug + ' must be noindex,nofollow before JavaScript');
+}
+const headers = readDistFile('_headers');
+assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i, 'Hashed Vite assets must use immutable long-lived caching');
+for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
+  assert.match(headers, new RegExp('\\/\\*\\.' + extension + '[\\s\\S]*?Cache-Control:\\s*public,\\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
+}
+const homeHtml = readDistFile('index.html');
+assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
+assert.match(homeHtml, /preload=["']metadata["']/i, 'Splash video must not eagerly preload the full media file');
+for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
+  assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
+  const start = headers.indexOf(route);
+  const nextRule = headers.indexOf('\n/', start + route.length);
+  const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
+  assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
+}
+console.log('SEO production artifact verification passed: all 22 public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');

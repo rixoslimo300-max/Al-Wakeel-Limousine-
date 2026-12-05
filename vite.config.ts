@@ -70,13 +70,14 @@ function buildHomeStaticSeoContent(): string {
     return '<section><h2><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></h2><p>' + escapeHtmlText(entry.metaDescription) + '</p></section>';
   }).join('');
   const context = [
-    'تنطلق خدمات الوكيل من الإسكندرية إلى مطار برج العرب ومطار القاهرة ومطار سفنكس والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
+    'تنطلق خدمات الوكيل من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB) والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
     'تتنوع فئات الخدمة بين السيدان والبريميوم والميني فان والميني فان الفخمة والفان. تختلف حدود السعة بين الفئات، ويجب تسجيل عدد الركاب والحقائب معًا قبل إرسال الطلب حتى يتم اختيار الفئة الملائمة.',
     'يظهر السعر عندما يكون المسار مدرجًا ضمن الأسعار المعتمدة. أما المسارات أو الترتيبات غير المدرجة فتخضع لمراجعة التفاصيل وإرسال عرض سعر قبل تأكيد الحجز.',
     'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
     'الموقع مخصص لإرسال طلب الحجز ومراجعته، ولا يجمع مدفوعات إلكترونية مقدمة حاليًا. يبدأ التأكيد بعد مراجعة الشركة للطلب والاتفاق على تفاصيل التنفيذ.'
   ].map((p) => '<p>' + escapeHtmlText(p) + '</p>').join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  const airportLink = '<p>للتعرف على انتقالات <a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a> من وإلى الإسكندرية والساحل الشمالي، راجع تفاصيل المسار واطلب عرض سعر مسبقًا.</p>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + airportLink + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
@@ -112,7 +113,7 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   ).join('');
   const policySections = isPolicyIndex
     ? Object.entries(COMPANY_SEO)
-        .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy'].includes(key))
+        .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport'].includes(key))
         .map(([key, item]) => '<section><h2><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></h2><p>' + escapeHtmlText(item.description) + '</p></section>')
         .join('')
     : '';
@@ -252,6 +253,7 @@ function injectPrivateRouteRobotsHtml(baseHtml: string): string {
 type CompanySeoEntry = { title: string; description: string };
 const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
+  'el-alamein-airport': { title: 'ليموزين مطار العلمين الدولي DBB من وإلى الإسكندرية | الوكيل', description: 'انتقالات خاصة من وإلى مطار العلمين الدولي DBB بمنطقة الضبعة. أرسل مسار الرحلة والموعد والركاب والحقائب لعرض سعر قبل التأكيد.' },
   vision: { title: 'رؤيتنا ورسالتنا | الوكيل لخدمات الليموزين', description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
   'privacy-policy': { title: 'سياسة الخصوصية | الوكيل لخدمات الليموزين', description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
   'company-policy': { title: 'سياسة الشركة وشروط الخدمة | الوكيل', description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
@@ -302,19 +304,40 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
       ]
     : [
         { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
-        ...(slug === 'company-policy'
+        ...(['company-policy', 'el-alamein-airport'].includes(slug)
           ? []
-          : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy` }]),
-        { '@type': 'ListItem', position: slug === 'company-policy' ? 2 : 3, name: entry.title, item: pageUrl },
+          : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy/` }]),
+        { '@type': 'ListItem', position: ['company-policy', 'el-alamein-airport'].includes(slug) ? 2 : 3, name: entry.title, item: pageUrl },
       ];
+  const homeSchema = buildHomeSchemaGraph(siteOrigin);
+  const homeGraph = Array.isArray(homeSchema['@graph'])
+    ? homeSchema['@graph'] as Array<Record<string, unknown>>
+    : [];
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
+      ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
+      ...(slug === 'el-alamein-airport' ? [{
+        '@type': 'Service',
+        '@id': `${pageUrl}#service`,
+        name: 'ليموزين مطار العلمين الدولي DBB',
+        alternateName: 'El Alamein International Airport Private Transfer',
+        serviceType: 'Airport transfer and private chauffeur service',
+        description: entry.description,
+        url: pageUrl,
+        provider: { '@id': `${siteOrigin}/#organization` },
+        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
+      }] : []),
+      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
-  html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
+  const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
+  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
+    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i, schemaTag);
+  } else {
+    throw new Error('Company SEO prerender could not find the shared JSON-LD script in index.html');
+  }
   return injectStaticSeoContent(html, buildCompanyStaticSeoContent(slug, entry));
 }
 

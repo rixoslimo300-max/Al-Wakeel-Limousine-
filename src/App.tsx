@@ -60,6 +60,7 @@ const LazyBookingModal = React.lazy(() =>
 
 const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
   '/about': 'about', '/vision': 'vision', '/privacy-policy': 'privacy-policy', '/company-policy': 'company-policy',
+  '/el-alamein-airport': 'el-alamein-airport',
   '/booking-confirmation': 'booking-confirmation', '/pricing-quotes': 'pricing-quotes',
   '/service-category': 'service-category', '/passengers-luggage': 'passengers-luggage',
   '/schedule-pickup': 'schedule-pickup', '/changes-cancellation': 'changes-cancellation',
@@ -68,11 +69,11 @@ const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
   '/communication-complaints': 'communication-complaints', '/terms-updates': 'terms-updates',
 };
 const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy',
-  'booking-confirmation', 'pricing-quotes', 'service-category', 'passengers-luggage',
+  'el-alamein-airport', 'booking-confirmation', 'pricing-quotes', 'service-category', 'passengers-luggage',
   'schedule-pickup', 'changes-cancellation', 'waiting-emergencies', 'payment',
   'customer-responsibilities', 'communication-complaints', 'terms-updates']);
 const ROUTE_PATHS: Record<string, string> = {
-  about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy',
+  about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy', 'el-alamein-airport': '/el-alamein-airport',
   'company-policy': '/company-policy', 'booking-confirmation': '/booking-confirmation',
   'pricing-quotes': '/pricing-quotes', 'service-category': '/service-category',
   'passengers-luggage': '/passengers-luggage', 'schedule-pickup': '/schedule-pickup',

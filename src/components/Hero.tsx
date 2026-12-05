@@ -23,14 +23,14 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
       </div>
       <div className="aw-signature-copy relative order-2 mx-auto w-full max-w-[650px] px-5 pb-9 pt-5 text-right sm:px-8 sm:pb-12 lg:px-0 lg:py-20">
         <div className="aw-signature-kicker mb-5 flex items-center gap-3 text-[#D6C19A]">
-          <span className="aw-signature-kicker-mark overflow-hidden border-0 bg-transparent"><img src="/brand-emblem.png?v=20261201" alt="" width="30" height="30" className="h-full w-full rounded-full object-contain" /></span>
+          <span className="aw-signature-kicker-mark overflow-hidden border-0 bg-transparent"><img src="/brand-mark.svg?v=20261201" alt="" width="30" height="30" className="h-full w-full rounded-full object-contain" /></span>
           <span className="text-[11px] font-semibold tracking-[.04em] sm:text-xs">الوكيل لخدمات الليموزين</span>
           <span className="h-px w-9 bg-[#D6C19A]/60" />
           <span className="font-latin text-[9px] tracking-[.2em]" dir="ltr">SINCE 2014</span>
         </div>
         <p className="aw-signature-eyebrow mb-3 font-latin text-[9px] font-semibold tracking-[.28em] text-[#D6C19A]/80 sm:text-[10px]" dir="ltr">THE ART OF ARRIVING</p>
         <h1 id="welcome-title" className="aw-signature-title text-balance text-[clamp(2.15rem,6vw,4.7rem)] font-semibold leading-[1.3] text-[#F3F0E8]">الوصول… <span>له أسلوبه.</span></h1>
-        <p className="aw-signature-description mt-4 max-w-[570px] text-[13px] leading-[2.05] text-[#D0CEC7] sm:mt-6 sm:text-base">من الإسكندرية إلى المطارات والوجهات التي تهمك. فئات ليموزين منتقاة، وتجربة انتقال صُممت لتبدأ رحلتك بالصورة التي تليق بك.</p>
+        <p className="aw-signature-description mt-4 max-w-[570px] text-[13px] leading-[2.05] text-[#D0CEC7] sm:mt-6 sm:text-base">انتقالات خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB)، وإلى الساحل الشمالي. اختر فئة تناسب عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.</p>
         <div className="aw-signature-actions mt-6 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:justify-start sm:mt-8">
           <button type="button" onClick={onOpenBooking} className="aw-signature-primary group inline-flex min-h-[54px] items-center justify-center gap-4 px-7 text-sm font-bold">ابدأ حجز رحلتك<ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden="true" /></button>
           <button type="button" onClick={onNavigateServices} className="aw-signature-primary aw-signature-secondary inline-flex min-h-[54px] items-center justify-center gap-3 px-6 text-sm font-semibold">اكتشف فئات الخدمة<span className="h-px w-6 bg-[#D6C19A]/70" aria-hidden="true" /></button>

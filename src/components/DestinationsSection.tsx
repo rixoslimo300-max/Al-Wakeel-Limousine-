@@ -50,6 +50,14 @@ const CORE_DESTINATIONS: DestinationItem[] = [
     serviceId: 'sphinx-airport',
   },
   {
+    id: 'dest-alamein-airport',
+    titleAr: 'مطار العلمين الدولي · DBB',
+    subtitleAr: 'انتقال خاص من الإسكندرية إلى مطار العلمين الدولي في الضبعة، أو استقبال منه إلى الإسكندرية ومدن الساحل. أدخل تفاصيل الرحلة لمراجعة السعر المعتمد أو طلب عرض سعر قبل التأكيد.',
+    origin: 'الإسكندرية',
+    destination: 'مطار العلمين الدولي (DBB)',
+    serviceId: 'el-alamein-airport',
+  },
+  {
     id: 'dest-coast',
     titleAr: 'الساحل الشمالي والمدن',
     subtitleAr: 'رحلات خاصة من الإسكندرية إلى مارينا والعلمين الجديدة ومدن الساحل الشمالي، مع عرض سعر يحدد وفق الوجهة والموعد.',
@@ -95,7 +103,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 وجهات الليموزين من الإسكندرية إلى المطارات والساحل الشمالي
               </h2>
               <p className="font-body text-[#9A9A96]">
-                اختر وجهتك لرحلة ليموزين خاصة من الإسكندرية: مطار برج العرب، أو مطار القاهرة، أو مطار سفنكس، أو مدن الساحل الشمالي. تظهر الأسعار للمسارات المعتمدة، ويمكنك طلب عرض سعر للوجهات الأخرى.
+                اختر وجهتك لرحلة ليموزين خاصة من الإسكندرية: مطار برج العرب، أو القاهرة، أو سفنكس، أو مطار العلمين الدولي (DBB)، أو مدن الساحل الشمالي. يظهر السعر للمسارات المعتمدة، ويمكنك طلب عرض سعر للمسارات غير المدرجة.
               </p>
             </CinematicSectionIntro>
             <CatalogRefreshNotice
@@ -111,7 +119,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
 
           <div
             aria-busy={isCatalogSyncBusy}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5"
           >
             {CORE_DESTINATIONS.map((dest, idx) => {
               const referencePrice = resolveRoutePrice(dest.origin, dest.destination);
@@ -149,6 +157,11 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                       <p className="font-sub text-[#9A9A96]">{dest.subtitleAr}</p>
                     </div>
 
+                    {dest.id === 'dest-alamein-airport' && (
+                      <a href="/el-alamein-airport/" className="text-xs text-[#D6C19A] underline underline-offset-4 hover:text-white">
+                        تفاصيل انتقال مطار العلمين
+                      </a>
+                    )}
                     <button
                       type="button"
                       onClick={() => onSelectDestination(dest.origin, dest.destination)}
