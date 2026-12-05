@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { pageContent, policyDetails, CompanyPageSlug, PolicyDetailSlug } from '../data/companyPageContent';
+import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug } from '../data/companyPageContent';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
