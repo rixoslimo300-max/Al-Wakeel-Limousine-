@@ -9,7 +9,6 @@ import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
 import { FleetSection } from './components/FleetSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { BookingShareButton } from './components/BookingShareButton';
 import { NotificationProvider } from './contexts/NotificationContext';
 
 const LazyCustomerBookings = React.lazy(() =>
@@ -652,12 +651,6 @@ export default function App() {
           onNavigateSection={handleNavigateSection}
           onOpenBooking={handleOpenBooking}
         />
-      )}
-
-      {!isStandaloneBookingPage && activeTab === 'home' && (
-        <div className="relative z-10 flex justify-end px-4 pt-3 sm:px-6 lg:px-8">
-          <BookingShareButton />
-        </div>
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && activeCategorySlug && (
