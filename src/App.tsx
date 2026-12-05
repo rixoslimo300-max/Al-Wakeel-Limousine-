@@ -207,7 +207,22 @@ export default function App() {
       return;
     }
 
+    const isPrivateRoute = ['admin', 'profile', 'my-bookings'].includes(activeTab);
+    if (isPrivateRoute) {
+      const robotsMeta = routeRobotsMeta || document.createElement('meta');
+      robotsMeta.name = 'robots';
+      robotsMeta.content = 'noindex,nofollow';
+      robotsMeta.dataset.awRouteRobots = 'true';
+      if (!robotsMeta.parentNode) document.head.appendChild(robotsMeta);
+      return;
+    }
+
     routeRobotsMeta?.remove();
+
+    // CompanyPage owns its route-specific title, description, canonical, social
+    // metadata and WebPage/Breadcrumb schema. Do not reset these to the homepage.
+    if (COMPANY_PAGE_TABS.has(activeTab)) return;
+
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
   }, [activeTab, activeCategorySlug, isStandaloneBookingPage]);
 
