@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { acknowledgePushDisplay, enablePushNotifications, isPushMessagingSupported, listenForForegroundPush } from '../lib/firebaseMessaging';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
@@ -43,11 +42,18 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     };
     window.addEventListener('aw-push-registration-updated', syncRegistrationState);
     let active = true;
-    void isPushMessagingSupported().then((value) => {
+    void import('../lib/firebaseMessaging')
+      .then(({ isPushMessagingSupported }) => isPushMessagingSupported())
+      .then((value) => {
       if (!active) return;
       setSupported(value);
       setSupportChecked(true);
-    });
+    })
+      .catch(() => {
+        if (!active) return;
+        setSupported(false);
+        setSupportChecked(true);
+      });
     return () => {
       active = false;
       unsubscribeAuth();
@@ -66,7 +72,14 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     setBusy(true);
     setMessage('');
     try {
-      await enablePushNotifications();
+      if (typeof Notification === 'undefined') throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
+      // Request permission before the first await so the browser still recognizes the click gesture.
+      const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('لم يتم منح إذن إشعارات الهاتف.');
+      const { enablePushNotifications } = await import('../lib/firebaseMessaging');
+      await enablePushNotifications(permission);
       setEnabled(true);
       setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
       localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
@@ -185,7 +198,12 @@ export const PushForegroundListener: React.FC = () => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
-    void isPushMessagingSupported().then(async (supported) => {
+    void import('../lib/firebaseMessaging').then(async ({
+      acknowledgePushDisplay,
+      isPushMessagingSupported,
+      listenForForegroundPush,
+    }) => {
+      const supported = await isPushMessagingSupported();
       if (!active || !supported) return;
       const stop = await listenForForegroundPush(async (payload) => {
         if (!active || Notification.permission !== 'granted') return;

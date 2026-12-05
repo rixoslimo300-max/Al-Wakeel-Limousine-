@@ -6,6 +6,7 @@ on:
       - ai-development
       - main
       - integration/main-validation
+      - quality/core-delivery-hardening
   pull_request:
     branches:
       - main

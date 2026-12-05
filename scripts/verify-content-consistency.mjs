@@ -14,6 +14,8 @@ const files = {
   vite: read('vite.config.ts'),
   bookingModal: read('src/components/BookingModal.tsx'),
   services: read('src/components/ServicesSection.tsx'),
+  categoryPage: read('src/components/ServiceCategoryPage.tsx'),
+  airportRoutes: read('src/data/airportRoutes.ts'),
   destinations: read('src/components/DestinationsSection.tsx'),
 };
 
@@ -42,7 +44,10 @@ requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر 
 requireText('booking', "canonical: 'el-alamein-airport'", 'DBB location alias');
 requireText('booking', "id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true", 'DBB quick-booking option');
 requireText('bookingModal', "'مطار العلمين الدولي (DBB)'", 'DBB full booking form option');
-requireText('services', "id: 'el-alamein-airport'", 'DBB airport-transfer service selector');
+requireText('services', "from '../data/airportRoutes'", 'shared airport-route catalog import on homepage');
+requireText('categoryPage', "from '../data/airportRoutes'", 'shared airport-route catalog import on category pages');
+requireText('airportRoutes', "id: 'el-alamein-airport'", 'DBB airport-transfer route selector');
+requireText('airportRoutes', "destination: 'مطار العلمين الدولي (DBB)'", 'DBB airport-transfer destination');
 requireText('destinations', "id: 'dest-alamein-airport'", 'DBB destination card');
 requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage FAQ');
 requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');

@@ -35,6 +35,7 @@ import {
   getServiceCategoryPath,
 } from '../data/seoCatalog';
 import { shareServiceCategory } from '../lib/seoAndShare';
+import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
@@ -44,26 +45,7 @@ interface ServiceCategoryPageProps {
   onBookCategory: (category: ServiceCategoryKey, presetRoute?: { origin: string; destination: string }) => void;
 }
 
-const AIRPORT_ROUTES = [
-  {
-    id: 'borg-el-arab',
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    titleAr: 'الإسكندرية ↔ مطار برج العرب الدولي',
-  },
-  {
-    id: 'cairo',
-    origin: 'الإسكندرية',
-    destination: 'مطار القاهرة الدولي',
-    titleAr: 'الإسكندرية ↔ مطار القاهرة الدولي',
-  },
-  {
-    id: 'sphinx',
-    origin: 'الإسكندرية',
-    destination: 'مطار سفنكس الدولي',
-    titleAr: 'الإسكندرية ↔ مطار سفنكس الدولي',
-  },
-];
+
 
 export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   slug,
@@ -443,7 +425,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 <h3 className="font-subheading text-white">اعرف تكلفة الرحلة أو اطلب عرض سعر</h3>
                 {spec.supportsAirportFixedPricing ? (
                   <div className="divide-y divide-[#C9A96B]/15 border border-[#C9A96B]/20 rounded-xl overflow-hidden bg-[#101010]/70">
-                    {AIRPORT_ROUTES.map((route) => {
+                    {AIRPORT_TRANSFER_ROUTES.map((route) => {
                       const price = resolveRoutePrice(route.origin, route.destination);
                       return (
                         <button

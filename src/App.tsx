@@ -17,13 +17,18 @@ const LazyCustomerBookings = React.lazy(() =>
 const LazyAdminDashboard = React.lazy(() =>
   import('./components/AdminDashboard').then((mod) => ({ default: mod.AdminDashboard }))
 );
+const LazyCompanyPage = React.lazy(() =>
+  import('./components/CompanyPage').then((mod) => ({ default: mod.CompanyPage }))
+);
+const LazyCustomerProfilePage = React.lazy(() =>
+  import('./components/CustomerProfilePage').then((mod) => ({ default: mod.CustomerProfilePage }))
+);
 import { Footer } from './components/Footer';
 import { DestinationsSection } from './components/DestinationsSection';
 import { ContactSection } from './components/ContactSection';
 import { FAQSection } from './components/FAQSection';
 import { WhatsAppFab } from './components/WhatsAppFab';
-import { CompanyPage, CompanyPageSlug } from './components/CompanyPage';
-import { CustomerProfilePage } from './components/CustomerProfilePage';
+import type { CompanyPageSlug } from './components/CompanyPage';
 import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
 import { initialServices, initialVehicles, initialPricingRules } from './data/mockData';
 import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/bookingEngine';
@@ -706,11 +711,31 @@ export default function App() {
       )}
 
       {COMPANY_PAGE_TABS.has(activeTab) && (
-        <CompanyPage slug={activeTab as CompanyPageSlug} onBack={() => handleNavigateSection('home')} />
+        <Suspense
+          fallback={
+            <div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] font-medium text-sm" role="status" aria-live="polite">
+              جاري تحميل الصفحة...
+            </div>
+          }
+        >
+          <LazyCompanyPage slug={activeTab as CompanyPageSlug} onBack={() => handleNavigateSection('home')} />
+        </Suspense>
       )}
 
       {activeTab === 'profile' && (
-        <CustomerProfilePage onBack={() => handleNavigateSection('home')} onOpenBookings={() => handleNavigateSection('my-bookings')} onOpenBooking={(origin, destination) => handleOpenBookingWithDestination(origin || 'الإسكندرية', destination || 'مطار برج العرب الدولي')} />
+        <Suspense
+          fallback={
+            <div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] font-medium text-sm" role="status" aria-live="polite">
+              جاري تحميل الحساب...
+            </div>
+          }
+        >
+          <LazyCustomerProfilePage
+            onBack={() => handleNavigateSection('home')}
+            onOpenBookings={() => handleNavigateSection('my-bookings')}
+            onOpenBooking={(origin, destination) => handleOpenBookingWithDestination(origin || 'الإسكندرية', destination || 'مطار برج العرب الدولي')}
+          />
+        </Suspense>
       )}
 
       {activeTab === 'my-bookings' && (

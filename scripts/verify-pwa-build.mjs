@@ -73,14 +73,21 @@ for (const [label, relPath] of [
 }
 
 const worker = readFileSync(workerPath, 'utf8');
+const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+assert.match(viteConfig, /globPatterns:\s*\['\*\*\/\*\.\{js,css,ico,svg,woff,woff2\}'\]/,
+  'Only application code, styles, icons and fonts may enter the install-time precache by glob');
+assert.match(viteConfig, /request\.destination === 'image'[\s\S]*?handler: 'CacheFirst'[\s\S]*?cacheName: 'al-wakeel-images-v1'/,
+  'Gallery images must be cached on demand rather than during PWA installation');
 const messagingWorkerPath = join(dist, 'firebase-messaging-sw.js');
 assert.ok(existsSync(messagingWorkerPath), 'Firebase Messaging service worker handler must be copied to production output');
 const messagingWorker = readFileSync(messagingWorkerPath, 'utf8');
 assert.match(messagingWorker, /onBackgroundMessage/, 'Firebase Messaging background handler must be present in production output');
 assert.match(worker, /firebase-messaging-sw\.js/, 'Generated PWA service worker must import the Firebase Messaging handler');
 assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker must include a precache manifest');
+// Keep the lightweight poster and fallback assets available offline. The cinematic
+// splash video remains in dist and is fetched by the page, but is deliberately not
+// part of the install-time precache so first installation does not download a large video.
 for (const swAsset of [
-  'splash-reveal.mp4',
   'splash-poster.jpg',
   'splash-fallback-car.jpg',
   'brand-lockup.png',
@@ -88,6 +95,24 @@ for (const swAsset of [
 ]) {
   assert.ok(worker.includes(swAsset), `Generated service worker must precache ${swAsset}`);
 }
+assert.doesNotMatch(worker, /splash-reveal\.mp4/, 'Large splash video must not be included in the install-time precache');
 assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
-console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, fallback assets, and Workbox service worker are verified.');
+// Measure the actual generated Workbox manifest, not the whole dist directory.
+const precacheCall = worker.match(/precacheAndRoute\((\[[\s\S]*?\])/);
+assert.ok(precacheCall, 'Generated Workbox service worker must expose its literal precache manifest');
+const precachePaths = [...precacheCall[1].matchAll(/url:\s*["']([^"']+)["']/g)]
+  .map((match) => decodeURIComponent(match[1].split('?')[0]).replace(/^\/+/, ''));
+const uniquePrecachePaths = [...new Set(precachePaths)];
+assert.ok(uniquePrecachePaths.length > 0, 'Generated Workbox precache manifest must expose measurable file URLs');
+const precacheBytes = uniquePrecachePaths.reduce((total, relativePath) => {
+  const assetPath = join(dist, relativePath);
+  assert.ok(existsSync(assetPath), `Precached asset is missing from dist: ${relativePath}`);
+  return total + statSync(assetPath).size;
+}, 0);
+const precacheBudgetBytes = 4 * 1024 * 1024;
+assert.ok(precacheBytes <= precacheBudgetBytes,
+  `PWA install precache exceeds the 4 MiB budget: ${(precacheBytes / 1024).toFixed(1)} KiB`);
+console.log(`Measured Workbox precache: ${uniquePrecachePaths.length} files, ${(precacheBytes / 1024).toFixed(1)} KiB (budget: 4096 KiB).`);
+
+console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, offline fallback assets, and Workbox service worker are verified; splash video is excluded from install-time precache.');

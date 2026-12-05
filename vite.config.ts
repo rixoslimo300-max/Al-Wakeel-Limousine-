@@ -352,7 +352,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: ['splash-reveal.mp4', 'splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png', 'brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
+        includeAssets: ['splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png', 'brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
           name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
@@ -401,14 +401,29 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: ['/firebase-messaging-sw.js'],
-          cacheId: 'al-wakeel-limousine-v20261202',
+          cacheId: 'al-wakeel-limousine-v20261206',
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}'],
           runtimeCaching: [
+            {
+              // Large fleet/gallery images are cached after first use, not downloaded on PWA installation.
+              urlPattern: ({ request }) => request.destination === 'image',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'al-wakeel-images-v1',
+                expiration: {
+                  maxEntries: 80,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: ({ request }) => request.mode === 'navigate',
               handler: 'NetworkFirst',
