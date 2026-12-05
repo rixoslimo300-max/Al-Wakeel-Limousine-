@@ -97,6 +97,13 @@ export interface Booking {
   assignmentStatus?: 'unassigned' | 'partial' | 'assigned';
   /** Monotonic event revision used for atomic, retry-safe operational notifications. */
   notificationRevision?: number;
+  // Structured flight details for outbound and return airport transfers.
+  airline?: string;
+  flightNumber?: string;
+  actualArrivalTime?: string;
+  returnAirline?: string;
+  returnFlightNumber?: string;
+  returnActualArrivalTime?: string;
   // Structured return leg; optional to keep older booking documents compatible.
   hasReturnTrip?: boolean;
   returnPickupLocation?: string;
