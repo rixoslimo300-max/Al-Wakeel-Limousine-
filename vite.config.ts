@@ -6,6 +6,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import {
   ALL_SERVICE_SLUGS,
+  HOME_SEO,
   SERVICE_SEO_CATALOG,
   ServiceCategorySlug,
   buildServiceCategorySchemaGraph,
@@ -19,6 +20,35 @@ function escapeHtmlAttr(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(value: string): string {
+  return escapeHtmlAttr(value).replace(/'/g, '&#39;');
+}
+
+function injectStaticSeoContent(baseHtml: string, content: string): string {
+  const rootPattern = /<div id="root"><\\/div>/i;
+  if (!rootPattern.test(baseHtml)) {
+    throw new Error('SEO prerender could not find the #root mount point in index.html');
+  }
+  return baseHtml.replace(rootPattern, '<div id="root">' + content + '</div>');
+}
+
+function buildHomeStaticSeoContent(): string {
+  const links = ALL_SERVICE_SLUGS.map((slug) => {
+    const entry = SERVICE_SEO_CATALOG[slug];
+    return '<li><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></li>';
+  }).join('');
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p><h2>فئات خدمة الليموزين</h2><ul>' + links + '</ul><p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+}
+
+function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
+  const entry = SERVICE_SEO_CATALOG[slug];
+  const related = ALL_SERVICE_SLUGS.filter((item) => item !== slug).map((item) => {
+    const sibling = SERVICE_SEO_CATALOG[item];
+    return '<li><a href="' + escapeHtmlAttr(sibling.path + '/') + '">' + escapeHtmlText(sibling.nameAr) + '</a></li>';
+  }).join('');
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p><p>تعرّف على تفاصيل فئة ' + escapeHtmlText(entry.nameAr) + '، وراجع مدى ملاءمتها لعدد الركاب والحقائب وطبيعة مسارك قبل إرسال طلب الحجز.</p><p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
 }
 
 function replaceTagAttr(
@@ -105,7 +135,7 @@ function injectServiceCategorySeoHtml(
     `<script id="al-wakeel-schema-ld" type="application/ld+json">\n${schemaJson}\n    </script>`
   );
 
-  return html;
+  return injectStaticSeoContent(html, buildServiceStaticSeoContent(slug));
 }
 
 
@@ -214,7 +244,12 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     ],
   };
   html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
-  return html;
+  const staticLinks = Object.keys(COMPANY_SEO).filter((item) => item !== slug).slice(0, 6).map((item) => {
+    const related = COMPANY_SEO[item];
+    return '<li><a href="/' + escapeHtmlAttr(item) + '/">' + escapeHtmlText(related.title) + '</a></li>';
+  }).join('');
+  const staticBody = '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.title) + '</h1><p>' + escapeHtmlText(entry.description) + '</p><p>توضح هذه الصفحة المعلومات المرتبطة بخدمات الوكيل لليموزين، بما يساعد العميل على مراجعة تفاصيل الخدمة قبل إرسال طلب الحجز.</p><p><a href="/">الصفحة الرئيسية</a> · <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a></p><h2>معلومات ذات صلة</h2><ul>' + staticLinks + '</ul></main>';
+  return injectStaticSeoContent(html, staticBody);
 }
 
 export default defineConfig(({ mode }) => {
@@ -417,6 +452,11 @@ export default defineConfig(({ mode }) => {
             return;
           }
           const baseHtml = fs.readFileSync(baseIndexPath, 'utf-8');
+          fs.writeFileSync(
+            baseIndexPath,
+            injectStaticSeoContent(baseHtml, buildHomeStaticSeoContent()),
+            'utf-8'
+          );
 
           const bookingRouteDir = path.resolve(distDir, 'book');
           fs.mkdirSync(bookingRouteDir, { recursive: true });
