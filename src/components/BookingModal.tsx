@@ -1278,7 +1278,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         />
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
-                        {QUICK_LOCATIONS.slice(0, 5).map((loc) => (
+                        {QUICK_LOCATIONS.map((loc) => (
                           <button
                             key={loc}
                             type="button"
