@@ -6,6 +6,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
+import { syncAuthenticatedCustomerAccount } from '../lib/notifications';
 
 interface NavbarProps {
   activeTab: string;
@@ -64,6 +65,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       if (!active) return;
       const refreshedUser = auth.currentUser || currentUser;
       setUser(refreshedUser);
+      // Keep the customer directory in sync for every signed-in account so
+      // administrators can target registered customers from the message center.
+      void syncAuthenticatedCustomerAccount(refreshedUser);
     });
     return () => {
       active = false;
