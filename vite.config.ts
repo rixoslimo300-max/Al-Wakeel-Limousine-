@@ -35,7 +35,7 @@ function injectServiceCategorySeoHtml(
   siteOrigin: string
 ): string {
   const entry = SERVICE_SEO_CATALOG[slug];
-  const pageUrl = `${siteOrigin}${entry.path}`;
+  const pageUrl = `${siteOrigin}${entry.path}/`;
   const ogImageUrl = `${siteOrigin}${entry.ogImagePath}`;
   const schemaJson = JSON.stringify(
     buildServiceCategorySchemaGraph(slug, siteOrigin),
@@ -110,7 +110,7 @@ function injectServiceCategorySeoHtml(
 
 
 function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
-  const pageUrl = siteOrigin + '/book';
+  const pageUrl = siteOrigin + '/book/';
   const imageUrl = siteOrigin + '/og/al-wakeel-home.jpg';
   const title = 'احجز تجربتك مع Al Wakeel Limousine | استمارة حجز مباشرة';
   const description =
@@ -170,7 +170,7 @@ const COMPANY_SEO: Record<string, CompanySeoEntry> = {
 function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string): string {
   const entry = COMPANY_SEO[slug];
   if (!entry) return baseHtml;
-  const pageUrl = `${siteOrigin}/${slug}`;
+  const pageUrl = `${siteOrigin}/${slug}/`;
   const esc = escapeHtmlAttr;
   let html = baseHtml;
   const replacements: Array<[RegExp, string]> = [
