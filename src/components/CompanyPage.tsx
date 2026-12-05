@@ -245,7 +245,10 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       element.content = content;
     });
 
-    // Replace the static prerendered WebPage schema during hydration, avoiding duplicate graph nodes.\n    document.head.querySelector('#aw-company-prerender-schema')?.remove();\n\n    const schemaScript = document.createElement('script');
+    // Replace the static prerendered WebPage schema during hydration, avoiding duplicate graph nodes.
+    document.head.querySelector('#aw-company-prerender-schema')?.remove();
+
+    const schemaScript = document.createElement('script');
     schemaScript.type = 'application/ld+json';
     schemaScript.dataset.companyPolicySchema = 'true';
     const breadcrumbItems = [
