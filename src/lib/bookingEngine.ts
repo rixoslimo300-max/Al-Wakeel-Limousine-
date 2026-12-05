@@ -231,6 +231,7 @@ export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
   { id: 'borg-el-arab-airport', labelAr: 'مطار برج العرب الدولي', isAirport: true },
   { id: 'cairo-airport', labelAr: 'مطار القاهرة الدولي', isAirport: true },
   { id: 'sphinx-airport', labelAr: 'مطار سفنكس الدولي', isAirport: true },
+  { id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true },
 ];
 
 export const OFFICIAL_ROUTE_PRICING: PricingRule[] = [
@@ -318,6 +319,21 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
       'sphinx international airport',
       'sphinx airport',
       'spx',
+    ],
+  },
+  {
+    canonical: 'el-alamein-airport',
+    patterns: [
+      'مطار العلمين الدولي',
+      'مطار العلمين',
+      'العلمين الدولي',
+      'مطار العلمين الدولي (dbb)',
+      'el alamein international airport',
+      'al alamein international airport',
+      'el alamein airport',
+      'alamein airport',
+      'dbb',
+      'heal',
     ],
   },
 ];
