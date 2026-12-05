@@ -369,3 +369,22 @@ test('syncs every authenticated customer profile into the admin message-center d
   assert.match(notifications, /if \(!user \|\| user\.isAnonymous\) return/);
   assert.match(notifications, /payload\.email = user\.email\.trim\(\)/);
 });
+
+
+test('claims scheduled notification campaigns atomically and retries only recipients whose push was not accepted', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const claim = worker.slice(worker.indexOf('async function claimScheduledNotificationCampaign'), worker.indexOf('async function processScheduledNotificationCampaigns'));
+  const processor = worker.slice(worker.indexOf('async function processScheduledNotificationCampaigns'), worker.indexOf('async function run(env)'));
+
+  assert.match(claim, /status===\"processing\"/);
+  assert.match(claim, /10\*60\*1000/);
+  assert.match(claim, /currentDocument\.updateTime=/);
+  assert.match(claim, /result\.status===200/);
+  assert.match(processor, /claimScheduledNotificationCampaign\(env,token,doc,campaignPath\)/);
+  assert.match(processor, /documents\/notificationCampaigns\"\+encodeURIComponent\(campaignId\)\+\"\/deliveries\//);
+  assert.match(processor, /pushStatus=decodeFirestoreValue\(existingFields\.pushStatus\)/);
+  assert.match(processor, /if\(pushStatus!==\"sent\"\)/);
+  assert.match(processor, /pushStatus:\{stringValue:\"sent\"\}/);
+  assert.match(processor, /status:\{stringValue:campaignFailed===0?\"sent\":\"scheduled\"\}/);
+  assert.match(processor, /nextAttemptAt/);
+});
