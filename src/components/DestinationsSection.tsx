@@ -119,7 +119,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
 
           <div
             aria-busy={isCatalogSyncBusy}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5"
           >
             {CORE_DESTINATIONS.map((dest, idx) => {
               const referencePrice = resolveRoutePrice(dest.origin, dest.destination);
