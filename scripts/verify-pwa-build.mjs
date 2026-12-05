@@ -99,9 +99,9 @@ assert.doesNotMatch(worker, /splash-reveal\.mp4/, 'Large splash video must not b
 assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
 // Measure the actual generated Workbox manifest, not the whole dist directory.
-const precacheCall = worker.match(/precacheAndRoute\((\[[\s\S]*?\])\)/);
+const precacheCall = worker.match(/precacheAndRoute\((\[[\s\S]*?\])/);
 assert.ok(precacheCall, 'Generated Workbox service worker must expose its literal precache manifest');
-const precachePaths = [...precacheCall[1].matchAll(/url:"([^"]+)"/g)]
+const precachePaths = [...precacheCall[1].matchAll(/url:\s*["']([^"']+)["']/g)]
   .map((match) => decodeURIComponent(match[1].split('?')[0]).replace(/^\/+/, ''));
 const uniquePrecachePaths = [...new Set(precachePaths)];
 assert.ok(uniquePrecachePaths.length > 0, 'Generated Workbox precache manifest must expose measurable file URLs');
