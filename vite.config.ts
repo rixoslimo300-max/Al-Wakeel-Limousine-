@@ -142,10 +142,10 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
 
 function injectPrivateRouteRobotsHtml(baseHtml: string): string {
   const robotsTag = '<meta name="robots" content="noindex,nofollow" />';
-  if (/<meta\\s+name="robots"[^>]*>/i.test(baseHtml)) {
-    return baseHtml.replace(/<meta\\s+name="robots"[^>]*>/i, robotsTag);
+  if (/<meta\s+name="robots"[^>]*>/i.test(baseHtml)) {
+    return baseHtml.replace(/<meta\s+name="robots"[^>]*>/i, robotsTag);
   }
-  return baseHtml.replace('</head>', `  ${robotsTag}\\n</head>`);
+  return baseHtml.replace('</head>', `  ${robotsTag}\n</head>`);
 }
 
 type CompanySeoEntry = { title: string; description: string };
