@@ -46,6 +46,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [queryTimedOut, setQueryTimedOut] = useState(false);
+  const [queryError, setQueryError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
@@ -70,6 +71,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     setBookings([]);
     setOfflineNotice(false);
     setQueryTimedOut(false);
+    setQueryError(false);
     if (!user) {
       setLoading(false);
       return;
@@ -93,6 +95,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
           clearTimeout(timer);
           setOfflineNotice(false);
           setQueryTimedOut(false);
+          setQueryError(false);
           const list: Booking[] = [];
           snapshot.forEach((docSnap) => {
             list.push({ id: docSnap.id, ...docSnap.data() } as Booking);
@@ -106,9 +109,12 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
           setQueryTimedOut(false);
           if (isOfflineOrNetworkError(error)) {
             setOfflineNotice(true);
+            setQueryError(false);
             setLoading(false);
             return;
           }
+          setOfflineNotice(false);
+          setQueryError(true);
           setLoading(false);
           try {
             handleFirestoreError(error, OperationType.GET, 'bookings');
@@ -127,6 +133,8 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       setQueryTimedOut(false);
       if (isOfflineOrNetworkError(error)) {
         setOfflineNotice(true);
+      } else {
+        setQueryError(true);
       }
       setLoading(false);
     }
@@ -355,6 +363,13 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
             <h3 className="font-section-heading text-white">لم يصل رد من خدمة الحجوزات</h3>
             <p className="font-body text-[#9A9A96] max-w-lg mx-auto">لم نتمكن من التحقق من سجل حجوزاتك خلال المهلة المحددة. هذا لا يعني أنه لا توجد حجوزات؛ حاول إعادة الاتصال.</p>
             <button type="button" onClick={() => { setQueryTimedOut(false); setLoading(true); setRetryNonce((value) => value + 1); }} className="min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold px-6 py-3 rounded-xl">إعادة المحاولة</button>
+          </div>
+        ) : queryError ? (
+          <div role="alert" className="bg-[#222222] border border-red-500/30 rounded-3xl p-8 sm:p-12 text-center space-y-4">
+            <AlertCircle className="w-12 h-12 text-red-300 mx-auto" />
+            <h3 className="font-section-heading text-white">تعذر تحميل سجل الحجوزات</h3>
+            <p className="font-body text-[#9A9A96] max-w-lg mx-auto">حدث خطأ أثناء قراءة بيانات الحجوزات. لم نتمكن من التحقق من وجود طلبات سابقة؛ حاول مرة أخرى.</p>
+            <button type="button" onClick={() => { setQueryError(false); setLoading(true); setRetryNonce((value) => value + 1); }} className="min-h-[44px] bg-[#C6A66B] hover:bg-[#d2b376] text-[#171717] font-bold px-6 py-3 rounded-xl">إعادة المحاولة</button>
           </div>
         ) : bookings.length === 0 ? (
           <div className="bg-[#222222] border border-[#C6A66B]/20 rounded-3xl p-10 sm:p-14 text-center space-y-4 shadow-2xl">
