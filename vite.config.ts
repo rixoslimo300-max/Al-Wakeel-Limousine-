@@ -193,15 +193,24 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     if (pattern.test(html)) html = html.replace(pattern, replacement);
     else html = html.replace('</head>', `  ${replacement}\n</head>`);
   }
+  const isCompanyOverviewPage = slug === 'about' || slug === 'vision';
+  const breadcrumbItems = isCompanyOverviewPage
+    ? [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+        { '@type': 'ListItem', position: 2, name: entry.title, item: pageUrl },
+      ]
+    : [
+        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+        ...(slug === 'company-policy'
+          ? []
+          : [{ '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy` }]),
+        { '@type': 'ListItem', position: slug === 'company-policy' ? 2 : 3, name: entry.title, item: pageUrl },
+      ];
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
-      { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
-        { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${siteOrigin}/company-policy` },
-        ...(slug === 'company-policy' ? [] : [{ '@type': 'ListItem', position: 3, name: entry.title, item: pageUrl }]),
-      ] },
+      { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
   html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
