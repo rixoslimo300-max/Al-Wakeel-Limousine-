@@ -181,10 +181,12 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
   const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
 
   assert.match(messagingClient, /firebase\/messaging/);
   assert.match(messagingClient, /getToken\s*\(/);
-  assert.match(messagingClient, /Notification\.requestPermission/);
+  assert.match(pushControl, /Notification\.requestPermission\(\)/);
+  assert.match(messagingClient, /permission: NotificationPermission/);
   assert.match(messagingClient, /VITE_FIREBASE_VAPID_KEY/);
   assert.match(messagingWorker, /onBackgroundMessage/);
   assert.match(bookingWorker, /firebase\.messaging/);
@@ -239,15 +241,16 @@ test('uses one global explicit opt-in action and bounds every device-registratio
   const notificationCenter = readFileSync(join(process.cwd(), 'src/components/NotificationCenter.tsx'), 'utf8');
   const adminNotifications = readFileSync(join(process.cwd(), 'src/components/AdminOperationalNotifications.tsx'), 'utf8');
 
-  const enableStart = messagingClient.indexOf('export async function enablePushNotifications');
-  const permissionRequest = messagingClient.indexOf('Notification.requestPermission()', enableStart);
-  const supportAwait = messagingClient.indexOf('await isPushMessagingSupported()', enableStart);
-  assert.ok(enableStart >= 0 && permissionRequest > enableStart && permissionRequest < supportAwait,
-    'browser permission must be requested directly from the user action before asynchronous support checks');
+  const permissionRequest = pushControl.indexOf('Notification.requestPermission()');
+  const messagingImport = pushControl.indexOf("await import('../lib/firebaseMessaging')", permissionRequest);
+  assert.ok(permissionRequest >= 0 && messagingImport > permissionRequest,
+    'browser permission must be requested in the click handler before the asynchronous Firebase Messaging import');
+  assert.match(messagingClient, /enablePushNotifications\(permission: NotificationPermission\)/);
+  assert.doesNotMatch(messagingClient, /Notification\.requestPermission\(\)/);
   assert.match(messagingClient, /navigator\.serviceWorker\.ready,[\s\S]*?12000/);
   assert.match(messagingClient, /getToken\([\s\S]*?20000/);
   assert.match(messagingClient, /setDoc\([\s\S]*?20000/);
-  assert.match(pushControl, /await enablePushNotifications\(\)/);
+  assert.match(pushControl, /await enablePushNotifications\(permission\)/);
   assert.match(pushControl, /تفعيل إشعارات رحلتك/);
   assert.match(app, /<PushNotificationControl onboardingOnly \/>/);
   assert.match(notificationCenter, /<PushNotificationControl suppressOnboarding \/>/);
