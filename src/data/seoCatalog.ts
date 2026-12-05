@@ -101,7 +101,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     ogDescription:
       'مقصورة ضيافة مستقلة بسعة 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة، مع تحديد السعر بعد مراجعة تفاصيل الرحلة.',
     ogImagePath: '/og/mini-van-premium.jpg',
-    ogImageAltAr: 'فئة ميني فان فخمة الفاخرة من الوكيل لخدمات الليموزين',
+    ogImageAltAr: 'فئة ميني فان فخمة من الوكيل لخدمات الليموزين',
   },
   van: {
     key: 'van',
