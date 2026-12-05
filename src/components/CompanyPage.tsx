@@ -201,7 +201,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
 
   useEffect(() => {
     const origin = 'https://al-wakeel-limousine.pages.dev';
-    const pageUrl = `${origin}/${slug}`;
+    const pageUrl = `${origin}/${slug}/`;
     const previousTitle = document.title;
 
     const managedMeta = [
