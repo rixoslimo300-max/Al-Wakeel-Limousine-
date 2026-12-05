@@ -90,7 +90,7 @@ for (const swAsset of [
 ]) {
   assert.ok(worker.includes(swAsset), `Generated service worker must precache ${swAsset}`);
 }
-assert.doesNotMatch(worker, /splash-reveal\\.mp4/, 'Large splash video must not be included in the install-time precache');
+assert.doesNotMatch(worker, /splash-reveal\.mp4/, 'Large splash video must not be included in the install-time precache');
 assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
 console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, offline fallback assets, and Workbox service worker are verified; splash video is excluded from install-time precache.');
