@@ -79,8 +79,10 @@ const messagingWorker = readFileSync(messagingWorkerPath, 'utf8');
 assert.match(messagingWorker, /onBackgroundMessage/, 'Firebase Messaging background handler must be present in production output');
 assert.match(worker, /firebase-messaging-sw\.js/, 'Generated PWA service worker must import the Firebase Messaging handler');
 assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker must include a precache manifest');
+// Keep the lightweight poster and fallback assets available offline. The cinematic
+// splash video remains in dist and is fetched by the page, but is deliberately not
+// part of the install-time precache so first installation does not download a large video.
 for (const swAsset of [
-  'splash-reveal.mp4',
   'splash-poster.jpg',
   'splash-fallback-car.jpg',
   'brand-lockup.png',
@@ -88,6 +90,7 @@ for (const swAsset of [
 ]) {
   assert.ok(worker.includes(swAsset), `Generated service worker must precache ${swAsset}`);
 }
+assert.doesNotMatch(worker, /splash-reveal\\.mp4/, 'Large splash video must not be included in the install-time precache');
 assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
-console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, fallback assets, and Workbox service worker are verified.');
+console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, offline fallback assets, and Workbox service worker are verified; splash video is excluded from install-time precache.');
