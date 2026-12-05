@@ -10,6 +10,9 @@ const files = {
   categories: read('src/data/serviceCategoriesContent.ts'),
   seo: read('src/data/seoCatalog.ts'),
   policies: read('src/data/companyPageContent.ts'),
+  bookingModal: read('src/components/BookingModal.tsx'),
+  services: read('src/components/ServicesSection.tsx'),
+  destinations: read('src/components/DestinationsSection.tsx'),
 };
 
 const failures = [];
@@ -36,6 +39,9 @@ requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر 
 // El Alamein International Airport (DBB) must remain selectable and quote-first.
 requireText('booking', "canonical: 'el-alamein-airport'", 'DBB location alias');
 requireText('booking', "id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true", 'DBB quick-booking option');
+requireText('bookingModal', "'مطار العلمين الدولي (DBB)'", 'DBB full booking form option');
+requireText('services', "id: 'el-alamein-airport'", 'DBB airport-transfer service selector');
+requireText('destinations', "id: 'dest-alamein-airport'", 'DBB destination card');
 requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage FAQ');
 requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');
 requireText('seo', "iataCode: 'DBB', icaoCode: 'HEAL'", 'DBB airport entity in structured data');
