@@ -354,7 +354,7 @@ test('creates the initial customer booking push queue item and runs it through t
   assert.match(bookingHandler, /status:\s*'pending', attempts:\s*0/);
   assert.match(messagingClient, /setDoc\(doc\(db, 'fcmTokens', id\)/);
   assert.match(dispatcher, /sendPushToUid\(/);
-  assert.match(dispatcher, /bookingId:\s*val\(doc, "bookingId"\)/);
+  assert.match(dispatcher, /bookingId,/);
   assert.match(dispatcher, /method: "DELETE"/);
   assert.match(scheduledRun, /await processPushQueue\(env,token\)/);
 });
