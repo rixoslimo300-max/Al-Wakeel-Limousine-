@@ -329,3 +329,32 @@ test('exposes an admin-only device push test with explicit display acknowledgeme
   assert.match(panel, /قبلت Firebase الإشعار، لكن المتصفح لم يؤكد عرضه/);
   assert.match(panel, /disabled=\{pushTestBusy\}/);
 });
+
+
+test('creates the initial customer booking push queue item and runs it through the scheduled FCM dispatcher', () => {
+  const bookingModal = readFileSync(join(process.cwd(), 'src/components/BookingModal.tsx'), 'utf8');
+  const bookingHandler = bookingModal.slice(
+    bookingModal.indexOf('const persistBookingBeforeWhatsApp'),
+    bookingModal.indexOf('const handleSubmitTripBooking')
+  );
+  const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const dispatcher = worker.slice(
+    worker.indexOf('async function processPushQueue'),
+    worker.indexOf('async function claimAdminNotificationPush')
+  );
+  const scheduledRun = worker.slice(worker.indexOf('async function run(env)'), worker.indexOf('export default'));
+
+  assert.match(bookingHandler, /await setDoc\(doc\(db, 'bookings', bookingId\), bookingRecord\)/);
+  assert.match(bookingHandler, /doc\(db, 'pushQueue', notificationId\)/);
+  assert.match(bookingHandler, /targetUid:\s*customerId/);
+  assert.match(bookingHandler, /bookingId, title:\s*'تم استلام طلب الحجز'/);
+  assert.match(bookingHandler, /type:\s*'booking_received'/);
+  assert.match(bookingHandler, /targetRoute:\s*'my-bookings'/);
+  assert.match(bookingHandler, /status:\s*'pending', attempts:\s*0/);
+  assert.match(messagingClient, /setDoc\(doc\(db, 'fcmTokens', id\)/);
+  assert.match(dispatcher, /sendPushToUid\(/);
+  assert.match(dispatcher, /bookingId:\s*val\(doc, "bookingId"\)/);
+  assert.match(dispatcher, /method: "DELETE"/);
+  assert.match(scheduledRun, /await processPushQueue\(env,token\)/);
+});
