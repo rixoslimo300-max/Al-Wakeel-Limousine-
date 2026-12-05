@@ -1,5 +1,5 @@
 import React from 'react';
-import { UserCheck, Clock, ShieldCheck, Route, ClipboardCheck } from 'lucide-react';
+import { UserCheck, Clock, ShieldCheck, Route, Receipt } from 'lucide-react';
 import { RevealBlock, CinematicSectionIntro } from './MotionCard';
 
 const PILLARS = [
