@@ -23,7 +23,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
       </div>
       <div className="aw-signature-copy relative order-2 mx-auto w-full max-w-[650px] px-5 pb-9 pt-5 text-right sm:px-8 sm:pb-12 lg:px-0 lg:py-20">
         <div className="aw-signature-kicker mb-5 flex items-center gap-3 text-[#D6C19A]">
-          <span className="aw-signature-kicker-mark overflow-hidden border-0 bg-transparent"><img src="/brand-emblem.png?v=20261201" alt="" width="30" height="30" className="h-full w-full rounded-full object-contain" /></span>
+          <span className="aw-signature-kicker-mark overflow-hidden border-0 bg-transparent"><img src="/brand-mark.svg?v=20261201" alt="" width="30" height="30" className="h-full w-full rounded-full object-contain" /></span>
           <span className="text-[11px] font-semibold tracking-[.04em] sm:text-xs">الوكيل لخدمات الليموزين</span>
           <span className="h-px w-9 bg-[#D6C19A]/60" />
           <span className="font-latin text-[9px] tracking-[.2em]" dir="ltr">SINCE 2014</span>
