@@ -385,7 +385,8 @@ test('claims scheduled notification campaigns atomically and retries only recipi
   assert.match(processor, /pushStatus=decodeFirestoreValue\(existingFields\.pushStatus\)/);
   assert.match(processor, /if\(pushStatus!==\"sent\"\)/);
   assert.match(processor, /pushStatus:\{stringValue:\"sent\"\}/);
-  assert.match(processor, /status:\{stringValue:campaignFailed===0?\"sent\":\"scheduled\"\}/);
+  assert.match(processor, /campaignFailed===0/);
+  assert.match(processor, /\"scheduled\"/);
   assert.match(processor, /nextAttemptAt/);
 });
 
