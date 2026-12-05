@@ -319,3 +319,13 @@ test('claims admin notification pushes atomically and retries failed FCM deliver
   assert.match(alert, /pushStatus:strField\("pending"\)/);
   assert.match(alert, /pushAttempts/);
 });
+
+
+test('exposes an admin-only device push test with explicit display acknowledgement', () => {
+  const panel = readFileSync(join(process.cwd(), 'src/components/AdminOperationalNotifications.tsx'), 'utf8');
+  assert.match(panel, /requestAdminPushTest\(setPushTestMessage\)/);
+  assert.match(panel, /اختبار الإشعار/);
+  assert.match(panel, /تم إرسال الإشعار التجريبي وعرضه على هذا الجهاز بنجاح/);
+  assert.match(panel, /قبلت Firebase الإشعار، لكن المتصفح لم يؤكد عرضه/);
+  assert.match(panel, /disabled=\{pushTestBusy\}/);
+});
