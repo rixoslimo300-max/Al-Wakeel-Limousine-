@@ -20,10 +20,9 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   assert.ok(threePassengersThreeBags.allowedCategories.includes('sedan_comfort'));
 
   const threePassengersFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
-  assert.equal(threePassengersFourBags.effectiveCategory, 'mini_van');
-  assert.ok(threePassengersFourBags.allowedCategories.includes('suv_premium'));
-  assert.ok(threePassengersFourBags.allowedCategories.includes('mini_van'));
-  assert.equal(threePassengersFourBags.representativeVehicleId, 'mitsubishi-xpander');
+  assert.equal(threePassengersFourBags.effectiveCategory, 'suv_premium');
+  assert.deepEqual(threePassengersFourBags.allowedCategories, ['suv_premium']);
+  assert.equal(threePassengersFourBags.representativeVehicleId, 'soueast-s07');
   const preferredSuvWithFourBags = allocateVehicleForTrip({
     passengersCount: 3,
     luggageCount: 4,
@@ -41,8 +40,17 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   assert.equal(threePassengersSixBags.representativeVehicleId, 'toyota-hiace-m55');
 
   const fourPassengersOneBag = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 1 });
-  assert.equal(fourPassengersOneBag.effectiveCategory, 'van');
-  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['van']);
+  assert.equal(fourPassengersOneBag.effectiveCategory, 'suv_premium');
+  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['suv_premium']);
+  assert.equal(fourPassengersOneBag.representativeVehicleId, 'soueast-s07');
+
+  const fourPassengersThreeBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 3 });
+  assert.equal(fourPassengersThreeBags.effectiveCategory, 'suv_premium');
+  assert.deepEqual(fourPassengersThreeBags.allowedCategories, ['suv_premium']);
+
+  const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
+  assert.equal(fourPassengersFourBags.effectiveCategory, 'van');
+  assert.deepEqual(fourPassengersFourBags.allowedCategories, ['van']);
 
   const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
   assert.equal(fivePassengersOneBag.effectiveCategory, 'suv_premium');
@@ -63,6 +71,9 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
   const threePassengersFourBags = getEligibleInternalAssignmentPool('suv_premium', 3, 4);
   assert.deepEqual(threePassengersFourBags, ['Soueast S07 2027', 'Jetour X70']);
+
+  const fourPassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 4, 3);
+  assert.deepEqual(fourPassengersThreeBags, ['Soueast S07 2027']);
 
   const threePassengersThreeBags = getEligibleInternalAssignmentPool('suv_premium', 3, 3);
   assert.ok(threePassengersThreeBags.includes('Hyundai Tucson 2026'));
