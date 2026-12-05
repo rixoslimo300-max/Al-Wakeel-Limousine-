@@ -39,6 +39,8 @@ requireText('booking', "id: 'el-alamein-airport', labelAr: 'مطار العلم�
 requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage FAQ');
 requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');
 requireText('seo', "iataCode: 'DBB', icaoCode: 'HEAL'", 'DBB airport entity in structured data');
+requireText('booking', "'dbb'", 'DBB airport code alias');
+forbidText('booking', 'route-alex-alamein', 'unapproved fixed price for DBB route');
 
 // Prevent old copy from silently returning.
 forbidText('faq', 'Mercedes-Benz S-Class 2026', 'retired Luxury category claim');
