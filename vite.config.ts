@@ -70,7 +70,7 @@ function buildHomeStaticSeoContent(): string {
     return '<section><h2><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></h2><p>' + escapeHtmlText(entry.metaDescription) + '</p></section>';
   }).join('');
   const context = [
-    'تنطلق خدمات الوكيل من الإسكندرية إلى مطار برج العرب ومطار القاهرة ومطار سفنكس والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
+    'تنطلق خدمات الوكيل من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB) والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
     'تتنوع فئات الخدمة بين السيدان والبريميوم والميني فان والميني فان الفخمة والفان. تختلف حدود السعة بين الفئات، ويجب تسجيل عدد الركاب والحقائب معًا قبل إرسال الطلب حتى يتم اختيار الفئة الملائمة.',
     'يظهر السعر عندما يكون المسار مدرجًا ضمن الأسعار المعتمدة. أما المسارات أو الترتيبات غير المدرجة فتخضع لمراجعة التفاصيل وإرسال عرض سعر قبل تأكيد الحجز.',
     'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
@@ -113,7 +113,7 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   ).join('');
   const policySections = isPolicyIndex
     ? Object.entries(COMPANY_SEO)
-        .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy'].includes(key))
+        .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport'].includes(key))
         .map(([key, item]) => '<section><h2><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></h2><p>' + escapeHtmlText(item.description) + '</p></section>')
         .join('')
     : '';
