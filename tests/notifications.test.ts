@@ -268,3 +268,23 @@ test('renders foreground FCM messages inside the open PWA with a same-origin nav
   assert.match(listener, /window\.location\.assign\(foregroundToast\.url\)/);
   assert.match(listener, /إشعار جديد/);
 });
+
+
+test('queues customer device pushes atomically for admin status and assignment updates', () => {
+  const adminDashboard = readFileSync(join(process.cwd(), 'src/components/AdminDashboard.tsx'), 'utf8');
+  const statusHandler = adminDashboard.slice(
+    adminDashboard.indexOf('const handleUpdateStatus'),
+    adminDashboard.indexOf('const handleSaveBookingManagement')
+  );
+  const managementHandler = adminDashboard.slice(
+    adminDashboard.indexOf('const handleSaveBookingManagement'),
+    adminDashboard.indexOf('const resetRuleForm')
+  );
+
+  for (const [name, handler] of [['status', statusHandler], ['price and assignment', managementHandler]]) {
+    assert.match(handler, /doc\(db, 'pushQueue', notificationId\)/, `${name} update must create a push queue item`);
+    assert.match(handler, /targetUid:\s*(customerId|currentBooking\.customerId)/);
+    assert.match(handler, /status:\s*'pending'/);
+    assert.match(handler, /attempts:\s*0/);
+  }
+});
