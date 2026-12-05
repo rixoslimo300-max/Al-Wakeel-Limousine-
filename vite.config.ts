@@ -14,6 +14,7 @@ import {
   parseServiceSlugFromLocation,
   resolveSiteOrigin,
 } from './src/data/seoCatalog.ts';
+import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -64,20 +65,61 @@ function injectHomeSeoHtml(baseHtml: string, siteOrigin: string): string {
 }
 
 function buildHomeStaticSeoContent(): string {
-  const links = ALL_SERVICE_SLUGS.map((slug) => {
+  const services = ALL_SERVICE_SLUGS.map((slug) => {
     const entry = SERVICE_SEO_CATALOG[slug];
-    return '<li><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></li>';
+    return '<section><h2><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></h2><p>' + escapeHtmlText(entry.metaDescription) + '</p></section>';
   }).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p><h2>فئات خدمة الليموزين</h2><ul>' + links + '</ul><p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  const context = [
+    'تنطلق خدمات الوكيل من الإسكندرية إلى مطار برج العرب ومطار القاهرة ومطار سفنكس والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
+    'تتنوع فئات الخدمة بين السيدان والبريميوم والميني فان والميني فان الفخمة والفان. تختلف حدود السعة بين الفئات، ويجب تسجيل عدد الركاب والحقائب معًا قبل إرسال الطلب حتى يتم اختيار الفئة الملائمة.',
+    'يظهر السعر عندما يكون المسار مدرجًا ضمن الأسعار المعتمدة. أما المسارات أو الترتيبات غير المدرجة فتخضع لمراجعة التفاصيل وإرسال عرض سعر قبل تأكيد الحجز.',
+    'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
+    'الموقع مخصص لإرسال طلب الحجز ومراجعته، ولا يجمع مدفوعات إلكترونية مقدمة حاليًا. يبدأ التأكيد بعد مراجعة الشركة للطلب والاتفاق على تفاصيل التنفيذ.'
+  ].map((p) => '<p>' + escapeHtmlText(p) + '</p>').join('');
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
   const entry = SERVICE_SEO_CATALOG[slug];
+  const paragraphs = entry.staticContent.paragraphs
+    .map((paragraph) => '<p>' + escapeHtmlText(paragraph) + '</p>')
+    .join('');
+  const faqs = entry.staticContent.faqs.map((faq) =>
+    '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>'
+  ).join('');
   const related = ALL_SERVICE_SLUGS.filter((item) => item !== slug).map((item) => {
     const sibling = SERVICE_SEO_CATALOG[item];
     return '<li><a href="' + escapeHtmlAttr(sibling.path + '/') + '">' + escapeHtmlText(sibling.nameAr) + '</a></li>';
   }).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p><p>تعرّف على تفاصيل فئة ' + escapeHtmlText(entry.nameAr) + '، وراجع مدى ملاءمتها لعدد الركاب والحقائب وطبيعة مسارك قبل إرسال طلب الحجز.</p><p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p>' + paragraphs + '<h2>أسئلة شائعة عن ' + escapeHtmlText(entry.nameAr) + '</h2>' + faqs + '<p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
+}
+
+function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): string {
+  const isPolicyIndex = slug === 'company-policy';
+  const detail = !isPolicyIndex && slug in policyDetails
+    ? policyDetails[slug as PolicyDetailSlug]
+    : null;
+  const general = slug in pageContent
+    ? pageContent[slug as keyof typeof pageContent]
+    : null;
+  const pageTitle = isPolicyIndex ? entry.title : detail?.title || general?.title || entry.title;
+  const intro = isPolicyIndex
+    ? 'وضوح التفاصيل هو بداية كل تجربة مميزة. تعرّف على الإطار الذي ينظم طلب الخدمة وتأكيد الرحلة والتعامل مع مختلف تفاصيلها، من إدخال بيانات المسار وحتى مراجعة التكلفة وتأكيد التنفيذ.'
+    : detail?.intro || general?.intro || entry.description;
+  const sections = detail?.sections || general?.sections || [];
+  const sectionHtml = sections.map(([heading, body]) =>
+    '<section><h2>' + escapeHtmlText(heading) + '</h2><p>' + escapeHtmlText(body) + '</p></section>'
+  ).join('');
+  const policySections = isPolicyIndex
+    ? Object.entries(COMPANY_SEO)
+        .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy'].includes(key))
+        .map(([key, item]) => '<section><h2><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></h2><p>' + escapeHtmlText(item.description) + '</p></section>')
+        .join('')
+    : '';
+  const links = Object.entries(COMPANY_SEO).filter(([key]) => key !== slug).map(([key, item]) =>
+    '<li><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></li>'
+  ).join('');
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
 function replaceTagAttr(
@@ -273,12 +315,7 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     ],
   };
   html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
-  const staticLinks = Object.keys(COMPANY_SEO).filter((item) => item !== slug).map((item) => {
-    const related = COMPANY_SEO[item];
-    return '<li><a href="/' + escapeHtmlAttr(item) + '/">' + escapeHtmlText(related.title) + '</a></li>';
-  }).join('');
-  const staticBody = '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.title) + '</h1><p>' + escapeHtmlText(entry.description) + '</p><p>توضح هذه الصفحة المعلومات المرتبطة بخدمات الوكيل لليموزين، بما يساعد العميل على مراجعة تفاصيل الخدمة قبل إرسال طلب الحجز.</p><p><a href="/">الصفحة الرئيسية</a> · <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a></p><h2>معلومات ذات صلة</h2><ul>' + staticLinks + '</ul></main>';
-  return injectStaticSeoContent(html, staticBody);
+  return injectStaticSeoContent(html, buildCompanyStaticSeoContent(slug, entry));
 }
 
 export default defineConfig(({ mode }) => {
