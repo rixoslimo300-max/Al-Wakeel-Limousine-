@@ -200,32 +200,68 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : FileText;
 
   useEffect(() => {
+    const origin = 'https://al-wakeel-limousine.pages.dev';
+    const pageUrl = `${origin}/${slug}`;
     const previousTitle = document.title;
-    const descriptionTag = document.querySelector('meta[name="description"]');
-    const previousDescription = descriptionTag?.getAttribute('content') || '';
-    const canonical = document.querySelector('link[rel="canonical"]');
-    const previousCanonical = canonical?.getAttribute('href') || '';
+
+    const managedMeta = [
+      ['name', 'description', description],
+      ['property', 'og:type', 'website'],
+      ['property', 'og:locale', 'ar_EG'],
+      ['property', 'og:site_name', 'Al Wakeel Limousine'],
+      ['property', 'og:title', `${pageTitle} | Al Wakeel Limousine`],
+      ['property', 'og:description', description],
+      ['property', 'og:url', pageUrl],
+      ['property', 'og:image', `${origin}/og/al-wakeel-home.jpg`],
+      ['property', 'og:image:alt', 'الوكيل لخدمات الليموزين والنقل الخاص'],
+      ['name', 'twitter:card', 'summary_large_image'],
+      ['name', 'twitter:title', `${pageTitle} | Al Wakeel Limousine`],
+      ['name', 'twitter:description', description],
+      ['name', 'twitter:image', `${origin}/og/al-wakeel-home.jpg`],
+    ] as const;
+
+    const previousMeta = managedMeta.map(([attribute, key]) => {
+      const selector = `meta[${attribute}="${key}"]`;
+      const element = document.head.querySelector(selector) as HTMLMetaElement | null;
+      return { selector, element, existed: Boolean(element), content: element?.content ?? '' };
+    });
+
+    const descriptionTag = document.head.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    const canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    const previousCanonical = canonical?.href || '';
+    const canonicalLink = canonical || document.createElement('link');
+    canonicalLink.rel = 'canonical';
+    canonicalLink.href = pageUrl;
+    if (!canonicalLink.parentNode) document.head.appendChild(canonicalLink);
+
     document.title = `${pageTitle} | Al Wakeel Limousine`;
-    descriptionTag?.setAttribute('content', description);
-    const pageUrl = `https://al-wakeel-limousine.pages.dev/${slug}`;
-    canonical?.setAttribute('href', pageUrl);
+    managedMeta.forEach(([attribute, key, content]) => {
+      let element = document.head.querySelector(`meta[${attribute}="${key}"]`) as HTMLMetaElement | null;
+      if (!element) {
+        element = document.createElement('meta');
+        element.setAttribute(attribute, key);
+        document.head.appendChild(element);
+      }
+      element.content = content;
+    });
+
     const schemaScript = document.createElement('script');
     schemaScript.type = 'application/ld+json';
     schemaScript.dataset.companyPolicySchema = 'true';
     const breadcrumbItems = [
-      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: 'https://al-wakeel-limousine.pages.dev/' },
-      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: 'https://al-wakeel-limousine.pages.dev/company-policy' },
+      { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${origin}/company-policy` },
     ];
     if (!isPolicyIndex && detail) breadcrumbItems.push({ '@type': 'ListItem', position: 3, name: pageTitle, item: pageUrl });
     const pageNode: Record<string, unknown> = {
       '@type': 'WebPage',
       '@id': `${pageUrl}#webpage`,
       url: pageUrl,
-      name: pageTitle,
+      name: `${pageTitle} | Al Wakeel Limousine`,
       description,
       inLanguage: 'ar-EG',
-      isPartOf: { '@id': 'https://al-wakeel-limousine.pages.dev/#website' },
-      about: { '@id': 'https://al-wakeel-limousine.pages.dev/#organization' },
+      isPartOf: { '@id': `${origin}/#website` },
+      about: { '@id': `${origin}/#organization` },
       breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
     };
     if (isPolicyIndex) {
@@ -237,7 +273,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
           '@type': 'ListItem',
           position: index + 1,
           name: item.title,
-          url: `https://al-wakeel-limousine.pages.dev/${item.slug}`,
+          url: `${origin}/${item.slug}`,
         })),
       };
     }
@@ -249,11 +285,18 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       ],
     });
     document.head.appendChild(schemaScript);
+
     return () => {
       schemaScript.remove();
       document.title = previousTitle;
-      if (descriptionTag && previousDescription) descriptionTag.setAttribute('content', previousDescription);
-      if (canonical && previousCanonical) canonical.setAttribute('href', previousCanonical);
+      previousMeta.forEach(({ selector, element, existed, content }) => {
+        const current = document.head.querySelector(selector) as HTMLMetaElement | null;
+        if (existed && current) current.content = content;
+        else current?.remove();
+      });
+      if (previousCanonical) canonicalLink.href = previousCanonical;
+      else canonicalLink.remove();
+      if (descriptionTag && !previousMeta.some((item) => item.selector === 'meta[name="description"]' && item.existed)) descriptionTag.remove();
     };
   }, [pageTitle, description, slug, isPolicyIndex, detail]);
 
