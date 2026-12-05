@@ -32,6 +32,14 @@ requireText('categories', '3 ركاب أو أقل مع 5 حقائب، أو 5 ر�
 requireText('faq', 'Toyota Hiace M55 2027', 'current Van representative model year');
 requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر السيارة أو تثبيت موعد التنفيذ', 'booking confirmation distinction');
 
+
+// El Alamein International Airport (DBB) must remain selectable and quote-first.
+requireText('booking', "canonical: 'el-alamein-airport'", 'DBB location alias');
+requireText('booking', "id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true", 'DBB quick-booking option');
+requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage FAQ');
+requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');
+requireText('seo', "iataCode: 'DBB', icaoCode: 'HEAL'", 'DBB airport entity in structured data');
+
 // Prevent old copy from silently returning.
 forbidText('faq', 'Mercedes-Benz S-Class 2026', 'retired Luxury category claim');
 forbidText('faq', 'Toyota Hiace M55 2026', 'outdated Hiace model year');
