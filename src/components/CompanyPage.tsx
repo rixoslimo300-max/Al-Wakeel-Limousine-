@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug } from '../data/companyPageContent';
+import { buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
@@ -78,15 +79,17 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       element.content = content;
     });
 
-    // Replace the static prerendered WebPage schema during hydration, avoiding duplicate graph nodes.
-    document.head.querySelector('#aw-company-prerender-schema')?.remove();
-
-    const schemaScript = document.createElement('script');
+    // Keep one authoritative JSON-LD graph: Organization + WebSite + this page + its breadcrumbs.
+    const existingSchema = document.getElementById('al-wakeel-schema-ld') as HTMLScriptElement | null;
+    const schemaScript = existingSchema || document.createElement('script');
+    const hadExistingSchema = Boolean(existingSchema);
+    const previousSchemaText = schemaScript.textContent || '';
+    schemaScript.id = 'al-wakeel-schema-ld';
     schemaScript.type = 'application/ld+json';
-    schemaScript.dataset.companyPolicySchema = 'true';
+
     const breadcrumbItems = [
       { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${origin}/` },
-      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${origin}/company-policy` },
+      { '@type': 'ListItem', position: 2, name: 'سياسة الشركة وشروط الخدمة', item: `${origin}/company-policy/` },
     ];
     if (!isPolicyIndex && detail) breadcrumbItems.push({ '@type': 'ListItem', position: 3, name: pageTitle, item: pageUrl });
     const pageNode: Record<string, unknown> = {
@@ -109,21 +112,27 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
           '@type': 'ListItem',
           position: index + 1,
           name: item.title,
-          url: `${origin}/${item.slug}`,
+          url: `${origin}/${item.slug}/`,
         })),
       };
     }
+    const homeSchema = buildHomeSchemaGraph(origin);
+    const homeGraph = Array.isArray(homeSchema['@graph'])
+      ? homeSchema['@graph'] as Array<Record<string, unknown>>
+      : [];
     schemaScript.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
+        ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
         pageNode,
         { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
       ],
     });
-    document.head.appendChild(schemaScript);
+    if (!schemaScript.parentNode) document.head.appendChild(schemaScript);
 
     return () => {
-      schemaScript.remove();
+      if (hadExistingSchema) schemaScript.textContent = previousSchemaText;
+      else schemaScript.remove();
       document.title = previousTitle;
       previousMeta.forEach(({ selector, element, existed, content }) => {
         const current = document.head.querySelector(selector) as HTMLMetaElement | null;
@@ -158,7 +167,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             {policyItems.map((item) => {
               const ItemIcon = item.icon;
               return (
-                <a key={item.slug} href={`/${item.slug}`} className="group relative flex min-h-[150px] items-start gap-4 rounded-2xl border border-[#C9A96B]/20 bg-gradient-to-br from-[#252525] to-[#1C1C1C] p-5 sm:p-6 text-right transition duration-300 hover:-translate-y-1 hover:border-[#C9A96B]/55 hover:shadow-[0_18px_42px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A96B]">
+                <a key={item.slug} href={`/${item.slug}/`} className="group relative flex min-h-[150px] items-start gap-4 rounded-2xl border border-[#C9A96B]/20 bg-gradient-to-br from-[#252525] to-[#1C1C1C] p-5 sm:p-6 text-right transition duration-300 hover:-translate-y-1 hover:border-[#C9A96B]/55 hover:shadow-[0_18px_42px_rgba(0,0,0,.22)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A96B]">
                   <span className="font-latin text-xs tracking-widest text-[#C9A96B] pt-1">{item.number}</span>
                   <span className="flex-1">
                     <span className="flex items-center gap-2 text-white font-card-heading mb-2"><ItemIcon className="w-4 h-4 text-[#C9A96B]" />{item.title}</span>
