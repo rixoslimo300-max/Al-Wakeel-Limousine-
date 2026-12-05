@@ -103,6 +103,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
         },
         (error) => {
           clearTimeout(timer);
+          setQueryTimedOut(false);
           if (isOfflineOrNetworkError(error)) {
             setOfflineNotice(true);
             setLoading(false);
@@ -123,6 +124,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       };
     } catch (error) {
       clearTimeout(timer);
+      setQueryTimedOut(false);
       if (isOfflineOrNetworkError(error)) {
         setOfflineNotice(true);
       }
