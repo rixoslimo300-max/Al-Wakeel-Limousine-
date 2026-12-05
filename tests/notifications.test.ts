@@ -388,3 +388,10 @@ test('claims scheduled notification campaigns atomically and retries only recipi
   assert.match(processor, /status:\{stringValue:campaignFailed===0?\"sent\":\"scheduled\"\}/);
   assert.match(processor, /nextAttemptAt/);
 });
+
+test('treats a missing per-recipient delivery receipt as a first delivery, not a worker failure', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /response\.status!==409 && response\.status!==404/);
+  assert.match(worker, /const deliveryExists=Boolean\(existing\.data\?\.name\)/);
+  assert.match(worker, /if\(!deliveryExists \|\| existingStatus!==\"sent\"\)/);
+});
