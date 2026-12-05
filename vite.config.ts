@@ -9,6 +9,7 @@ import {
   HOME_SEO,
   SERVICE_SEO_CATALOG,
   ServiceCategorySlug,
+  buildHomeSchemaGraph,
   buildServiceCategorySchemaGraph,
   parseServiceSlugFromLocation,
   resolveSiteOrigin,
@@ -32,6 +33,34 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
     throw new Error('SEO prerender could not find the #root mount point in index.html');
   }
   return baseHtml.replace(rootPattern, '<div id="root">' + content + '</div>');
+}
+
+function injectHomeSeoHtml(baseHtml: string, siteOrigin: string): string {
+  const pageUrl = siteOrigin + '/';
+  const schemaJson = JSON.stringify(
+    buildHomeSchemaGraph(siteOrigin),
+    null,
+    2
+  );
+  let html = baseHtml;
+  const replacements: Array<[RegExp, string]> = [
+    [/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlText(HOME_SEO.title) + '</title>'],
+    [/<meta\s+name="description"[^>]*>/i, '<meta name="description" content="' + escapeHtmlAttr(HOME_SEO.metaDescription) + '" />'],
+    [/<link\s+rel="canonical"[^>]*>/i, '<link rel="canonical" href="' + escapeHtmlAttr(pageUrl) + '" />'],
+    [/<meta\s+property="og:title"[^>]*>/i, '<meta property="og:title" content="' + escapeHtmlAttr(HOME_SEO.ogTitle) + '" />'],
+    [/<meta\s+property="og:description"[^>]*>/i, '<meta property="og:description" content="' + escapeHtmlAttr(HOME_SEO.ogDescription) + '" />'],
+    [/<meta\s+property="og:url"[^>]*>/i, '<meta property="og:url" content="' + escapeHtmlAttr(pageUrl) + '" />'],
+    [/<meta\s+name="twitter:title"[^>]*>/i, '<meta name="twitter:title" content="' + escapeHtmlAttr(HOME_SEO.ogTitle) + '" />'],
+    [/<meta\s+name="twitter:description"[^>]*>/i, '<meta name="twitter:description" content="' + escapeHtmlAttr(HOME_SEO.ogDescription) + '" />'],
+  ];
+  for (const [pattern, replacement] of replacements) {
+    if (pattern.test(html)) html = html.replace(pattern, replacement);
+  }
+  html = html.replace(
+    /<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i,
+    '<script id="al-wakeel-schema-ld" type="application/ld+json">' + schemaJson + '</script>'
+  );
+  return html;
 }
 
 function buildHomeStaticSeoContent(): string {
@@ -452,9 +481,10 @@ export default defineConfig(({ mode }) => {
             return;
           }
           const baseHtml = fs.readFileSync(baseIndexPath, 'utf-8');
+          const homeHtml = injectHomeSeoHtml(baseHtml, siteOrigin);
           fs.writeFileSync(
             baseIndexPath,
-            injectStaticSeoContent(baseHtml, buildHomeStaticSeoContent()),
+            injectStaticSeoContent(homeHtml, buildHomeStaticSeoContent()),
             'utf-8'
           );
 
