@@ -209,8 +209,11 @@ export function getEligibleInternalAssignmentPool(
   if (!capacity.allowedCategories.includes(category)) return [];
   if (category !== 'suv_premium') return pool;
 
-  // S07 and Jetour X70 are the approved SUV options for 3 passengers / 4 bags
-  // and 5 passengers / 1 bag. Tucson and Sportage are limited to 3 / 3.
+  // Four passengers with up to three bags are assigned specifically to S07.
+  // Three passengers / four bags and five passengers / one bag may use S07 or Jetour.
+  if (passengersCount === 4 && luggageCount <= 3) {
+    return pool.filter((model) => /Soueast S07/i.test(model));
+  }
   if ((passengersCount === 3 && luggageCount === 4) || (passengersCount === 5 && luggageCount <= 1)) {
     return pool.filter((model) => /Soueast S07|Jetour X70/i.test(model));
   }
@@ -398,7 +401,7 @@ const MATRIX_VEHICLE_META: Record<
 /**
  * Approved vehicle capacity matrix. The booking category is a service level, not a customer-selected model.
  * Sedan: up to 3 passengers / 3 bags.
- * Premium SUV (S07 / Jetour): up to 3 passengers / 4 bags OR 5 passengers / 1 bag.
+ * Premium SUV: up to 3 passengers / 4 bags, 4 passengers / 1–3 bags (S07), OR 5 passengers / 1 bag.
  * Mini Van (Xpander) and Premium Mini Van (Carnival): up to 3 passengers / 5 bags OR 5 passengers / 1 bag.
  * Van (Hiace): up to 10 passengers / 10 bags.
  * Any combination outside these explicit limits is not automatically assigned.
@@ -417,8 +420,12 @@ export function allocateVehicleForTrip(params: {
 
   const exceedsStandardVehicles = pax > 10 || bags > 10;
   const sedanEligible = pax <= 3 && bags <= 3;
-  const suvEligible = (pax <= 3 && bags <= 4) || (pax === 5 && bags <= 1);
-  const miniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
+  const suvEligible =
+    (pax <= 3 && bags <= 4) ||
+    (pax === 4 && bags <= 3) ||
+    (pax === 5 && bags <= 1);
+  // Three passengers / four bags is the explicit SUV exception; Mini Van starts at five bags.
+  const miniVanEligible = (pax <= 3 && bags === 5) || (pax === 5 && bags <= 1);
   const premiumMiniVanEligible = miniVanEligible;
   const smallerCategoryEligible =
     sedanEligible || suvEligible || miniVanEligible || premiumMiniVanEligible;
@@ -439,10 +446,10 @@ export function allocateVehicleForTrip(params: {
   } else if (vanEligible) {
     defaultCategory = 'van';
     matchedRuleNumber = pax > 3 ? 2 : 3;
-  } else if (pax <= 3 && bags > 3) {
+  } else if (pax <= 3 && bags === 5) {
     defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
-  } else if (pax === 5) {
+  } else if (pax === 4 || pax === 5) {
     defaultCategory = 'suv_premium';
     matchedRuleNumber = 6;
   } else {
@@ -468,7 +475,7 @@ export function allocateVehicleForTrip(params: {
 
   const meta = MATRIX_VEHICLE_META[representativeVehicleId];
   const forcedMiniVan = defaultCategory === 'mini_van' || defaultCategory === 'van';
-  const forcedMiniVanByLuggage = pax <= 3 && bags > 3 && defaultCategory === 'mini_van';
+  const forcedMiniVanByLuggage = pax <= 3 && bags === 5 && defaultCategory === 'mini_van';
   const forcedMiniVanByPassengers = pax > 3 && defaultCategory === 'van';
 
   let noticeAr: string | null = null;
