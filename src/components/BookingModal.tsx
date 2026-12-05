@@ -102,6 +102,7 @@ const QUICK_LOCATIONS = [
   'مطار برج العرب الدولي',
   'مطار القاهرة الدولي',
   'مطار سفنكس الدولي',
+  'مطار العلمين الدولي (DBB)',
   'الساحل الشمالي / مارينا',
 ];
 
@@ -1277,7 +1278,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         />
                       </div>
                       <div className="flex flex-wrap gap-1.5 mt-2">
-                        {QUICK_LOCATIONS.slice(0, 4).map((loc) => (
+                        {QUICK_LOCATIONS.slice(0, 5).map((loc) => (
                           <button
                             key={loc}
                             type="button"
