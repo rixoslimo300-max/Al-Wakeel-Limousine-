@@ -72,8 +72,14 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     setBusy(true);
     setMessage('');
     try {
+      if (typeof Notification === 'undefined') throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
+      // Request permission before the first await so the browser still recognizes the click gesture.
+      const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('لم يتم منح إذن إشعارات الهاتف.');
       const { enablePushNotifications } = await import('../lib/firebaseMessaging');
-      await enablePushNotifications();
+      await enablePushNotifications(permission);
       setEnabled(true);
       setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
       localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
