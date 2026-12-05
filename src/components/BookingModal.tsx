@@ -397,7 +397,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
       );
       const visibleFocusable = Array.from(focusable || []).filter((element) =>
-        element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0
+        element.getAttribute('aria-hidden') !== 'true' && element.tabIndex >= 0 && element.getClientRects().length > 0
       );
 
       if (!visibleFocusable.length) {
