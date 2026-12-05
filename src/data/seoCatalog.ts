@@ -38,10 +38,10 @@ export function resolveSiteOrigin(explicitOrigin?: string | null): string {
 export const HOME_SEO = {
   title: 'ليموزين الإسكندرية للمطارات والرحلات | الوكيل',
   metaDescription:
-    'ليموزين خاص من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والساحل الشمالي. اختر الفئة المناسبة وراجع السعر قبل إرسال الحجز.',
+    'ليموزين خاص من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي. اختر الفئة المناسبة وراجع السعر أو اطلب عرض سعر قبل إرسال الحجز.',
   ogTitle: 'ليموزين خاص من الإسكندرية إلى المطارات والوجهات | Al Wakeel Limousine',
   ogDescription:
-    'من الإسكندرية إلى المطارات والوجهات الرئيسية، اختر فئة الليموزين الملائمة لعدد الركاب والحقائب. راجع السعر المعتمد أو اطلب عرض سعر للمسارات غير المدرجة قبل إرسال الحجز.',
+    'من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والوجهات الساحلية، اختر فئة الليموزين الملائمة لعدد الركاب والحقائب واطلب عرض سعر للمسارات غير المدرجة.',
   ogImagePath: '/og/al-wakeel-home.jpg',
   ogImageAltAr: 'خدمة الليموزين التنفيذي والنقل الخاص من Al Wakeel Limousine',
 };
@@ -265,7 +265,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
         url: `${origin}/`,
         image: `${origin}${HOME_SEO.ogImagePath}`,
         description:
-          'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطار برج العرب ومطار القاهرة ومطار سفنكس والساحل الشمالي.',
+          'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
         telephone: '+201000053774',
         address: {
           '@type': 'PostalAddress',
@@ -278,6 +278,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
           { '@type': 'Airport', name: 'مطار برج العرب الدولي' },
           { '@type': 'Airport', name: 'مطار القاهرة الدولي' },
           { '@type': 'Airport', name: 'مطار سفنكس الدولي' },
+          { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
           { '@type': 'Place', name: 'الساحل الشمالي' },
         ],
         hasOfferCatalog: {
@@ -340,7 +341,7 @@ export function buildServiceCategorySchemaGraph(
     url: pageUrl,
     image: `${origin}${entry.ogImagePath}`,
     provider: { '@id': businessId },
-    areaServed: ['الإسكندرية', 'مطار برج العرب الدولي', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'الساحل الشمالي'],
+    areaServed: ['الإسكندرية', 'مطار برج العرب الدولي', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
   };
 
   return {
