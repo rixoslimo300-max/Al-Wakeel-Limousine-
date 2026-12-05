@@ -401,14 +401,29 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: ['/firebase-messaging-sw.js'],
-          cacheId: 'al-wakeel-limousine-v20261202',
+          cacheId: 'al-wakeel-limousine-v20261206',
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,ico,png,svg,webp,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}'],
           runtimeCaching: [
+            {
+              // Large fleet/gallery images are cached after first use, not downloaded on PWA installation.
+              urlPattern: ({ request }) => request.destination === 'image',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'al-wakeel-images-v1',
+                expiration: {
+                  maxEntries: 80,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: ({ request }) => request.mode === 'navigate',
               handler: 'NetworkFirst',
