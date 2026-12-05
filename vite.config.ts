@@ -273,7 +273,7 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     ],
   };
   html = html.replace('</head>', `  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
-  const staticLinks = Object.keys(COMPANY_SEO).filter((item) => item !== slug).slice(0, 6).map((item) => {
+  const staticLinks = Object.keys(COMPANY_SEO).filter((item) => item !== slug).map((item) => {
     const related = COMPANY_SEO[item];
     return '<li><a href="/' + escapeHtmlAttr(item) + '/">' + escapeHtmlText(related.title) + '</a></li>';
   }).join('');
