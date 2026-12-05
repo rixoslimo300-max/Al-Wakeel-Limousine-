@@ -24,12 +24,12 @@ function readDistFile(relativePath) {
 function findTags(html, tagName, attribute, value) {
   const tags = html.match(new RegExp('<' + tagName + '\\b[^>]*>', 'gi')) || [];
   return tags.filter((tag) => {
-    const match = tag.match(new RegExp('\\b' + attribute + '=["\\']([^"\\']*)["\\']', 'i'));
+    const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
     return match && match[1] === value;
   });
 }
 function getAttribute(tag, attribute) {
-  const match = tag.match(new RegExp('\\b' + attribute + '=["\\']([^"\\']*)["\\']', 'i'));
+  const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
   return match ? match[1] : '';
 }
 function getJsonLd(html, id) {
