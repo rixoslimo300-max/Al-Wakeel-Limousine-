@@ -93,6 +93,11 @@ for (const route of publicRoutes) {
   if (route.path === '/el-alamein-airport/') {
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
+    const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
+    assert.ok(airportService, 'DBB landing page must identify its airport transfer Service entity');
+    assert.match(JSON.stringify(airportService.areaServed || {}), /DBB/, 'DBB Service entity must include IATA code');
+    const dbbPage = nodes.find((node) => hasType(node, 'WebPage'));
+    assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#service', 'DBB WebPage must point to its airport transfer Service entity');
   }
   if (route.kind !== 'home') {
     assert.ok(nodes.some((node) => hasType(node, 'BreadcrumbList')), route.path + ': BreadcrumbList is required');
@@ -124,6 +129,8 @@ for (const url of sitemapUrls) {
 }
 const robotsTxt = readDistFile('robots.txt');
 assert.match(robotsTxt, /^User-agent:\s*\*/m, 'robots.txt must declare the global crawler policy');
+assert.match(robotsTxt, /^Allow:\s*\/$/m, 'Global crawler policy must allow public pages');
+assert.doesNotMatch(robotsTxt, /^User-agent:\s*(?:GPTBot|OAI-SearchBot|ChatGPT-User|Google-Extended|PerplexityBot|ClaudeBot)\s*\nDisallow:\s*\/\s*$/im, 'robots.txt must not block major AI crawlers from the public site');
 const escapedOrigin = homeCanonical.origin.replaceAll('.', '\\.');
 assert.match(robotsTxt, new RegExp('^Sitemap:\\s*' + escapedOrigin + '/sitemap\\.xml$', 'm'), 'robots.txt sitemap URL must match the canonical origin');
 
