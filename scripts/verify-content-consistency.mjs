@@ -10,6 +10,8 @@ const files = {
   categories: read('src/data/serviceCategoriesContent.ts'),
   seo: read('src/data/seoCatalog.ts'),
   policies: read('src/data/companyPageContent.ts'),
+  app: read('src/App.tsx'),
+  vite: read('vite.config.ts'),
   bookingModal: read('src/components/BookingModal.tsx'),
   services: read('src/components/ServicesSection.tsx'),
   destinations: read('src/components/DestinationsSection.tsx'),
@@ -45,6 +47,9 @@ requireText('destinations', "id: 'dest-alamein-airport'", 'DBB destination card'
 requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage FAQ');
 requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');
 requireText('seo', "iataCode: 'DBB', icaoCode: 'HEAL'", 'DBB airport entity in structured data');
+requireText('policies', "'el-alamein-airport':", 'dedicated DBB landing page content');
+requireText('app', "'/el-alamein-airport': 'el-alamein-airport'", 'dedicated DBB landing page route');
+requireText('vite', "'el-alamein-airport': { title:", 'dedicated DBB SEO metadata');
 requireText('booking', "'dbb'", 'DBB airport code alias');
 forbidText('booking', 'route-alex-alamein', 'unapproved fixed price for DBB route');
 
