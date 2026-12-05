@@ -45,7 +45,7 @@ export const Footer: React.FC<FooterProps> = ({
           <section className="lg:col-span-4 space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/brand-emblem.png?v=20261201"
+                src="/brand-mark.svg?v=20261201"
                 alt="شعار الوكيل لخدمات الليموزين"
                 width="44"
                 height="44"
@@ -116,7 +116,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <a href="tel:+201000053774" className="inline-flex items-center gap-2.5 hover:text-white transition-colors" dir="ltr">
                   <Phone className="w-4 h-4 text-[#C9A96B] shrink-0" aria-hidden="true" />
-                  <span className="font-latin font-semibold tabular-nums">+201000053774</span>
+                  <span className="font-semibold">اتصال مباشر بمكتب الحجز</span>
                 </a>
               </li>
               <li>
