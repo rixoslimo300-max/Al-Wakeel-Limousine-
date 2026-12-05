@@ -2,7 +2,6 @@ import React from 'react';
 import { PhoneCall, MapPin } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 
-const OFFICIAL_PHONE_DISPLAY = '+201000053774';
 const OFFICIAL_TEL_HREF = 'tel:+201000053774';
 const OFFICIAL_WHATSAPP_URL = 'https://wa.me/201000053774';
 const OFFICIAL_ADDRESS_AR = 'أبراج قمراية – رشدي – طريق الجيش – الإسكندرية';
@@ -61,9 +60,7 @@ export const ContactSection: React.FC = () => {
                   href={OFFICIAL_TEL_HREF}
                   className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#C9A96B] hover:text-[#DFC89B] transition-colors py-1"
                 >
-                  <span dir="ltr" className="font-latin tabular-nums select-all">
-                    {OFFICIAL_PHONE_DISPLAY}
-                  </span>
+                  <span>اتصال مباشر بمكتب الحجز</span>
                 </a>
               </div>
             </LuxuryTiltCard>
