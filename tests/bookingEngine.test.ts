@@ -123,6 +123,22 @@ test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacit
   });
   assert.equal(sixBags.effectiveCategory, 'van');
   assert.ok(!sixBags.allowedCategories.includes('mini_van_premium'));
+
+  // Preserve the Van escalation when passenger and luggage inputs are edited separately.
+  const afterPassengerEdit = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 0,
+    preferredCategory: 'mini_van_premium',
+  });
+  assert.equal(afterPassengerEdit.effectiveCategory, 'van');
+
+  const afterLuggageEdit = allocateVehicleForTrip({
+    passengersCount: 4,
+    luggageCount: 1,
+    preferredCategory: afterPassengerEdit.effectiveCategory,
+  });
+  assert.equal(afterLuggageEdit.effectiveCategory, 'van');
+  assert.ok(afterLuggageEdit.allowedCategories.includes('van'));
 });
 
 
