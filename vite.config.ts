@@ -165,19 +165,19 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
   const esc = escapeHtmlAttr;
   let html = baseHtml;
   const replacements: Array<[RegExp, string]> = [
-    [/<title>[\\s\\S]*?<\\/title>/i, `<title>${esc(entry.title)}</title>`],
-    [/<meta\\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(entry.description)}" />`],
-    [/<link\\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(pageUrl)}" />`],
-    [/<meta\\s+property="og:type"[^>]*>/i, '<meta property="og:type" content="website" />'],
-    [/<meta\\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(entry.title)}" />`],
-    [/<meta\\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(entry.description)}" />`],
-    [/<meta\\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(pageUrl)}" />`],
-    [/<meta\\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(entry.title)}" />`],
-    [/<meta\\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(entry.description)}" />`],
+    [/<title>[\s\S]*?<\/title>/i, `<title>${esc(entry.title)}</title>`],
+    [/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(entry.description)}" />`],
+    [/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(pageUrl)}" />`],
+    [/<meta\s+property="og:type"[^>]*>/i, '<meta property="og:type" content="website" />'],
+    [/<meta\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(entry.title)}" />`],
+    [/<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(entry.description)}" />`],
+    [/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(pageUrl)}" />`],
+    [/<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(entry.title)}" />`],
+    [/<meta\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(entry.description)}" />`],
   ];
   for (const [pattern, replacement] of replacements) {
     if (pattern.test(html)) html = html.replace(pattern, replacement);
-    else html = html.replace('</head>', `  ${replacement}\\n</head>`);
+    else html = html.replace('</head>', `  ${replacement}\n</head>`);
   }
   const schema = {
     '@context': 'https://schema.org',
@@ -190,7 +190,7 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
       ] },
     ],
   };
-  html = html.replace('</head>', `  <meta property="og:locale" content="ar_EG" />\\n  <meta property="og:site_name" content="Al Wakeel Limousine" />\\n  <meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\\n  <meta name="twitter:card" content="summary_large_image" />\\n  <meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\\n  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\\n</head>`);
+  html = html.replace('</head>', `  <meta property="og:locale" content="ar_EG" />\n  <meta property="og:site_name" content="Al Wakeel Limousine" />\n  <meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\n  <meta name="twitter:card" content="summary_large_image" />\n  <meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />\n  <script id="aw-company-prerender-schema" type="application/ld+json">${JSON.stringify(schema)}</script>\n</head>`);
   return html;
 }
 
