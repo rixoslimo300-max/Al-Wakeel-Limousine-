@@ -1,5 +1,5 @@
 import { getRedirectResult, linkWithPopup, signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from './firebase';
+import { auth, googleProvider } from './firebaseAuth';
 
 // Use Firebase's canonical authDomain (firebaseapp.com) and popup OAuth.
 // This avoids maintaining a same-origin OAuth proxy and host-specific callback URIs
