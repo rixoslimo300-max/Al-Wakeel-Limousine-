@@ -824,6 +824,26 @@ describe("Super Admin controlled admin registry", () => {
     await assertFails(getDocs(collection(otherDb(), "customers")));
   });
 
+  it("makes an authenticated booking customer visible to administrators with members.read", async () => {
+    const bookingCustomerDb = testEnv.authenticatedContext("anonymous-booking-customer").firestore();
+    await assertSucceeds(setDoc(doc(bookingCustomerDb, "customers/anonymous-booking-customer"), {
+      displayName: "عميل حجز جديد",
+      phone: "+201000000000",
+      updatedAt: "2026-12-06T00:00:00.000Z",
+    }));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Directory Reader",
+        role: "manager", active: true, permissions: ["members.read"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+
+    const directory = await getDocs(collection(managerDb(), "customers"));
+    assert.ok(directory.docs.some((customer) => customer.id === "anonymous-booking-customer"));
+  });
+
   it("does not expose the customer directory to message senders without members.read", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
