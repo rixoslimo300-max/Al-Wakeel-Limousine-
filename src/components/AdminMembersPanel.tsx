@@ -5,6 +5,7 @@ import type { Booking } from '../types';
 
 interface AdminMembersPanelProps {
   customerBookings: Booking[];
+  canReadBookings: boolean;
 }
 
 const formatDate = (value?: string) => {
@@ -16,7 +17,7 @@ const formatDate = (value?: string) => {
 const formatMoney = (value: number) =>
   new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(value) + ' ج.م';
 
-export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBookings }) => {
+export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBookings, canReadBookings }) => {
   const [profiles, setProfiles] = useState<CustomerRecipient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -117,8 +118,8 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
                   </span>
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3 text-xs">
-                  <span className="text-zinc-400">{trips.length} رحلة مسجلة</span>
-                  <span className="text-zinc-500">{latest ? 'آخر حجز: ' + formatDate(latest.createdAt) : 'لا توجد حجوزات'}</span>
+                  <span className="text-zinc-400">{canReadBookings ? trips.length + ' رحلة مسجلة' : 'تفاصيل الرحلات تتطلب صلاحية bookings.read'}</span>
+                  {canReadBookings && <span className="text-zinc-500">{latest ? 'آخر حجز: ' + formatDate(latest.createdAt) : 'لا توجد حجوزات'}</span>}
                 </div>
               </button>
             );
@@ -136,6 +137,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
               </div>
               <button type="button" onClick={() => setSelectedUid(null)} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-300">إغلاق</button>
             </div>
+            {canReadBookings ? <>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
                 ['إجمالي الرحلات', stats.total],
@@ -168,6 +170,11 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
                 </article>
               ))}
             </div>
+            </> : (
+              <p className="mt-5 rounded-xl border border-white/10 bg-[#101010] p-4 text-xs text-zinc-400">
+                بيانات الرحلات والتخصيص غير معروضة لأن حسابك لا يملك صلاحية قراءة الحجوزات.
+              </p>
+            )}
           </section>
         </div>
       )}
