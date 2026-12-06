@@ -71,6 +71,10 @@ export interface Booking {
   vehicleCategoryId: string;
   pickupLocation: string;
   dropoffLocation: string;
+  pickupCity?: string;
+  dropoffCity?: string;
+  returnPickupCity?: string;
+  returnDropoffCity?: string;
   pickupDateTime: string;
   passengersCount: number;
   luggageCount: number;
