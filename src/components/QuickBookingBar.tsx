@@ -98,13 +98,13 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   };
 
   return (
-    <section id="quick-booking-bar" aria-label="حجز الرحلة السريع" className="relative z-20 lg:-mt-10 pb-6 sm:pb-8 bg-transparent">
+    <section id="quick-booking-bar" aria-label="حجز الرحلة السريع" className="relative z-20 lg:-mt-8 pb-10 sm:pb-14 bg-transparent">
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <form
           onSubmit={handleSubmit}
-          className="aw-booking-panel aw-quick-booking-metal bg-[#252525]/95 backdrop-blur-md border border-[#C9A96B]/30 rounded-2xl p-4 sm:p-5 lg:p-6 shadow-2xl shadow-black/40 space-y-3.5"
+          className="aw-booking-panel aw-quick-booking-metal bg-[#252525]/95 backdrop-blur-md border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-6 lg:p-7 shadow-2xl shadow-black/35 space-y-5"
         >
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-12 gap-3.5 lg:gap-4 items-end text-right">
+          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-6 gap-4 lg:gap-5 items-end text-right">
 
             {/* Pickup Origin */}
             <div className="col-span-2 md:col-span-1 lg:col-span-3">
