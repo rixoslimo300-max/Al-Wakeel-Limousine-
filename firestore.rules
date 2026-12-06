@@ -408,13 +408,13 @@ service cloud.firestore {
     function isValidAuditLogPayload() {
       let data = request.resource.data;
       return (
-        hasPermission('audit.write') ||
+        (data.entityType == 'adminUser' && isSuperAdmin()) ||
+        (data.entityType != 'adminUser' && hasPermission('audit.write')) ||
         (data.entityType == 'message_campaign' && hasPermission('messages.send')) ||
         (data.entityType == 'booking' && hasPermission('bookings.manage')) ||
         (data.entityType == 'pricingRule' && hasPermission('pricing.manage')) ||
         (data.entityType == 'driver' && hasPermission('drivers.manage')) ||
-        (data.entityType == 'vehicle' && hasPermission('fleet.manage')) ||
-        (data.entityType == 'adminUser' && isSuperAdmin())
+        (data.entityType == 'vehicle' && hasPermission('fleet.manage'))
       ) &&
         data.keys().hasAll([
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'createdAt'
