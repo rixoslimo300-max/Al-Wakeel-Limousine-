@@ -418,7 +418,7 @@ service cloud.firestore {
         data.active is bool &&
         data.createdAt is string && data.createdAt.size() <= 40 &&
         data.updatedAt is string && data.updatedAt.size() <= 40 &&
-        data.createdByUid == request.auth.uid;
+        data.createdByUid is string && data.createdByUid.size() > 0 && data.createdByUid.size() <= 128;
     }
 
     function isValidSiteContent(slug) {
@@ -1044,7 +1044,8 @@ service cloud.firestore {
 
     match /mediaAssets/{mediaId} {
       allow get, list: if hasPermission('media.manage');
-      allow create, update: if hasPermission('media.manage') && isValidMediaAsset(mediaId);
+      allow create: if hasPermission('media.manage') && isValidMediaAsset(mediaId) && request.resource.data.createdByUid == request.auth.uid;
+      allow update: if hasPermission('media.manage') && isValidMediaAsset(mediaId) && request.resource.data.createdByUid == resource.data.createdByUid;
       allow delete: if hasPermission('media.manage');
     }
 
