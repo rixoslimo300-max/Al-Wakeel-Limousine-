@@ -3,9 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": {
-    "node": ">=20.19.0"
-  },
+  "engines": { "node": ">=20.19.0" },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs",
@@ -13,6 +11,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:firestore": "firebase emulators:exec --only firestore --project demo-alwakeel-rules-tests \"node --test tests/firestore.rules.test.js\"",
+    "test:firebase-e2e": "firebase emulators:exec --only auth,firestore --project demo-alwakeel-e2e \"node --test tests/firebase-emulator.integration.test.mjs\"",
     "deploy:firestore": "firebase deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
@@ -43,7 +42,6 @@
     "esbuild": "^0.28.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
     "@types/express": "^4.17.21",
     "@firebase/rules-unit-testing": "^6.0.0",
     "firebase-tools": "^14.12.0"
