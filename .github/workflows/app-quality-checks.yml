@@ -38,6 +38,9 @@ jobs:
       - name: Run booking engine tests
         run: npm run test:booking
 
+      - name: Run catalog synchronization regression tests
+        run: npm run test:catalog-sync
+
       - name: Run account-bound notification tests
         run: npm run test:notifications
 

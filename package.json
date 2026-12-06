@@ -14,6 +14,7 @@
     "test:firebase-e2e": "firebase emulators:exec --only auth,firestore --project demo-alwakeel-e2e \"node --test tests/firebase-emulator.integration.test.mjs\"",
     "deploy:firestore": "firebase deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
+    "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs && tsx --test tests/placeSearchClient.test.ts",
