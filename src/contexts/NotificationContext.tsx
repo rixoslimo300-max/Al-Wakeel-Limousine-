@@ -263,7 +263,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           setLatestLiveNotification(null);
         }
       } catch (err) {
-        if (isOfflineOrNetworkError(err)) {
+        if (await isOfflineError(err)) {
           setOfflineMode(true);
           setError('لا يمكن تحديث حالة الإشعار أثناء انقطاع الاتصال.');
         } else {
