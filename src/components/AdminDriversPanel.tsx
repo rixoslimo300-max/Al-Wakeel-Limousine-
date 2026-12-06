@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { db, collection, deleteDoc, doc, onSnapshot, setDoc, handleFirestoreError, OperationType, isOfflineOrNetworkError } from '../lib/firebaseFirestore';
+import { db, collection, doc, onSnapshot, handleFirestoreError, OperationType, isOfflineOrNetworkError } from '../lib/firebaseFirestore';
+import { commitAdminAuditBatch } from '../lib/adminAudit';
 import type { Driver } from '../types';
 import { Plus, Save, Trash2, X, Users, Search } from 'lucide-react';
 
@@ -36,7 +37,20 @@ export const AdminDriversPanel: React.FC<{ canManage?: boolean }> = ({ canManage
     setSaving(true); setError('');
     const id = editingId || (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `driver-${Date.now()}`);
     try {
-      await setDoc(doc(db, 'drivers', id), { id, name, phone, vehicleAssigned: form.vehicleAssigned.trim(), status: form.status, assignedBookingId: drivers.find(driver => driver.id === id)?.assignedBookingId || '', lastReleasedBookingId: drivers.find(driver => driver.id === id)?.lastReleasedBookingId || '' }, { merge: true });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'drivers', id), {
+          id, name, phone, vehicleAssigned: form.vehicleAssigned.trim(), status: form.status,
+          assignedBookingId: drivers.find(driver => driver.id === id)?.assignedBookingId || '',
+          lastReleasedBookingId: drivers.find(driver => driver.id === id)?.lastReleasedBookingId || '',
+        }, { merge: true }),
+        {
+          action: editingId ? 'driver.updated' : 'driver.created',
+          entityType: 'driver',
+          entityId: id,
+          summary: editingId ? 'Updated a driver record' : 'Created a driver record',
+          details: { status: form.status, vehicleAssigned: Boolean(form.vehicleAssigned.trim()) },
+        },
+      );
       reset();
     } catch (err) {
       setError(isOfflineOrNetworkError(err) ? 'لا يمكن الحفظ أثناء انقطاع الاتصال.' : 'فشل حفظ بيانات السائق. راجع صلاحية إدارة السائقين.');
@@ -50,7 +64,13 @@ export const AdminDriversPanel: React.FC<{ canManage?: boolean }> = ({ canManage
       return;
     }
     if (!window.confirm(`تأكيد حذف بيانات السائق ${driver.name}؟`)) return;
-    try { await deleteDoc(doc(db, 'drivers', driver.id)); if (editingId === driver.id) reset(); }
+    try {
+      await commitAdminAuditBatch(
+        (batch) => batch.delete(doc(db, 'drivers', driver.id)),
+        { action: 'driver.deleted', entityType: 'driver', entityId: driver.id, summary: 'Deleted a driver record' },
+      );
+      if (editingId === driver.id) reset();
+    }
     catch (err) { setError('تعذر حذف السائق.'); try { handleFirestoreError(err, OperationType.DELETE, `drivers/${driver.id}`); } catch {} }
   };
   const statusLabel = (status: Driver['status']) => status === 'available' ? 'متاح' : status === 'assigned' ? 'مخصص لرحلة' : status === 'on_trip' ? 'في رحلة' : 'غير متاح';

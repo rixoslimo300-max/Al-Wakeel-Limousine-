@@ -13,14 +13,17 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   where,
   orderBy,
+  limit,
   onSnapshot,
   enableNetwork,
   disableNetwork,
   setLogLevel,
   type Firestore,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { auth } from './firebaseAuth';
 import { app } from './firebaseApp';
@@ -45,6 +48,8 @@ function createFirestoreInstance(): Firestore {
     return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }
 }
+
+export type { WriteBatch };
 
 export const db = createFirestoreInstance();
 
@@ -142,6 +147,6 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export {
-  collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where,
-  orderBy, onSnapshot, doc, getDocFromServer, runTransaction,
+  collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where,
+  orderBy, limit, onSnapshot, doc, getDocFromServer, runTransaction,
 };

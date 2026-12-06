@@ -5,11 +5,9 @@ import {
   db,
   collection,
   updateDoc,
-  setDoc,
   doc,
   getDocFromServer,
   runTransaction,
-  deleteDoc,
   onSnapshot,
   query,
   where,
@@ -26,6 +24,8 @@ import { AdminDriversPanel } from './AdminDriversPanel';
 import { AdminFleetVehiclesPanel } from './AdminFleetVehiclesPanel';
 import { AdminOperationalNotifications } from './AdminOperationalNotifications';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
+import { AdminAuditLogPanel } from './AdminAuditLogPanel';
+import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
   INTERNAL_ASSIGNMENT_POOLS,
@@ -98,7 +98,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
   const [adminProfileChecked, setAdminProfileChecked] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit'>('bookings');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
   const [bookingOperations, setBookingOperations] = useState<Record<string, BookingOperation>>({});
@@ -187,6 +187,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const canManageFleet = hasPermission('fleet.manage');
   const canManageDrivers = hasPermission('drivers.manage');
   const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
+  const canReadAudit = hasPermission('audit.read');
   const canManageAdmins = isSuperAdmin;
   const canSendMessages = hasPermission('messages.send');
   const canReadRecipients = hasPermission('members.read') || hasPermission('members.manage');
@@ -340,10 +341,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const operationRef = doc(db, 'bookingOperations', bookingId);
     const now = new Date().toISOString();
     const lifecycleAuditRef = doc(db, 'bookingLifecycleAudit', bookingId);
+    const adminAuditRef = doc(collection(db, 'auditLogs'));
+    const actor = auth.currentUser;
 
     try {
-      if ((status === 'completed' || status === 'cancelled') && (!auth.currentUser?.uid || !auth.currentUser.email)) {
-        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل إنهاء الحجز.');
+      if (!actor?.uid || !actor.email) {
+        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل التدقيق.');
       }
       const statusUpdated = await runTransaction(db, async (transaction) => {
         const bookingSnapshot = await transaction.get(bookingRef);
@@ -470,10 +473,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             bookingId,
             terminalStatus: status,
             closedAt: now,
-            closedByUid: auth.currentUser!.uid,
-            closedByEmail: auth.currentUser!.email!,
+            closedByUid: actor.uid,
+            closedByEmail: actor.email,
           });
         }
+        transaction.set(adminAuditRef, {
+          action: 'booking.status_changed',
+          entityType: 'booking',
+          entityId: bookingId,
+          adminUid: actor.uid,
+          adminEmail: actor.email,
+          summary: 'Changed booking status',
+          details: JSON.stringify({
+            previousStatus: current.status,
+            nextStatus: status,
+            terminal: isTerminalStatus,
+          }),
+          createdAt: now,
+        });
         return true;
       });
 
@@ -567,9 +584,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       previousDriverId && previousDriverId !== nextDriverId
         ? doc(db, 'drivers', previousDriverId)
         : null;
+    const adminAuditRef = doc(collection(db, 'auditLogs'));
+    const actor = auth.currentUser;
 
     let notificationCreated = false;
     try {
+      if (!actor?.uid || !actor.email) {
+        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل التدقيق.');
+      }
       await runTransaction(db, async (transaction) => {
         notificationCreated = false;
         const bookingSnapshot = await transaction.get(bookingRef);
@@ -654,6 +676,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const actualStatusChanged = currentBooking.status !== nextStatus;
         const previousPaymentStatus = currentBooking.paymentStatus || 'unpaid';
         const actualPaymentStatusChanged = previousPaymentStatus !== paymentStatusInput;
+        if (actualAssignmentChanged || actualPriceChanged || actualStatusChanged || actualPaymentStatusChanged) {
+          transaction.set(adminAuditRef, {
+            action: 'booking.operations_updated',
+            entityType: 'booking',
+            entityId: bookingId,
+            adminUid: actor.uid,
+            adminEmail: actor.email,
+            summary: 'Updated booking price, assignment, status or payment state',
+            details: JSON.stringify({
+              assignmentChanged: actualAssignmentChanged,
+              priceChanged: actualPriceChanged,
+              statusChanged: actualStatusChanged,
+              paymentStatusChanged: actualPaymentStatusChanged,
+              previousStatus: currentBooking.status,
+              nextStatus,
+              previousPaymentStatus,
+              nextPaymentStatus: paymentStatusInput,
+              nextAssignmentStatus: resolvedAssignmentStatus,
+            }),
+            createdAt: now,
+          });
+        }
         const shouldNotifyCustomer = Boolean(
           currentBooking.customerId &&
           auth.currentUser?.uid &&
@@ -875,7 +919,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
 
     try {
-      await setDoc(doc(db, 'pricingRules', targetId), updatedRule, { merge: true });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'pricingRules', targetId), updatedRule, { merge: true }),
+        {
+          action: editingRuleId ? 'pricingRule.updated' : 'pricingRule.created',
+          entityType: 'pricingRule',
+          entityId: targetId,
+          summary: editingRuleId ? 'Updated a route pricing rule' : 'Created a route pricing rule',
+          details: {
+            origin: updatedRule.origin,
+            destination: updatedRule.destination,
+            isActive: updatedRule.isActive,
+            bidirectional: updatedRule.bidirectional,
+            prices: {
+              sedan: updatedRule.sedanPrice,
+              suv: updatedRule.suvPrice,
+              miniVan: updatedRule.miniVanPrice,
+              miniVanPremium: updatedRule.miniVanPremiumPrice,
+              van: updatedRule.vanPrice,
+            },
+          },
+        },
+      );
       const nextList = editingRuleId
         ? structuredRules.map((r) => (r.id === targetId ? updatedRule : r))
         : [...structuredRules, updatedRule];
@@ -900,7 +965,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!canManagePricing) return;
     const nextRule: PricingRule = { ...rule, isActive: rule.isActive === false };
     try {
-      await setDoc(doc(db, 'pricingRules', rule.id), nextRule, { merge: true });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'pricingRules', rule.id), nextRule, { merge: true }),
+        {
+          action: nextRule.isActive ? 'pricingRule.activated' : 'pricingRule.deactivated',
+          entityType: 'pricingRule',
+          entityId: rule.id,
+          summary: nextRule.isActive ? 'Activated a route pricing rule' : 'Deactivated a route pricing rule',
+          details: { previousActive: rule.isActive !== false, nextActive: nextRule.isActive },
+        },
+      );
       onPricingRulesUpdated?.(structuredRules.map((r) => (r.id === rule.id ? nextRule : r)));
       showNotice('success', nextRule.isActive ? 'تم تفعيل تسعير المسار.' : 'تم إيقاف تسعير المسار.');
     } catch (error) {
@@ -915,7 +989,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeletePricingRule = async (ruleId: string) => {
     if (!canManagePricing) return;
     try {
-      await deleteDoc(doc(db, 'pricingRules', ruleId));
+      const deletedRule = structuredRules.find((rule) => rule.id === ruleId);
+      await commitAdminAuditBatch(
+        (batch) => batch.delete(doc(db, 'pricingRules', ruleId)),
+        {
+          action: 'pricingRule.deleted',
+          entityType: 'pricingRule',
+          entityId: ruleId,
+          summary: 'Deleted a route pricing rule',
+          details: deletedRule ? { origin: deletedRule.origin, destination: deletedRule.destination } : undefined,
+        },
+      );
       setConfirmDeleteRuleId(null);
       onPricingRulesUpdated?.(structuredRules.filter((r) => r.id !== ruleId));
       showNotice('success', 'تم حذف قاعدة المسار بنجاح.');
@@ -1034,6 +1118,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             إدارة السائقين
           </button>}
           {isAdmin && <button onClick={() => setActiveTab('fleetInternal')} className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'fleetInternal' ? 'bg-[#C9A96B] text-[#101010]' : 'bg-[#242424] text-[#9A9A96] border border-[#C9A96B]/20'}`}>سجل سيارات التشغيل ({fleetVehicles.length})</button>}
+          {canReadAudit && <button
+            onClick={() => setActiveTab('audit')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'audit' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
+          >
+            سجل التدقيق
+          </button>}
           {canReadAnalytics && <button
             onClick={() => setActiveTab('analytics')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'analytics' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
@@ -1461,6 +1551,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'drivers' && isAdmin && <AdminDriversPanel canManage={canManageDrivers} />}
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
+        {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
 
         {/* Tab 3: Internal Fleet Reference */}
         {activeTab === 'fleet' && isAdmin && (

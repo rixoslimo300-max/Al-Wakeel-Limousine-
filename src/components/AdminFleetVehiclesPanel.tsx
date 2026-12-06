@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { db, collection, deleteDoc, doc, onSnapshot, setDoc } from '../lib/firebaseFirestore';
+import { db, collection, doc, onSnapshot } from '../lib/firebaseFirestore';
+import { commitAdminAuditBatch } from '../lib/adminAudit';
 import type { FleetVehicle } from '../types';
 import { CarFront, Save, Search, Trash2 } from 'lucide-react';
 
@@ -33,7 +34,22 @@ export const AdminFleetVehiclesPanel: React.FC<{ canManage?: boolean }> = ({ can
     const id = editing || (crypto.randomUUID ? crypto.randomUUID() : `fleet-${Date.now()}`);
     const now = new Date().toISOString();
     try {
-      await setDoc(doc(db, 'fleetVehicles', id), { ...form, id, make: form.make.trim(), model: form.model.trim(), color: form.color.trim(), plateNumber: form.plateNumber.trim(), notes: form.notes.trim(), assignedBookingId: items.find(vehicle => vehicle.id === id)?.assignedBookingId || '', lastReleasedBookingId: items.find(vehicle => vehicle.id === id)?.lastReleasedBookingId || '', createdAt: items.find(v => v.id === id)?.createdAt || now, updatedAt: now });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'fleetVehicles', id), {
+          ...form, id, make: form.make.trim(), model: form.model.trim(), color: form.color.trim(),
+          plateNumber: form.plateNumber.trim(), notes: form.notes.trim(),
+          assignedBookingId: items.find(vehicle => vehicle.id === id)?.assignedBookingId || '',
+          lastReleasedBookingId: items.find(vehicle => vehicle.id === id)?.lastReleasedBookingId || '',
+          createdAt: items.find(v => v.id === id)?.createdAt || now, updatedAt: now,
+        }),
+        {
+          action: editing ? 'vehicle.updated' : 'vehicle.created',
+          entityType: 'vehicle',
+          entityId: id,
+          summary: editing ? 'Updated a fleet vehicle record' : 'Created a fleet vehicle record',
+          details: { make: form.make.trim(), model: form.model.trim(), year: form.year, category: form.category, status: form.status, passengers: form.passengers, luggage: form.luggage },
+        },
+      );
       reset();
     } catch { setError('تعذر حفظ السيارة. تحقق من اتصالك وصلاحية الإدارة.'); }
     finally { setSaving(false); }
@@ -42,7 +58,13 @@ export const AdminFleetVehiclesPanel: React.FC<{ canManage?: boolean }> = ({ can
   const remove = async (v: FleetVehicle) => {
     if (v.status === 'assigned') { setError('لا يمكن حذف سيارة مرتبطة برحلة؛ غيّر حالتها أولًا بعد مراجعة الرحلات.'); return; }
     if (!window.confirm(`حذف السيارة ${v.make} ${v.model} — ${v.plateNumber}؟`)) return;
-    try { await deleteDoc(doc(db, 'fleetVehicles', v.id)); if (editing === v.id) reset(); }
+    try {
+      await commitAdminAuditBatch(
+        (batch) => batch.delete(doc(db, 'fleetVehicles', v.id)),
+        { action: 'vehicle.deleted', entityType: 'vehicle', entityId: v.id, summary: 'Deleted a fleet vehicle record', details: { category: v.category, status: v.status } },
+      );
+      if (editing === v.id) reset();
+    }
     catch { setError('تعذر حذف السيارة.'); }
   };
   const statusLabel = (s: FleetVehicle['status']) => ({ available:'متاحة', assigned:'مخصصة لرحلة', maintenance:'صيانة', inactive:'خارج الخدمة' }[s]);
