@@ -343,10 +343,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     const operationRef = doc(db, 'bookingOperations', bookingId);
     const now = new Date().toISOString();
     const lifecycleAuditRef = doc(db, 'bookingLifecycleAudit', bookingId);
+    const adminAuditRef = doc(collection(db, 'auditLogs'));
+    const actor = auth.currentUser;
 
     try {
-      if ((status === 'completed' || status === 'cancelled') && (!auth.currentUser?.uid || !auth.currentUser.email)) {
-        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل إنهاء الحجز.');
+      if (!actor?.uid || !actor.email) {
+        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل التدقيق.');
       }
       const statusUpdated = await runTransaction(db, async (transaction) => {
         const bookingSnapshot = await transaction.get(bookingRef);
@@ -473,10 +475,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             bookingId,
             terminalStatus: status,
             closedAt: now,
-            closedByUid: auth.currentUser!.uid,
-            closedByEmail: auth.currentUser!.email!,
+            closedByUid: actor.uid,
+            closedByEmail: actor.email,
           });
         }
+        transaction.set(adminAuditRef, {
+          action: 'booking.status_changed',
+          entityType: 'booking',
+          entityId: bookingId,
+          adminUid: actor.uid,
+          adminEmail: actor.email,
+          summary: 'Changed booking status',
+          details: JSON.stringify({
+            previousStatus: current.status,
+            nextStatus: status,
+            terminal: isTerminalStatus,
+          }),
+          createdAt: now,
+        });
         return true;
       });
 
