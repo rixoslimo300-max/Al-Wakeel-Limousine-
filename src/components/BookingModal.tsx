@@ -1421,6 +1421,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           id="bk-pickup"
                           autoFocus={!formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
+                          resolvedCity={formData.pickupCity}
                           onChange={(value) => { updateField('pickupLocation', value); updateField('pickupCity', ''); }}
                           onCityChange={(city) => updateField('pickupCity', city)}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
@@ -1461,6 +1462,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           id="bk-dropoff"
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
+                          resolvedCity={formData.dropoffCity}
                           onChange={(value) => { updateField('dropoffLocation', value); updateField('dropoffCity', ''); }}
                           onCityChange={(city) => updateField('dropoffCity', city)}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
@@ -1821,6 +1823,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <PlaceAutocomplete
                                 id="bk-return-pickup"
                                 value={formData.returnPickupLocation}
+                                resolvedCity={formData.returnPickupCity}
                                 onChange={(value) => { updateField('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
                                 onCityChange={(city) => updateField('returnPickupCity', city)}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
@@ -1845,6 +1848,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <PlaceAutocomplete
                                 id="bk-return-dropoff"
                                 value={formData.returnDropoffLocation}
+                                resolvedCity={formData.returnDropoffCity}
                                 onChange={(value) => { updateField('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
                                 onCityChange={(city) => updateField('returnDropoffCity', city)}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
