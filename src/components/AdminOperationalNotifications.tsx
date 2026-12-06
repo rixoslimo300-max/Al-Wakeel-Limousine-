@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { collection, db, onSnapshot, query, where } from '../lib/firebaseFirestore';
 import { PushNotificationControl } from './PushNotificationControl';
 import { AlertTriangle, Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
 import { requestAdminPushTest } from '../lib/firebaseMessaging';
