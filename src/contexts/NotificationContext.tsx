@@ -61,6 +61,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [reconnectTick, setReconnectTick] = useState<number>(0);
 
   const activeUidRef = useRef<string | null>(null);
+  const lastProfileReloadUidRef = useRef<string | null>(null);
   const initialSnapshotDoneRef = useRef<boolean>(false);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -91,6 +92,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         }
         if (!currentUser) {
           clearSyncedAccountCache();
+          lastProfileReloadUidRef.current = null;
         }
         setUser(currentUser);
         if (currentUser && !currentUser.isAnonymous) {
@@ -99,13 +101,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             .catch((syncError: unknown) => {
               console.warn('Customer profile account sync deferred:', syncError);
             });
-          void currentUser.reload().then(() => {
-            if (active && auth.currentUser?.uid === currentUser.uid) {
-              setUser(auth.currentUser || currentUser);
-            }
-          }).catch((reloadError: unknown) => {
-            console.warn('Could not refresh authenticated profile; using cached user data.', reloadError);
-          });
+          if (lastProfileReloadUidRef.current !== currentUser.uid) {
+            lastProfileReloadUidRef.current = currentUser.uid;
+            void currentUser.reload().then(() => {
+              if (active && auth.currentUser?.uid === currentUser.uid) {
+                setUser(auth.currentUser || currentUser);
+              }
+            }).catch((reloadError: unknown) => {
+              console.warn('Could not refresh authenticated profile; using cached user data.', reloadError);
+            });
+          }
         }
       });
     }).catch((authLoadError: unknown) => {
