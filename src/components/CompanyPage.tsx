@@ -243,7 +243,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             <Icon className="w-4 h-4" /> {pageEyebrow}
           </div>
           <h1 className="font-page-title text-white mb-4">{pageTitle}</h1>
-          <p className="font-body text-[#C6C6C0] max-w-3xl leading-8">{intro}</p>
+          <p className="font-body text-[#C6C6C0] max-w-3xl leading-8 whitespace-pre-line">{intro}</p>
           {isPolicyIndex && <p className="font-body text-[#C9A96B] text-sm mt-5">11 بندًا توضح إطار التعامل مع رحلتك، من أول طلب وحتى ما بعد التنفيذ.</p>}
         </div>
       </section>
@@ -274,7 +274,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
               <article key={heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#222222]/65 p-5 sm:p-7 text-right">
                 <div className="flex items-start gap-3">
                   <span className="font-latin text-xs text-[#C9A96B] pt-1">{String(index + 1).padStart(2, '0')}</span>
-                  <div><h2 className="font-card-heading text-white mb-2">{heading}</h2><p className="font-body text-[#B7B7B7] leading-8">{body}</p></div>
+                  <div><h2 className="font-card-heading text-white mb-2">{heading}</h2><p className="font-body text-[#B7B7B7] leading-8 whitespace-pre-line">{body}</p></div>
                 </div>
               </article>
             ))}
