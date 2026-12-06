@@ -16,7 +16,8 @@ export const auth = getAuth(app);
 
 // Emulator routing is deliberately opt-in AND development-only. A production
 // bundle can never be redirected to a local emulator by a public env flag.
-if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
+const viteEnv = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env;
+if (viteEnv?.DEV && viteEnv.VITE_USE_FIREBASE_EMULATOR === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 }
 
