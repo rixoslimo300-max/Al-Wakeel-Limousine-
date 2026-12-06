@@ -896,7 +896,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         {/* Header */}
         <div className="aw-premium-booking-header flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
           <div className="min-w-0 flex items-center gap-3 sm:gap-4">
-            <div className="aw-booking-brand-mark hidden xs:flex shrink-0 items-center justify-center" aria-hidden="true">
+            <div className="aw-booking-brand-mark hidden sm:flex shrink-0 items-center justify-center" aria-hidden="true">
               <img src="/brand-mark.svg?v=20261201" alt="" width="38" height="38" />
             </div>
             <div className="min-w-0">
