@@ -23,6 +23,7 @@ import {
   disableNetwork,
   setLogLevel,
   type Firestore,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { auth } from './firebaseAuth';
 import { app } from './firebaseApp';
@@ -47,6 +48,8 @@ function createFirestoreInstance(): Firestore {
     return getFirestore(app, firebaseConfig.firestoreDatabaseId);
   }
 }
+
+export type { WriteBatch };
 
 export const db = createFirestoreInstance();
 
