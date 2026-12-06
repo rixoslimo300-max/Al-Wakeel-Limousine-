@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildFcmTokenIndex } from '../workers/booking-reminders/worker.js';
+
+const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test('buildFcmTokenIndex groups multiple device tokens by user', () => {
+  const index = buildFcmTokenIndex([
+    token('customer-a', 'token-a1'),
+    token('customer-b', 'token-b1'),
+    token('customer-a', 'token-a2'),
+  ]);
+
+  assert.equal(index.size, 2);
+  assert.deepEqual(index.get('customer-a').map((doc) => doc.fields.token.stringValue), ['token-a1', 'token-a2']);
+  assert.deepEqual(index.get('customer-b').map((doc) => doc.fields.token.stringValue), ['token-b1']);
+});
+
+test('buildFcmTokenIndex ignores documents without a valid user or device token', () => {
+  const index = buildFcmTokenIndex([
+    token('customer-a', 'token-a1'),
+    { fields: { uid: { stringValue: 'customer-b' } } },
+    { fields: { token: { stringValue: 'orphan-token' } } },
+    { fields: { uid: { integerValue: '42' }, token: { stringValue: 'invalid-uid-token' } } },
+    { fields: { uid: { stringValue: 'customer-c' }, token: { integerValue: '7' } } },
+  ]);
+
+  assert.equal(index.size, 1);
+  assert.equal(index.get('customer-a').length, 1);
+  assert.equal(index.has('customer-b'), false);
+  assert.equal(index.has('customer-c'), false);
+});
+
+test('buildFcmTokenIndex returns an empty index for an empty token collection', () => {
+  assert.equal(buildFcmTokenIndex([]).size, 0);
+});
