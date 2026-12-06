@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initializeApp } from 'firebase/app';
+import { deleteApp, initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 
@@ -17,7 +17,8 @@ connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 const db = getFirestore(app, databaseId);
 connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
-test('isolated Auth + Firestore rules accept anonymous customer booking/profile writes', async () => {
+test('isolated Auth + Firestore rules accept anonymous customer booking/profile writes', { timeout: 45_000 }, async () => {
+  try {
   const credential = await signInAnonymously(auth);
   const uid = credential.user.uid;
   assert.ok(uid);
@@ -54,5 +55,7 @@ test('isolated Auth + Firestore rules accept anonymous customer booking/profile 
   await setDoc(profileRef, { displayName: 'Emulator Test', phone: '+201000000000', updatedAt: new Date().toISOString() }, { merge: true });
   const profile = await getDoc(profileRef);
   assert.equal(profile.data()?.displayName, 'Emulator Test');
-  await app.delete();
+  } finally {
+    await deleteApp(app);
+  }
 });
