@@ -148,7 +148,8 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
 function getQuickLocationCity(value: string): string {
   if (value.includes('القاهرة')) return 'القاهرة';
   if (value.includes('سفنكس')) return 'الجيزة';
-  if (value.includes('العلمين') || value.includes('الساحل')) return 'العلمين';
+  if (value.includes('العلمين')) return 'العلمين';
+  if (value.includes('الساحل')) return 'الساحل الشمالي';
   if (value.includes('برج العرب') || value.includes('الإسكندرية')) return 'الإسكندرية';
   return '';
 }
@@ -506,9 +507,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       if (field === 'hasReturnTrip' && value === true) {
         if (!next.returnPickupLocation.trim() && next.dropoffLocation.trim()) {
           next.returnPickupLocation = next.dropoffLocation.trim();
+          next.returnPickupCity = next.dropoffCity || '';
         }
         if (!next.returnDropoffLocation.trim() && next.pickupLocation.trim()) {
           next.returnDropoffLocation = next.pickupLocation.trim();
+          next.returnDropoffCity = next.pickupCity || '';
         }
       }
 
