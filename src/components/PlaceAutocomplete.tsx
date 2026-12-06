@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PricingRule } from '../types';
 import {
   formatPlaceSelectionLabel,
+  inferEgyptianCityLabel,
   PlaceSearchFeature,
   searchPlaces,
 } from '../lib/placeSearch';
@@ -10,6 +11,7 @@ interface PlaceAutocompleteProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  onCityChange?: (city: string) => void;
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
@@ -23,6 +25,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   id,
   value,
   onChange,
+  onCityChange,
   pricingRules,
   placeholder,
   className,
@@ -87,6 +90,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const label = formatPlaceSelectionLabel(feature, pricingRules);
     lastInputValue.current = label;
     onChange(label);
+    onCityChange?.(inferEgyptianCityLabel(feature));
     setQuery('');
     setFeatures([]);
     setStatus('idle');
@@ -124,6 +128,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           const nextValue = event.target.value;
           lastInputValue.current = nextValue;
           onChange(nextValue);
+          onCityChange?.('');
           setQuery(nextValue);
         }}
         className={className}
