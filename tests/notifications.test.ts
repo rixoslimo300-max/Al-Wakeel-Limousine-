@@ -351,6 +351,8 @@ test('creates the initial customer booking push queue item and runs it through t
   assert.match(bookingHandler, /await setDoc\(doc\(db, 'bookings', bookingId\), bookingRecord\)/);
   assert.match(bookingHandler, /buildCustomerDirectoryProfile\(/);
   assert.match(bookingHandler, /setDoc\(doc\(db, 'customers', customerId\), customerProfile, \{ merge: true \}\)/);
+  assert.match(bookingHandler, /void setDoc\(doc\(db, 'customers', customerId\), customerProfile/);
+  assert.doesNotMatch(bookingHandler, /await setDoc\(doc\(db, 'customers', customerId\)/);
   assert.match(bookingHandler, /Booking saved, but customer directory sync failed/);
   assert.ok(
     bookingHandler.indexOf("setDoc(doc(db, 'customers', customerId), customerProfile") >
