@@ -2,7 +2,7 @@ import type { WriteBatch } from 'firebase/firestore';
 import { auth } from './firebaseAuth';
 import { collection, db, doc, writeBatch } from './firebaseFirestore';
 
-export type AdminAuditEntityType = 'booking' | 'pricingRule' | 'driver' | 'vehicle' | 'message_campaign';
+export type AdminAuditEntityType = 'booking' | 'pricingRule' | 'driver' | 'vehicle' | 'adminUser' | 'message_campaign';
 
 export interface AdminAuditEntry {
   action: string;
