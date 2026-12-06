@@ -1559,7 +1559,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'drivers' && isAdmin && <AdminDriversPanel canManage={canManageDrivers} />}
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
         {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
-        {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} />}
+        {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} canReadBookings={canReadBookings} />}
 
         {/* Tab 3: Internal Fleet Reference */}
         {activeTab === 'fleet' && isAdmin && (
