@@ -55,7 +55,12 @@ export function buildFcmTokenIndex(documents) {
   return index;
 }
 async function loadFcmTokenIndex(env, accessToken) {
-  return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+  try {
+    return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+  } catch (error) {
+    console.error("Could not load FCM device token index; push delivery will be deferred", String(error).slice(0, 240));
+    return new Map();
+  }
 }
 function parseCairoLocal(value) {
   if(!value || typeof value!=="string") return null;
