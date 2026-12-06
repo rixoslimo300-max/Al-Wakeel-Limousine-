@@ -808,6 +808,37 @@ describe("Super Admin controlled admin registry", () => {
     }));
   });
 
+  it("allows immutable audit records only to admins with the matching operational permission", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Operations Manager",
+        role: "manager", active: true,
+        permissions: ["pricing.manage", "drivers.manage", "fleet.manage"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
+    });
+
+    const base = {
+      adminUid: "manager-uid", adminEmail: "manager@example.com",
+      summary: "Recorded an authorized operational change",
+      createdAt: "2026-11-30T10:10:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/pricing-audit"), {
+      ...base, action: "pricingRule.updated", entityType: "pricingRule", entityId: "route-1",
+    }));
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/driver-audit"), {
+      ...base, action: "driver.updated", entityType: "driver", entityId: "driver-1",
+    }));
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/vehicle-audit"), {
+      ...base, action: "vehicle.updated", entityType: "vehicle", entityId: "vehicle-1",
+    }));
+    await assertFails(setDoc(doc(managerDb(), "auditLogs/booking-audit-denied"), {
+      ...base, action: "booking.status_changed", entityType: "booking", entityId: "booking-1",
+    }));
+    await assertFails(updateDoc(doc(managerDb(), "auditLogs/driver-audit"), { summary: "tampered" }));
+    await assertFails(deleteDoc(doc(managerDb(), "auditLogs/driver-audit")));
+  });
+
   it("allows only members.read or members.manage administrators to list the customer directory", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
