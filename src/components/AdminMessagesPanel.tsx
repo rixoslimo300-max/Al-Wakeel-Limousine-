@@ -14,7 +14,7 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { auth, collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebase';
+import { auth, collection, db, doc, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebase';
 import {
   dispatchAdminNotificationCampaign,
   formatNotificationDateTime,
@@ -81,28 +81,27 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
 
   useEffect(() => {
-    if (!canReadRecipients) return;
-    let cancelled = false;
+    if (!canReadRecipients) {
+      setCustomers([]);
+      setLoadingCustomers(false);
+      return;
+    }
     setLoadingCustomers(true);
-    getDocs(collection(db, 'customers'))
-      .then((snapshot) => {
-        if (cancelled) return;
+    return onSnapshot(
+      collection(db, 'customers'),
+      (snapshot) => {
         const rows = snapshot.docs.map(
           (item) => ({ id: item.id, ...item.data() }) as CustomerRecipient
         );
         rows.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'ar'));
         setCustomers(rows);
         setLoadingCustomers(false);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFeedback('تعذر تحميل دليل العملاء. تحقق من منح صلاحية قراءة الأعضاء.');
-          setLoadingCustomers(false);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+      },
+      () => {
+        setFeedback('تعذر تحميل دليل العملاء. تحقق من منح صلاحية قراءة الأعضاء.');
+        setLoadingCustomers(false);
+      }
+    );
   }, [canReadRecipients]);
 
   useEffect(() => {
