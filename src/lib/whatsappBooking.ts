@@ -9,6 +9,7 @@ import {
   VehicleAllocationResult,
   allocateVehicleForTrip,
   calculateTripQuote,
+  hasAdditionalJourneyStops,
   evaluateVehicleCapacity,
   getLocalDateInputValue,
   isValidDateInput,
@@ -221,7 +222,7 @@ export function computeBookingPricingSummary(
     pricingRules,
   });
 
-  const hasAdditionalStops = (data.additionalStops || []).some((stop) => sanitizeText(stop));
+  const hasAdditionalStops = hasAdditionalJourneyStops(data.additionalStops);
 
   // The configured direct-route fare cannot be reused for a multi-stop journey.
   // Keep the request quote-required until operations reviews the complete route.
