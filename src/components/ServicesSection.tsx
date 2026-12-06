@@ -78,7 +78,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     key: spec.categoryKey,
     image: spec.heroImageUrl,
     alt: spec.heroImageAltAr,
-    capacityBadge: `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`,
+    capacityBadge:
+      spec.categoryKey === 'sedan_comfort' || spec.categoryKey === 'van'
+        ? `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`
+        : spec.capacitySummaryAr,
     headline: spec.cardHeadlineAr,
     summary: spec.cardSummaryAr,
   }));
