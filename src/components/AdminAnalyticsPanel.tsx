@@ -79,6 +79,18 @@ export const AdminAnalyticsPanel: React.FC<{ bookings: Booking[] }> = ({ booking
         <option value="today">اليوم</option><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يومًا</option><option value="90">آخر 90 يومًا</option><option value="all">كل الفترات</option>
       </select>
     </div>
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#C9A96B]/20 bg-[#1b1b1b] p-5">
+      <div className="min-w-0">
+        <h3 className="font-bold text-white">زيارات الموقع وتجربة التصفح</h3>
+        <p className="mt-1 text-xs leading-6 text-zinc-400">
+          قياس مشاهدات الصفحات والتنقل داخل التطبيق ومؤشرات الأداء عبر Cloudflare Web Analytics للموقع al-wakeel-limousine.pages.dev.
+        </p>
+        <p className="mt-1 text-[10px] text-zinc-500">تظهر البيانات بعد بدء استقبال الزيارات، وقد لا تشمل المتصفحات التي تحجب أدوات القياس.</p>
+      </div>
+      <a href="https://dash.cloudflare.com/" target="_blank" rel="noreferrer" className="shrink-0 rounded-xl border border-[#C9A96B]/30 px-4 py-3 text-xs font-semibold text-[#DFC89B] hover:bg-[#C9A96B]/10">
+        فتح لوحة Cloudflare
+      </a>
+    </div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <Metric icon={ClipboardList} label="إجمالي الحجوزات" value={stats.total} />
       <Metric icon={Wallet} label="المبالغ المحصلة والمسجلة" value={money(stats.collected)} note="الحجوزات المسجلة نقدًا كمحصلة فقط" />
