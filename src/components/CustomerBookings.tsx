@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Booking, BookingStatus } from '../types';
+import { auth } from '../lib/firebaseAuth';
 import {
   db,
-  auth,
   collection,
   query,
   where,
@@ -12,7 +12,7 @@ import {
   OperationType,
   handleFirestoreError,
   isOfflineOrNetworkError
-} from '../lib/firebase';
+} from '../lib/firebaseFirestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { startGoogleLogin, startGoogleAccountLink, switchToExistingGoogleAccount } from '../lib/googleAuth';
 import {
