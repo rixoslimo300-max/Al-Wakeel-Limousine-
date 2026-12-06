@@ -194,6 +194,7 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   tripType: 'توصيل إلى المطار',
   pickupLocation: 'الإسكندرية',
   dropoffLocation: 'مطار برج العرب الدولي',
+  additionalStops: [],
   tripDate: '2026-12-01',
   tripTime: '10:00',
   isSpecialOccasionBooking: false,
@@ -248,6 +249,17 @@ const pricingRules = [
     bidirectional: false,
   },
 ];
+
+test('additional stops force a route review instead of reusing the direct-route fare', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = false;
+  form.additionalStops = ['سموحة', 'سان ستيفانو'];
+  const summary = computeBookingPricingSummary(form, pricingRules);
+
+  assert.equal(summary.outboundPriceEgp, null);
+  assert.equal(summary.totalPriceEgp, null);
+  assert.equal(summary.requiresPriceReview, true);
+});
 
 test('independent return category recalculates only the return fare and aggregate total', () => {
   const form = baseTransferForm();
