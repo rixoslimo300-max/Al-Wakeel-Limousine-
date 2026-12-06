@@ -61,6 +61,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [reconnectTick, setReconnectTick] = useState<number>(0);
 
   const activeUidRef = useRef<string | null>(null);
+  const stopPresenceRef = useRef<(() => void) | null>(null);
   const lastProfileReloadUidRef = useRef<string | null>(null);
   const initialSnapshotDoneRef = useRef<boolean>(false);
   const knownIdsRef = useRef<Set<string>>(new Set());
@@ -89,6 +90,16 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           setNotifications([]);
           setLatestLiveNotification(null);
           setError(null);
+          stopPresenceRef.current?.();
+          stopPresenceRef.current = null;
+          if (currentUser) {
+            void import('../lib/presence').then(({ startPresenceTracking }) => {
+              if (!active || auth.currentUser?.uid !== currentUser.uid) return;
+              stopPresenceRef.current = startPresenceTracking(currentUser);
+            }).catch((presenceError: unknown) => {
+              console.warn('Presence tracking could not start:', presenceError);
+            });
+          }
         }
         if (!currentUser) {
           clearSyncedAccountCache();
@@ -122,6 +133,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     return () => {
       active = false;
       unsubscribe?.();
+      stopPresenceRef.current?.();
+      stopPresenceRef.current = null;
     };
   }, []);
 

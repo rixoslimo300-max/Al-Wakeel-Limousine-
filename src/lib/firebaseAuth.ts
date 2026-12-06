@@ -12,6 +12,8 @@ import { app } from './firebaseApp';
 
 // Auth is isolated from Firestore so auth-only entry points do not pull
 // the database SDK into their dependency graph.
+export type { User } from 'firebase/auth';
+
 export const auth = getAuth(app);
 
 // Emulator routing is deliberately opt-in AND development-only. A production
