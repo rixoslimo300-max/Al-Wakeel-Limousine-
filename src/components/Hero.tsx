@@ -30,12 +30,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
         </div>
         <p className="aw-signature-eyebrow mb-3 font-latin text-[9px] font-semibold tracking-[.28em] text-[#D6C19A]/80 sm:text-[10px]" dir="ltr">THE ART OF ARRIVING</p>
         <h1 id="welcome-title" className="aw-signature-title text-balance text-[clamp(2.15rem,6vw,4.7rem)] font-semibold leading-[1.3] text-[#F3F0E8]">الوصول… <span>له أسلوبه.</span></h1>
-        <p className="aw-signature-description mt-4 max-w-[570px] text-[13px] leading-[2.05] text-[#D0CEC7] sm:mt-6 sm:text-base">انتقالات خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB)، وإلى الساحل الشمالي. اختر فئة تناسب عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.</p>
+        <p className="aw-signature-description mt-4 max-w-[570px] text-[15px] leading-[1.9] text-[#D0CEC7] sm:mt-6 sm:text-base">انتقالات خاصة من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB)، وإلى الساحل الشمالي. اختر فئة تناسب عدد الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر قبل إرسال الحجز.</p>
         <div className="aw-signature-actions mt-6 flex flex-col gap-3 min-[420px]:flex-row min-[420px]:justify-start sm:mt-8">
           <button type="button" onClick={onOpenBooking} className="aw-signature-primary group inline-flex min-h-[54px] items-center justify-center gap-4 px-7 text-sm font-bold">ابدأ حجز رحلتك<ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1" aria-hidden="true" /></button>
           <button type="button" onClick={onNavigateServices} className="aw-signature-primary aw-signature-secondary inline-flex min-h-[54px] items-center justify-center gap-3 px-6 text-sm font-semibold">اكتشف فئات الخدمة<span className="h-px w-6 bg-[#D6C19A]/70" aria-hidden="true" /></button>
         </div>
-        <div className="aw-signature-proof mt-8 grid grid-cols-3 border-t border-white/10 pt-5 sm:mt-10 sm:pt-6">
+        <div className="aw-signature-proof mt-7 grid grid-cols-3 border-t border-white/10 pt-5 sm:mt-10 sm:pt-6">
           <div className="aw-signature-proof-item"><Plane className="mb-2 h-[17px] w-[17px] text-[#D6C19A]" aria-hidden="true" /><span>انتقالات المطارات</span></div>
           <div className="aw-signature-proof-item"><Crown className="mb-2 h-[17px] w-[17px] text-[#D6C19A]" aria-hidden="true" /><span>فئات ليموزين منتقاة</span></div>
           <div className="aw-signature-proof-item"><Sparkles className="mb-2 h-[17px] w-[17px] text-[#D6C19A]" aria-hidden="true" /><span>منذ عام 2014</span></div>
