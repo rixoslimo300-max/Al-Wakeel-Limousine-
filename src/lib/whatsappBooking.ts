@@ -48,6 +48,9 @@ export interface WhatsAppBookingFormData {
   tripType: TripTypeOption;
   pickupLocation: string;
   dropoffLocation: string;
+  /** Canonical Egyptian city resolved from a selected geocoded place, never guessed from free text. */
+  pickupCity?: string;
+  dropoffCity?: string;
   additionalStops: string[];
   tripDate: string;
   tripTime: string;
@@ -63,6 +66,8 @@ export interface WhatsAppBookingFormData {
   returnTime: string;
   returnPickupLocation: string;
   returnDropoffLocation: string;
+  returnPickupCity?: string;
+  returnDropoffCity?: string;
   returnAirline: string;
   returnFlightNumber: string;
   returnActualArrivalTime: string;
