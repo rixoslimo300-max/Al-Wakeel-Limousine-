@@ -1340,6 +1340,48 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "bookingOperations/booking-ops-private")));
   });
 
+  it("keeps content drafts private and exposes only published pages to public readers", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Content Editor",
+        role: "content_editor", active: true, permissions: ["content.manage"],
+        createdAt: "2026-12-06T18:00:00.000Z", updatedAt: "2026-12-06T18:00:00.000Z",
+      });
+    });
+
+    const privateContent = {
+      slug: "about", eyebrow: "OUR STORY", title: "About Al Wakeel",
+      intro: "A managed introduction.", seo: "Managed SEO description.",
+      sections: [{ heading: "Our approach", body: "Published and draft text." }],
+      published: false, updatedAt: "2026-12-06T18:10:00.000Z", updatedByUid: "manager-uid",
+    };
+    const publicContent = {
+      slug: "about", eyebrow: "OUR STORY", title: "About Al Wakeel",
+      intro: "A managed introduction.", seo: "Managed SEO description.",
+      sections: [{ heading: "Our approach", body: "Published and draft text." }],
+      published: true, updatedAt: "2026-12-06T18:10:00.000Z",
+    };
+
+    await assertSucceeds(setDoc(doc(managerDb(), "siteContent", "about"), privateContent));
+    await assertSucceeds(setDoc(doc(managerDb(), "publishedSiteContent", "about"), publicContent));
+    await assertSucceeds(getDoc(doc(managerDb(), "siteContent", "about")));
+    await assertSucceeds(getDocs(collection(managerDb(), "siteContent")));
+    await assertSucceeds(getDoc(doc(ownerDb(), "publishedSiteContent", "about")));
+    await assertFails(getDoc(doc(ownerDb(), "siteContent", "about")));
+    await assertFails(getDocs(collection(ownerDb(), "publishedSiteContent")));
+    await assertFails(setDoc(doc(ownerDb(), "publishedSiteContent", "unauthorized"), publicContent));
+    await assertFails(setDoc(doc(ownerDb(), "siteContent", "unauthorized"), privateContent));
+    await assertFails(setDoc(doc(managerDb(), "siteContent", "invalid"), {
+      ...privateContent, slug: "invalid", title: "x".repeat(161),
+    }));
+
+    await assertSucceeds(setDoc(doc(managerDb(), "auditLogs/site-content-audit"), {
+      action: "siteContent.published", entityType: "siteContent", entityId: "about",
+      adminUid: "manager-uid", adminEmail: "manager@example.com",
+      summary: "Published a website content page", createdAt: "2026-12-06T18:10:00.000Z",
+    }));
+  });
+
   it("allows self-owned presence heartbeats and scopes directory reads to presence.read", async () => {
     const ownPresence = {
       uid: OWNER_UID,
