@@ -284,7 +284,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         setError('تعذر تحديث بعض الإشعارات. أعد المحاولة بعد استقرار الاتصال.');
       }
     } catch (err) {
-      if (isOfflineOrNetworkError(err)) {
+      if (await isOfflineError(err)) {
         setOfflineMode(true);
         setError('لا يمكن تحديث الإشعارات أثناء انقطاع الاتصال.');
       } else {
