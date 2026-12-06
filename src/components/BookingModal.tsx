@@ -891,19 +891,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       tabIndex={-1}
       dir="rtl"
     >
-      <div className="aw-booking-metal-shell relative w-full max-w-3xl h-[92dvh] max-h-[92dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
+      <div className="aw-booking-metal-shell aw-premium-booking-shell relative w-full max-w-4xl h-[94dvh] max-h-[94dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
 
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-7 py-4 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
-          <div className="min-w-0">
-            <h2 id="booking-modal-title" className="font-card-heading text-white truncate">
-              {bookingMode === 'daily_rental'
-                ? 'حجز التأجير اليومي داخل الإسكندرية'
-                : 'حجز رحلة — Al Wakeel Limousine'}
-            </h2>
-            <p className="font-label text-[#DFC89B] mt-0.5">
-              راجع تفاصيل الرحلة والسعر قبل إرسال طلب الحجز
-            </p>
+        <div className="aw-premium-booking-header flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
+          <div className="min-w-0 flex items-center gap-3 sm:gap-4">
+            <div className="aw-booking-brand-mark hidden xs:flex shrink-0 items-center justify-center" aria-hidden="true">
+              <img src="/brand-mark.svg?v=20261201" alt="" width="38" height="38" />
+            </div>
+            <div className="min-w-0">
+              <p className="aw-booking-eyebrow mb-1" dir="ltr">AL WAKEEL™ · PRIVATE MOBILITY</p>
+              <h2 id="booking-modal-title" className="font-card-heading text-white truncate">
+                {bookingMode === 'daily_rental'
+                  ? 'حجز التأجير اليومي داخل الإسكندرية'
+                  : 'احجز رحلتك الخاصة'}
+              </h2>
+              <p className="font-label text-[#DFC89B] mt-1">
+                تجربة حجز واضحة · تفاصيل دقيقة · سعر قبل الإرسال
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -915,11 +921,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 p-4 sm:p-7 space-y-5 overflow-y-auto overscroll-contain">
+        <div className="aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain">
 
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
-            className="grid grid-cols-2 gap-2 p-1 bg-[#101010] border border-[#C9A96B]/25 rounded-xl"
+            className="aw-booking-mode-switcher grid grid-cols-2 gap-2 p-1.5 bg-[#101010] border border-[#C9A96B]/25 rounded-2xl"
             role="group"
             aria-label="نوع الطلب"
           >
@@ -1033,7 +1039,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* ========================================================= */
             /* DAILY RENTAL — ALEXANDRIA FLOW (PRESERVED)                */
             /* ========================================================= */
-            <form onSubmit={handleSubmitDailyRental} noValidate className="aw-booking-metal-form space-y-5">
+            <form onSubmit={handleSubmitDailyRental} noValidate className="aw-booking-metal-form aw-booking-form aw-booking-daily-form space-y-6">
               <div>
                 <h3 className="font-subheading text-white">اختر باقة التأجير اليومي داخل الإسكندرية *</h3>
               </div>
@@ -1247,11 +1253,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* ========================================================= */
             /* 3-STAGE CONVERSION-OPTIMIZED TRIP BOOKING FLOW            */
             /* ========================================================= */
-            <form onSubmit={handleSubmitTripBooking} noValidate className="aw-booking-metal-form space-y-6">
+            <form onSubmit={handleSubmitTripBooking} noValidate className="aw-booking-metal-form aw-booking-form aw-booking-transfer-form space-y-7">
 
               {/* Simple 3-Stage Progress Indicator */}
-              <div className="space-y-2.5">
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="مراحل الحجز">
+              <div className="aw-booking-progress space-y-3">
+                <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="مراحل الحجز">
                   {stepMeta.map((item) => {
                     const isCurrent = step === item.num;
                     const isCompleted = step > item.num;
@@ -1262,7 +1268,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         onClick={() => handleGoToStep(item.num)}
                         aria-current={isCurrent ? "step" : undefined}
                         aria-label={`المرحلة ${item.num} من 3: ${item.shortLabel}`}
-                        className={`min-h-[44px] py-2 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-colors text-center truncate whitespace-nowrap ${
+                        className={`aw-booking-step min-h-[52px] py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center truncate whitespace-nowrap ${
                           isCurrent
                             ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
                             : isCompleted
@@ -1287,9 +1293,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* STAGE 1 — TRIP DETAILS (+ SMART RETURN QUESTION)      */}
               {/* ===================================================== */}
               {step === 1 && (
-                <div className="space-y-5">
+                <div className="aw-booking-stage aw-booking-stage-route space-y-6">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="font-subheading text-white">تفاصيل الرحلة</h3>
+                    <div className="min-w-0"><h3 className="font-subheading text-white">تفاصيل الرحلة</h3><p className="aw-booking-stage-intro">ابدأ بمسار الرحلة وموعدها؛ وسنرتّب لك بقية التفاصيل خطوة بخطوة.</p></div>
                     <button
                       type="button"
                       onClick={handleSwapRoute}
@@ -1704,7 +1710,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
               {step === 2 && (
-                <div className="space-y-5">
+                <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">
                       {formData.passengersFromQuickBar
@@ -2067,7 +2073,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* STAGE 3 — CUSTOMER DETAILS, SUMMARY & SEND            */}
               {/* ===================================================== */}
               {step === 3 && (
-                <div className="space-y-5">
+                <div className="aw-booking-stage aw-booking-stage-review space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
                     <p className="font-sub text-[#9A9A96]">
