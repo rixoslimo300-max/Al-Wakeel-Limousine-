@@ -42,7 +42,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     };
     window.addEventListener('aw-push-registration-updated', syncRegistrationState);
     let active = true;
-    void import('../lib/firebaseMessaging')
+    void import('../lib/firebaseMessagingCore')
       .then(({ isPushMessagingSupported }) => isPushMessagingSupported())
       .then((value) => {
       if (!active) return;
@@ -198,8 +198,7 @@ export const PushForegroundListener: React.FC = () => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
-    void import('../lib/firebaseMessaging').then(async ({
-      acknowledgePushDisplay,
+    void import('../lib/firebaseMessagingCore').then(async ({
       isPushMessagingSupported,
       listenForForegroundPush,
     }) => {
@@ -241,6 +240,7 @@ export const PushForegroundListener: React.FC = () => {
 
         if (displaySucceeded && typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
           try {
+            const { acknowledgePushDisplay } = await import('../lib/firebaseMessaging');
             await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
           } catch (error) {
             console.error('[Push] Foreground display receipt failed:', error);
