@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug } from '../data/companyPageContent';
 import { buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
@@ -21,16 +21,77 @@ const policyItems: Array<{ number: string; title: string; summary: string; slug:
 
 interface CompanyPageProps { slug: CompanyPageSlug; onBack: () => void; }
 
+type PublishedCompanyPageContent = {
+  eyebrow: string;
+  title: string;
+  intro: string;
+  seo: string;
+  sections: Array<[string, string]>;
+};
+
 export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   const isPolicyIndex = slug === 'company-policy';
   const detail = !isPolicyIndex && slug in policyDetails ? policyDetails[slug as PolicyDetailSlug] : null;
   const general = slug in pageContent ? pageContent[slug as keyof typeof pageContent] : null;
-  const pageTitle = isPolicyIndex ? 'سياسة الشركة وشروط الخدمة' : detail?.title || general?.title || 'سياسة الشركة وشروط الخدمة';
+  const [cmsContent, setCmsContent] = useState<PublishedCompanyPageContent | null>(null);
+
+  useEffect(() => {
+    if (isPolicyIndex) {
+      setCmsContent(null);
+      return;
+    }
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    void import('../lib/firebaseFirestore').then(({ db, doc, onSnapshot }) => {
+      if (!active) return;
+      unsubscribe = onSnapshot(
+        doc(db, 'publishedSiteContent', slug),
+        (snapshot) => {
+          if (!active || !snapshot.exists()) {
+            setCmsContent(null);
+            return;
+          }
+          const data = snapshot.data();
+          if (data.published !== true) {
+            setCmsContent(null);
+            return;
+          }
+          const sections = Array.isArray(data.sections)
+            ? data.sections.slice(0, 20).map((section: { heading?: unknown; body?: unknown }) => [
+                String(section?.heading || ''),
+                String(section?.body || ''),
+              ] as [string, string])
+            : [];
+          setCmsContent({
+            eyebrow: String(data.eyebrow || ''),
+            title: String(data.title || ''),
+            intro: String(data.intro || ''),
+            seo: String(data.seo || ''),
+            sections,
+          });
+        },
+        (error) => {
+          console.warn('Published page content unavailable; using bundled copy:', error);
+          if (active) setCmsContent(null);
+        },
+      );
+    }).catch((error: unknown) => {
+      console.warn('Published page content module unavailable; using bundled copy:', error);
+      if (active) setCmsContent(null);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, [slug, isPolicyIndex]);
+
+  const pageTitle = isPolicyIndex ? 'سياسة الشركة وشروط الخدمة' : cmsContent?.title || detail?.title || general?.title || 'سياسة الشركة وشروط الخدمة';
   const intro = isPolicyIndex
     ? 'وضوح التفاصيل هو بداية كل تجربة مميزة. تعرّف على الإطار الذي ينظم طلب الخدمة وتأكيد الرحلة والتعامل مع مختلف تفاصيلها.'
-    : detail?.intro || general?.intro || '';
-  const description = detail?.seo || intro;
-  const sections = detail?.sections || general?.sections || [];
+    : cmsContent?.intro || detail?.intro || general?.intro || '';
+  const description = cmsContent?.seo || detail?.seo || intro;
+  const sections = cmsContent?.sections.length ? cmsContent.sections : detail?.sections || general?.sections || [];
+  const pageEyebrow = cmsContent?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : slug === 'el-alamein-airport' ? MapPin : FileText;
 
   useEffect(() => {
@@ -176,7 +237,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             <ArrowRight className="w-4 h-4" /> العودة للرئيسية
           </button>
           <div className="flex items-center gap-2 text-[#C9A96B] text-xs tracking-widest mb-4" dir="ltr">
-            <Icon className="w-4 h-4" /> {isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA'}
+            <Icon className="w-4 h-4" /> {pageEyebrow}
           </div>
           <h1 className="font-page-title text-white mb-4">{pageTitle}</h1>
           <p className="font-body text-[#C6C6C0] max-w-3xl leading-8">{intro}</p>
