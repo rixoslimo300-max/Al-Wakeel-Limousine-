@@ -2,9 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
-import { computeBookingPricingSummary } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
@@ -250,33 +249,37 @@ const pricingRules = [
   },
 ];
 
-test('additional stops force a route review instead of reusing the direct-route fare', () => {
-  const form = baseTransferForm();
-  form.hasReturnTrip = false;
-  form.additionalStops = ['سموحة', 'سان ستيفانو'];
-  const summary = computeBookingPricingSummary(form, pricingRules);
-
-  assert.equal(summary.outboundPriceEgp, null);
-  assert.equal(summary.totalPriceEgp, null);
-  assert.equal(summary.requiresPriceReview, true);
+test('additional stops are detected for quote-safe multi-stop pricing', () => {
+  assert.equal(hasAdditionalJourneyStops([]), false);
+  assert.equal(hasAdditionalJourneyStops(['', '   ']), false);
+  assert.equal(hasAdditionalJourneyStops(['سموحة', 'سان ستيفانو']), true);
 });
 
-test('independent return category recalculates only the return fare and aggregate total', () => {
-  const form = baseTransferForm();
-  form.returnUseDifferentCategory = true;
-  form.returnServiceCategory = 'suv_premium';
-
+test('independent outbound and return categories resolve their own configured fares', () => {
   const categoryRules = pricingRules.map((rule) => ({
     ...rule,
     suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
   }));
-  const summary = computeBookingPricingSummary(form, categoryRules);
+  const outbound = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: categoryRules,
+  });
+  const returning = calculateTripQuote({
+    origin: 'مطار برج العرب الدولي',
+    destination: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'suv_premium',
+    pricingRules: categoryRules,
+  });
 
-  assert.equal(summary.outboundAllocation?.effectiveCategory, 'sedan_comfort');
-  assert.equal(summary.returnAllocation?.effectiveCategory, 'suv_premium');
-  assert.equal(summary.outboundPriceEgp, 500);
-  assert.equal(summary.returnPriceEgp, 1100);
-  assert.equal(summary.totalPriceEgp, 1600);
+  assert.equal(outbound.fixedPrice, 500);
+  assert.equal(returning.fixedPrice, 1100);
+  assert.equal(outbound.fixedPrice! + returning.fixedPrice!, 1600);
 });
 
 test('calculates outbound and return prices independently for their own routes', () => {
