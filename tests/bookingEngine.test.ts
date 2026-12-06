@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { VERIFIED_FLEET_MODELS } from '../src/data/verifiedFleet.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
@@ -97,6 +98,18 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   const elevenPassengers = allocateVehicleForTrip({ passengersCount: 11, luggageCount: 0 });
   assert.equal(elevenPassengers.exceedsStandardVehicles, true);
   assert.deepEqual(elevenPassengers.allowedCategories, []);
+});
+
+test('Jetour X70 is registered in the internal fleet without inventing a model year or image', () => {
+  const jetour = VERIFIED_FLEET_MODELS.find((vehicle) => vehicle.id === 'jetour-x70');
+  assert.ok(jetour);
+  assert.equal(jetour.nameEn, 'Jetour X70');
+  assert.equal(jetour.modelYear, null);
+  assert.equal(jetour.colorLabelAr, 'أسود');
+  assert.equal(jetour.passengers, 3);
+  assert.equal(jetour.luggage, 4);
+  assert.equal(jetour.imageUrl, '');
+  assert.match(jetour.imageUnavailableReasonAr || '', /لم تُعتمد بعد/);
 });
 
 test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
