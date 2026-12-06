@@ -43,6 +43,10 @@ async function listDocuments(env,token,collectionName) {
   return all;
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
+export function isPushDeliveryComplete(result) {
+  return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
+}
+
 export function buildFcmTokenIndex(documents) {
   const index = new Map();
   for (const document of documents) {
@@ -228,7 +232,7 @@ async function processPushQueue(env, accessToken, tokenIndex) {
         },
         tokenIndex
       );
-      if (result.sent > 0) {
+      if (isPushDeliveryComplete(result)) {
         // Record customer booking-receipt acceptance before deleting the queue.
         // If deletion later fails, the durable booking marker prevents a resend.
         if(isBookingReceipt && bookingId) {
@@ -309,7 +313,7 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
   }
   try {
     const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id},tokenIndex);
-    if(delivery.sent>0) {
+    if (isPushDeliveryComplete(delivery)) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
         pushStatus:strField("sent"),
@@ -601,7 +605,7 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
             eventId:campaignId
           },tokenIndex);
           const previousAttempts=Number(decodeFirestoreValue(existingFields.pushAttempts))||0;
-          if(pushResult.sent>0) {
+          if (isPushDeliveryComplete(pushResult)) {
             await patchDocument(env,token,deliveryPath,{
               pushStatus:{stringValue:"sent"},
               pushSentAt:{stringValue:new Date().toISOString()},
