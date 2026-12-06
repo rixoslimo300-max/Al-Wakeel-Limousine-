@@ -115,7 +115,7 @@ export const AdminMediaPanel: React.FC = () => {
       active: form.active,
       createdAt: assets.find((asset) => asset.id === id)?.createdAt || now,
       updatedAt: now,
-      createdByUid: actor.uid,
+      createdByUid: assets.find((asset) => asset.id === id)?.createdByUid || actor.uid,
     };
 
     try {
