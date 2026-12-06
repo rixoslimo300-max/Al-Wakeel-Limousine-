@@ -24,6 +24,7 @@ import {
   validateNotificationDraft,
 } from '../lib/notifications';
 import type {
+  Booking,
   CampaignDelivery,
   NotificationCampaign,
   NotificationCategory,
