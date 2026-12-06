@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs",
+    "build": "vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
@@ -18,7 +18,8 @@
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs && tsx --test tests/placeSearchClient.test.ts",
-    "test:firebase-boundaries": "node scripts/verify-firebase-boundaries.mjs"
+    "test:firebase-boundaries": "node scripts/verify-firebase-boundaries.mjs",
+    "test:bundle-budget": "node scripts/verify-bundle-budget.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
