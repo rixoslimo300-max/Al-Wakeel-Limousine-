@@ -1,6 +1,5 @@
-import type { WriteBatch } from 'firebase/firestore';
 import { auth } from './firebaseAuth';
-import { collection, db, doc, writeBatch } from './firebaseFirestore';
+import { collection, db, doc, writeBatch, type WriteBatch } from './firebaseFirestore';
 
 export type AdminAuditEntityType = 'booking' | 'pricingRule' | 'driver' | 'vehicle' | 'adminUser' | 'message_campaign';
 
