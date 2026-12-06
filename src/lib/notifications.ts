@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { hasSyncedAccount, markAccountSynced, clearSyncedAccountCache } from './syncedAccountCache';
+import { hasSyncedAccount, markAccountSynced } from './syncedAccountCache';
 export { clearSyncedAccountCache } from './syncedAccountCache';
 export { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from './notificationPresentation';
 import {
@@ -32,13 +32,6 @@ export const BOOKING_STATUS_LABELS_AR: Record<BookingStatus, string> = {
   in_progress: 'الرحلة قيد التنفيذ',
   completed: 'رحلة مكتملة',
   cancelled: 'حجز ملغى',
-};
-
-export const NOTIFICATION_TYPE_LABELS_AR: Record<NotificationType, string> = {
-  booking_status: 'تحديث الحجز',
-  assignment_confirmed: 'تخصيص المركبة والسائق',
-  admin_message: 'رسالة من الإدارة',
-  operational_alert: 'تنبيه تشغيلي',
 };
 
 export const NOTIFICATION_CATEGORY_LABELS_AR: Record<NotificationCategory, string> = {
@@ -213,26 +206,6 @@ export function deduplicateAndSortNotifications(items: UserNotification[]): User
   return Array.from(byKey.values()).sort((a, b) => {
     const diff = (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
     return diff !== 0 ? diff : b.id.localeCompare(a.id);
-  });
-}
-
-export function resolveNotificationType(notification: Partial<UserNotification>): NotificationType {
-  if (notification.type) return notification.type;
-  if (notification.category === 'booking') return 'booking_status';
-  if (notification.category === 'service_update') return 'operational_alert';
-  return 'admin_message';
-}
-
-export function formatNotificationDateTime(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('ar-EG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
 }
 
