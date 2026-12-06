@@ -91,9 +91,9 @@ export const AdminPresencePanel: React.FC = () => {
 
       {error && <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/5 p-3 text-sm text-red-200">{error}</p>}
       {loading ? (
-        <p className="rounded-2xl border border-white/10 bg-[#1b1b1b] p-8 text-center text-sm text-zinc-400">جارٍ تحميل الجلسات...</p>
+        <p className="rounded-2xl border border-white/10 bg-[#1b1b1b] p-8 text-center text-sm text-zinc-400">جارٍ تحميل المستخدمين...</p>
       ) : filtered.length === 0 ? (
-        <p className="rounded-2xl border border-white/10 bg-[#1b1b1b] p-8 text-center text-sm text-zinc-400">لا توجد جلسات مطابقة.</p>
+        <p className="rounded-2xl border border-white/10 bg-[#1b1b1b] p-8 text-center text-sm text-zinc-400">لا يوجد مستخدمون مطابقون.</p>
       ) : (
         <div className="space-y-2">
           {filtered.map((record) => (
