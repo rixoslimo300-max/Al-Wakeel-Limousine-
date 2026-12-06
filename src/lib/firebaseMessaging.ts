@@ -1,6 +1,7 @@
 import { getApp } from 'firebase/app';
 import { deleteToken, getMessaging, getToken, isSupported, onMessage, type MessagePayload } from 'firebase/messaging';
-import { auth, db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebase';
+import { auth } from './firebaseAuth';
+import { db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebaseFirestore';
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 
