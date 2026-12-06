@@ -98,7 +98,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   };
 
   return (
-    <section id="quick-booking-bar" aria-label="حجز الرحلة السريع" className="relative z-20 lg:-mt-10 pb-6 sm:pb-8 bg-transparent">
+    <section id="quick-booking-bar" aria-label="حجز الرحلة السريع" className="relative z-20 lg:-mt-8 pb-10 sm:pb-14 bg-transparent">
       <div className="max-w-7xl mx-auto px-5 sm:px-6 lg:px-8">
         <form
           onSubmit={handleSubmit}
