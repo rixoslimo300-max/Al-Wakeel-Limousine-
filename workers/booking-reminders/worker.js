@@ -78,7 +78,7 @@ async function loadFcmTokenIndex(env, accessToken) {
   return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
 }
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
-  const targets = tokenIndex?.get(uid) || [];
+  const targets = tokenIndex ? (tokenIndex.get(uid) || []) : (await listDocuments(env, accessToken, "fcmTokens")).filter(doc => val(doc, "uid") === uid && val(doc, "token"));
   let sent = 0;
   for (const target of targets) {
     const fcmToken = val(target, "token");
