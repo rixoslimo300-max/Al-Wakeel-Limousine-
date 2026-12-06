@@ -6,11 +6,11 @@ import {
   LogIn, Mail, MapPin, MapPinned, MoreHorizontal, Pencil, Plus, RefreshCw,
   Save, Settings2, ShieldCheck, Sparkles, Trash2, UserRound, Wallet, X
 } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { auth } from '../lib/firebaseAuth';
 import { startGoogleLogin } from '../lib/googleAuth';
 import {
   db, collection, doc, onSnapshot, query, where, setDoc, deleteDoc
-} from '../lib/firebase';
+} from '../lib/firebaseFirestore';
 import { useNotifications } from '../contexts/NotificationContext';
 import { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from '../lib/notifications';
 import type { Booking } from '../types';
