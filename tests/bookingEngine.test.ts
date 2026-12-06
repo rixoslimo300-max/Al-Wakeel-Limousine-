@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
@@ -193,6 +193,7 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   tripType: 'توصيل إلى المطار',
   pickupLocation: 'الإسكندرية',
   dropoffLocation: 'مطار برج العرب الدولي',
+  additionalStops: [],
   tripDate: '2026-12-01',
   tripTime: '10:00',
   isSpecialOccasionBooking: false,
@@ -247,6 +248,39 @@ const pricingRules = [
     bidirectional: false,
   },
 ];
+
+test('additional stops are detected for quote-safe multi-stop pricing', () => {
+  assert.equal(hasAdditionalJourneyStops([]), false);
+  assert.equal(hasAdditionalJourneyStops(['', '   ']), false);
+  assert.equal(hasAdditionalJourneyStops(['سموحة', 'سان ستيفانو']), true);
+});
+
+test('independent outbound and return categories resolve their own configured fares', () => {
+  const categoryRules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+  const outbound = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: categoryRules,
+  });
+  const returning = calculateTripQuote({
+    origin: 'مطار برج العرب الدولي',
+    destination: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'suv_premium',
+    pricingRules: categoryRules,
+  });
+
+  assert.equal(outbound.fixedPrice, 500);
+  assert.equal(returning.fixedPrice, 1100);
+  assert.equal(outbound.fixedPrice! + returning.fixedPrice!, 1600);
+});
 
 test('calculates outbound and return prices independently for their own routes', () => {
   const form = baseTransferForm();

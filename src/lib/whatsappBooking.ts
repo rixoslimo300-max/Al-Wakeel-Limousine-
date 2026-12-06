@@ -9,6 +9,7 @@ import {
   VehicleAllocationResult,
   allocateVehicleForTrip,
   calculateTripQuote,
+  hasAdditionalJourneyStops,
   evaluateVehicleCapacity,
   getLocalDateInputValue,
   isValidDateInput,
@@ -47,6 +48,7 @@ export interface WhatsAppBookingFormData {
   tripType: TripTypeOption;
   pickupLocation: string;
   dropoffLocation: string;
+  additionalStops: string[];
   tripDate: string;
   tripTime: string;
   isSpecialOccasionBooking: boolean;
@@ -220,8 +222,15 @@ export function computeBookingPricingSummary(
     pricingRules,
   });
 
+  const hasAdditionalStops = hasAdditionalJourneyStops(data.additionalStops);
+
+  // The configured direct-route fare cannot be reused for a multi-stop journey.
+  // Keep the request quote-required until operations reviews the complete route.
   const outboundPriceEgp =
-    outboundQuote.valid && !outboundQuote.requiresCustomQuote && outboundQuote.fixedPrice !== null
+    !hasAdditionalStops &&
+    outboundQuote.valid &&
+    !outboundQuote.requiresCustomQuote &&
+    outboundQuote.fixedPrice !== null
       ? outboundQuote.fixedPrice
       : null;
 
@@ -561,6 +570,11 @@ export function buildStructuredWhatsAppBookingMessage(
     `التاريخ: ${formatReadableDate(data.tripDate)}`,
     `الوقت: ${formatReadableTime(data.tripTime)}`
   );
+
+  const additionalStops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
+  if (additionalStops.length) {
+    lines.push(`المحطات الإضافية بالترتيب: ${additionalStops.join(' ← ')}`);
+  }
 
   if (shouldShowAirportFlightFields(data.tripType)) {
     const airline = sanitizeText(data.airline);

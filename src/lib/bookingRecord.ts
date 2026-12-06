@@ -55,6 +55,9 @@ export function buildTransferBookingRecord(
     data.flightNumber ? `رقم الرحلة: ${data.flightNumber}` : '',
     data.actualArrivalTime ? `موعد الوصول الفعلي: ${data.actualArrivalTime}` : '',
     data.hasReturnTrip ? `رحلة عودة: ${data.returnDate} ${data.returnTime} (من ${data.returnPickupLocation} إلى ${data.returnDropoffLocation})` : '',
+    (data.additionalStops || []).some((stop) => stop.trim())
+      ? `محطات إضافية بالترتيب: ${data.additionalStops.filter((stop) => stop.trim()).join(' ← ')}`
+      : '',
     data.companyName ? `الجهة/الشركة: ${data.companyName}` : '',
   ].filter(Boolean).join(' | ');
 

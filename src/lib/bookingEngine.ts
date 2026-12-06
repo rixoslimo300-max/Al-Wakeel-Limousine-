@@ -6,6 +6,11 @@ export const OFFICIAL_TEL_HREF = 'tel:+201000053774';
 
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
 
+/** Additional itinerary stops invalidate a direct-route tariff and require manual review. */
+export function hasAdditionalJourneyStops(stops: string[] | undefined): boolean {
+  return Array.isArray(stops) && stops.some((stop) => typeof stop === 'string' && stop.trim().length > 0);
+}
+
 /**
  * Returns a date-input value in the user's local timezone.
  * Avoids UTC date shifts around midnight in regions ahead of UTC.
