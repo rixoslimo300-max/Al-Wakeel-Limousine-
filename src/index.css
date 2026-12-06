@@ -1492,7 +1492,7 @@ input[type="submit"] {
   .aw-home-hero-brand small { font-size: 8px; }
   .aw-home-hero-actions { flex-direction: column; align-items: stretch; }
   .aw-home-hero-actions button { width: 100%; min-height: 52px; }
-  .aw-home-hero-proof { gap: 7px; }
+  .aw-home-hero-proof { gap: 7px; padding-left: 52px; }
   .aw-home-hero-proof div { flex-direction: column; align-items: center; text-align: center; white-space: normal; line-height: 1.5; max-width: 33%; }
 }
 @media (prefers-reduced-motion: reduce) {
