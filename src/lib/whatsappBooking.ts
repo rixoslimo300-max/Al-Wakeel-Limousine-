@@ -47,6 +47,7 @@ export interface WhatsAppBookingFormData {
   tripType: TripTypeOption;
   pickupLocation: string;
   dropoffLocation: string;
+  additionalStops: string[];
   tripDate: string;
   tripTime: string;
   isSpecialOccasionBooking: boolean;
@@ -561,6 +562,11 @@ export function buildStructuredWhatsAppBookingMessage(
     `التاريخ: ${formatReadableDate(data.tripDate)}`,
     `الوقت: ${formatReadableTime(data.tripTime)}`
   );
+
+  const additionalStops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
+  if (additionalStops.length) {
+    lines.push(`المحطات الإضافية بالترتيب: ${additionalStops.join(' ← ')}`);
+  }
 
   if (shouldShowAirportFlightFields(data.tripType)) {
     const airline = sanitizeText(data.airline);
