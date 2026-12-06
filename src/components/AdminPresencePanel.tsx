@@ -65,9 +65,9 @@ export const AdminPresencePanel: React.FC = () => {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-white">المستخدمون المتصلون</h2>
-          <p className="mt-1 text-sm text-zinc-400">حالة الحسابات النشطة والضيوف، دون جمع الموقع الجغرافي أو بيانات الجهاز</p>
+          <p className="mt-1 text-sm text-zinc-400">تحديث كل دقيقة؛ ويُعد الحساب غير متصل بعد 3 دقائق بلا نبض. لا نجمع الموقع الجغرافي أو بيانات الجهاز.</p>
         </div>
-        <span className="rounded-xl border border-white/10 bg-[#1b1b1b] px-3 py-2 text-xs text-[#DFC89B]">{withStatus.length} مستخدم</span>
+        <span className="rounded-xl border border-white/10 bg-[#1b1b1b] px-3 py-2 text-xs text-[#DFC89B]">{withStatus.length} مستخدم · حد أقصى 200</span>
       </header>
 
       <div className="grid grid-cols-2 gap-2">
