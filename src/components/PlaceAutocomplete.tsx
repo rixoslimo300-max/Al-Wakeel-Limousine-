@@ -12,6 +12,7 @@ interface PlaceAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   onCityChange?: (city: string) => void;
+  resolvedCity?: string;
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
@@ -26,6 +27,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   value,
   onChange,
   onCityChange,
+  resolvedCity = '',
   pricingRules,
   placeholder,
   className,
@@ -133,6 +135,12 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         }}
         className={className}
       />
+
+      {value.trim() && (
+        <p className={`mt-1.5 text-[10px] ${resolvedCity ? 'text-emerald-300/90' : 'text-[#B7B7B7]/80'}`}>
+          {resolvedCity ? `تم تحديد المدينة تلقائيًا: ${resolvedCity}` : 'اختر العنوان من نتائج البحث لتحديد المدينة بدقة'}
+        </p>
+      )}
 
       {showPanel && (
         <div
