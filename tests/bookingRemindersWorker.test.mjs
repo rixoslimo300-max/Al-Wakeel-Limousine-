@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildFcmTokenIndex } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, isPushDeliveryComplete } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -33,4 +33,12 @@ test('buildFcmTokenIndex ignores documents without a valid user or device token'
 
 test('buildFcmTokenIndex returns an empty index for an empty token collection', () => {
   assert.equal(buildFcmTokenIndex([]).size, 0);
+});
+
+test('push delivery is complete only when every registered device accepts the message', () => {
+  assert.equal(isPushDeliveryComplete({ targets: 2, sent: 2 }), true);
+  assert.equal(isPushDeliveryComplete({ targets: 2, sent: 1 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 2, sent: 0 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 1, sent: 2 }), false);
 });
