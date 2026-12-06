@@ -1339,22 +1339,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
                   {(formData.pickupCity || formData.dropoffCity) && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-[#C9A96B]/20 bg-black/20 px-3 py-2 text-xs" role="status" aria-live="polite">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C9A96B]" />
-                      {formData.pickupCity && formData.dropoffCity ? (
-                        <span className="text-[#E6D4AE]">
-                          {formData.pickupCity === formData.dropoffCity
-                            ? `رحلة داخل مدينة ${formData.pickupCity}`
-                            : `تم فهم المسار: ${formData.pickupCity} ← ${formData.dropoffCity}`}
-                        </span>
-                      ) : (
-                        <span className="text-[#B7B7B7]">
-                          {formData.pickupCity
-                            ? `مدينة الانطلاق: ${formData.pickupCity} — اختر الوجهة من نتائج البحث لتحديد مدينتها`
-                            : `مدينة الوجهة: ${formData.dropoffCity} — اختر نقطة التحرك من نتائج البحث لتحديد مدينتها`}
-                        </span>
-                      )}
-                    </div>
+                    <p className="mt-2 text-xs text-[#E6D4AE]" role="status">
+                      {formData.pickupCity && formData.dropoffCity
+                        ? (formData.pickupCity === formData.dropoffCity
+                          ? `رحلة داخل مدينة ${formData.pickupCity}`
+                          : `المسار بين ${formData.pickupCity} و${formData.dropoffCity}`)
+                        : `المدينة المحددة: ${formData.pickupCity || formData.dropoffCity}`}
+                    </p>
                   )}
                   {(formData.tripDate || formData.tripTime) && (
                     <div className="aw-journey-schedule">
