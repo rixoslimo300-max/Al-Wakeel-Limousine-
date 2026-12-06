@@ -1,4 +1,7 @@
 import type { User } from 'firebase/auth';
+import { hasSyncedAccount, markAccountSynced, clearSyncedAccountCache } from './syncedAccountCache';
+export { clearSyncedAccountCache } from './syncedAccountCache';
+export { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from './notificationPresentation';
 import {
   collection,
   db,
@@ -256,11 +259,9 @@ export function validateNotificationDraft(input: {
   return { valid: true };
 }
 
-const syncedAccountUids = new Set<string>();
-
 export async function syncAuthenticatedCustomerAccount(user: User | null): Promise<void> {
   if (!user || user.isAnonymous) return;
-  if (syncedAccountUids.has(user.uid)) return;
+  if (hasSyncedAccount(user.uid)) return;
 
   const displayName = (user.displayName || user.email?.split('@')[0] || 'عميل الوكيل')
     .trim()
@@ -277,16 +278,12 @@ export async function syncAuthenticatedCustomerAccount(user: User | null): Promi
 
   try {
     await setDoc(doc(db, 'customers', user.uid), payload, { merge: true });
-    syncedAccountUids.add(user.uid);
+    markAccountSynced(user.uid);
   } catch (error) {
     if (!isOfflineOrNetworkError(error)) {
       console.warn('Customer profile account sync deferred:', error);
     }
   }
-}
-
-export function clearSyncedAccountCache(): void {
-  syncedAccountUids.clear();
 }
 
 export async function updateBookingAndDispatchNotification(params: {
