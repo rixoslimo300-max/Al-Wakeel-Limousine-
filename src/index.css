@@ -1757,3 +1757,44 @@ input[type="submit"] {
   .aw-booking-stage { animation: none !important; }
   .luxury-card-surface, .aw-editorial-card { transition: none !important; }
 }
+
+/* Premium booking experience v2 — clear hierarchy, route confidence and tactile controls */
+.aw-booking-progress{padding:14px;border:1px solid rgba(220,196,148,.16);border-radius:20px;background:linear-gradient(145deg,rgba(42,45,44,.92),rgba(25,27,27,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.16)}
+.aw-booking-progress .aw-booking-step{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px!important;position:relative;overflow:hidden}
+.aw-booking-progress .aw-step-index{width:25px;height:25px;display:inline-flex;flex:0 0 25px;align-items:center;justify-content:center;border-radius:50%;font-size:10px;font-weight:800;background:rgba(0,0,0,.16);border:1px solid currentColor}
+.aw-booking-progress .aw-booking-step[aria-current="step"] .aw-step-index{background:rgba(20,20,18,.12);border-color:rgba(20,20,18,.28)}
+.aw-booking-progress .aw-step-label{min-width:0}
+.aw-booking-progress [role="progressbar"]{height:4px!important;border-radius:99px;background:rgba(255,255,255,.075)!important}
+.aw-booking-progress [role="progressbar"]>div{border-radius:inherit;background:linear-gradient(90deg,#9F7A43,#E7D3A6 48%,#C9A96B)!important;box-shadow:0 0 12px rgba(201,169,107,.34)}
+.aw-booking-journey-strip{display:flex;align-items:stretch;justify-content:space-between;gap:18px;padding:17px 18px;border:1px solid rgba(220,196,148,.24);border-radius:19px;background:radial-gradient(ellipse at 92% 0%,rgba(201,169,107,.12),transparent 48%),linear-gradient(135deg,#292C2B 0%,#202322 58%,#191C1B 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 12px 28px rgba(0,0,0,.17)}
+.aw-journey-route{display:flex;align-items:stretch;gap:12px;min-width:0;flex:1}
+.aw-journey-markers{width:14px;flex:0 0 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 0}
+.aw-journey-origin-dot{width:9px;height:9px;border-radius:50%;border:2px solid #E2C995;background:#242725;box-shadow:0 0 0 3px rgba(201,169,107,.10)}
+.aw-journey-connector{width:1px;flex:1;min-height:14px;margin:4px 0;background:linear-gradient(180deg,rgba(226,201,149,.8),rgba(226,201,149,.24))}
+.aw-journey-destination-dot{width:9px;height:9px;border-radius:2px;background:linear-gradient(145deg,#E7D3A6,#B58B4E);box-shadow:0 0 0 3px rgba(201,169,107,.10)}
+.aw-journey-stops{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
+.aw-journey-stop{display:flex;flex-direction:column;gap:3px;min-width:0}
+.aw-journey-stop>span{color:#B9AD92;font-size:10px;font-weight:700;letter-spacing:.04em}
+.aw-journey-stop>strong{color:#F5F2E9;font-size:13px;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
+.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:11px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
+.aw-journey-schedule svg{color:#D8B979}
+.aw-journey-schedule-divider{height:15px;width:1px;background:rgba(220,196,148,.28);margin:0 2px}
+.aw-trip-type-option{min-height:54px!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.aw-trip-type-option:hover{transform:translateY(-1px);border-color:rgba(226,201,149,.62)!important}
+.aw-booking-route-fields>div{padding:14px;border-radius:17px;border:1px solid rgba(220,196,148,.12);background:rgba(14,16,15,.26);min-width:0}
+.aw-booking-route-fields input,.aw-booking-route-fields [role="combobox"]{box-shadow:inset 0 1px 2px rgba(0,0,0,.24)}
+.aw-service-tier-card{min-height:168px;background:linear-gradient(145deg,#292C2C 0%,#202222 70%,#191B1B 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 9px 22px rgba(0,0,0,.15)}
+.aw-service-tier-card:hover{transform:translateY(-3px);border-color:rgba(226,201,149,.72)!important;box-shadow:0 16px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.aw-service-tier-card:focus-visible,.aw-trip-type-option:focus-visible,.aw-booking-progress .aw-booking-step:focus-visible{outline:2px solid #E2C995!important;outline-offset:3px}
+@media(max-width:639px){
+.aw-booking-progress{padding:10px;border-radius:16px}
+.aw-booking-progress .aw-booking-step{gap:5px;flex-direction:column;min-height:58px!important;padding:7px 3px!important}
+.aw-booking-progress .aw-step-index{width:22px;height:22px;flex-basis:22px;font-size:9px}
+.aw-booking-progress .aw-step-label{font-size:10px}
+.aw-booking-journey-strip{flex-direction:column;gap:12px;padding:14px}
+.aw-journey-route{min-height:74px}
+.aw-journey-schedule{align-self:stretch;justify-content:center;white-space:normal}
+.aw-booking-route-fields>div{padding:12px}
+.aw-service-tier-card{min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){.aw-service-tier-card,.aw-trip-type-option{transition:none!important}.aw-service-tier-card:hover,.aw-trip-type-option:hover{transform:none!important}}
