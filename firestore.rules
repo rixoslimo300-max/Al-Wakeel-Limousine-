@@ -16,8 +16,8 @@ service cloud.firestore {
     // Admin roles are stored by UID and can only be managed by this owner.
     function isSuperAdmin() {
       return isAuthenticated() &&
-        request.auth.token.email == 'eyad.marine30@gmail.com' &&
-        request.auth.token.email_verified == true;
+        request.auth.token.get('email', '') == 'eyad.marine30@gmail.com' &&
+        request.auth.token.get('email_verified', false) == true;
     }
 
     // Backward-compatible owner-only alias for legacy paths not yet migrated.
@@ -29,8 +29,8 @@ service cloud.firestore {
       return isAuthenticated() &&
         exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.active == true &&
-        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.email == request.auth.token.email &&
-        request.auth.token.email_verified == true;
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.email == request.auth.token.get('email', '') &&
+        request.auth.token.get('email_verified', false) == true;
     }
 
     function hasPermission(permission) {
