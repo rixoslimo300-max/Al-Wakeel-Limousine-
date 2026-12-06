@@ -29,7 +29,7 @@ function assertBudget(label, file, rawLimitKiB, gzipLimitKiB) {
 }
 
 const mainJs = findEntry(/<script[^>]*type="module"[^>]*src="([^"]+)"/, 'JavaScript');
-const mainCss = findEntry(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/, 'stylesheet');
+const mainCss = findEntry(/<link[^>]*rel="stylesheet"[^>]*href="(\/assets\/[^\"]+\.css)"/, 'local stylesheet');
 assertBudget('main entry JS', mainJs, 600, 170);
 assertBudget('main entry CSS', mainCss, 150, 25);
 
@@ -39,6 +39,7 @@ function findChunk(prefix) {
   return join(dist, 'assets', name);
 }
 
+assertBudget('deferred Firebase Auth', findChunk('firebaseAuth-'), 100, 35);
 assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
 assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
 
