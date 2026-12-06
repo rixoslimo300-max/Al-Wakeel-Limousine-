@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { onIdTokenChanged, User } from 'firebase/auth';
-import { auth } from '../lib/firebaseAuth';
+import type { User } from 'firebase/auth';
 import { clearSyncedAccountCache } from '../lib/syncedAccountCache';
 import type { UserNotification } from '../types';
 
@@ -72,29 +71,56 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const isRegisteredUser = Boolean(user && !user.isAnonymous);
 
   useEffect(() => {
-    const unsubscribe = onIdTokenChanged(auth, (currentUser) => {
-      const nextUid = currentUser ? currentUser.uid : null;
-      if (activeUidRef.current !== nextUid) {
-        activeUidRef.current = nextUid;
-        initialSnapshotDoneRef.current = false;
-        knownIdsRef.current = new Set();
-        setNotifications([]);
-        setLatestLiveNotification(null);
-        setError(null);
-      }
-      if (!currentUser) {
-        clearSyncedAccountCache();
-      }
-      setUser(currentUser);
-      if (currentUser && !currentUser.isAnonymous) {
-        void import('../lib/notifications')
-          .then(({ syncAuthenticatedCustomerAccount }) => syncAuthenticatedCustomerAccount(currentUser))
-          .catch((syncError: unknown) => {
-            console.warn('Customer profile account sync deferred:', syncError);
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    void Promise.all([
+      import('../lib/firebaseAuth'),
+      import('firebase/auth'),
+    ]).then(([firebaseAuth, authSdk]) => {
+      if (!active) return;
+      const { auth } = firebaseAuth;
+      setUser(auth.currentUser);
+      unsubscribe = authSdk.onIdTokenChanged(auth, (currentUser) => {
+        if (!active) return;
+        const nextUid = currentUser ? currentUser.uid : null;
+        if (activeUidRef.current !== nextUid) {
+          activeUidRef.current = nextUid;
+          initialSnapshotDoneRef.current = false;
+          knownIdsRef.current = new Set();
+          setNotifications([]);
+          setLatestLiveNotification(null);
+          setError(null);
+        }
+        if (!currentUser) {
+          clearSyncedAccountCache();
+        }
+        setUser(currentUser);
+        if (currentUser && !currentUser.isAnonymous) {
+          void import('../lib/notifications')
+            .then(({ syncAuthenticatedCustomerAccount }) => syncAuthenticatedCustomerAccount(currentUser))
+            .catch((syncError: unknown) => {
+              console.warn('Customer profile account sync deferred:', syncError);
+            });
+          void currentUser.reload().then(() => {
+            if (active && auth.currentUser?.uid === currentUser.uid) {
+              setUser(auth.currentUser || currentUser);
+            }
+          }).catch((reloadError: unknown) => {
+            console.warn('Could not refresh authenticated profile; using cached user data.', reloadError);
           });
-      }
+        }
+      });
+    }).catch((authLoadError: unknown) => {
+      if (!active) return;
+      setError('تعذر تهيئة جلسة الحساب حاليًا. أعد تحميل التطبيق إذا استمرت المشكلة.');
+      console.error('Firebase Auth could not be loaded:', authLoadError);
     });
-    return () => unsubscribe();
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {
