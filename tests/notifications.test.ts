@@ -371,6 +371,12 @@ test('creates the initial customer booking push queue item and runs it through t
 });
 
 
+test('keeps the admin message-center customer directory live as booking profiles are created', () => {
+  const panel = readFileSync(join(process.cwd(), 'src/components/AdminMessagesPanel.tsx'), 'utf8');
+  assert.match(panel, /onSnapshot\(\s*collection\(db, 'customers'\)/);
+  assert.doesNotMatch(panel, /getDocs\(collection\(db, 'customers'\)\)/);
+});
+
 test('syncs every authenticated customer profile into the admin message-center directory', () => {
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
   const notifications = readFileSync(join(process.cwd(), 'src/lib/notifications.ts'), 'utf8');
