@@ -38,6 +38,20 @@ test('resolves Tahrir Square from Cairo geocoder locality evidence', () => {
   );
 });
 
+test('structured Cairo locality wins over a street name containing Alexandria', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Cairo', state: 'Cairo Governorate', address: 'Alexandria Street, Cairo, Egypt' }),
+    'القاهرة'
+  );
+});
+
+test('keeps Borg El Arab distinct from Alexandria city', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Borg El Arab', state: 'Alexandria Governorate', address: 'Borg El Arab, Egypt' }),
+    'برج العرب'
+  );
+});
+
 test('does not invent a city when the geocoder provides no recognized locality', () => {
   assert.equal(
     inferEgyptianCityLabel({ city: 'Unknown District', state: '', address: 'Unknown District, Egypt' }),
