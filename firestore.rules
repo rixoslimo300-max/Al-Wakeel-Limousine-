@@ -412,7 +412,7 @@ service cloud.firestore {
         data.id == mediaId && data.id is string && data.id.size() <= 128 &&
         data.title is string && data.title.size() > 0 && data.title.size() <= 120 &&
         data.url is string && data.url.size() > 0 && data.url.size() <= 2048 &&
-        (data.url.matches('https://.*') || data.url.matches('/assets/.*') || data.url.matches('/images/.*')) &&
+        (data.url.matches('https://[^/]+/.*') || data.url.matches('/assets/.*') || data.url.matches('/images/.*')) &&
         data.altText is string && data.altText.size() > 0 && data.altText.size() <= 180 &&
         data.category in ['logo', 'vehicle', 'service', 'banner', 'icon', 'other'] &&
         data.active is bool &&
