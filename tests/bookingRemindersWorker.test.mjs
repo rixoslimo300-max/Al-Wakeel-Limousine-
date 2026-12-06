@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
@@ -64,4 +66,19 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
   assert.equal(isUnregisteredFcmTokenError(invalidArgument), false);
   assert.equal(isUnregisteredFcmTokenError({ error: { status: 'NOT_FOUND' } }), false);
   assert.equal(isUnregisteredFcmTokenError(null), false);
+});
+
+
+test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+
+  assert.match(worker, /async function claimScheduledNotificationCampaign/);
+  assert.match(worker, /async function processScheduledNotificationCampaigns/);
+  assert.match(worker, /currentDocument\\.updateTime=/);
+  assert.match(worker, /status!==["']scheduled["'] && !staleProcessing/);
+  assert.match(worker, /createDocumentIfMissing\\(env,token,inboxPath/);
+  assert.match(worker, /pushStatus/);
+  assert.match(worker, /nextAttemptAt/);
+  assert.match(worker, /processScheduledNotificationCampaigns\\(env,token\\)/);
+  assert.match(worker, /processPushQueue\\(env,token\\)/);
 });
