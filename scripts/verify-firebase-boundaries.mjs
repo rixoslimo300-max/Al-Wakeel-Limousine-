@@ -10,6 +10,10 @@ const facade = read('../src/lib/firebase.ts');
 const messaging = read('../src/lib/firebaseMessaging.ts');
 const googleAuth = read('../src/lib/googleAuth.ts');
 const pushControl = read('../src/components/PushNotificationControl.tsx');
+const notificationContext = read('../src/contexts/NotificationContext.tsx');
+const notificationCenter = read('../src/components/NotificationCenter.tsx');
+const navbar = read('../src/components/Navbar.tsx');
+const messagingCore = read('../src/lib/firebaseMessagingCore.ts');
 
 assert.doesNotMatch(app, /firebase\/(?:auth|firestore)/, 'Firebase app core must not import Auth or Firestore');
 assert.doesNotMatch(auth, /firebase\/firestore|firebaseFirestore/, 'Firebase Auth module must not depend on Firestore');
@@ -25,6 +29,12 @@ assert.doesNotMatch(pushControl, /from ['"]\.\.\/lib\/firebase['"]/, 'Push UI mu
 assert.match(messaging, /from ['"]\.\/firebaseAuth['"]/, 'Messaging must use the shared Auth instance');
 assert.match(messaging, /from ['"]\.\/firebaseFirestore['"]/, 'Messaging must use the shared Firestore instance');
 assert.doesNotMatch(messaging, /from ['"]\.\/firebase['"]/, 'Messaging must not import the compatibility facade');
+assert.doesNotMatch(messagingCore, /firebase\/(?:auth|firestore)|firebaseFirestore/, 'Foreground messaging transport must not depend on Auth or Firestore');
+assert.doesNotMatch(notificationContext, /from ['"][^'"]*(?:firebaseFirestore|lib\/notifications)['"]/, 'Global notification context must defer Firestore-backed notification code');
+assert.match(notificationContext, /import\(['"]\.\.\/lib\/notifications['"]\)/, 'Notification context must load notification operations on demand');
+assert.match(notificationCenter, /from ['"]\.\.\/lib\/notificationPresentation['"]/, 'Notification UI must use presentation-only helpers');
+assert.doesNotMatch(notificationCenter, /from ['"]\.\.\/lib\/notifications['"]/, 'Notification UI must not pull Firestore-backed operations into the shell');
+assert.doesNotMatch(navbar, /from ['"]\.\.\/lib\/(?:firebase|notifications)['"]/, 'Navbar must not statically import Firebase facade or Firestore-backed notification operations');
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
