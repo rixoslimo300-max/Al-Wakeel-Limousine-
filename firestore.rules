@@ -414,7 +414,7 @@ service cloud.firestore {
         data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
         data.intro is string && data.intro.size() <= 2000 &&
         data.seo is string && data.seo.size() <= 320 &&
-        data.sections is list && data.sections.size() <= 20 &&
+        data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 20 &&
         data.published is bool &&
         data.updatedAt is string && data.updatedAt.size() <= 40 &&
         data.updatedByUid == request.auth.uid;
@@ -429,7 +429,7 @@ service cloud.firestore {
         data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
         data.intro is string && data.intro.size() <= 2000 &&
         data.seo is string && data.seo.size() <= 320 &&
-        data.sections is list && data.sections.size() <= 20 &&
+        data.sections is list && data.sections.size() >= 1 && data.sections.size() <= 20 &&
         data.published == true &&
         data.updatedAt is string && data.updatedAt.size() <= 40;
     }
