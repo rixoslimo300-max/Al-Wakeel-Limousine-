@@ -745,11 +745,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       emailVerified: auth.currentUser?.emailVerified === true,
       updatedAt: createdAt,
     });
-    try {
-      await setDoc(doc(db, 'customers', customerId), customerProfile, { merge: true });
-    } catch (error) {
-      console.warn('Booking saved, but customer directory sync failed:', error);
-    }
+    void setDoc(doc(db, 'customers', customerId), customerProfile, { merge: true })
+      .catch((error) => {
+        console.warn('Booking saved, but customer directory sync failed:', error);
+      });
 
     const notificationId = `booking_received_${bookingId}`;
     const notificationBody = mode === 'daily_rental'
