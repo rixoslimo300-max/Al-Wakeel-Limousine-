@@ -14,7 +14,8 @@ import {
   Users,
   XCircle,
 } from 'lucide-react';
-import { auth, collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebase';
+import { auth } from '../lib/firebaseAuth';
+import { collection, db, doc, getDocs, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebaseFirestore';
 import {
   dispatchAdminNotificationCampaign,
   formatNotificationDateTime,
