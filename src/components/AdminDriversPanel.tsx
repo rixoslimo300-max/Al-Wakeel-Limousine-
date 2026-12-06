@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType, isOfflineOrNetworkError } from '../lib/firebase';
+import { db, collection, deleteDoc, doc, onSnapshot, setDoc, handleFirestoreError, OperationType, isOfflineOrNetworkError } from '../lib/firebaseFirestore';
 import type { Driver } from '../types';
 import { Plus, Save, Trash2, X, Users, Search } from 'lucide-react';
 

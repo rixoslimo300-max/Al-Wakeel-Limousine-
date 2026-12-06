@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver, FleetVehicle, BookingOperation, PaymentStatus } from '../types';
+import { auth } from '../lib/firebaseAuth';
 import {
   db,
-  auth,
   collection,
   updateDoc,
   setDoc,
@@ -16,7 +16,7 @@ import {
   OperationType,
   handleFirestoreError,
   isOfflineOrNetworkError,
-} from '../lib/firebase';
+} from '../lib/firebaseFirestore';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { Wrench, Plus, Trash2, WifiOff, Edit3, Car, ShieldAlert } from 'lucide-react';
 import { SafeImage } from './SafeImage';

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, UserPlus, Save, Power, RefreshCw } from 'lucide-react';
-import { auth, db, collection, doc, onSnapshot, setDoc, updateDoc } from '../lib/firebase';
+import { auth } from '../lib/firebaseAuth';
+import { db, collection, doc, onSnapshot, setDoc, updateDoc } from '../lib/firebaseFirestore';
 
 type AdminRole = 'manager' | 'operations' | 'content_editor' | 'viewer';
 type AdminRecord = {

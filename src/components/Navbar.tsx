@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
-import { auth, signOut } from '../lib/firebase';
-import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
-import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
-import { syncAuthenticatedCustomerAccount } from '../lib/notifications';
+
+
+type GoogleAuthModule = typeof import('../lib/googleAuth');
 
 interface NavbarProps {
   activeTab: string;
@@ -27,8 +26,10 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onOpenBooking }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
+  const [googleAuthReady, setGoogleAuthReady] = useState(false);
+  const googleAuthModuleRef = useRef<GoogleAuthModule | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
@@ -36,7 +37,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { unreadCount } = useNotifications();
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 12);
@@ -46,56 +46,37 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!active) return;
-      setAvatarError(false);
-
-      if (!currentUser) {
-        setUser(null);
-        return;
-      }
-
-      // Firebase may restore the authenticated session before refreshed profile
-      // fields are available. Reload the user, then read the latest auth instance.
-      try {
-        await currentUser.reload();
-      } catch (error) {
-        console.warn('Could not refresh Google profile; using cached user data.', error);
-      }
-
-      if (!active) return;
-      const refreshedUser = auth.currentUser || currentUser;
-      setUser(refreshedUser);
-      // Keep the customer directory in sync for every signed-in account so
-      // administrators can target registered customers from the message center.
-      void syncAuthenticatedCustomerAccount(refreshedUser);
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
+    setAvatarError(false);
+  }, [user?.uid, user?.photoURL]);
 
   useEffect(() => {
     let active = true;
-    void authRedirectResult.then(({ error }) => {
-      if (!active || !error) return;
-      const code = (error as { code?: string })?.code || '';
-      if (code === 'auth/credential-already-in-use' ||
-          code === 'auth/email-already-in-use' ||
-          code === 'auth/account-exists-with-different-credential') {
-        setAuthConflictOpen(true);
-        return;
-      }
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      console.error('Google redirect authentication error:', error);
-      const message = code === 'auth/unauthorized-domain'
-        ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
-        : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
-      setAuthNotice(message);
-      setTimeout(() => setAuthNotice(null), 8000);
-    });
+    void import('../lib/googleAuth')
+      .then((googleAuthModule) => {
+        googleAuthModuleRef.current = googleAuthModule;
+        setGoogleAuthReady(true);
+        return googleAuthModule.authRedirectResult;
+      })
+      .then(({ error }) => {
+        if (!active || !error) return;
+        const code = (error as { code?: string })?.code || '';
+        if (code === 'auth/credential-already-in-use' ||
+            code === 'auth/email-already-in-use' ||
+            code === 'auth/account-exists-with-different-credential') {
+          setAuthConflictOpen(true);
+          return;
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+        console.error('Google redirect authentication error:', error);
+        const message = code === 'auth/unauthorized-domain'
+          ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
+          : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
+        setAuthNotice(message);
+        setTimeout(() => setAuthNotice(null), 8000);
+      })
+      .catch((error: unknown) => {
+        if (active) console.warn('Google auth redirect result could not be checked:', error);
+      });
     return () => { active = false; };
   }, []);
 
@@ -161,7 +142,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const handleLogin = async () => {
     setAuthNotice(null);
     try {
-      await startGoogleLogin(true);
+      const googleAuthModule = googleAuthModuleRef.current;
+      if (!googleAuthModule) {
+        setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
+        return;
+      }
+      await googleAuthModule.startGoogleLogin(true);
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -191,7 +177,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAuthConflictOpen(false);
     setAuthNotice(null);
     try {
-      await switchToExistingGoogleAccount();
+      const googleAuthModule = googleAuthModuleRef.current;
+      if (!googleAuthModule) {
+        setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
+        return;
+      }
+      await googleAuthModule.switchToExistingGoogleAccount();
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -212,11 +203,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   };
 
   const handleLogout = async () => {
-    if (auth.currentUser?.isAnonymous) {
+    if (user?.isAnonymous) {
       return;
     }
     try {
       setNotificationsOpen(false);
+      const { auth, signOut } = await import('../lib/firebaseAuth');
       await signOut(auth);
       setMobileMenuOpen(false);
     } catch (error) {
@@ -397,8 +389,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <button
                   type="button"
                   onClick={handleLogin}
+                  disabled={!googleAuthReady}
                   aria-label={user?.isAnonymous ? 'ربط بحساب جوجل' : 'تسجيل الدخول'}
-                  className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap disabled:opacity-50"
                 >
                   {user?.isAnonymous ? (
                     <Link2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
@@ -605,7 +598,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <button
                 type="button"
                 onClick={handleSwitchToExistingGoogle}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4"
+                disabled={!googleAuthReady}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4 disabled:opacity-50"
               >
                 التبديل لحساب جوجل المسجل
               </button>
