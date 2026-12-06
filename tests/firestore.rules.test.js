@@ -70,6 +70,11 @@ const auditorDb = () =>
     email: "auditor@example.com",
     email_verified: true,
   }).firestore();
+const mediaManagerDb = () =>
+  testEnv.authenticatedContext("media-manager-uid", {
+    email: "media-manager@example.com",
+    email_verified: true,
+  }).firestore();
 const ownerWithEmailDb = () =>
   testEnv.authenticatedContext(OWNER_UID, {
     email: "customer@example.com",
@@ -1338,6 +1343,40 @@ describe("Private fleet and trip operations rules", () => {
     await assertSucceeds(setDoc(doc(managerDb(), "bookingOperations/booking-ops-private"), operation));
     await assertSucceeds(getDoc(doc(managerDb(), "bookingOperations/booking-ops-private")));
     await assertFails(getDoc(doc(ownerDb(), "bookingOperations/booking-ops-private")));
+  });
+
+  it("restricts media library references to media.manage and validates safe image URLs", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/media-manager-uid"), {
+        uid: "media-manager-uid", email: "media-manager@example.com", displayName: "Media Manager",
+        role: "content_editor", active: true, permissions: ["media.manage"],
+        createdAt: "2026-12-06T18:00:00.000Z", updatedAt: "2026-12-06T18:00:00.000Z",
+      });
+    });
+
+    const media = {
+      id: "asset-1", title: "Vehicle front image",
+      url: "https://images.example.com/vehicle-front.webp",
+      altText: "Black premium sedan front view", category: "vehicle", active: true,
+      createdAt: "2026-12-06T18:10:00.000Z", updatedAt: "2026-12-06T18:10:00.000Z",
+      createdByUid: "media-manager-uid",
+    };
+
+    await assertSucceeds(setDoc(doc(mediaManagerDb(), "mediaAssets", "asset-1"), media));
+    await assertSucceeds(getDocs(collection(mediaManagerDb(), "mediaAssets")));
+    await assertFails(getDocs(collection(ownerDb(), "mediaAssets")));
+    await assertFails(setDoc(doc(ownerDb(), "mediaAssets", "unauthorized"), {
+      ...media, id: "unauthorized", createdByUid: OWNER_UID,
+    }));
+    await assertFails(setDoc(doc(mediaManagerDb(), "mediaAssets", "unsafe"), {
+      ...media, id: "unsafe", url: "http://insecure.example.com/image.jpg",
+    }));
+    await assertSucceeds(setDoc(doc(mediaManagerDb(), "auditLogs/media-asset-audit"), {
+      action: "mediaAsset.created", entityType: "mediaAsset", entityId: "asset-1",
+      adminUid: "media-manager-uid", adminEmail: "media-manager@example.com",
+      summary: "Created a media asset reference", createdAt: "2026-12-06T18:10:00.000Z",
+    }));
+    await assertSucceeds(deleteDoc(doc(mediaManagerDb(), "mediaAssets", "asset-1")));
   });
 
   it("keeps content drafts private and exposes only published pages to public readers", async () => {
