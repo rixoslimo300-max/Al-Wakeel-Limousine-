@@ -170,3 +170,15 @@ test('scheduled cleanup removes expired cache records and preserves active recor
   assert.ok(await storage.get('place-result:active'));
   assert.ok(await storage.get(activeIndex));
 });
+
+
+test('allows the secondary Pages application origin for place search preflight', async () => {
+  const env = createEnvironment();
+  const response = await worker.fetch(new Request('https://place-search.test/places/search', {
+    method: 'OPTIONS',
+    headers: { origin: 'https://wakeel-limousine.pages.dev' },
+  }), env);
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), 'https://wakeel-limousine.pages.dev');
+});
