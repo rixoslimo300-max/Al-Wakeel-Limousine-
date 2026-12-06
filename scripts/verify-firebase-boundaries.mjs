@@ -24,8 +24,7 @@ assert.match(facade, /from ['"]\.\/firebaseAuth['"]/, 'Compatibility facade must
 assert.match(facade, /from ['"]\.\/firebaseFirestore['"]/, 'Compatibility facade must preserve Firestore exports');
 assert.match(googleAuth, /from ['"]\.\/firebaseAuth['"]/, 'Google auth flow must import Auth directly');
 assert.doesNotMatch(googleAuth, /from ['"]\.\/firebase['"]/, 'Google auth flow must not import the combined facade');
-assert.match(pushControl, /from ['"]\.\.\/lib\/firebaseAuth['"]/, 'Push UI auth observer must import Auth directly');
-assert.doesNotMatch(pushControl, /from ['"]\.\.\/lib\/firebase['"]/, 'Push UI must not pull the combined facade into its entry chunk');
+assert.doesNotMatch(pushControl, /from ['"]\.\.\/lib\/firebaseAuth['"]|from ['"]firebase\/auth['"]/, 'Push controls must consume the shared session context, not initialize Auth in the shell');
 assert.match(messaging, /from ['"]\.\/firebaseAuth['"]/, 'Messaging must use the shared Auth instance');
 assert.match(messaging, /from ['"]\.\/firebaseFirestore['"]/, 'Messaging must use the shared Firestore instance');
 assert.doesNotMatch(messaging, /from ['"]\.\/firebase['"]/, 'Messaging must not import the compatibility facade');
@@ -35,6 +34,10 @@ assert.match(notificationContext, /import\(['"]\.\.\/lib\/notifications['"]\)/, 
 assert.match(notificationCenter, /from ['"]\.\.\/lib\/notificationPresentation['"]/, 'Notification UI must use presentation-only helpers');
 assert.doesNotMatch(notificationCenter, /from ['"]\.\.\/lib\/notifications['"]/, 'Notification UI must not pull Firestore-backed operations into the shell');
 assert.doesNotMatch(navbar, /from ['"]\.\.\/lib\/(?:firebase|notifications)['"]/, 'Navbar must not statically import Firebase facade or Firestore-backed notification operations');
+assert.doesNotMatch(navbar, /from ['"]\.\.\/lib\/(?:firebaseAuth|googleAuth)['"]|from ['"]firebase\/auth['"]/, 'Navbar must defer Firebase Auth and Google OAuth runtime imports');
+assert.doesNotMatch(notificationContext, /import\s+\{[^}]*onIdTokenChanged/, 'Notification context must dynamically load the Firebase Auth observer');
+assert.match(notificationContext, /import\(['"]\.\.\/lib\/firebaseAuth['"]\)/, 'Notification context must defer Firebase Auth initialization');
+
 
 function walk(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
