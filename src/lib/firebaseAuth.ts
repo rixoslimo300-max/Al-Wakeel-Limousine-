@@ -3,7 +3,6 @@ import {
   onIdTokenChanged,
   GoogleAuthProvider,
   linkWithPopup,
-  onIdTokenChanged,
   signInAnonymously,
   signInWithPopup,
   signOut,
@@ -17,6 +16,7 @@ export const googleProvider = new GoogleAuthProvider();
 
 export {
   linkWithPopup,
+  onIdTokenChanged,
   signInAnonymously,
   signInWithPopup,
   signOut,
