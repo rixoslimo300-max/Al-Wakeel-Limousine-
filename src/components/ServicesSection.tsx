@@ -78,7 +78,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     key: spec.categoryKey,
     image: spec.heroImageUrl,
     alt: spec.heroImageAltAr,
-    capacityBadge: `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`, 
+    capacityBadge: `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`,
     headline: spec.cardHeadlineAr,
     summary: spec.cardSummaryAr,
   }));
@@ -244,7 +244,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                         }}
                         aria-label={copiedSlug === categorySlug ? 'تم نسخ رابط الفئة' : 'مشاركة الفئة'}
                         title={copiedSlug === categorySlug ? 'تم النسخ' : 'مشاركة الفئة'}
-                        className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-[#171717] hover:bg-[#303030] border border-[#C9A96B]/40 text-[#DFC89B] inline-flex items-center justify-center transition-colors"
+                        className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] border border-[#E8D2A8] text-[#101010] inline-flex items-center justify-center shadow-md transition-colors"
                       >
                         {copiedSlug === categorySlug ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                       </button>
