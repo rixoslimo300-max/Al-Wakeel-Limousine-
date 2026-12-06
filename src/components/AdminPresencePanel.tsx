@@ -43,7 +43,7 @@ export const AdminPresencePanel: React.FC = () => {
 
   const withStatus = useMemo(() => records.map((record) => {
     const age = now - Date.parse(record.lastSeenAt);
-    const online = Number.isFinite(age) && age >= 0 && age < 120_000;
+    const online = Number.isFinite(age) && age >= 0 && age < 180_000;
     return { ...record, online, label: online ? 'متصل الآن' : 'غير متصل' };
   }), [records, now]);
 
