@@ -34,7 +34,7 @@ const blank = {
 };
 
 const validMediaUrl = (value: string) =>
-  /^https:\/\//i.test(value.trim()) || /^\/(assets|images)\//i.test(value.trim());
+  /^https:\/\/[^/\s]+\/\S*$/i.test(value.trim()) || /^\/(assets|images)\/\S+$/i.test(value.trim());
 
 export const AdminMediaPanel: React.FC = () => {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
