@@ -17,8 +17,9 @@ export interface VerifiedFleetModel {
     | 'toyota-hiace-m55'
     | 'hyundai-elantra-cn7'
     | 'toyota-corolla'
-    | 'kia-grand-cerato';
-  modelYear: 2026 | 2027;
+    | 'kia-grand-cerato'
+    | 'jetour-x70';
+  modelYear: 2026 | 2027 | null;
   bookingVehicleCategoryId: 'vip-suv' | 'premium-minivan' | 'family-van' | 'hiace-van' | 'sedan-luxury';
   group: FleetGroupKey;
   nameAr: string;
@@ -82,8 +83,28 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#111317',
     descriptionAr:
       'سيارة SUV رياضية فاخرة باللون الأسود المعتمد ضمن أسطول الشركة، وتُخصَّص تشغيليًا وفق حدود السعة المعتمدة لفئة Premium.',
-    features: ['تصميم 2027 المحدث', 'حتى 3 ركاب و3 حقائب', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
+    features: ['تصميم رياضي حديث', 'حتى 3 ركاب و3 حقائب', 'عزل صوتي متطور', 'إضاءة LED نهارية'],
     imageUrl: kiaSportageImg,
+  },
+  {
+    id: 'jetour-x70',
+    modelYear: null,
+    bookingVehicleCategoryId: 'vip-suv',
+    group: 'suv-family',
+    nameAr: 'جيتور X70',
+    nameEn: 'Jetour X70',
+    passengers: 3,
+    luggage: 4,
+    colorConfirmed: true,
+    colorLabelAr: 'أسود',
+    colorLabelEn: 'Black',
+    colorSwatchHex: '#111317',
+    descriptionAr:
+      'بديل تشغيلي ضمن فئة Premium SUV، معتمد في مصفوفة التخصيص لرحلات حتى 3 ركاب و4 حقائب. سنة الموديل والصورة التمثيلية لم تُعتمدا بعد.',
+    features: ['حتى 3 ركاب و4 حقائب وفق مصفوفة التخصيص', 'لون أسود', 'فئة SUV', 'يخضع للتوافر وقت التنفيذ'],
+    imageUrl: '',
+    imageUnavailableReasonAr:
+      'لم تُعتمد بعد صورة مرجعية مستقلة أو سنة موديل لهذا الطراز؛ لذلك لا نعرض صورة أو سنة غير موثقة.',
   },
   {
     id: 'kia-carnival',
@@ -100,7 +121,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#111317',
     descriptionAr:
       'فئة «ميني فان بريميوم» المستقلة موديل 2027 باللون الأسود الفاخر، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
-    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'تسعير بعد مراجعة الرحلة', 'أبواب منزلقة فاخرة', 'سعر بعد مراجعة الرحلة'],
+    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'أبواب منزلقة فاخرة', 'مقصورة واسعة', 'سعر بعد مراجعة الرحلة'],
     imageUrl: kiaCarnivalImg,
   },
   {
@@ -118,7 +139,7 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
     colorSwatchHex: '#596069',
     descriptionAr:
       'مركبة Mini Van عائلية موديل 2027 باللون الفيراني (رمادي معدني)، ضمن السعة المعتمدة حتى 3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة.',
-    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'تكييف خلفي مستقل', 'تكييف خلفي مستقل', 'منافذ شحن متعددة'],
+    features: ['3 ركاب و5 حقائب أو 5 ركاب وحقيبة واحدة', 'تكييف خلفي مستقل', 'منافذ شحن متعددة', 'مساحة مرنة للأمتعة'],
     imageUrl: xpanderGray2027Img,
   },
   {

@@ -291,6 +291,8 @@ export const FLEET_DETAIL_GALLERIES: Record<VerifiedFleetModel['id'], VehicleGal
     },
   ],
   'kia-grand-cerato': [],
+  // Jetour X70 is registered for internal assignment; no approved photo assets are available yet.
+  'jetour-x70': [],
   'hyundai-elantra-cn7': [
     {
       category: 'hero',

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
@@ -97,6 +99,20 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   const elevenPassengers = allocateVehicleForTrip({ passengersCount: 11, luggageCount: 0 });
   assert.equal(elevenPassengers.exceedsStandardVehicles, true);
   assert.deepEqual(elevenPassengers.allowedCategories, []);
+});
+
+test('Jetour X70 is registered in the internal fleet without inventing a model year or image', () => {
+  // Read the catalogue as source text: importing it would eagerly load WebP assets in Node.
+  const fleetSource = readFileSync(join(process.cwd(), 'src/data/verifiedFleet.ts'), 'utf8');
+  const jetourEntry = fleetSource.match(/\{\s*id: 'jetour-x70',[\s\S]*?\n  \},/);
+  assert.ok(jetourEntry, 'Jetour X70 must have a verified-fleet catalogue entry');
+  assert.match(jetourEntry[0], /modelYear: null/);
+  assert.match(jetourEntry[0], /nameEn: 'Jetour X70'/);
+  assert.match(jetourEntry[0], /colorLabelAr: 'أسود'/);
+  assert.match(jetourEntry[0], /passengers: 3/);
+  assert.match(jetourEntry[0], /luggage: 4/);
+  assert.match(jetourEntry[0], /imageUrl: ''/);
+  assert.match(jetourEntry[0], /لم تُعتمد بعد/);
 });
 
 test('admin assignment pool filters Premium SUV models by the approved vehicle-specific capacity', () => {
