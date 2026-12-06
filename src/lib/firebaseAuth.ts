@@ -1,5 +1,6 @@
 import {
   getAuth,
+  connectAuthEmulator,
   onIdTokenChanged,
   GoogleAuthProvider,
   linkWithPopup,
@@ -12,6 +13,13 @@ import { app } from './firebaseApp';
 // Auth is isolated from Firestore so auth-only entry points do not pull
 // the database SDK into their dependency graph.
 export const auth = getAuth(app);
+
+// Emulator routing is deliberately opt-in AND development-only. A production
+// bundle can never be redirected to a local emulator by a public env flag.
+if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+}
+
 export const googleProvider = new GoogleAuthProvider();
 
 export {
