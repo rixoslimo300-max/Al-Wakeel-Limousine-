@@ -1438,16 +1438,19 @@ input[type="submit"] {
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 .aw-home-hero-actions button:hover { transform: translateY(-2px); }
-.aw-home-hero-primary {
-  color: #17130c; border: 1px solid #efd69f;
-  background: linear-gradient(135deg,#c9a96b,#f0d9a7 52%,#b58e4b);
-  box-shadow: 0 10px 28px rgba(0,0,0,.3), inset 0 1px rgba(255,255,255,.5);
-}
+.aw-home-hero-primary,
 .aw-home-hero-secondary {
-  color: #f4eee1; border: 1px solid rgba(216,185,120,.48);
-  background: rgba(22,22,22,.7); backdrop-filter: blur(12px);
+  color: #211A10;
+  border: 1px solid rgba(255,239,207,.88);
+  background: linear-gradient(180deg,#F0DFB9 0%,#D7BD8D 54%,#B89560 100%);
+  box-shadow:
+    0 4px 0 #80643E,
+    0 8px 17px rgba(0,0,0,.28),
+    inset 0 1px 0 rgba(255,255,255,.54),
+    inset 0 -1px 0 rgba(111,79,39,.20);
 }
-.aw-home-hero-secondary:hover { border-color: #d8b978; }
+.aw-home-hero-primary:hover,
+.aw-home-hero-secondary:hover { filter: brightness(1.045); }
 .aw-home-hero-proof {
   display: flex; align-items: center; gap: clamp(18px,3vw,38px);
   margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
@@ -1482,7 +1485,7 @@ input[type="submit"] {
 }
 @media (max-width: 430px) {
   .aw-home-hero { min-height: 700px; }
-  .aw-home-hero-inner { padding: 275px 19px 32px; }
+  .aw-home-hero-inner { padding: clamp(225px, 34svh, 275px) 19px 32px; }
   .aw-home-hero-brand { gap: 8px; font-size: 11px; margin-bottom: 22px; }
   .aw-home-hero-brand img { width: 29px; height: 29px; }
   .aw-home-hero-brand i { width: 20px; }
