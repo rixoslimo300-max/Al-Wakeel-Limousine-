@@ -1559,6 +1559,55 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   )}
 
+                  {(formData.tripType === 'رحلة خاصة أو سياحية' || formData.tripType === 'انتقال داخلي') && (
+                    <section className="aw-booking-occasion-card">
+                      <label className="aw-booking-occasion-toggle">
+                        <input
+                          type="checkbox"
+                          checked={formData.isSpecialOccasionBooking}
+                          onChange={(event) => {
+                            updateField('isSpecialOccasionBooking', event.target.checked);
+                            if (!event.target.checked) {
+                              updateField('occasionType', '');
+                              updateField('occasionDetails', '');
+                            }
+                          }}
+                          className="w-4 h-4 rounded accent-[#C9A96B] shrink-0"
+                        />
+                        <span className="min-w-0">
+                          <strong>الرحلة مرتبطة بمناسبة أو ترتيب خاص؟</strong>
+                          <small>أخبرنا بالتفاصيل لنجهّز الخدمة بالشكل المناسب</small>
+                        </span>
+                      </label>
+                      {formData.isSpecialOccasionBooking && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+                          <div>
+                            <label htmlFor="bk-occasion-type" className="block text-xs font-semibold text-[#DFC89B] mb-1.5">طبيعة المناسبة</label>
+                            <input
+                              id="bk-occasion-type"
+                              type="text"
+                              value={formData.occasionType}
+                              onChange={(event) => updateField('occasionType', event.target.value)}
+                              placeholder="حفل زفاف، مناسبة عائلية، جولة سياحية..."
+                              className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="bk-occasion-details" className="block text-xs font-semibold text-[#DFC89B] mb-1.5">تفاصيل إضافية</label>
+                            <input
+                              id="bk-occasion-details"
+                              type="text"
+                              value={formData.occasionDetails}
+                              onChange={(event) => updateField('occasionDetails', event.target.value)}
+                              placeholder="أي متطلبات أو تجهيزات خاصة"
+                              className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
                   {/* Return Trip Question: Revealed ONLY after core outbound details are complete */}
                   {coreOutboundReady && (
                     <div className="bg-[#101010]/85 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-4">
@@ -2175,26 +2224,40 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label htmlFor="bk-company" className="block font-label text-[#DFC89B] mb-1.5">
-                        اسم الشركة (اختياري)
-                      </label>
-                      <div className="relative">
-                        <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#9A9A96] pointer-events-none" />
+                    <div className="sm:col-span-2 aw-company-booking-card">
+                      <label className="aw-company-booking-toggle">
                         <input
-                          id="bk-company"
-                          type="text"
-                          autoComplete="organization"
-                          placeholder="في حال كان الحجز لشركة أو جهة عمل"
-                          value={formData.companyName}
-                          onChange={(e) => updateField('companyName', e.target.value)}
-                          className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                          type="checkbox"
+                          checked={formData.isCompanyBooking}
+                          onChange={(event) => {
+                            updateField('isCompanyBooking', event.target.checked);
+                            if (!event.target.checked) updateField('companyName', '');
+                          }}
+                          className="w-4 h-4 rounded accent-[#C9A96B] shrink-0"
                         />
-                      </div>
+                        <span>
+                          <strong>الحجز لصالح شركة أو جهة عمل</strong>
+                          <small>تفعيل الاختيار يضيف اسم الجهة إلى تفاصيل الطلب</small>
+                        </span>
+                      </label>
+                      {formData.isCompanyBooking && (
+                        <div className="relative mt-3">
+                          <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                          <input
+                            id="bk-company"
+                            type="text"
+                            autoComplete="organization"
+                            placeholder="اسم الشركة أو جهة العمل"
+                            value={formData.companyName}
+                            onChange={(event) => updateField('companyName', event.target.value)}
+                            className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor="bk-notes" className="block font-label text-[#DFC89B] mb-1.5">
+                      <label htmlFor="bk-notes"                      <label htmlFor="bk-notes" className="block font-label text-[#DFC89B] mb-1.5">
                         ملاحظات إضافية (اختياري)
                       </label>
                       <textarea
