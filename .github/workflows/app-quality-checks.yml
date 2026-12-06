@@ -44,6 +44,9 @@ jobs:
       - name: Run account-bound notification tests
         run: npm run test:notifications
 
+      - name: Run customer recipient directory tests
+        run: npm run test:customer-directory
+
       - name: Run booking reminder Worker unit tests
         run: npm run test:worker
 
