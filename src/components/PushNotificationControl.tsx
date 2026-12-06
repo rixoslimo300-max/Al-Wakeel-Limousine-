@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { auth } from '../lib/firebaseAuth';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const [user, setUser] = useState<User | null>(auth.currentUser);
