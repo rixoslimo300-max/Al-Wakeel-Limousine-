@@ -2053,6 +2053,83 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                       )}
 
+                      {formData.hasReturnTrip && pricingSummary.returnCapacity && (
+                        <section className="bg-[#101010] border border-[#C9A96B]/30 rounded-2xl p-4 space-y-3" aria-labelledby="bk-return-category-heading">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1">
+                              <h4 id="bk-return-category-heading" className="text-sm font-bold text-white">فئة خدمة رحلة العودة</h4>
+                              <p className="text-xs text-[#9A9A96] leading-relaxed">يمكنك تخصيص فئة مختلفة للعودة؛ وسيُعاد حساب سعرها وفق المسار وقواعد السعة المعتمدة.</p>
+                            </div>
+                            <button
+                              type="button"
+                              aria-pressed={formData.returnUseDifferentCategory}
+                              onClick={() => {
+                                if (formData.returnUseDifferentCategory) {
+                                  updateField('returnUseDifferentCategory', false);
+                                } else {
+                                  updateField('returnServiceCategory', formData.returnServiceCategory || pricingSummary.outboundCapacity?.effectiveCategory || null);
+                                  updateField('returnUseDifferentCategory', true);
+                                }
+                              }}
+                              className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
+                                formData.returnUseDifferentCategory
+                                  ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B]'
+                                  : 'bg-[#242424] text-[#DFC89B] border-[#C9A96B]/35 hover:border-[#C9A96B]'
+                              }`}
+                            >
+                              {formData.returnUseDifferentCategory ? 'استخدام فئة مستقلة' : 'نفس فئة الذهاب'}
+                            </button>
+                          </div>
+                          {formData.returnUseDifferentCategory && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {pricingSummary.returnCapacity.allowedCategories.map((categoryKey) => {
+                                const categoryMeta = SERVICE_CATEGORIES[categoryKey];
+                                const selectedReturnCategory =
+                                  formData.returnServiceCategory || pricingSummary.outboundCapacity?.effectiveCategory;
+                                const isSelected = selectedReturnCategory === categoryKey;
+                                const returnCategoryPrice = computeBookingPricingSummary(
+                                  {
+                                    ...formData,
+                                    returnUseDifferentCategory: true,
+                                    returnServiceCategory: categoryKey,
+                                  },
+                                  pricingRules
+                                ).returnPriceEgp;
+
+                                return (
+                                  <button
+                                    key={categoryKey}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => updateField('returnServiceCategory', categoryKey)}
+                                    className={`min-h-[76px] rounded-xl border p-3 text-right flex items-center justify-between gap-3 transition-colors ${
+                                      isSelected
+                                        ? 'bg-[#242424] border-[#C9A96B] ring-1 ring-[#C9A96B]/40'
+                                        : 'bg-[#171717] border-[#C9A96B]/20 hover:border-[#C9A96B]/60'
+                                    }`}
+                                  >
+                                    <span className="min-w-0">
+                                      <span className="block text-sm font-bold text-white">{categoryMeta.titleAr}</span>
+                                      <span dir="ltr" className="block text-[11px] text-[#C9A96B]">{categoryMeta.titleEn}</span>
+                                      <span className="block mt-1 text-[11px] text-[#9A9A96]">
+                                        {returnCategoryPrice !== null
+                                          ? `سعر العودة: ${returnCategoryPrice.toLocaleString('en-US')} ج.م`
+                                          : 'السعر بعد مراجعة تفاصيل العودة'}
+                                      </span>
+                                    </span>
+                                    <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${
+                                      isSelected ? 'bg-[#C9A96B] border-[#C9A96B] text-[#101010]' : 'border-[#C9A96B]/40 text-transparent'
+                                    }`}>
+                                      <Check className="w-3.5 h-3.5" />
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
+                      )}
+
                       {/* Single Representative Vehicle Visual (Auto-Allocated — Zero Customer Model Choice) */}
                       {pricingSummary.outboundAllocation && (
                         <div className="bg-[#101010] border border-[#C9A96B]/30 rounded-2xl overflow-hidden">
@@ -2332,6 +2409,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[#C9A96B] mx-1">←</span>{' '}
                             {formData.returnDropoffLocation}
                           </p>
+                          {pricingSummary.returnCapacity && (
+                            <p className="text-xs text-[#DFC89B]">
+                              فئة خدمة العودة: {SERVICE_CATEGORIES[pricingSummary.returnCapacity.effectiveCategory].fullLabelAr}
+                            </p>
+                          )}
                         </div>
                       )}
                     </div>
