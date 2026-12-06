@@ -1798,3 +1798,18 @@ input[type="submit"] {
 .aw-service-tier-card{min-height:150px}
 }
 @media(prefers-reduced-motion:reduce){.aw-service-tier-card,.aw-trip-type-option{transition:none!important}.aw-service-tier-card:hover,.aw-trip-type-option:hover{transform:none!important}}
+
+.aw-booking-occasion-card,.aw-company-booking-card{
+  padding:15px;border:1px solid rgba(220,196,148,.20);border-radius:17px;
+  background:linear-gradient(145deg,rgba(43,46,44,.88),rgba(25,28,27,.92));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+.aw-booking-occasion-toggle,.aw-company-booking-toggle{
+  display:flex;align-items:flex-start;gap:11px;cursor:pointer;min-height:28px;
+}
+.aw-booking-occasion-toggle input,.aw-company-booking-toggle input{margin-top:3px;accent-color:#C9A96B}
+.aw-booking-occasion-toggle span,.aw-company-booking-toggle span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.aw-booking-occasion-toggle strong,.aw-company-booking-toggle strong{font-size:13px;color:#F4F0E6;font-weight:750}
+.aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:11px;color:#B7B2A6;line-height:1.6}
+.aw-booking-occasion-card input[type="text"],.aw-company-booking-card input[type="text"]{transition:border-color .2s ease,box-shadow .2s ease}
+.aw-booking-occasion-card input[type="text"]:focus,.aw-company-booking-card input[type="text"]:focus{box-shadow:0 0 0 3px rgba(201,169,107,.10)}
