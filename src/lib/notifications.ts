@@ -9,7 +9,7 @@ import {
   setDoc,
   updateDoc,
   runTransaction,
-} from './firebase';
+} from './firebaseFirestore';
 import type {
   Booking,
   BookingStatus,
