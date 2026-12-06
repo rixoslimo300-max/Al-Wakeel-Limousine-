@@ -7,7 +7,7 @@ import {
   searchPlaces,
 } from '../lib/placeSearch';
 
-interface PlaceAutocompleteProps {
+export interface PlaceAutocompleteProps {
   id: string;
   value: string;
   onChange: (value: string) => void;
