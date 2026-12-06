@@ -27,7 +27,9 @@ import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAuditLogPanel } from './AdminAuditLogPanel';
 import { AdminMembersPanel } from './AdminMembersPanel';
 import { AdminPresencePanel } from './AdminPresencePanel';
-import { AdminContentPanel } from './AdminContentPanel';
+
+const AdminContentPanel = React.lazy(() => import('./AdminContentPanel').then((module) => ({ default: module.AdminContentPanel })));
+
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
@@ -1577,7 +1579,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
         {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} canReadBookings={canReadBookings} />}
         {activeTab === 'presence' && canReadPresence && <AdminPresencePanel />}
-        {activeTab === 'content' && canManageContent && <AdminContentPanel />}
+        {activeTab === 'content' && canManageContent && (
+          <React.Suspense fallback={<p className="rounded-xl border border-white/10 bg-[#1b1b1b] p-6 text-center text-sm text-zinc-400">جارٍ تحميل محرر المحتوى...</p>}>
+            <AdminContentPanel />
+          </React.Suspense>
+        )}
 
         {/* Tab 3: Internal Fleet Reference */}
         {activeTab === 'fleet' && isAdmin && (
