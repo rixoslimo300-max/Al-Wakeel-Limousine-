@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { auth } from '../lib/firebaseAuth';
-import { collection, db, doc, onSnapshot } from '../lib/firebaseFirestore';
+import { db, doc, onSnapshot } from '../lib/firebaseFirestore';
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { pageContent, policyDetails, type PolicyDetailSlug } from '../data/companyPageContent';
 import type { CompanyPageSlug } from './CompanyPage';
