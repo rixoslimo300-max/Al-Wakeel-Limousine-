@@ -2131,7 +2131,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   : 'bg-[#242424] text-[#DFC89B] border-[#C9A96B]/35 hover:border-[#C9A96B]'
                               }`}
                             >
-                              {formData.returnUseDifferentCategory ? 'استخدام فئة مستقلة' : 'نفس فئة الذهاب'}
+                              {formData.returnUseDifferentCategory ? 'العودة لنفس فئة الذهاب' : 'اختيار فئة مختلفة للعودة'}
                             </button>
                           </div>
                           {formData.returnUseDifferentCategory && (
