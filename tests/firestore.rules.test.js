@@ -868,6 +868,21 @@ describe("Super Admin controlled admin registry", () => {
     await assertFails(setDoc(doc(managerDb(), "auditLogs/booking-audit-denied"), {
       ...base, action: "booking.status_changed", entityType: "booking", entityId: "booking-1",
     }));
+
+    const auditorBase = {
+      adminUid: "auditor-uid", adminEmail: "auditor@example.com",
+      summary: "Attempted to forge an operational audit event",
+      createdAt: "2026-11-30T10:10:00.000Z",
+    };
+    await assertFails(setDoc(doc(auditorDb(), "auditLogs/forged-pricing-audit"), {
+      ...auditorBase, action: "pricingRule.updated", entityType: "pricingRule", entityId: "route-1",
+    }));
+    await assertFails(setDoc(doc(auditorDb(), "auditLogs/forged-content-audit"), {
+      ...auditorBase, action: "siteContent.updated", entityType: "siteContent", entityId: "home",
+    }));
+    await assertFails(setDoc(doc(auditorDb(), "auditLogs/forged-media-audit"), {
+      ...auditorBase, action: "mediaAsset.updated", entityType: "mediaAsset", entityId: "asset-1",
+    }));
     await assertFails(getDoc(doc(managerDb(), "auditLogs/pricing-audit")));
     await assertFails(updateDoc(doc(managerDb(), "auditLogs/driver-audit"), { summary: "tampered" }));
     await assertFails(deleteDoc(doc(managerDb(), "auditLogs/driver-audit")));

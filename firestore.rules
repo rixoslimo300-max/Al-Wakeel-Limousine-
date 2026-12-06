@@ -466,7 +466,6 @@ service cloud.firestore {
         (data.entityType == 'adminUser' && isSuperAdmin()) ||
         (data.entityType == 'siteContent' && hasPermission('content.manage')) ||
         (data.entityType == 'mediaAsset' && hasPermission('media.manage')) ||
-        (data.entityType != 'adminUser' && hasPermission('audit.write')) ||
         (data.entityType == 'message_campaign' && hasPermission('messages.send')) ||
         (data.entityType == 'booking' && hasPermission('bookings.manage')) ||
         (data.entityType == 'pricingRule' && hasPermission('pricing.manage')) ||
