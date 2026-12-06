@@ -2257,7 +2257,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label htmlFor="bk-notes"                      <label htmlFor="bk-notes" className="block font-label text-[#DFC89B] mb-1.5">
+                      <label htmlFor="bk-notes" className="block font-label text-[#DFC89B] mb-1.5">
                         ملاحظات إضافية (اختياري)
                       </label>
                       <textarea
