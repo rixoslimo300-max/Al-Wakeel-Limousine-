@@ -118,8 +118,8 @@ export const AdminContentPanel: React.FC = () => {
       setError('تعذر تحديد هوية المسؤول. أعد تسجيل الدخول ثم حاول مرة أخرى.');
       return;
     }
-    if (!form.title.trim() || !form.intro.trim() || form.sections.length > 20) {
-      setError('العنوان والمقدمة مطلوبان، والحد الأقصى 20 قسمًا.');
+    if (!form.title.trim() || !form.intro.trim() || form.sections.length < 1 || form.sections.length > 20) {
+      setError('العنوان والمقدمة مطلوبان، ويجب أن تحتوي الصفحة على قسم واحد على الأقل وبحد أقصى 20 قسمًا.');
       return;
     }
     if (form.sections.some((section) => !section.heading.trim() || !section.body.trim())) {
