@@ -1,6 +1,7 @@
 import {
   getFirestore,
   initializeFirestore,
+  connectFirestoreEmulator,
   persistentLocalCache,
   persistentMultipleTabManager,
   doc,
@@ -25,8 +26,7 @@ import { auth } from './firebaseAuth';
 import { app } from './firebaseApp';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-// Preserve the existing database ID, persistent multi-tab cache and
-// long-polling fallback exactly; this is a module-boundary change only.
+// Preserve the production database ID, cache, fallback and network handling.
 setLogLevel('silent');
 
 function createFirestoreInstance(): Firestore {
@@ -48,6 +48,11 @@ function createFirestoreInstance(): Firestore {
 
 export const db = createFirestoreInstance();
 
+// Emulator routing is opt-in and development-only; never activated in production.
+if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
+
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -68,7 +73,7 @@ export interface FirestoreErrorInfo {
     isAnonymous?: boolean | null;
     tenantId?: string | null;
     providerInfo?: {
-      providerId?: string | null;
+      providerId?: string;
       email?: string | null;
     }[];
   };
@@ -115,21 +120,13 @@ export function handleFirestoreError(
 }
 
 if (typeof window !== 'undefined') {
-  if (!navigator.onLine) {
-    disableNetwork(db).catch(() => {});
-  }
-  window.addEventListener('offline', () => {
-    disableNetwork(db).catch(() => {});
-  });
-  window.addEventListener('online', () => {
-    enableNetwork(db).catch(() => {});
-  });
+  if (!navigator.onLine) disableNetwork(db).catch(() => {});
+  window.addEventListener('offline', () => disableNetwork(db).catch(() => {}));
+  window.addEventListener('online', () => enableNetwork(db).catch(() => {}));
 }
 
 export async function testConnection(): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return false;
-  }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
@@ -144,17 +141,6 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export {
-  collection,
-  getDocs,
-  setDoc,
-  addDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  orderBy,
-  onSnapshot,
-  doc,
-  getDocFromServer,
-  runTransaction,
+  collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where,
+  orderBy, onSnapshot, doc, getDocFromServer, runTransaction,
 };
