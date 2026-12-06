@@ -47,6 +47,15 @@ export function isPushDeliveryComplete(result) {
   return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
 }
 
+export function isUnregisteredFcmTokenError(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  const details = Array.isArray(payload.error?.details) ? payload.error.details : [];
+  return details.some(detail =>
+    detail?.["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError" &&
+    detail?.errorCode === "UNREGISTERED"
+  );
+}
+
 export function buildFcmTokenIndex(documents) {
   const index = new Map();
   for (const document of documents) {
@@ -113,6 +122,22 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}, toke
     if (response.ok) sent++;
     else {
       const errorText = await response.text();
+      let errorPayload = null;
+      try { errorPayload = JSON.parse(errorText); } catch {}
+      // FCM's UNREGISTERED response is definitive: this device token can
+      // never receive another message. Remove only that token document;
+      // INVALID_ARGUMENT is intentionally retained because it can indicate
+      // a malformed message payload rather than a stale registration.
+      const tokenDocumentName = String(target?.name || "");
+      if (isUnregisteredFcmTokenError(errorPayload) &&
+          /^projects\/[^/]+\/databases\/[^/]+\/documents\/fcmTokens\/[^/]+$/.test(tokenDocumentName)) {
+        try {
+          await firestore(env, accessToken, "/" + tokenDocumentName, { method: "DELETE" });
+          console.log("Removed unregistered FCM device token", { uid });
+        } catch (cleanupError) {
+          console.error("Could not remove unregistered FCM token", { uid, error: String(cleanupError).slice(0, 180) });
+        }
+      }
       console.error("FCM delivery failed", { uid, status: response.status, error: errorText.slice(0, 300) });
     }
   }
