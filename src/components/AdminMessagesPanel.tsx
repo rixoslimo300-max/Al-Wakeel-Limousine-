@@ -101,7 +101,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
       collection(db, 'customers'),
       (snapshot) => {
         const rows = snapshot.docs.map(
-          (item) => ({ id: item.id, source: 'profile', ...item.data() }) as CustomerRecipient
+          (item) => ({ ...item.data(), id: item.id, source: 'profile' }) as CustomerRecipient
         );
         rows.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'ar'));
         setCustomers(rows);
@@ -196,7 +196,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
   const allRecipients = useMemo(() => {
     const byUid = new Map<string, CustomerRecipient>();
     customers.forEach((customer) => byUid.set(customer.id, customer));
-    customerBookings.forEach((booking) => {
+    [...customerBookings].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).forEach((booking) => {
       if (!booking.customerId) return;
       const existing = byUid.get(booking.customerId);
       if (existing) {
