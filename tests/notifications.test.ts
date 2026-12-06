@@ -179,7 +179,7 @@ test('sanitizes Firestore document IDs and validates allowed ID patterns', () =>
 test('configures explicit Firebase Cloud Messaging opt-in and background delivery without exposing server credentials', () => {
   const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
-  const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const bookingWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
   const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
 
