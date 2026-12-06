@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
-import { auth, signOut } from '../lib/firebaseAuth';
-import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
@@ -27,7 +25,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onOpenBooking }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
@@ -36,7 +34,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const { unreadCount } = useNotifications();
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 12);
@@ -46,56 +43,33 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      if (!active) return;
-      setAvatarError(false);
-
-      if (!currentUser) {
-        setUser(null);
-        return;
-      }
-
-      // Firebase may restore the authenticated session before refreshed profile
-      // fields are available. Reload the user, then read the latest auth instance.
-      try {
-        await currentUser.reload();
-      } catch (error) {
-        console.warn('Could not refresh Google profile; using cached user data.', error);
-      }
-
-      if (!active) return;
-      const refreshedUser = auth.currentUser || currentUser;
-      setUser(refreshedUser);
-      // Keep the customer directory in sync for every signed-in account so
-      // administrators can target registered customers from the message center.
-      void import('../lib/notifications').then(({ syncAuthenticatedCustomerAccount }) => syncAuthenticatedCustomerAccount(refreshedUser));
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
+    setAvatarError(false);
+  }, [user?.uid, user?.photoURL]);
 
   useEffect(() => {
     let active = true;
-    void authRedirectResult.then(({ error }) => {
-      if (!active || !error) return;
-      const code = (error as { code?: string })?.code || '';
-      if (code === 'auth/credential-already-in-use' ||
-          code === 'auth/email-already-in-use' ||
-          code === 'auth/account-exists-with-different-credential') {
-        setAuthConflictOpen(true);
-        return;
-      }
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-      console.error('Google redirect authentication error:', error);
-      const message = code === 'auth/unauthorized-domain'
-        ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
-        : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
-      setAuthNotice(message);
-      setTimeout(() => setAuthNotice(null), 8000);
-    });
+    void import('../lib/googleAuth')
+      .then(({ authRedirectResult }) => authRedirectResult)
+      .then(({ error }) => {
+        if (!active || !error) return;
+        const code = (error as { code?: string })?.code || '';
+        if (code === 'auth/credential-already-in-use' ||
+            code === 'auth/email-already-in-use' ||
+            code === 'auth/account-exists-with-different-credential') {
+          setAuthConflictOpen(true);
+          return;
+        }
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+        console.error('Google redirect authentication error:', error);
+        const message = code === 'auth/unauthorized-domain'
+          ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
+          : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
+        setAuthNotice(message);
+        setTimeout(() => setAuthNotice(null), 8000);
+      })
+      .catch((error: unknown) => {
+        if (active) console.warn('Google auth redirect result could not be checked:', error);
+      });
     return () => { active = false; };
   }, []);
 
@@ -161,6 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const handleLogin = async () => {
     setAuthNotice(null);
     try {
+      const { startGoogleLogin } = await import('../lib/googleAuth');
       await startGoogleLogin(true);
       setMobileMenuOpen(false);
     } catch (error: unknown) {
@@ -191,6 +166,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAuthConflictOpen(false);
     setAuthNotice(null);
     try {
+      const { switchToExistingGoogleAccount } = await import('../lib/googleAuth');
       await switchToExistingGoogleAccount();
       setMobileMenuOpen(false);
     } catch (error: unknown) {
@@ -212,11 +188,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   };
 
   const handleLogout = async () => {
-    if (auth.currentUser?.isAnonymous) {
+    if (user?.isAnonymous) {
       return;
     }
     try {
       setNotificationsOpen(false);
+      const { auth, signOut } = await import('../lib/firebaseAuth');
       await signOut(auth);
       setMobileMenuOpen(false);
     } catch (error) {
