@@ -25,6 +25,7 @@ import { AdminFleetVehiclesPanel } from './AdminFleetVehiclesPanel';
 import { AdminOperationalNotifications } from './AdminOperationalNotifications';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAuditLogPanel } from './AdminAuditLogPanel';
+import { AdminMembersPanel } from './AdminMembersPanel';
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
@@ -98,7 +99,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
   const [adminProfileChecked, setAdminProfileChecked] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit' | 'members'>('bookings');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
   const [bookingOperations, setBookingOperations] = useState<Record<string, BookingOperation>>({});
@@ -1103,6 +1104,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             مركز الرسائل
           </button>}
+          {canReadRecipients && <button
+            onClick={() => setActiveTab('members')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'members' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
+          >
+            دليل العملاء
+          </button>}
           {canManageAdmins && <button
             onClick={() => setActiveTab('admins')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
@@ -1552,6 +1559,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'drivers' && isAdmin && <AdminDriversPanel canManage={canManageDrivers} />}
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
         {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
+        {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} canReadBookings={canReadBookings} />}
 
         {/* Tab 3: Internal Fleet Reference */}
         {activeTab === 'fleet' && isAdmin && (
