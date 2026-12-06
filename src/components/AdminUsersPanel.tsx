@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ShieldCheck, UserPlus, Save, Power, RefreshCw } from 'lucide-react';
 import { auth } from '../lib/firebaseAuth';
-import { db, collection, doc, onSnapshot, setDoc, updateDoc } from '../lib/firebaseFirestore';
+import { db, collection, doc, onSnapshot } from '../lib/firebaseFirestore';
+import { commitAdminAuditBatch } from '../lib/adminAudit';
 
 type AdminRole = 'manager' | 'operations' | 'content_editor' | 'viewer';
 type AdminRecord = {
@@ -117,7 +118,16 @@ export const AdminUsersPanel: React.FC = () => {
       updatedAt: now,
     };
     try {
-      await setDoc(doc(db, 'adminUsers', record.uid), record);
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'adminUsers', record.uid), record),
+        {
+          action: editingUid ? 'adminUser.updated' : 'adminUser.created',
+          entityType: 'adminUser',
+          entityId: record.uid,
+          summary: editingUid ? 'Updated administrator access and permissions' : 'Created administrator access record',
+          details: { role: record.role, active: record.active, permissions: record.permissions },
+        },
+      );
       setFeedback(editingUid ? 'تم تحديث صلاحيات المدير.' : 'تمت إضافة المدير إلى سجل الصلاحيات.');
       resetForm();
     } catch {
@@ -130,10 +140,19 @@ export const AdminUsersPanel: React.FC = () => {
   const toggleActive = async (admin: AdminRecord) => {
     if (!isSuperAdmin) return;
     try {
-      await updateDoc(doc(db, 'adminUsers', admin.uid), {
-        active: !admin.active,
-        updatedAt: new Date().toISOString(),
-      });
+      await commitAdminAuditBatch(
+        (batch) => batch.update(doc(db, 'adminUsers', admin.uid), {
+          active: !admin.active,
+          updatedAt: new Date().toISOString(),
+        }),
+        {
+          action: admin.active ? 'adminUser.deactivated' : 'adminUser.activated',
+          entityType: 'adminUser',
+          entityId: admin.uid,
+          summary: admin.active ? 'Deactivated an administrator account' : 'Reactivated an administrator account',
+          details: { previousActive: admin.active, nextActive: !admin.active },
+        },
+      );
       setFeedback(admin.active ? 'تم إيقاف صلاحيات المدير.' : 'تم إعادة تفعيل المدير.');
     } catch {
       setFeedback('تعذر تغيير حالة المدير.');
