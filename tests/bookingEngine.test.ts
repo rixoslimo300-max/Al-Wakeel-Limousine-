@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { computeBookingPricingSummary } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
@@ -247,6 +248,24 @@ const pricingRules = [
     bidirectional: false,
   },
 ];
+
+test('independent return category recalculates only the return fare and aggregate total', () => {
+  const form = baseTransferForm();
+  form.returnUseDifferentCategory = true;
+  form.returnServiceCategory = 'suv_premium';
+
+  const categoryRules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+  const summary = computeBookingPricingSummary(form, categoryRules);
+
+  assert.equal(summary.outboundAllocation?.effectiveCategory, 'sedan_comfort');
+  assert.equal(summary.returnAllocation?.effectiveCategory, 'suv_premium');
+  assert.equal(summary.outboundPriceEgp, 500);
+  assert.equal(summary.returnPriceEgp, 1100);
+  assert.equal(summary.totalPriceEgp, 1600);
+});
 
 test('calculates outbound and return prices independently for their own routes', () => {
   const form = baseTransferForm();
