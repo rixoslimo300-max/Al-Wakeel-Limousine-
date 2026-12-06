@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeApp } from 'firebase/app';
+import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth';
+import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
+
+const projectId = 'demo-alwakeel-e2e';
+const databaseId = 'ai-studio-b275346b-7a44-492c-932b-7c87a20b5557';
+const app = initializeApp({
+  apiKey: 'emulator-only-api-key',
+  authDomain: projectId + '.firebaseapp.com',
+  projectId,
+  appId: '1:123456789:web:emulator',
+}, 'isolated-e2e');
+const auth = getAuth(app);
+connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+const db = getFirestore(app, databaseId);
+connectFirestoreEmulator(db, '127.0.0.1', 8080);
+
+test('isolated Auth + Firestore rules accept anonymous customer booking/profile writes', async () => {
+  const credential = await signInAnonymously(auth);
+  const uid = credential.user.uid;
+  assert.ok(uid);
+  const bookingId = 'e2e_' + uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+  const booking = {
+    customerId: uid,
+    customerName: 'Emulator Test',
+    customerPhone: '+201000000000',
+    customerEmail: '',
+    serviceId: 'transfer-booking',
+    serviceName: 'Alexandria to Borg El Arab Airport',
+    vehicleCategoryId: 'sedan_comfort',
+    pickupLocation: 'Alexandria',
+    dropoffLocation: 'Borg El Arab Airport',
+    pickupDateTime: '2026-12-06T10:00',
+    passengersCount: 2,
+    luggageCount: 2,
+    notes: '',
+    status: 'pending_review',
+    estimatedPrice: 850,
+    paymentStatus: 'unpaid',
+    createdAt: new Date().toISOString(),
+    serviceCategory: 'sedan_comfort',
+    serviceCategoryLabel: 'Comfort Sedan',
+    pricingType: 'fixed',
+    assignmentStatus: 'unassigned',
+  };
+  const bookingRef = doc(db, 'bookings', bookingId);
+  await setDoc(bookingRef, booking);
+  const saved = await getDoc(bookingRef);
+  assert.equal(saved.data()?.customerId, uid);
+
+  const profileRef = doc(db, 'customers', uid);
+  await setDoc(profileRef, { displayName: 'Emulator Test', phone: '+201000000000', updatedAt: new Date().toISOString() }, { merge: true });
+  const profile = await getDoc(profileRef);
+  assert.equal(profile.data()?.displayName, 'Emulator Test');
+  await app.delete();
+});
