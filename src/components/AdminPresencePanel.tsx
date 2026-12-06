@@ -5,7 +5,6 @@ type PresenceRecord = {
   uid: string;
   displayName: string;
   isAnonymous: boolean;
-  state: 'active' | 'background' | 'offline';
   lastSeenAt: string;
 };
 
@@ -44,12 +43,8 @@ export const AdminPresencePanel: React.FC = () => {
 
   const withStatus = useMemo(() => records.map((record) => {
     const age = now - Date.parse(record.lastSeenAt);
-    const online = Number.isFinite(age) && age >= 0 && age < 120_000 && record.state !== 'offline';
-    return {
-      ...record,
-      online,
-      label: !online ? 'غير متصل' : record.state === 'background' ? 'في الخلفية' : 'نشط الآن',
-    };
+    const online = Number.isFinite(age) && age >= 0 && age < 120_000;
+    return { ...record, online, label: online ? 'متصل الآن' : 'غير متصل' };
   }), [records, now]);
 
   const filtered = useMemo(() => {
@@ -61,8 +56,7 @@ export const AdminPresencePanel: React.FC = () => {
   }, [withStatus, search]);
 
   const counts = useMemo(() => ({
-    active: withStatus.filter((record) => record.online && record.state === 'active').length,
-    background: withStatus.filter((record) => record.online && record.state === 'background').length,
+    online: withStatus.filter((record) => record.online).length,
     offline: withStatus.filter((record) => !record.online).length,
   }), [withStatus]);
 
@@ -71,15 +65,14 @@ export const AdminPresencePanel: React.FC = () => {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-white">المستخدمون المتصلون</h2>
-          <p className="mt-1 text-sm text-zinc-400">حالة جلسات الحسابات النشطة والضيوف، دون جمع الموقع الجغرافي أو بيانات الجهاز</p>
+          <p className="mt-1 text-sm text-zinc-400">حالة الحسابات النشطة والضيوف، دون جمع الموقع الجغرافي أو بيانات الجهاز</p>
         </div>
-        <span className="rounded-xl border border-white/10 bg-[#1b1b1b] px-3 py-2 text-xs text-[#DFC89B]">{withStatus.length} جلسة مرصودة</span>
+        <span className="rounded-xl border border-white/10 bg-[#1b1b1b] px-3 py-2 text-xs text-[#DFC89B]">{withStatus.length} مستخدم</span>
       </header>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {[
-          ['نشط الآن', counts.active],
-          ['في الخلفية', counts.background],
+          ['متصل الآن', counts.online],
           ['غير متصل', counts.offline],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-xl border border-white/10 bg-[#1b1b1b] p-3 text-center">
