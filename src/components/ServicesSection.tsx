@@ -68,7 +68,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
   onSelectCategory,
   onOpenCategoryPage,
 }) => {
-  const [copiedSlug, setCopiedSlug] = useState<ServiceCategorySlug | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<{ slug: ServiceCategorySlug; status: 'shared' | 'copied' } | null>(null);
   const effectiveRules = useMemo(
     () => extractStructuredRouteRules(pricingRules.length ? pricingRules : OFFICIAL_ROUTE_PRICING),
     [pricingRules]
@@ -236,17 +236,17 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           e.stopPropagation();
                           const result = await shareServiceCategory(categorySlug);
                           if (result.status === 'copied' || result.status === 'shared') {
-                            setCopiedSlug(categorySlug);
+                            setShareFeedback({ slug: categorySlug, status: result.status });
                             window.setTimeout(() => {
-                              setCopiedSlug((current) => current === categorySlug ? null : current);
+                              setShareFeedback((current) => current?.slug === categorySlug ? null : current);
                             }, 2500);
                           }
                         }}
-                        aria-label={copiedSlug === categorySlug ? 'تم نسخ رابط الفئة' : 'مشاركة الفئة'}
-                        title={copiedSlug === categorySlug ? 'تم النسخ' : 'مشاركة الفئة'}
+                        aria-label={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت مشاركة الفئة' : 'تم نسخ رابط الفئة') : 'مشاركة الفئة'}
+                        title={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت المشاركة' : 'تم نسخ الرابط') : 'مشاركة الفئة'}
                         className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] border border-[#E8D2A8] text-[#101010] inline-flex items-center justify-center shadow-md transition-colors"
                       >
-                        {copiedSlug === categorySlug ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
+                        {shareFeedback?.slug === categorySlug ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
