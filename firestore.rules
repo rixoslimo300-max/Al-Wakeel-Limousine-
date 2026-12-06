@@ -256,7 +256,8 @@ service cloud.firestore {
         data.keys().hasAll([
           'customerId', 'customerName', 'customerPhone', 'customerEmail',
           'serviceId', 'serviceName', 'vehicleCategoryId', 'pickupLocation',
-          'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
+          'dropoffLocation', 'pickupCity', 'dropoffCity', 'returnPickupCity', 'returnDropoffCity',
+          'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
           'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus'
         ]) &&
@@ -301,6 +302,10 @@ service cloud.firestore {
         (!('outboundPricingType' in data) || data.outboundPricingType in ['fixed', 'quote_required']) &&
         (!('returnPrice' in data) || data.returnPrice == null || (data.returnPrice is number && data.returnPrice >= 0 && data.returnPrice <= 1000000)) &&
         (!('returnPricingType' in data) || data.returnPricingType == null || data.returnPricingType in ['fixed', 'quote_required']) &&
+        (!('pickupCity' in data) || (data.pickupCity is string && data.pickupCity.size() <= 80)) &&
+        (!('dropoffCity' in data) || (data.dropoffCity is string && data.dropoffCity.size() <= 80)) &&
+        (!('returnPickupCity' in data) || (data.returnPickupCity is string && data.returnPickupCity.size() <= 80)) &&
+        (!('returnDropoffCity' in data) || (data.returnDropoffCity is string && data.returnDropoffCity.size() <= 80)) &&
         (!('returnPickupLocation' in data) || (data.returnPickupLocation is string && data.returnPickupLocation.size() <= 250)) &&
         (!('returnDropoffLocation' in data) || (data.returnDropoffLocation is string && data.returnDropoffLocation.size() <= 250)) &&
         (!('returnPickupDateTime' in data) || (data.returnPickupDateTime is string && data.returnPickupDateTime.size() <= 40)) &&
