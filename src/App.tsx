@@ -688,6 +688,7 @@ export default function App() {
           <ServicesSection
             pricingRules={pricingRules}
             onSelectTransfer={handleOpenAirportTransfer}
+            onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
           <DailyRentalSection
