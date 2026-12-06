@@ -65,6 +65,11 @@ const managerDb = () =>
     email: "manager@example.com",
     email_verified: true,
   }).firestore();
+const auditorDb = () =>
+  testEnv.authenticatedContext("auditor-uid", {
+    email: "auditor@example.com",
+    email_verified: true,
+  }).firestore();
 const ownerWithEmailDb = () =>
   testEnv.authenticatedContext(OWNER_UID, {
     email: "customer@example.com",
@@ -816,6 +821,11 @@ describe("Super Admin controlled admin registry", () => {
         permissions: ["pricing.manage", "drivers.manage", "fleet.manage"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
+      await setDoc(doc(context.firestore(), "adminUsers/auditor-uid"), {
+        uid: "auditor-uid", email: "auditor@example.com", displayName: "Audit Writer",
+        role: "manager", active: true, permissions: ["audit.write"],
+        createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
+      });
     });
 
     const base = {
@@ -838,6 +848,12 @@ describe("Super Admin controlled admin registry", () => {
     }));
     await assertFails(setDoc(doc(managerDb(), "auditLogs/admin-user-audit-denied"), {
       ...base, action: "adminUser.updated", entityType: "adminUser", entityId: "manager-uid",
+    }));
+    await assertFails(setDoc(doc(auditorDb(), "auditLogs/admin-user-audit-auditor-denied"), {
+      adminUid: "auditor-uid", adminEmail: "auditor@example.com",
+      action: "adminUser.updated", entityType: "adminUser", entityId: "manager-uid",
+      summary: "Attempted to write a privileged administrator audit record",
+      createdAt: "2026-11-30T10:10:00.000Z",
     }));
     await assertFails(setDoc(doc(managerDb(), "auditLogs/booking-audit-denied"), {
       ...base, action: "booking.status_changed", entityType: "booking", entityId: "booking-1",
