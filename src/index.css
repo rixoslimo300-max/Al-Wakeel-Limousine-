@@ -1372,3 +1372,75 @@ input[type="submit"] {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Booking modal — first focused density/typography pass */
+.aw-booking-metal-shell {
+  width: min(100%, 900px);
+  max-height: min(90dvh, 900px);
+  border-color: rgba(214,193,154,.24);
+}
+.aw-booking-metal-shell > form,
+.aw-booking-metal-shell .aw-booking-metal-form {
+  min-width: 0;
+}
+.aw-booking-metal-shell button {
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.aw-booking-metal-shell button[class*="text-xs"] {
+  font-size: 13px;
+}
+.aw-booking-metal-shell button[class*="text-sm"] {
+  font-size: 14px;
+}
+.aw-booking-metal-shell button[class*="min-h-[50px]"],
+.aw-booking-metal-shell button[type="submit"] {
+  font-size: 16px;
+  font-weight: 700;
+}
+.aw-booking-metal-shell #booking-modal-title {
+  font-size: clamp(20px, 1.35vw, 23px);
+  line-height: 1.45;
+  letter-spacing: -.015em;
+}
+.aw-booking-metal-shell #booking-modal-title + p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.aw-booking-metal-shell label {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.aw-booking-metal-shell input,
+.aw-booking-metal-shell select,
+.aw-booking-metal-shell textarea {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.aw-booking-metal-shell input::placeholder,
+.aw-booking-metal-shell textarea::placeholder {
+  font-size: 14px;
+}
+.aw-booking-metal-shell [role="group"] button {
+  min-height: 46px;
+}
+@media (max-width: 639px) {
+  .aw-booking-metal-shell {
+    max-height: 94dvh;
+    border-radius: 24px 24px 0 0;
+  }
+  .aw-booking-metal-shell button {
+    min-height: 44px;
+  }
+  .aw-booking-metal-shell button[class*="min-h-[50px]"],
+  .aw-booking-metal-shell button[type="submit"] {
+    min-height: 50px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-booking-metal-shell button { transition: none !important; }
+}
