@@ -842,6 +842,7 @@ describe("Super Admin controlled admin registry", () => {
     await assertFails(setDoc(doc(managerDb(), "auditLogs/booking-audit-denied"), {
       ...base, action: "booking.status_changed", entityType: "booking", entityId: "booking-1",
     }));
+    await assertFails(getDoc(doc(managerDb(), "auditLogs/pricing-audit")));
     await assertFails(updateDoc(doc(managerDb(), "auditLogs/driver-audit"), { summary: "tampered" }));
     await assertFails(deleteDoc(doc(managerDb(), "auditLogs/driver-audit")));
   });
