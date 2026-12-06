@@ -19,6 +19,7 @@ const entityLabels: Record<string, string> = {
   vehicle: 'سيارة',
   adminUser: 'حساب إداري',
   siteContent: 'محتوى الموقع',
+  mediaAsset: 'مكتبة الوسائط',
   message_campaign: 'حملة رسائل',
 };
 
