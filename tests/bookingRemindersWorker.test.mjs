@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildFcmTokenIndex, isPushDeliveryComplete } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -41,4 +41,27 @@ test('push delivery is complete only when every registered device accepts the me
   assert.equal(isPushDeliveryComplete({ targets: 2, sent: 0 }), false);
   assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
   assert.equal(isPushDeliveryComplete({ targets: 1, sent: 2 }), false);
+});
+
+test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', () => {
+  const unregistered = {
+    error: {
+      details: [{
+        '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError',
+        errorCode: 'UNREGISTERED',
+      }],
+    },
+  };
+  const invalidArgument = {
+    error: {
+      details: [{
+        '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError',
+        errorCode: 'INVALID_ARGUMENT',
+      }],
+    },
+  };
+  assert.equal(isUnregisteredFcmTokenError(unregistered), true);
+  assert.equal(isUnregisteredFcmTokenError(invalidArgument), false);
+  assert.equal(isUnregisteredFcmTokenError({ error: { status: 'NOT_FOUND' } }), false);
+  assert.equal(isUnregisteredFcmTokenError(null), false);
 });
