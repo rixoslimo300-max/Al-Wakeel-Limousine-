@@ -112,6 +112,24 @@ describe("Firestore booking rules", () => {
       setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()),
     );
   });
+  it("allows bounded geocoded city metadata on outbound and return locations", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-geographic-cities"), {
+      ...validBooking(),
+      pickupCity: "الإسكندرية",
+      dropoffCity: "القاهرة",
+      hasReturnTrip: true,
+      returnPickupLocation: "ميدان التحرير",
+      returnDropoffLocation: "سموحة",
+      returnPickupCity: "القاهرة",
+      returnDropoffCity: "الإسكندرية",
+    }));
+
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-city"), {
+      ...validBooking(),
+      pickupCity: "x".repeat(81),
+    }));
+  });
+
   it("allows a customer to create only their own booking-received inbox notification", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-notice-owner"), validBooking());
