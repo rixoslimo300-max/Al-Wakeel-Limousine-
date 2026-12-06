@@ -66,8 +66,8 @@ function strField(value){return {stringValue:String(value??"")};}
 export function buildFcmTokenIndex(documents) {
   const index = new Map();
   for (const document of documents) {
-    const uid = val(document, "uid");
-    const token = val(document, "token");
+    const uid = document?.fields?.uid?.stringValue;
+    const token = document?.fields?.token?.stringValue;
     if (!uid || typeof uid !== "string" || !token || typeof token !== "string") continue;
     if (!index.has(uid)) index.set(uid, []);
     index.get(uid).push(document);
