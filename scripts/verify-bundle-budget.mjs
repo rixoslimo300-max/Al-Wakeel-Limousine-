@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const dist = new URL('../dist/', import.meta.url).pathname;
+const html = readFileSync(join(dist, 'index.html'), 'utf8');
+const assets = readdirSync(join(dist, 'assets'));
+
+function findEntry(pattern, description) {
+  const match = html.match(pattern);
+  assert.ok(match?.[1], `Could not locate the production ${description} entry in dist/index.html`);
+  return join(dist, match[1].replace(/^\//, ''));
+}
+
+function measure(file) {
+  const bytes = statSync(file).size;
+  const gzipBytes = gzipSync(readFileSync(file), { level: 9 }).length;
+  return { rawKiB: bytes / 1024, gzipKiB: gzipBytes / 1024 };
+}
+
+function assertBudget(label, file, rawLimitKiB, gzipLimitKiB) {
+  const measured = measure(file);
+  console.log(
+    `Bundle budget — ${label}: ${measured.rawKiB.toFixed(2)} KiB raw / ${measured.gzipKiB.toFixed(2)} KiB gzip (limits ${rawLimitKiB}/${gzipLimitKiB} KiB)`
+  );
+  assert.ok(measured.rawKiB <= rawLimitKiB, `${label} raw size exceeded ${rawLimitKiB} KiB`);
+  assert.ok(measured.gzipKiB <= gzipLimitKiB, `${label} gzip size exceeded ${gzipLimitKiB} KiB`);
+}
+
+const mainJs = findEntry(/<script[^>]*type="module"[^>]*src="([^"]+)"/, 'JavaScript');
+const mainCss = findEntry(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/, 'stylesheet');
+assertBudget('main entry JS', mainJs, 600, 170);
+assertBudget('main entry CSS', mainCss, 150, 25);
+
+function findChunk(prefix) {
+  const name = assets.find((asset) => asset.startsWith(prefix) && asset.endsWith('.js'));
+  assert.ok(name, `Expected lazy chunk ${prefix}*.js was not emitted`);
+  return join(dist, 'assets', name);
+}
+
+assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
+assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
+
+const routeBudgets = [
+  ['AdminDashboard-', 140, 35],
+  ['BookingModal-', 95, 25],
+  ['CustomerProfilePage-', 55, 15],
+  ['CustomerBookings-', 35, 8],
+  ['ServiceCategoryPage-', 35, 8],
+  ['CompanyPage-', 55, 15],
+];
+for (const [prefix, raw, gzip] of routeBudgets) {
+  assertBudget(prefix.replace(/-$/, ''), findChunk(prefix), raw, gzip);
+}
+
+console.log('Production JavaScript and CSS budgets passed.');
