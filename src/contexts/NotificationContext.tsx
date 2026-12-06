@@ -74,14 +74,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
-    void Promise.all([
-      import('../lib/firebaseAuth'),
-      import('firebase/auth'),
-    ]).then(([firebaseAuth, authSdk]) => {
+    void import('../lib/firebaseAuth').then((firebaseAuth) => {
       if (!active) return;
-      const { auth } = firebaseAuth;
+      const { auth, onIdTokenChanged } = firebaseAuth;
       setUser(auth.currentUser);
-      unsubscribe = authSdk.onIdTokenChanged(auth, (currentUser) => {
+      unsubscribe = onIdTokenChanged(auth, (currentUser) => {
         if (!active) return;
         const nextUid = currentUser ? currentUser.uid : null;
         if (activeUidRef.current !== nextUid) {
