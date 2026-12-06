@@ -586,9 +586,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       previousDriverId && previousDriverId !== nextDriverId
         ? doc(db, 'drivers', previousDriverId)
         : null;
+    const adminAuditRef = doc(collection(db, 'auditLogs'));
+    const actor = auth.currentUser;
 
     let notificationCreated = false;
     try {
+      if (!actor?.uid || !actor.email) {
+        throw new Error('تعذر تحديد هوية المسؤول لحفظ سجل التدقيق.');
+      }
       await runTransaction(db, async (transaction) => {
         notificationCreated = false;
         const bookingSnapshot = await transaction.get(bookingRef);
@@ -673,6 +678,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         const actualStatusChanged = currentBooking.status !== nextStatus;
         const previousPaymentStatus = currentBooking.paymentStatus || 'unpaid';
         const actualPaymentStatusChanged = previousPaymentStatus !== paymentStatusInput;
+        if (actualAssignmentChanged || actualPriceChanged || actualStatusChanged || actualPaymentStatusChanged) {
+          transaction.set(adminAuditRef, {
+            action: 'booking.operations_updated',
+            entityType: 'booking',
+            entityId: bookingId,
+            adminUid: actor.uid,
+            adminEmail: actor.email,
+            summary: 'Updated booking price, assignment, status or payment state',
+            details: JSON.stringify({
+              assignmentChanged: actualAssignmentChanged,
+              priceChanged: actualPriceChanged,
+              statusChanged: actualStatusChanged,
+              paymentStatusChanged: actualPaymentStatusChanged,
+              previousStatus: currentBooking.status,
+              nextStatus,
+              previousPaymentStatus,
+              nextPaymentStatus: paymentStatusInput,
+              nextAssignmentStatus: resolvedAssignmentStatus,
+            }),
+            createdAt: now,
+          });
+        }
         const shouldNotifyCustomer = Boolean(
           currentBooking.customerId &&
           auth.currentUser?.uid &&
