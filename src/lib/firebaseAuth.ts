@@ -1,7 +1,9 @@
 import {
   getAuth,
+  onIdTokenChanged,
   GoogleAuthProvider,
   linkWithPopup,
+  onIdTokenChanged,
   signInAnonymously,
   signInWithPopup,
   signOut,
