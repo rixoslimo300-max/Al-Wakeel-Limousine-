@@ -71,6 +71,8 @@ export function buildTransferBookingRecord(
     vehicleCategoryId: categoryMeta?.legacyVehicleCategoryId || vehicleCategory,
     pickupLocation: data.pickupLocation.trim(),
     dropoffLocation: data.dropoffLocation.trim(),
+    ...(data.pickupCity ? { pickupCity: data.pickupCity } : {}),
+    ...(data.dropoffCity ? { dropoffCity: data.dropoffCity } : {}),
     pickupDateTime: `${data.tripDate}T${data.tripTime || '00:00'}`,
     passengersCount: pricingSummary.passengersCount || 1,
     luggageCount: pricingSummary.luggageCount || 0,
@@ -95,6 +97,8 @@ export function buildTransferBookingRecord(
     ...(data.hasReturnTrip ? {
       returnPickupLocation: data.returnPickupLocation.trim(),
       returnDropoffLocation: data.returnDropoffLocation.trim(),
+      ...(data.returnPickupCity ? { returnPickupCity: data.returnPickupCity } : {}),
+      ...(data.returnDropoffCity ? { returnDropoffCity: data.returnDropoffCity } : {}),
       returnPickupDateTime: `${data.returnDate}T${data.returnTime || '00:00'}`,
       returnAirline: data.returnAirline.trim(),
       returnFlightNumber: data.returnFlightNumber.trim(),

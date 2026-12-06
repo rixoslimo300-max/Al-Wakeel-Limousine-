@@ -185,6 +185,44 @@ export function formatPlaceSelectionLabel(
   return `${name} — ${fallbackDetail}`;
 }
 
+/** Resolve a Photon result to an Egyptian operational city using geocoder locality/admin-area evidence. */
+export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'>): string {
+  const locality = normalizePlaceText(feature.city);
+  const adminArea = normalizePlaceText(feature.state);
+  const address = normalizePlaceText(feature.address);
+  const has = (source: string, ...terms: string[]) =>
+    terms.some((term) => source.includes(normalizePlaceText(term)));
+
+  // Keep Borg El Arab distinct from Alexandria city while grouping Alexandria
+  // districts such as Smouha under the governorate when Photon returns the district.
+  if (has(locality, 'Borg El Arab', 'برج العرب')) return 'برج العرب';
+
+  // Structured locality/admin-area fields take precedence over free-form address
+  // text, preventing a street name from overriding the actual city.
+  if (has(adminArea, 'Alexandria Governorate', 'محافظة الاسكندرية', 'Alexandria')) return 'الإسكندرية';
+  if (has(adminArea, 'Cairo Governorate', 'محافظة القاهرة', 'Cairo')) return 'القاهرة';
+  if (has(adminArea, 'Giza Governorate', 'محافظة الجيزة', 'Giza')) return 'الجيزة';
+  if (has(adminArea, 'Matrouh Governorate', 'محافظة مطروح')) return 'العلمين';
+  if (has(adminArea, 'Red Sea Governorate', 'محافظة البحر الاحمر')) return 'الغردقة';
+  if (has(adminArea, 'South Sinai', 'جنوب سيناء')) return 'شرم الشيخ';
+
+  if (has(locality, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
+  if (has(locality, 'Cairo', 'القاهرة')) return 'القاهرة';
+  if (has(locality, 'Giza', 'الجيزة')) return 'الجيزة';
+  if (has(locality, 'New Alamein', 'Alamein', 'العلمين')) return 'العلمين';
+  if (has(locality, 'Hurghada', 'الغردقة')) return 'الغردقة';
+  if (has(locality, 'Sharm El Sheikh', 'شرم الشيخ')) return 'شرم الشيخ';
+
+  // Address fallback is used only when structured city/admin-area fields are absent.
+  if (!locality && !adminArea) {
+    if (has(address, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
+    if (has(address, 'Cairo', 'القاهرة')) return 'القاهرة';
+    if (has(address, 'Giza', 'الجيزة')) return 'الجيزة';
+    if (has(address, 'Alamein', 'العلمين')) return 'العلمين';
+  }
+  return '';
+}
+
 export function clearPlaceSearchCacheForTests(): void {
   resultCache.clear();
 }

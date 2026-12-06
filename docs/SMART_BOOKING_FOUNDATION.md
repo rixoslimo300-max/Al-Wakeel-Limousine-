@@ -49,3 +49,8 @@ Only public place-search results are stored. Customer names, phone numbers, book
 ## Client validation
 
 `tests/placeSearchClient.test.ts` verifies safe endpoint aliasing, locality mismatch handling, quote-safe detailed place labels, and the short-lived browser cache. The existing Worker tests remain part of the same `test:place-search` CI command.
+
+
+## Geographic route understanding
+
+Selected Photon features retain a separate canonical Egyptian city label derived from geocoder city/state/address evidence. The booking wizard shows the inferred city pair (same-city or intercity) without changing route prices. This metadata is persisted with the booking and included in operations dispatch. Free-text edits clear the resolved city; the customer must select a geocoded suggestion before the route is classified. Unknown or ambiguous locality data remains unresolved rather than guessed.

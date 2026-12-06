@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   clearPlaceSearchCacheForTests,
   formatPlaceSelectionLabel,
+  inferEgyptianCityLabel,
   searchPlaces,
 } from '../src/lib/placeSearch.ts';
 import type { PricingRule } from '../src/types.ts';
@@ -22,6 +23,41 @@ const pricingRules: PricingRule[] = [
     notes: '',
   },
 ];
+
+test('resolves Alexandria districts from governorate evidence, including Smouha', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Smouha', state: 'Alexandria Governorate', address: 'Smouha, Alexandria, Egypt' }),
+    'الإسكندرية'
+  );
+});
+
+test('resolves Tahrir Square from Cairo geocoder locality evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Cairo', state: 'Cairo Governorate', address: 'Tahrir Square, Cairo, Egypt' }),
+    'القاهرة'
+  );
+});
+
+test('structured Cairo locality wins over a street name containing Alexandria', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Cairo', state: 'Cairo Governorate', address: 'Alexandria Street, Cairo, Egypt' }),
+    'القاهرة'
+  );
+});
+
+test('keeps Borg El Arab distinct from Alexandria city', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Borg El Arab', state: 'Alexandria Governorate', address: 'Borg El Arab, Egypt' }),
+    'برج العرب'
+  );
+});
+
+test('does not invent a city when the geocoder provides no recognized locality', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Unknown District', state: '', address: 'Unknown District, Egypt' }),
+    ''
+  );
+});
 
 test('an exact airport alias with matching locality maps to the configured route endpoint', () => {
   const label = formatPlaceSelectionLabel(

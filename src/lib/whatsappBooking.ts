@@ -48,6 +48,9 @@ export interface WhatsAppBookingFormData {
   tripType: TripTypeOption;
   pickupLocation: string;
   dropoffLocation: string;
+  /** Canonical Egyptian city resolved from a selected geocoded place, never guessed from free text. */
+  pickupCity?: string;
+  dropoffCity?: string;
   additionalStops: string[];
   tripDate: string;
   tripTime: string;
@@ -63,6 +66,8 @@ export interface WhatsAppBookingFormData {
   returnTime: string;
   returnPickupLocation: string;
   returnDropoffLocation: string;
+  returnPickupCity?: string;
+  returnDropoffCity?: string;
   returnAirline: string;
   returnFlightNumber: string;
   returnActualArrivalTime: string;
@@ -567,6 +572,9 @@ export function buildStructuredWhatsAppBookingMessage(
     `نوع الخدمة: ${sanitizeText(data.tripType)}`,
     `من: ${sanitizeText(data.pickupLocation)}`,
     `إلى: ${sanitizeText(data.dropoffLocation)}`,
+    ...(data.pickupCity ? [`مدينة الانطلاق المحددة جغرافيًا: ${data.pickupCity}`] : []),
+    ...(data.dropoffCity ? [`مدينة الوصول المحددة جغرافيًا: ${data.dropoffCity}`] : []),
+    ...(data.pickupCity && data.dropoffCity ? [`تصنيف المسار: ${data.pickupCity === data.dropoffCity ? 'داخل نفس المدينة' : 'بين مدينتين'}`] : []),
     `التاريخ: ${formatReadableDate(data.tripDate)}`,
     `الوقت: ${formatReadableTime(data.tripTime)}`
   );
@@ -610,6 +618,8 @@ export function buildStructuredWhatsAppBookingMessage(
       'تفاصيل العودة:',
       `من: ${sanitizeText(data.returnPickupLocation)}`,
       `إلى: ${sanitizeText(data.returnDropoffLocation)}`,
+      ...(data.returnPickupCity ? [`مدينة انطلاق العودة: ${data.returnPickupCity}`] : []),
+      ...(data.returnDropoffCity ? [`مدينة وصول العودة: ${data.returnDropoffCity}`] : []),
       `التاريخ: ${formatReadableDate(data.returnDate)}`,
       `الوقت: ${formatReadableTime(data.returnTime)}`,
       `فئة الخدمة للعودة: ${finalReturnCategoryMeta.fullLabelAr}`
