@@ -1277,7 +1277,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               : 'bg-[#101010]/60 text-[#9A9A96] border-[#C9A96B]/20 hover:text-white'
                         }`}
                       >
-                        {item.shortLabel}
+                        <span className="aw-step-index" aria-hidden="true">
+                          {isCompleted ? <Check className="w-3.5 h-3.5" /> : String(item.num).padStart(2, '0')}
+                        </span>
+                        <span className="aw-step-label">{item.shortLabel}</span>
                       </button>
                     );
                   })}
@@ -1289,6 +1292,35 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   />
                 </div>
               </div>
+
+              {(formData.pickupLocation.trim() || formData.dropoffLocation.trim() || formData.tripDate) && (
+                <section className="aw-booking-journey-strip" aria-label="ملخص مسار الرحلة">
+                  <div className="aw-journey-route">
+                    <div className="aw-journey-markers" aria-hidden="true">
+                      <span className="aw-journey-origin-dot" />
+                      <span className="aw-journey-connector" />
+                      <span className="aw-journey-destination-dot" />
+                    </div>
+                    <div className="aw-journey-stops">
+                      <div className="aw-journey-stop">
+                        <span>نقطة التحرك</span>
+                        <strong>{formData.pickupLocation || 'لم تُحدد بعد'}</strong>
+                      </div>
+                      <div className="aw-journey-stop">
+                        <span>الوجهة</span>
+                        <strong>{formData.dropoffLocation || 'لم تُحدد بعد'}</strong>
+                      </div>
+                    </div>
+                  </div>
+                  {(formData.tripDate || formData.tripTime) && (
+                    <div className="aw-journey-schedule">
+                      <Calendar className="w-4 h-4" aria-hidden="true" />
+                      <span>{formData.tripDate ? formatReadableDate(formData.tripDate) : 'التاريخ غير محدد'}</span>
+                      {formData.tripTime && <><span className="aw-journey-schedule-divider" /><Clock className="w-4 h-4" aria-hidden="true" /><span>{formatReadableTime(formData.tripTime)}</span></>}
+                    </div>
+                  )}
+                </section>
+              )}
 
               {/* ===================================================== */}
               {/* STAGE 1 — TRIP DETAILS (+ SMART RETURN QUESTION)      */}
@@ -1312,7 +1344,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <label className="block font-label text-[#DFC89B] mb-2">
                       نوع الخدمة *
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-2 gap-2 aw-trip-type-grid">
                       {TRIP_TYPE_OPTIONS.map((typeOption) => {
                         const active = formData.tripType === typeOption;
                         return (
@@ -1320,7 +1352,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             key={typeOption}
                             type="button"
                             onClick={() => updateField('tripType', typeOption as TripTypeOption)}
-                            className={`min-h-[46px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors text-center whitespace-nowrap truncate ${
+                            className={`aw-trip-type-option min-h-[46px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors text-center whitespace-nowrap truncate ${
                               active
                                 ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
                                 : 'bg-[#101010] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
@@ -1334,7 +1366,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   {/* Origin & Destination */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="aw-booking-route-fields grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="bk-pickup" className="block font-label text-[#DFC89B] mb-1.5">
                         نقطة التحرك *
@@ -1525,6 +1557,55 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                       </div>
                     </div>
+                  )}
+
+                  {(formData.tripType === 'رحلة خاصة أو سياحية' || formData.tripType === 'انتقال داخلي') && (
+                    <section className="aw-booking-occasion-card">
+                      <label className="aw-booking-occasion-toggle">
+                        <input
+                          type="checkbox"
+                          checked={formData.isSpecialOccasionBooking}
+                          onChange={(event) => {
+                            updateField('isSpecialOccasionBooking', event.target.checked);
+                            if (!event.target.checked) {
+                              updateField('occasionType', '');
+                              updateField('occasionDetails', '');
+                            }
+                          }}
+                          className="w-4 h-4 rounded accent-[#C9A96B] shrink-0"
+                        />
+                        <span className="min-w-0">
+                          <strong>الرحلة مرتبطة بمناسبة أو ترتيب خاص؟</strong>
+                          <small>أخبرنا بالتفاصيل لنجهّز الخدمة بالشكل المناسب</small>
+                        </span>
+                      </label>
+                      {formData.isSpecialOccasionBooking && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+                          <div>
+                            <label htmlFor="bk-occasion-type" className="block text-xs font-semibold text-[#DFC89B] mb-1.5">طبيعة المناسبة</label>
+                            <input
+                              id="bk-occasion-type"
+                              type="text"
+                              value={formData.occasionType}
+                              onChange={(event) => updateField('occasionType', event.target.value)}
+                              placeholder="حفل زفاف، مناسبة عائلية، جولة سياحية..."
+                              className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="bk-occasion-details" className="block text-xs font-semibold text-[#DFC89B] mb-1.5">تفاصيل إضافية</label>
+                            <input
+                              id="bk-occasion-details"
+                              type="text"
+                              value={formData.occasionDetails}
+                              onChange={(event) => updateField('occasionDetails', event.target.value)}
+                              placeholder="أي متطلبات أو تجهيزات خاصة"
+                              className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </section>
                   )}
 
                   {/* Return Trip Question: Revealed ONLY after core outbound details are complete */}
@@ -1928,7 +2009,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   key={catKey}
                                   type="button"
                                   onClick={() => updateField('serviceCategory', catKey)}
-                                  className={`text-right rounded-2xl p-4 border transition-all flex flex-col justify-between gap-2.5 ${
+                                  className={`aw-service-tier-card text-right rounded-2xl p-4 border transition-all flex flex-col justify-between gap-2.5 ${
                                     isSelected
                                       ? 'bg-[#101010] border-[#C9A96B] ring-1 ring-[#C9A96B]/60'
                                       : 'bg-[#101010]/75 border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
@@ -2143,22 +2224,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label htmlFor="bk-company" className="block font-label text-[#DFC89B] mb-1.5">
-                        اسم الشركة (اختياري)
-                      </label>
-                      <div className="relative">
-                        <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#9A9A96] pointer-events-none" />
+                    <div className="sm:col-span-2 aw-company-booking-card">
+                      <label className="aw-company-booking-toggle">
                         <input
-                          id="bk-company"
-                          type="text"
-                          autoComplete="organization"
-                          placeholder="في حال كان الحجز لشركة أو جهة عمل"
-                          value={formData.companyName}
-                          onChange={(e) => updateField('companyName', e.target.value)}
-                          className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                          type="checkbox"
+                          checked={formData.isCompanyBooking}
+                          onChange={(event) => {
+                            updateField('isCompanyBooking', event.target.checked);
+                            if (!event.target.checked) updateField('companyName', '');
+                          }}
+                          className="w-4 h-4 rounded accent-[#C9A96B] shrink-0"
                         />
-                      </div>
+                        <span>
+                          <strong>الحجز لصالح شركة أو جهة عمل</strong>
+                          <small>تفعيل الاختيار يضيف اسم الجهة إلى تفاصيل الطلب</small>
+                        </span>
+                      </label>
+                      {formData.isCompanyBooking && (
+                        <div className="relative mt-3">
+                          <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                          <input
+                            id="bk-company"
+                            type="text"
+                            autoComplete="organization"
+                            placeholder="اسم الشركة أو جهة العمل"
+                            value={formData.companyName}
+                            onChange={(event) => updateField('companyName', event.target.value)}
+                            className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
