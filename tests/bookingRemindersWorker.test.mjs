@@ -74,11 +74,11 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
 
   assert.match(worker, /async function claimScheduledNotificationCampaign/);
   assert.match(worker, /async function processScheduledNotificationCampaigns/);
-  assert.match(worker, /currentDocument\\.updateTime=/);
+  assert.match(worker, /currentDocument\.updateTime=/);
   assert.match(worker, /status!==["']scheduled["'] && !staleProcessing/);
-  assert.match(worker, /createDocumentIfMissing\\(env,token,inboxPath/);
+  assert.match(worker, /createDocumentIfMissing\(env,token,inboxPath/);
   assert.match(worker, /pushStatus/);
   assert.match(worker, /nextAttemptAt/);
-  assert.match(worker, /processScheduledNotificationCampaigns\\(env,token\\)/);
-  assert.match(worker, /processPushQueue\\(env,token\\)/);
+  assert.match(worker, /processScheduledNotificationCampaigns\(env,token\)/);
+  assert.match(worker, /processPushQueue\(env,token\)/);
 });
