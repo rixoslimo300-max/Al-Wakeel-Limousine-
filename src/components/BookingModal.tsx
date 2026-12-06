@@ -111,6 +111,7 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   tripType: 'توصيل إلى المطار',
   pickupLocation: 'الإسكندرية',
   dropoffLocation: 'مطار برج العرب الدولي',
+  additionalStops: [],
   tripDate: '',
   tripTime: '',
   isSpecialOccasionBooking: false,
@@ -158,6 +159,9 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
     const merged: WhatsAppBookingFormData = {
       ...DEFAULT_FORM_DATA,
       ...parsed.formData,
+      additionalStops: Array.isArray(parsed.formData.additionalStops)
+        ? parsed.formData.additionalStops.filter((stop): stop is string => typeof stop === 'string').slice(0, 3)
+        : [],
       tripType: normalizeTripType(parsed.formData.tripType),
       passengersCount:
         typeof parsed.formData.passengersCount === 'string'
@@ -1446,6 +1450,56 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
+                  <section className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3" aria-labelledby="bk-stops-heading">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="space-y-1">
+                        <h4 id="bk-stops-heading" className="text-sm font-bold text-white">محطات إضافية على المسار</h4>
+                        <p className="text-xs text-[#9A9A96]">أضف حتى 3 محطات بالترتيب إذا كانت الرحلة تشمل أكثر من وجهة.</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={formData.additionalStops.length >= 3}
+                        onClick={() => updateField('additionalStops', [...formData.additionalStops, ''])}
+                        className="min-h-[40px] px-3 py-2 rounded-xl border border-[#C9A96B]/35 text-xs font-bold text-[#DFC89B] hover:border-[#C9A96B] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        إضافة محطة
+                      </button>
+                    </div>
+                    {formData.additionalStops.map((stop, index) => (
+                      <div key={index} className="flex items-start gap-2">
+                        <div className="flex-1 min-w-0">
+                          <label htmlFor={`bk-stop-${index}`} className="block text-xs text-[#DFC89B] mb-1">المحطة {index + 1}</label>
+                          <PlaceAutocomplete
+                            id={`bk-stop-${index}`}
+                            value={stop}
+                            onChange={(value) => {
+                              const nextStops = [...formData.additionalStops];
+                              nextStops[index] = value;
+                              updateField('additionalStops', nextStops);
+                            }}
+                            pricingRules={pricingRules}
+                            placeholder="ابحث عن المحطة أو اكتب العنوان"
+                            className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`حذف المحطة ${index + 1}`}
+                          onClick={() => updateField('additionalStops', formData.additionalStops.filter((_, stopIndex) => stopIndex !== index))}
+                          className="mt-6 w-10 h-10 rounded-xl border border-white/10 text-[#B7B7B7] hover:text-red-300 hover:border-red-400/40 flex items-center justify-center shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                    {formData.additionalStops.some((stop) => stop.trim()) && (
+                      <p className="text-xs text-amber-200 leading-relaxed">
+                        الرحلات متعددة المحطات تحتاج مراجعة سعرية قبل اعتماد السعر النهائي؛ لن يُعرض سعر الرحلة المباشرة باعتباره سعرًا مؤكدًا للمسار المعدّل.
+                      </p>
+                    )}
+                  </section>
+
                   {/* Date & Time */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -2170,6 +2224,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                       {/* Live Prominent Price Box */}
                       <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 space-y-2 text-sm">
+                        {formData.additionalStops.some((stop) => stop.trim()) && (
+                          <p className="text-xs text-amber-200 leading-relaxed">
+                            تم تسجيل محطات إضافية؛ سعر الذهاب سيُحدد بعد مراجعة المسار الكامل.
+                          </p>
+                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[#DFC89B]">سعر الذهاب:</span>
                           <span className="font-bold text-white tabular-nums">
@@ -2375,6 +2434,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {formData.pickupLocation} <span className="text-[#C9A96B] mx-1">←</span>{' '}
                         {formData.dropoffLocation}
                       </p>
+                      {formData.additionalStops.some((stop) => stop.trim()) && (
+                        <p className="text-xs text-[#DFC89B] leading-relaxed">
+                          المحطات الإضافية: {formData.additionalStops.filter((stop) => stop.trim()).join(' ← ')}
+                        </p>
+                      )}
 
                       {formData.tripType === 'استقبال من المطار' &&
                         (formData.airline.trim() ||
