@@ -365,8 +365,11 @@ test('creates the initial customer booking push queue item and runs it through t
 
 test('syncs every authenticated customer profile into the admin message-center directory', () => {
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
+  const context = readFileSync(join(process.cwd(), 'src/contexts/NotificationContext.tsx'), 'utf8');
   const notifications = readFileSync(join(process.cwd(), 'src/lib/notifications.ts'), 'utf8');
-  assert.match(navbar, /syncAuthenticatedCustomerAccount\(refreshedUser\)/);
+  assert.doesNotMatch(navbar, /syncAuthenticatedCustomerAccount/);
+  assert.match(context, /syncAuthenticatedCustomerAccount\(currentUser\)/);
+  assert.match(context, /import\(['"]\.\.\/lib\/notifications['"]\)/);
   assert.match(notifications, /export async function syncAuthenticatedCustomerAccount/);
   assert.match(notifications, /setDoc\(doc\(db, 'customers', user\.uid\), payload, \{ merge: true \}\)/);
   assert.match(notifications, /if \(!user \|\| user\.isAnonymous\) return/);
