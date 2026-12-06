@@ -63,9 +63,22 @@ function hash(value) {
   }).join("");
 }
 function strField(value){return {stringValue:String(value??"")};}
-async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
-  const tokens = await listDocuments(env, accessToken, "fcmTokens");
-  const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+export function buildFcmTokenIndex(documents) {
+  const index = new Map();
+  for (const document of documents) {
+    const uid = document?.fields?.uid?.stringValue;
+    const token = document?.fields?.token?.stringValue;
+    if (!uid || typeof uid !== "string" || !token || typeof token !== "string") continue;
+    if (!index.has(uid)) index.set(uid, []);
+    index.get(uid).push(document);
+  }
+  return index;
+}
+async function loadFcmTokenIndex(env, accessToken) {
+  return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+}
+async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
+  const targets = tokenIndex ? (tokenIndex.get(uid) || []) : (await listDocuments(env, accessToken, "fcmTokens")).filter(doc => val(doc, "uid") === uid && val(doc, "token"));
   let sent = 0;
   for (const target of targets) {
     const fcmToken = val(target, "token");
@@ -99,7 +112,7 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
   console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
   return { targets: targets.length, sent };
 }
-async function processPushQueue(env, accessToken) {
+async function processPushQueue(env, accessToken, tokenIndex) {
   const docs = await listDocuments(env, accessToken, "pushQueue");
   for (const doc of docs) {
     const fields = doc.fields || {};
@@ -112,7 +125,7 @@ async function processPushQueue(env, accessToken) {
       bookingId: val(doc, "bookingId") || "",
       url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
       eventId: id
-    });
+    }, tokenIndex);
     const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id);
     if (result.sent > 0) {
       await firestore(env, accessToken, queuePath, { method: "DELETE" });
@@ -125,7 +138,7 @@ async function processPushQueue(env, accessToken) {
     }
   }
 }
-async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
+async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -142,7 +155,7 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   // one registered device accepts the push. This also covers admins who enable
   // push after the booking was first recorded.
   if(!val(notificationDoc,"pushSentAt")) {
-    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id});
+    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id},tokenIndex);
     if(delivery.sent>0) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
@@ -186,7 +199,7 @@ async function patchDocument(env,token,path,fields) {
   const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
   return firestore(env,token,path+"?"+mask,{method:"PATCH",body:JSON.stringify({fields})});
 }
-async function processScheduledNotificationCampaigns(env,token) {
+async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
   const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
   let processed=0, delivered=0, failed=0;
@@ -258,7 +271,7 @@ async function processScheduledNotificationCampaigns(env,token) {
             type: get("type") || "admin_message",
             url: get("targetRoute") === "my-bookings" ? "/my-bookings" : "/",
             eventId: campaignId
-          });
+          }, tokenIndex);
         } catch (pushError) {
           console.error("Scheduled campaign push delivery failed", { campaignId, uid, error: String(pushError).slice(0, 240) });
         }
@@ -294,12 +307,13 @@ async function run(env) {
     return;
   }
   const token=await accessToken(env);
+  const tokenIndex=await loadFcmTokenIndex(env,token);
   const [adminDocs,bookingDocs]=await Promise.all([listDocuments(env,token,"adminUsers"),listDocuments(env,token,"bookings")]);
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
-  await processScheduledNotificationCampaigns(env,token);
-  await processPushQueue(env,token);
+  await processScheduledNotificationCampaigns(env,token,tokenIndex);
+  await processPushQueue(env,token,tokenIndex);
   const now=Date.now();
   console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
@@ -328,7 +342,7 @@ async function run(env) {
       const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       let allAdminPushesDelivered=recipients.length>0;
       for(const uid of recipients) {
-        const delivery=await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody);
+        const delivery=await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody,tokenIndex);
         if(!delivery.pushSent) allAdminPushesDelivered=false;
       }
       if(shouldCreateAlert) await markBookingAlertDispatched(env,token,id,new Date().toISOString());
@@ -345,7 +359,7 @@ async function run(env) {
         if(now<due || now-due>5*60*1000) continue;
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
         const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
-        for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body);
+        for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body,tokenIndex);
       }
       }
     }
