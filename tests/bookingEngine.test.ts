@@ -104,7 +104,7 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 test('Jetour X70 is registered in the internal fleet without inventing a model year or image', () => {
   // Read the catalogue as source text: importing it would eagerly load WebP assets in Node.
   const fleetSource = readFileSync(join(process.cwd(), 'src/data/verifiedFleet.ts'), 'utf8');
-  const jetourEntry = fleetSource.match(/\\{\\s*id: 'jetour-x70',[\\s\\S]*?\\n  \\},/);
+  const jetourEntry = fleetSource.match(/\{\s*id: 'jetour-x70',[\s\S]*?\n  \},/);
   assert.ok(jetourEntry, 'Jetour X70 must have a verified-fleet catalogue entry');
   assert.match(jetourEntry[0], /modelYear: null/);
   assert.match(jetourEntry[0], /nameEn: 'Jetour X70'/);
