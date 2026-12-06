@@ -323,7 +323,7 @@ export default function App() {
           collection,
           onSnapshot,
           isOfflineOrNetworkError,
-        } = await import('./lib/firebase');
+        } = await import('./lib/firebaseFirestore');
         if (cancelled) return;
 
         const handleSyncError = (slice: CatalogSliceKey) => (error: unknown) => {

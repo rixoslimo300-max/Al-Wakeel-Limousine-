@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, collection, deleteDoc, doc, onSnapshot, setDoc } from '../lib/firebaseFirestore';
 import type { FleetVehicle } from '../types';
 import { CarFront, Save, Search, Trash2 } from 'lucide-react';
 

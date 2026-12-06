@@ -1,4 +1,7 @@
 import type { User } from 'firebase/auth';
+import { hasSyncedAccount, markAccountSynced } from './syncedAccountCache';
+export { clearSyncedAccountCache } from './syncedAccountCache';
+export { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from './notificationPresentation';
 import {
   collection,
   db,
@@ -9,7 +12,7 @@ import {
   setDoc,
   updateDoc,
   runTransaction,
-} from './firebase';
+} from './firebaseFirestore';
 import type {
   Booking,
   BookingStatus,
@@ -29,13 +32,6 @@ export const BOOKING_STATUS_LABELS_AR: Record<BookingStatus, string> = {
   in_progress: 'الرحلة قيد التنفيذ',
   completed: 'رحلة مكتملة',
   cancelled: 'حجز ملغى',
-};
-
-export const NOTIFICATION_TYPE_LABELS_AR: Record<NotificationType, string> = {
-  booking_status: 'تحديث الحجز',
-  assignment_confirmed: 'تخصيص المركبة والسائق',
-  admin_message: 'رسالة من الإدارة',
-  operational_alert: 'تنبيه تشغيلي',
 };
 
 export const NOTIFICATION_CATEGORY_LABELS_AR: Record<NotificationCategory, string> = {
@@ -213,26 +209,6 @@ export function deduplicateAndSortNotifications(items: UserNotification[]): User
   });
 }
 
-export function resolveNotificationType(notification: Partial<UserNotification>): NotificationType {
-  if (notification.type) return notification.type;
-  if (notification.category === 'booking') return 'booking_status';
-  if (notification.category === 'service_update') return 'operational_alert';
-  return 'admin_message';
-}
-
-export function formatNotificationDateTime(value?: string | null): string {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString('ar-EG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 export function validateNotificationDraft(input: {
   title: string;
   body: string;
@@ -256,11 +232,9 @@ export function validateNotificationDraft(input: {
   return { valid: true };
 }
 
-const syncedAccountUids = new Set<string>();
-
 export async function syncAuthenticatedCustomerAccount(user: User | null): Promise<void> {
   if (!user || user.isAnonymous) return;
-  if (syncedAccountUids.has(user.uid)) return;
+  if (hasSyncedAccount(user.uid)) return;
 
   const displayName = (user.displayName || user.email?.split('@')[0] || 'عميل الوكيل')
     .trim()
@@ -277,16 +251,12 @@ export async function syncAuthenticatedCustomerAccount(user: User | null): Promi
 
   try {
     await setDoc(doc(db, 'customers', user.uid), payload, { merge: true });
-    syncedAccountUids.add(user.uid);
+    markAccountSynced(user.uid);
   } catch (error) {
     if (!isOfflineOrNetworkError(error)) {
       console.warn('Customer profile account sync deferred:', error);
     }
   }
-}
-
-export function clearSyncedAccountCache(): void {
-  syncedAccountUids.clear();
 }
 
 export async function updateBookingAndDispatchNotification(params: {

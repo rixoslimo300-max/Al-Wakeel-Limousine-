@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
-import { db, auth, signInAnonymously, collection, doc, setDoc } from '../lib/firebase';
+import { auth, signInAnonymously } from '../lib/firebaseAuth';
+import { db, collection, doc, setDoc } from '../lib/firebaseFirestore';
 import {
   X,
   Calendar,

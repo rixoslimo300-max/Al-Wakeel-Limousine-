@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
-import { auth } from '../lib/firebase';
+import { useNotifications } from '../contexts/NotificationContext';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
-  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const { user } = useNotifications();
+  const previousUidRef = useRef<string | null>(null);
   const [supported, setSupported] = useState(false);
   const [supportChecked, setSupportChecked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,50 +16,49 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
   useEffect(() => {
-    let previousUid: string | null = null;
-    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (!currentUser) {
-        if (previousUid) sessionStorage.removeItem(`aw-push-dismissed-${previousUid}`);
-        previousUid = null;
-        setEnabled(false);
-        setOnboardingOpen(false);
-        setPermissionDenied(false);
-      } else {
-        previousUid = currentUser.uid;
-        const completed = localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done';
-        const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
-        setEnabled(completed && permissionGranted);
-        setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
-        setOnboardingOpen(!suppressOnboarding && (!completed || !permissionGranted) && sessionStorage.getItem(`aw-push-dismissed-${currentUser.uid}`) !== '1');
-      }
-    });
+    const currentUid = user?.uid || null;
+    if (previousUidRef.current && previousUidRef.current !== currentUid) {
+      sessionStorage.removeItem(`aw-push-dismissed-${previousUidRef.current}`);
+    }
+    previousUidRef.current = currentUid;
+
+    if (!user) {
+      setEnabled(false);
+      setOnboardingOpen(false);
+      setPermissionDenied(false);
+    } else {
+      const completed = localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done';
+      const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      setEnabled(completed && permissionGranted);
+      setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+      setOnboardingOpen(!suppressOnboarding && (!completed || !permissionGranted) && sessionStorage.getItem(`aw-push-dismissed-${user.uid}`) !== '1');
+    }
+
     const syncRegistrationState = () => {
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        setEnabled(localStorage.getItem(`aw-push-onboarding-${currentUser.uid}`) === 'done');
+      if (user) {
+        setEnabled(localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done');
       }
     };
     window.addEventListener('aw-push-registration-updated', syncRegistrationState);
+    return () => window.removeEventListener('aw-push-registration-updated', syncRegistrationState);
+  }, [suppressOnboarding, user]);
+
+  useEffect(() => {
     let active = true;
-    void import('../lib/firebaseMessaging')
+    void import('../lib/firebaseMessagingCore')
       .then(({ isPushMessagingSupported }) => isPushMessagingSupported())
       .then((value) => {
-      if (!active) return;
-      setSupported(value);
-      setSupportChecked(true);
-    })
+        if (!active) return;
+        setSupported(value);
+        setSupportChecked(true);
+      })
       .catch(() => {
         if (!active) return;
         setSupported(false);
         setSupportChecked(true);
       });
-    return () => {
-      active = false;
-      unsubscribeAuth();
-      window.removeEventListener('aw-push-registration-updated', syncRegistrationState);
-    };
-  }, [suppressOnboarding]);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!successNotice) return;
@@ -188,18 +187,15 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
 
 
 export const PushForegroundListener: React.FC = () => {
-  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const { user } = useNotifications();
   const [foregroundToast, setForegroundToast] = useState<{ id: string; title: string; body: string; url: string } | null>(null);
-
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
 
   useEffect(() => {
     if (!user || typeof Notification === 'undefined') return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
 
-    void import('../lib/firebaseMessaging').then(async ({
-      acknowledgePushDisplay,
+    void import('../lib/firebaseMessagingCore').then(async ({
       isPushMessagingSupported,
       listenForForegroundPush,
     }) => {
@@ -241,6 +237,7 @@ export const PushForegroundListener: React.FC = () => {
 
         if (displaySucceeded && typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
           try {
+            const { acknowledgePushDisplay } = await import('../lib/firebaseMessaging');
             await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
           } catch (error) {
             console.error('[Push] Foreground display receipt failed:', error);

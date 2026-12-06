@@ -1,6 +1,9 @@
 import { getApp } from 'firebase/app';
-import { deleteToken, getMessaging, getToken, isSupported, onMessage, type MessagePayload } from 'firebase/messaging';
-import { auth, db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebase';
+import { deleteToken, getMessaging, getToken } from 'firebase/messaging';
+import { isPushMessagingSupported } from './firebaseMessagingCore';
+export { isPushMessagingSupported, listenForForegroundPush } from './firebaseMessagingCore';
+import { auth } from './firebaseAuth';
+import { db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebaseFirestore';
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined;
 
@@ -20,15 +23,6 @@ async function tokenDocumentId(uid: string, token: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const suffix = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
   return `${uid}_${suffix.slice(0, 48)}`;
-}
-
-export async function isPushMessagingSupported(): Promise<boolean> {
-  if (typeof window === 'undefined' || !('Notification' in window) || !('serviceWorker' in navigator)) return false;
-  try {
-    return await isSupported();
-  } catch {
-    return false;
-  }
 }
 
 export async function enablePushNotifications(permission: NotificationPermission): Promise<void> {
@@ -176,11 +170,4 @@ export async function disablePushNotifications(): Promise<void> {
     await deleteDoc(doc(db, 'fcmTokens', id));
   }
   await deleteToken(messaging);
-}
-
-export async function listenForForegroundPush(
-  callback: (payload: MessagePayload) => void
-): Promise<() => void> {
-  if (!(await isPushMessagingSupported())) return () => undefined;
-  return onMessage(getMessaging(getApp()), callback);
 }
