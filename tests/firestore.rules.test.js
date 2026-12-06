@@ -1340,6 +1340,41 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "bookingOperations/booking-ops-private")));
   });
 
+  it("allows self-owned presence heartbeats and scopes directory reads to presence.read", async () => {
+    const ownPresence = {
+      uid: OWNER_UID,
+      displayName: "Test Customer",
+      isAnonymous: false,
+      state: "active",
+      lastSeenAt: "2026-12-06T18:00:00.000Z",
+    };
+
+    await assertSucceeds(setDoc(doc(ownerDb(), "userPresence", OWNER_UID), ownPresence));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "userPresence", OWNER_UID), {
+      state: "background",
+      lastSeenAt: "2026-12-06T18:01:00.000Z",
+    }));
+    await assertSucceeds(getDoc(doc(ownerDb(), "userPresence", OWNER_UID)));
+    await assertFails(getDocs(collection(ownerDb(), "userPresence")));
+    await assertFails(setDoc(doc(ownerDb(), "userPresence", OTHER_UID), {
+      ...ownPresence, uid: OTHER_UID,
+    }));
+    await assertFails(deleteDoc(doc(ownerDb(), "userPresence", OWNER_UID)));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Presence Viewer",
+        role: "manager", active: true, permissions: ["presence.read"],
+        createdAt: "2026-12-06T18:00:00.000Z", updatedAt: "2026-12-06T18:00:00.000Z",
+      });
+    });
+    await assertSucceeds(getDocs(collection(managerDb(), "userPresence")));
+    await assertFails(setDoc(doc(managerDb(), "userPresence", OTHER_UID), {
+      ...ownPresence, uid: OTHER_UID,
+    }));
+    await assertFails(getDocs(collection(unverifiedAdminDb(), "userPresence")));
+  });
+
   it("allows atomic lifecycle audit records only when the booking reaches the matching terminal status", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
