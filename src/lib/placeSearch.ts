@@ -185,6 +185,22 @@ export function formatPlaceSelectionLabel(
   return `${name} — ${fallbackDetail}`;
 }
 
+/** Resolve a Photon result to an Egyptian operational city using geocoder locality/admin-area evidence. */
+export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'>): string {
+  const evidence = normalizePlaceText([feature.city, feature.state, feature.address].filter(Boolean).join(' '));
+  const has = (...terms: string[]) => terms.some((term) => evidence.includes(normalizePlaceText(term)));
+
+  // Prefer governorate-level evidence for metropolitan routing: Smouha and other
+  // Alexandria districts remain Alexandria even when Photon returns the district as city.
+  if (has('Alexandria Governorate', 'محافظة الاسكندرية', 'الاسكندرية', 'alexandria')) return 'الإسكندرية';
+  if (has('Cairo Governorate', 'محافظة القاهرة', 'القاهرة', 'cairo')) return 'القاهرة';
+  if (has('Giza Governorate', 'محافظة الجيزة', 'الجيزة', 'giza')) return 'الجيزة';
+  if (has('Matrouh Governorate', 'محافظة مطروح', 'New Alamein', 'العلمين الجديدة', 'Alamein', 'العلمين')) return 'العلمين';
+  if (has('Red Sea Governorate', 'محافظة البحر الاحمر', 'Hurghada', 'الغردقة')) return 'الغردقة';
+  if (has('South Sinai', 'جنوب سيناء', 'Sharm El Sheikh', 'شرم الشيخ')) return 'شرم الشيخ';
+  return '';
+}
+
 export function clearPlaceSearchCacheForTests(): void {
   resultCache.clear();
 }
