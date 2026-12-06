@@ -221,8 +221,15 @@ export function computeBookingPricingSummary(
     pricingRules,
   });
 
+  const hasAdditionalStops = (data.additionalStops || []).some((stop) => sanitizeText(stop));
+
+  // The configured direct-route fare cannot be reused for a multi-stop journey.
+  // Keep the request quote-required until operations reviews the complete route.
   const outboundPriceEgp =
-    outboundQuote.valid && !outboundQuote.requiresCustomQuote && outboundQuote.fixedPrice !== null
+    !hasAdditionalStops &&
+    outboundQuote.valid &&
+    !outboundQuote.requiresCustomQuote &&
+    outboundQuote.fixedPrice !== null
       ? outboundQuote.fixedPrice
       : null;
 
