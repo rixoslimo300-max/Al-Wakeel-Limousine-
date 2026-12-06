@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { PlaceAutocomplete } from './PlaceAutocomplete';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
 import { db, collection, doc, setDoc } from '../lib/firebaseFirestore';
@@ -1340,20 +1341,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </label>
                       <div className="relative">
                         <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                        <input
+                        <PlaceAutocomplete
                           id="bk-pickup"
                           autoFocus={!formData.pickupLocation.trim()}
-                          type="text"
-                          required
-                          placeholder="أدخل نقطة التحرك"
                           value={formData.pickupLocation}
-                          onChange={(e) => updateField('pickupLocation', e.target.value)}
-                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'pickupLocation')}
+                          onChange={(value) => updateField('pickupLocation', value)}
+                          onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           onBlur={() => advanceToNextRequiredField('pickupLocation')}
+                          pricingRules={pricingRules}
+                          placeholder="ابحث عن نقطة التحرك أو اكتب العنوان"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
-                            errors.pickupLocation
-                              ? 'border-red-400'
-                              : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
                         />
                       </div>
@@ -1382,20 +1380,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </label>
                       <div className="relative">
                         <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                        <input
+                        <PlaceAutocomplete
                           id="bk-dropoff"
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
-                          type="text"
-                          required
-                          placeholder="أدخل الوجهة"
                           value={formData.dropoffLocation}
-                          onChange={(e) => updateField('dropoffLocation', e.target.value)}
-                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'dropoffLocation')}
+                          onChange={(value) => updateField('dropoffLocation', value)}
+                          onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           onBlur={() => advanceToNextRequiredField('dropoffLocation')}
+                          pricingRules={pricingRules}
+                          placeholder="ابحث عن الوجهة أو اكتب العنوان"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
-                            errors.dropoffLocation
-                              ? 'border-red-400'
-                              : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
                         />
                       </div>
@@ -1646,14 +1641,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <label htmlFor="bk-return-pickup" className="block font-label text-[#DFC89B] mb-1">
                                 نقطة التحرك (العودة) *
                               </label>
-                              <input
+                              <PlaceAutocomplete
                                 id="bk-return-pickup"
-                                type="text"
-                                placeholder="نقطة التحرك للعودة"
                                 value={formData.returnPickupLocation}
-                                onChange={(e) => updateField('returnPickupLocation', e.target.value)}
-                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnPickupLocation')}
+                                onChange={(value) => updateField('returnPickupLocation', value)}
+                                onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
+                                pricingRules={pricingRules}
+                                placeholder="ابحث عن نقطة التحرك للعودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -1669,14 +1664,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <label htmlFor="bk-return-dropoff" className="block font-label text-[#DFC89B] mb-1">
                                 الوجهة (العودة) *
                               </label>
-                              <input
+                              <PlaceAutocomplete
                                 id="bk-return-dropoff"
-                                type="text"
-                                placeholder="الوجهة للعودة"
                                 value={formData.returnDropoffLocation}
-                                onChange={(e) => updateField('returnDropoffLocation', e.target.value)}
-                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnDropoffLocation')}
+                                onChange={(value) => updateField('returnDropoffLocation', value)}
+                                onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
+                                pricingRules={pricingRules}
+                                placeholder="ابحث عن وجهة العودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
