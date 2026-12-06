@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const app = read('../src/lib/firebaseApp.ts');
@@ -10,8 +11,6 @@ const messaging = read('../src/lib/firebaseMessaging.ts');
 const googleAuth = read('../src/lib/googleAuth.ts');
 const pushControl = read('../src/components/PushNotificationControl.tsx');
 
-// Enforce one-way dependency direction and prevent auth-only entry points
-// from accidentally importing the compatibility facade (and Firestore).
 assert.doesNotMatch(app, /firebase\/(?:auth|firestore)/, 'Firebase app core must not import Auth or Firestore');
 assert.doesNotMatch(auth, /firebase\/firestore|firebaseFirestore/, 'Firebase Auth module must not depend on Firestore');
 assert.match(auth, /from ['"]\.\/firebaseApp['"]/, 'Firebase Auth must share the central Firebase app');
@@ -27,4 +26,25 @@ assert.match(messaging, /from ['"]\.\/firebaseAuth['"]/, 'Messaging must use the
 assert.match(messaging, /from ['"]\.\/firebaseFirestore['"]/, 'Messaging must use the shared Firestore instance');
 assert.doesNotMatch(messaging, /from ['"]\.\/firebase['"]/, 'Messaging must not import the compatibility facade');
 
-console.log('Firebase module-boundary verification passed.');
+function walk(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? walk(path) : /\.(?:ts|tsx)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const sourceRoot = new URL('../src/', import.meta.url);
+const sourceFiles = walk(sourceRoot.pathname);
+const legacyFacadeConsumers = sourceFiles.filter((path) => {
+  if (path.endsWith('/firebase.ts')) return false;
+  return /from ['"][^'"]*lib\/firebase['"]/.test(readFileSync(path, 'utf8'));
+});
+assert.deepEqual(legacyFacadeConsumers, [], 'All application modules must import Firebase Auth or Firestore explicitly; facade is compatibility-only');
+
+const directFirestoreImports = sourceFiles.filter((path) => {
+  if (path.endsWith('/firebaseFirestore.ts')) return false;
+  return /from ['"]firebase\/firestore['"]/.test(readFileSync(path, 'utf8'));
+});
+assert.deepEqual(directFirestoreImports, [], 'Firestore SDK imports must be centralized in firebaseFirestore.ts');
+
+console.log('Firebase module-boundary verification passed: shared app singleton, isolated Auth, centralized Firestore, and no application imports through the legacy facade.');
