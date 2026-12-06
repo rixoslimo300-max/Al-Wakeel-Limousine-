@@ -16,6 +16,7 @@
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
     "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
+    "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs && tsx --test tests/placeSearchClient.test.ts",
