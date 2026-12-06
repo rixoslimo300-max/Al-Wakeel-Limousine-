@@ -18,7 +18,7 @@ import {
   formatNotificationDateTime,
   NOTIFICATION_TYPE_LABELS_AR,
   resolveNotificationType,
-} from '../lib/notifications';
+} from '../lib/notificationPresentation';
 import type { NotificationType, UserNotification } from '../types';
 import { PushNotificationControl } from './PushNotificationControl';
 
