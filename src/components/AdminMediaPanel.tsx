@@ -129,8 +129,10 @@ export const AdminMediaPanel: React.FC = () => {
           details: { title: record.title, category: record.category, active: record.active },
         },
       );
+      setForm(blank);
+      setEditingId(null);
+      setError('');
       setNotice(editingId ? 'تم تحديث بيانات الوسيط.' : 'تمت إضافة الوسيط إلى المكتبة.');
-      reset();
     } catch (saveError) {
       console.error('Media asset save failed:', saveError);
       setError('تعذر حفظ الوسيط. تحقق من صلاحية media.manage وصحة الرابط.');
