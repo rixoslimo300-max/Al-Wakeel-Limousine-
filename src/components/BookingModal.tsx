@@ -42,7 +42,7 @@ import {
   getLocalDateInputValue,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
-import { buildTransferBookingRecord } from '../lib/bookingRecord';
+import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../lib/bookingRecord';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -734,6 +734,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     // bookingId is generated once per submission and is unique. Create directly:
     // customer rules intentionally do not allow reading arbitrary booking documents.
     await setDoc(doc(db, 'bookings', bookingId), bookingRecord);
+
+    // Ensure every customer who completes a booking has a directory profile,
+    // including anonymous Auth sessions. This is best-effort so a profile
+    // indexing failure can never roll back or block a successfully saved booking.
+    const customerProfile = buildCustomerDirectoryProfile({
+      displayName: mode === 'daily_rental' ? dailyName : formData.fullName,
+      phone: mode === 'daily_rental' ? dailyPhone : formData.phone,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified === true,
+      updatedAt: createdAt,
+    });
+    try {
+      await setDoc(doc(db, 'customers', customerId), customerProfile, { merge: true });
+    } catch (error) {
+      console.warn('Booking saved, but customer directory sync failed:', error);
+    }
 
     const notificationId = `booking_received_${bookingId}`;
     const notificationBody = mode === 'daily_rental'
