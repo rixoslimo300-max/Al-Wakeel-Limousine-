@@ -47,7 +47,7 @@ function getDefaultContent(slug: CompanyPageSlug): ContentForm {
       intro: page.intro,
       seo: page.intro,
       sections: page.sections.map(([heading, body]) => ({ heading, body })),
-      published: false,
+      published: true,
     };
   }
   const page = policyDetails[slug as PolicyDetailSlug];
@@ -57,7 +57,7 @@ function getDefaultContent(slug: CompanyPageSlug): ContentForm {
     intro: page.intro,
     seo: page.seo,
     sections: page.sections.map(([heading, body]) => ({ heading, body })),
-    published: false,
+    published: true,
   };
 }
 
