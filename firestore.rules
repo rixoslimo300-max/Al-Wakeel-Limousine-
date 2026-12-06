@@ -405,6 +405,35 @@ service cloud.firestore {
         );
     }
 
+    function isValidSiteContent(slug) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['slug', 'eyebrow', 'title', 'intro', 'seo', 'sections', 'published', 'updatedAt', 'updatedByUid']) &&
+        data.keys().hasOnly(['slug', 'eyebrow', 'title', 'intro', 'seo', 'sections', 'published', 'updatedAt', 'updatedByUid']) &&
+        data.slug == slug && data.slug is string && data.slug.size() <= 80 &&
+        data.eyebrow is string && data.eyebrow.size() <= 100 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.intro is string && data.intro.size() <= 2000 &&
+        data.seo is string && data.seo.size() <= 320 &&
+        data.sections is list && data.sections.size() <= 20 &&
+        data.published is bool &&
+        data.updatedAt is string && data.updatedAt.size() <= 40 &&
+        data.updatedByUid == request.auth.uid;
+    }
+
+    function isValidPublishedSiteContent(slug) {
+      let data = request.resource.data;
+      return data.keys().hasAll(['slug', 'eyebrow', 'title', 'intro', 'seo', 'sections', 'published', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'eyebrow', 'title', 'intro', 'seo', 'sections', 'published', 'updatedAt']) &&
+        data.slug == slug && data.slug is string && data.slug.size() <= 80 &&
+        data.eyebrow is string && data.eyebrow.size() <= 100 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 160 &&
+        data.intro is string && data.intro.size() <= 2000 &&
+        data.seo is string && data.seo.size() <= 320 &&
+        data.sections is list && data.sections.size() <= 20 &&
+        data.published == true &&
+        data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
     function isValidPresence(uid) {
       let data = request.resource.data;
       return data.keys().hasAll(['uid', 'displayName', 'isAnonymous', 'lastSeenAt']) &&
@@ -419,6 +448,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return (
         (data.entityType == 'adminUser' && isSuperAdmin()) ||
+        (data.entityType == 'siteContent' && hasPermission('content.manage')) ||
         (data.entityType != 'adminUser' && hasPermission('audit.write')) ||
         (data.entityType == 'message_campaign' && hasPermission('messages.send')) ||
         (data.entityType == 'booking' && hasPermission('bookings.manage')) ||
@@ -433,7 +463,7 @@ service cloud.firestore {
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'details', 'createdAt'
         ]) &&
         data.action is string && data.action.size() > 0 && data.action.size() <= 80 &&
-        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle', 'adminUser', 'message_campaign'] &&
+        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle', 'adminUser', 'siteContent', 'message_campaign'] &&
         data.entityId is string && data.entityId.size() > 0 && data.entityId.size() <= 128 &&
         data.adminUid == request.auth.uid &&
         data.adminEmail == request.auth.token.email &&
@@ -993,6 +1023,20 @@ service cloud.firestore {
         (isSuperAdmin() || hasAdminAssignment()) &&
         resource.data.adminUid == request.auth.uid;
       allow create, update, delete: if false;
+    }
+
+    match /siteContent/{slug} {
+      allow get, list: if hasPermission('content.manage');
+      allow create, update: if hasPermission('content.manage') && isValidSiteContent(slug);
+      allow delete: if hasPermission('content.manage');
+    }
+
+    // Public reads are limited to documents intentionally published by a content manager.
+    match /publishedSiteContent/{slug} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if hasPermission('content.manage') && isValidPublishedSiteContent(slug);
+      allow delete: if hasPermission('content.manage');
     }
 
     match /userPresence/{uid} {
