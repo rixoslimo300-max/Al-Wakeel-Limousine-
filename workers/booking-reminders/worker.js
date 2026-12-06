@@ -26,7 +26,7 @@ async function accessToken(env) {
 }
 async function firestore(env, token, path, options={}) {
   const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
-  if(!response.ok && response.status!==409) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
+  if(!response.ok && response.status!==409 && response.status!==404) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
 async function listDocuments(env,token,collectionName) {
@@ -43,6 +43,20 @@ async function listDocuments(env,token,collectionName) {
   return all;
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
+export function buildFcmTokenIndex(documents) {
+  const index = new Map();
+  for (const document of documents) {
+    const uid = document?.fields?.uid?.stringValue;
+    const token = document?.fields?.token?.stringValue;
+    if (typeof uid !== "string" || !uid || typeof token !== "string" || !token) continue;
+    if (!index.has(uid)) index.set(uid, []);
+    index.get(uid).push(document);
+  }
+  return index;
+}
+async function loadFcmTokenIndex(env, accessToken) {
+  return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+}
 function parseCairoLocal(value) {
   if(!value || typeof value!=="string") return null;
   const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
@@ -63,20 +77,6 @@ function hash(value) {
   }).join("");
 }
 function strField(value){return {stringValue:String(value??"")};}
-export function buildFcmTokenIndex(documents) {
-  const index = new Map();
-  for (const document of documents) {
-    const uid = document?.fields?.uid?.stringValue;
-    const token = document?.fields?.token?.stringValue;
-    if (!uid || typeof uid !== "string" || !token || typeof token !== "string") continue;
-    if (!index.has(uid)) index.set(uid, []);
-    index.get(uid).push(document);
-  }
-  return index;
-}
-async function loadFcmTokenIndex(env, accessToken) {
-  return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
-}
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
   const targets = tokenIndex ? (tokenIndex.get(uid) || []) : (await listDocuments(env, accessToken, "fcmTokens")).filter(doc => val(doc, "uid") === uid && val(doc, "token"));
   let sent = 0;
@@ -88,17 +88,15 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}, toke
       body: JSON.stringify({
         message: {
           token: fcmToken,
-          notification: { title: String(title).slice(0, 120), body: String(body).slice(0, 2000) },
-          data: Object.fromEntries(Object.entries(data).map(([key, value]) => [key, String(value ?? "")])),
+          // Use data-only messages so the service worker owns exactly one
+          // notification display path in both foreground and background.
+          data: Object.fromEntries(Object.entries({
+            title: String(title).slice(0, 120),
+            body: String(body).slice(0, 2000),
+            ...data
+          }).map(([key, value]) => [key, String(value ?? "")])),
           webpush: {
-            headers: { Urgency: "high" },
-            notification: {
-              icon: "/pwa-192x192.png",
-              badge: "/brand-app-icon.svg",
-              tag: String(data.eventId || data.bookingId || "alwakeel-notification"),
-              renotify: true
-            },
-            fcmOptions: { link: String(data.url || "/") }
+            headers: { Urgency: "high" }
           }
         }
       })
@@ -112,31 +110,178 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}, toke
   console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
   return { targets: targets.length, sent };
 }
+async function claimPushQueueItem(env, token, doc, queuePath) {
+  const status = val(doc, "status");
+  const processingAt = Date.parse(String(val(doc, "processingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 10 * 60 * 1000;
+  if (status !== "pending" && !staleProcessing) return false;
+  if (!doc.updateTime) {
+    console.error("Push queue item has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+  const fields = {
+    status: { stringValue: "processing" },
+    processingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map(key => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const result = await firestore(env, token, queuePath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  // A 409 means another scheduled invocation claimed this queue item first.
+  return result.status === 200;
+}
+
+async function markBookingReceiptPushAccepted(env,token,bookingId,acceptedAt) {
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=customerReceiptPushAcceptedAt";
+  await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{customerReceiptPushAcceptedAt:strField(acceptedAt)}})});
+}
+
+async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
+  const bookingId=String(bookingDoc.name?.split("/").pop()||"");
+  const customerId=String(val(bookingDoc,"customerId")||"");
+  const createdAt=Date.parse(String(val(bookingDoc,"createdAt")||""));
+  const acceptedAt=val(bookingDoc,"customerReceiptPushAcceptedAt");
+  if(!/^[a-zA-Z0-9_-]{1,100}$/.test(bookingId) ||
+     !/^[a-zA-Z0-9_-]{1,128}$/.test(customerId) ||
+     !Number.isFinite(createdAt) || now-createdAt<0 || now-createdAt>24*HOUR ||
+     acceptedAt) return false;
+
+  const notificationId="booking_received_"+bookingId;
+  const title="تم استلام طلب الحجز";
+  const pickup=String(val(bookingDoc,"pickupLocation")||"");
+  const dropoff=String(val(bookingDoc,"dropoffLocation")||"");
+  const body=("تم استلام طلب رحلتك من "+pickup+" إلى "+dropoff+
+    ". رقم الطلب: "+bookingId.slice(0,8)+". يمكنك متابعة حالته من حسابك.").slice(0,2000);
+  const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(customerId)+"/inbox?documentId="+encodeURIComponent(notificationId);
+  const queuePath="/projects/"+project+"/databases/"+db+"/documents/pushQueue?documentId="+encodeURIComponent(notificationId);
+
+  await createDocumentIfMissing(env,token,inboxPath,{
+    title:strField(title),body:strField(body),category:strField("booking"),
+    type:strField("booking_received"),bookingId:strField(bookingId),
+    createdAt:strField(new Date(createdAt).toISOString()),senderUid:strField(customerId),
+    isRead:{booleanValue:false},openedAt:{nullValue:null},readAt:{nullValue:null},
+    targetScope:strField("booking_event"),targetRoute:strField("my-bookings"),
+    dedupeKey:strField("booking-received:"+bookingId)
+  });
+  await createDocumentIfMissing(env,token,queuePath,{
+    targetUid:strField(customerId),bookingId:strField(bookingId),
+    title:strField(title),body:strField(body),type:strField("booking_received"),
+    targetRoute:strField("my-bookings"),createdAt:strField(new Date(createdAt).toISOString()),
+    status:strField("pending"),attempts:{integerValue:"0"}
+  });
+  return true;
+}
+
 async function processPushQueue(env, accessToken, tokenIndex) {
   const docs = await listDocuments(env, accessToken, "pushQueue");
   for (const doc of docs) {
-    const fields = doc.fields || {};
-    if (val(doc, "status") !== "pending") continue;
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
+    const bookingId = String(val(doc,"bookingId")||"");
+    const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
-    const result = await sendPushToUid(env, accessToken, uid, val(doc, "title") || "الوكيل لخدمات الليموزين", val(doc, "body") || "لديك تحديث جديد", {
-      type: val(doc, "type") || "booking_received",
-      bookingId: val(doc, "bookingId") || "",
-      url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
-      eventId: id
-    }, tokenIndex);
-    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/pushQueue/" + encodeURIComponent(id);
-    if (result.sent > 0) {
-      await firestore(env, accessToken, queuePath, { method: "DELETE" });
-    } else {
+    const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) +
+      "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") +
+      "/documents/pushQueue/" + encodeURIComponent(id);
+    const status = val(doc, "status");
+    const nextAttemptAt = Date.parse(String(val(doc, "nextAttemptAt") || ""));
+    if (status === "pending" && Number.isFinite(nextAttemptAt) && nextAttemptAt > Date.now()) continue;
+    try {
+      if(isBookingReceipt && bookingId) {
+        const bookingPath="/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+
+          "/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+
+          "/documents/bookings/"+encodeURIComponent(bookingId);
+        const bookingSnapshot=await firestore(env,accessToken,bookingPath);
+        if(val(bookingSnapshot.data,"customerReceiptPushAcceptedAt")) {
+          await firestore(env,accessToken,queuePath,{method:"DELETE"});
+          continue;
+        }
+      }
+      if (!(await claimPushQueueItem(env, accessToken, doc, queuePath))) continue;
+      const attempts = Number(val(doc, "attempts")) || 0;
+      const result = await sendPushToUid(
+        env,
+        accessToken,
+        uid,
+        val(doc, "title") || "الوكيل لخدمات الليموزين",
+        val(doc, "body") || "لديك تحديث جديد",
+        {
+          type: val(doc, "type") || "booking_received",
+          bookingId,
+          url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+          eventId: id
+        },
+        tokenIndex
+      );
+      if (result.sent > 0) {
+        // Record customer booking-receipt acceptance before deleting the queue.
+        // If deletion later fails, the durable booking marker prevents a resend.
+        if(isBookingReceipt && bookingId) {
+          await markBookingReceiptPushAccepted(env,accessToken,bookingId,new Date().toISOString());
+        }
+        await firestore(env, accessToken, queuePath, { method: "DELETE" });
+        continue;
+      }
+      const retryCount = attempts + 1;
+      const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
       await patchDocument(env, accessToken, queuePath, {
-        attempts: { integerValue: String((Number(val(doc, "attempts")) || 0) + 1) },
-        lastAttemptAt: { stringValue: new Date().toISOString() },
+        status: { stringValue: "pending" },
+        attempts: { integerValue: String(retryCount) },
+        lastAttemptAt: strField(new Date().toISOString()),
+        nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+    } catch (error) {
+      console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
+      try {
+        const retryCount = (Number(val(doc, "attempts")) || 0) + 1;
+        const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
+        await patchDocument(env, accessToken, queuePath, {
+          status: { stringValue: "pending" },
+          attempts: { integerValue: String(retryCount) },
+          lastAttemptAt: strField(new Date().toISOString()),
+          nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString())
+        });
+      } catch (retryError) {
+        console.error("Could not release failed push queue item", { id, error: String(retryError).slice(0, 240) });
+      }
     }
   }
+}
+async function claimAdminNotificationPush(env, token, doc, documentPath) {
+  const status = val(doc, "pushStatus");
+  const processingAt = Date.parse(String(val(doc, "pushProcessingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 5 * 60 * 1000;
+  if (status === "sent" || (status === "processing" && !staleProcessing)) return false;
+  if (!doc.updateTime) {
+    console.error("Admin notification has no updateTime; refusing an unsafe push claim");
+    return false;
+  }
+  const fields = {
+    pushStatus: strField("processing"),
+    pushProcessingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map(key => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const claimed = await firestore(env, token, documentPath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  return claimed.status === 200;
 }
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
@@ -151,22 +296,42 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
     const existing=await firestore(env,token,documentPath);
     notificationDoc=existing.data;
   }
-  // Keep the inbox alert idempotent, but retry FCM independently until at least
-  // one registered device accepts the push. This also covers admins who enable
-  // push after the booking was first recorded.
-  if(!val(notificationDoc,"pushSentAt")) {
+  // Claim the push independently from inbox creation. The Firestore updateTime
+  // precondition ensures only one overlapping cron invocation sends this alert.
+  if(val(notificationDoc,"pushSentAt")) return {created:result.status===200,pushSent:true};
+  if(!(await claimAdminNotificationPush(env,token,notificationDoc,documentPath))) {
+    return {created:result.status===200,pushSent:false};
+  }
+  try {
     const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id},tokenIndex);
     if(delivery.sent>0) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
+        pushStatus:strField("sent"),
         pushSentAt:strField(sentAt),
         pushTargetCount:{integerValue:String(delivery.targets)},
         pushSentCount:{integerValue:String(delivery.sent)}
       });
+      return {created:result.status===200,pushSent:true};
     }
-    return {created:result.status===200,pushSent:delivery.sent>0};
+    await patchDocument(env,token,documentPath,{
+      pushStatus:strField("pending"),
+      pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
+      pushLastAttemptAt:strField(new Date().toISOString())
+    });
+    return {created:result.status===200,pushSent:false};
+  } catch(error) {
+    try {
+      await patchDocument(env,token,documentPath,{
+        pushStatus:strField("pending"),
+        pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
+        pushLastAttemptAt:strField(new Date().toISOString())
+      });
+    } catch(releaseError) {
+      console.error("Could not release admin notification push claim",{id,error:String(releaseError).slice(0,180)});
+    }
+    throw error;
   }
-  return {created:result.status===200,pushSent:true};
 }
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -199,20 +364,150 @@ async function patchDocument(env,token,path,fields) {
   const mask=Object.keys(fields).map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
   return firestore(env,token,path+"?"+mask,{method:"PATCH",body:JSON.stringify({fields})});
 }
+
+async function claimAdminPushTestRequest(env, token, doc, requestPath) {
+  const status = val(doc, "status");
+  const processingAt = Date.parse(String(val(doc, "processingAt") || ""));
+  const staleProcessing = status === "processing" &&
+    Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 10 * 60 * 1000;
+  if (status !== "pending" && !staleProcessing) return false;
+  if (!doc.updateTime) {
+    console.error("Admin push test request has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+
+  const fields = {
+    status: { stringValue: "processing" },
+    processingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields)
+    .map((key) => "updateMask.fieldPaths=" + encodeURIComponent(key))
+    .join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const result = await firestore(env, token, requestPath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  // Firestore returns 409 when another cron invocation claimed this request first.
+  return result.status === 200;
+}
+
+async function processAdminPushTestRequests(env, token, tokenIndex) {
+  const docs = await listDocuments(env, token, "adminPushTestRequests");
+  for (const doc of docs) {
+    const uid = String(val(doc, "uid") || "");
+    const tokenId = String(val(doc, "tokenDocumentId") || "");
+    const receiptNonce = String(val(doc, "receiptNonce") || "");
+    // Firestore REST resource names are relative paths; keep the leading slash
+    // when passing them to firestore(), which prefixes the /v1 API base.
+    const requestPath = "/" + String(doc.name || "").replace(/^\/+/, "");
+    try {
+      if (!(await claimAdminPushTestRequest(env, token, doc, requestPath))) continue;
+
+      const fail = async (reason, status = 400) => {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "failed" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: String(status) },
+          resultMessage: strField(String(reason).slice(0, 180))
+        });
+      };
+
+      if (!uid || !tokenId.startsWith(uid + "_") || !/^[a-zA-Z0-9_-]{1,128}$/.test(tokenId) || !/^[A-Za-z0-9_-]{43}$/.test(receiptNonce)) {
+        await fail("بيانات الجهاز أو إثبات الاستلام غير صالحة");
+        continue;
+      }
+      const tokens = tokenIndex?.get(uid) || [];
+      const target = tokens.find(item => item.name.split("/").pop() === tokenId && val(item, "uid") === uid && val(item, "token"));
+      if (!target) {
+        await fail("لم يتم العثور على تسجيل هذا الجهاز", 404);
+        continue;
+      }
+      const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            token: val(target, "token"),
+            data: {
+              type: "push_test",
+              title: "الوكيل | اختبار الإشعارات",
+              body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
+              url: "/admin",
+              eventId: doc.name.split("/").pop(),
+              receiptRequestId: doc.name.split("/").pop(),
+              receiptNonce
+            },
+            webpush: {
+              headers: { Urgency: "high" }
+            }
+          }
+        })
+      });
+      const responseBody = await response.json().catch(() => ({}));
+      if (response.ok) {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "sent" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: String(response.status) },
+          resultMessage: strField("FCM accepted the message; device display is not independently confirmed"),
+          fcmMessageId: strField(String(responseBody.name || "").slice(0, 300))
+        });
+        console.log("Admin push test accepted by FCM", { uid, status: response.status });
+      } else {
+        const detail = responseBody?.error?.message || "FCM request failed";
+        await fail(detail, response.status);
+        console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
+      }
+    } catch (error) {
+      try {
+        await patchDocument(env, token, requestPath, {
+          status: { stringValue: "failed" },
+          processedAt: strField(new Date().toISOString()),
+          fcmStatus: { integerValue: "500" },
+          resultMessage: strField(String(error instanceof Error ? error.message : error).slice(0, 180))
+        });
+      } catch (writeError) {
+        console.error("Could not persist admin push test failure", String(writeError).slice(0, 180));
+      }
+      console.error("Admin push test processing failed", String(error).slice(0, 240));
+    }
+  }
+}
+async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
+  const status=val(doc,"status");
+  const processingAt=Date.parse(String(val(doc,"processingAt")||""));
+  const staleProcessing=status==="processing" && Number.isFinite(processingAt) && Date.now()-processingAt>10*60*1000;
+  if(status!=="scheduled" && !staleProcessing) return false;
+  if(!doc.updateTime) {
+    console.error("Scheduled notification campaign has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+  const fields={status:strField("processing"),processingAt:strField(new Date().toISOString())};
+  const mask=Object.keys(fields).map(key=>"updateMask.fieldPaths="+encodeURIComponent(key)).join("&");
+  const precondition="currentDocument.updateTime="+encodeURIComponent(doc.updateTime);
+  const result=await firestore(env,token,documentPath+"?"+mask+"&"+precondition,{method:"PATCH",body:JSON.stringify({fields})});
+  return result.status===200;
+}
+
 async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
   const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
-  let processed=0, delivered=0, failed=0;
+  let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   for(const doc of docs) {
     const fields=doc.fields || {};
     const get=(key)=>decodeFirestoreValue(fields[key]);
     const scheduledTime=Date.parse(get("scheduledAt")||"");
-    if(get("status")!=="scheduled" || !Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    if(!Number.isFinite(scheduledTime) || scheduledTime>now) continue;
+    const nextAttemptAt=Date.parse(get("nextAttemptAt")||"");
+    if(Number.isFinite(nextAttemptAt) && nextAttemptAt>now) continue;
     const campaignId=doc.name.split("/").pop();
-    const latest=await firestore(env,token,"/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+"/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId));
-    if(decodeFirestoreValue(latest.data?.fields?.status)!=="scheduled") continue;
+    const campaignPath="/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId);
+    if(!(await claimScheduledNotificationCampaign(env,token,doc,campaignPath))) continue;
+
     const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
     const sentAt=new Date(now).toISOString();
     const campaignFields={
@@ -232,74 +527,120 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
     };
     if(get("targetRoute")) campaignFields.targetRoute={stringValue:String(get("targetRoute"))};
     await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns?documentId="+encodeURIComponent(campaignId),campaignFields);
+
     let campaignDelivered=0,campaignFailed=0;
     for(const recipient of recipients) {
       const uid=String(recipient?.id||"");
       if(!uid || uid.length>128 || !/^[a-zA-Z0-9_-]+$/.test(uid)) { campaignFailed++; continue; }
       const recipientName=String(recipient.displayName||"عميل الوكيل").slice(0,120);
-      const inboxFields={
-        title:{stringValue:String(get("title")||"").slice(0,120)},
-        body:{stringValue:String(get("body")||"").slice(0,2000)},
-        category:{stringValue:String(get("category")||"general")},
-        type:{stringValue:String(get("type")||"admin_message")},
-        createdAt:{stringValue:sentAt},
-        senderUid:{stringValue:String(get("senderUid")||"")},
-        isRead:{booleanValue:false},
-        openedAt:{nullValue:null},
-        readAt:{nullValue:null},
-        campaignId:{stringValue:campaignId},
-        targetScope:{stringValue:String(get("targetScope")||"group")},
-        dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
-      };
-      if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
-      const deliveryFields={
-        campaignId:{stringValue:campaignId},
-        recipientUid:{stringValue:uid},
-        recipientName:{stringValue:recipientName},
-        status:{stringValue:"sent"},
-        sentAt:{stringValue:sentAt},
-        isRead:{booleanValue:false},
-        openedAt:{nullValue:null},
-        readAt:{nullValue:null}
-      };
+      const deliveryPath="/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries/"+encodeURIComponent(uid);
+      const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox/"+encodeURIComponent(campaignId);
       try {
-        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid)+"/inbox?documentId="+encodeURIComponent(campaignId),inboxFields);
-        await createDocumentIfMissing(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),deliveryFields);
+        const existing=await firestore(env,token,deliveryPath);
+        const existingFields=existing.data?.fields || {};
+        const deliveryExists=Boolean(existing.data?.name);
+        const existingStatus=decodeFirestoreValue(existingFields.status);
+        let pushStatus=decodeFirestoreValue(existingFields.pushStatus);
+
+        if(!deliveryExists || existingStatus!=="sent") {
+          const inboxFields={
+            title:{stringValue:String(get("title")||"").slice(0,120)},
+            body:{stringValue:String(get("body")||"").slice(0,2000)},
+            category:{stringValue:String(get("category")||"general")},
+            type:{stringValue:String(get("type")||"admin_message")},
+            createdAt:{stringValue:sentAt},
+            senderUid:{stringValue:String(get("senderUid")||"")},
+            isRead:{booleanValue:false},
+            openedAt:{nullValue:null},
+            readAt:{nullValue:null},
+            campaignId:{stringValue:campaignId},
+            targetScope:{stringValue:String(get("targetScope")||"group")},
+            dedupeKey:{stringValue:(`campaign:${campaignId}:${uid}`).slice(0,160)}
+          };
+          if(get("targetRoute")) inboxFields.targetRoute={stringValue:String(get("targetRoute"))};
+          await createDocumentIfMissing(env,token,inboxPath,inboxFields);
+          const deliveryFields={
+            campaignId:{stringValue:campaignId},
+            recipientUid:{stringValue:uid},
+            recipientName:{stringValue:recipientName},
+            status:{stringValue:"sent"},
+            sentAt:{stringValue:sentAt},
+            isRead:{booleanValue:false},
+            openedAt:{nullValue:null},
+            readAt:{nullValue:null},
+            pushStatus:{stringValue:"pending"},
+            pushAttempts:{integerValue:"0"}
+          };
+          if(deliveryExists) {
+            await patchDocument(env,token,deliveryPath,{
+              status:{stringValue:"sent"},
+              sentAt:{stringValue:sentAt},
+              pushStatus:pushStatus?{stringValue:String(pushStatus)}:{stringValue:"pending"}
+            });
+            if(!pushStatus) pushStatus="pending";
+          } else {
+            await createDocumentIfMissing(env,token,
+              "/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),
+              deliveryFields);
+            pushStatus="pending";
+          }
+        }
         campaignDelivered++;
-        try {
-          await sendPushToUid(env, token, uid, get("title") || "رسالة من الوكيل", get("body") || "لديك تحديث جديد", {
-            type: get("type") || "admin_message",
-            url: get("targetRoute") === "my-bookings" ? "/my-bookings" : "/",
-            eventId: campaignId
-          }, tokenIndex);
-        } catch (pushError) {
-          console.error("Scheduled campaign push delivery failed", { campaignId, uid, error: String(pushError).slice(0, 240) });
+
+        // A durable per-recipient receipt prevents cron retries from sending
+        // the same push again after the inbox write has already succeeded.
+        if(pushStatus!=="sent") {
+          const pushResult=await sendPushToUid(env,token,uid,get("title")||"رسالة من الوكيل",get("body")||"لديك تحديث جديد",{
+            type:get("type")||"admin_message",
+            url:get("targetRoute")==="my-bookings"?"/my-bookings":"/",
+            eventId:campaignId
+          },tokenIndex);
+          const previousAttempts=Number(decodeFirestoreValue(existingFields.pushAttempts))||0;
+          if(pushResult.sent>0) {
+            await patchDocument(env,token,deliveryPath,{
+              pushStatus:{stringValue:"sent"},
+              pushSentAt:{stringValue:new Date().toISOString()},
+              pushTargetCount:{integerValue:String(pushResult.targets)},
+              pushSentCount:{integerValue:String(pushResult.sent)},
+              pushAttempts:{integerValue:String(previousAttempts+1)}
+            });
+          } else {
+            campaignFailed++;
+            await patchDocument(env,token,deliveryPath,{
+              pushStatus:{stringValue:"pending"},
+              pushAttempts:{integerValue:String(previousAttempts+1)},
+              pushLastAttemptAt:{stringValue:new Date().toISOString()}
+            });
+          }
         }
       } catch(error) {
         campaignFailed++;
-        console.error("Scheduled notification recipient delivery failed", {campaignId, error:String(error).slice(0,240)});
+        console.error("Scheduled notification recipient delivery failed",{campaignId,uid,error:String(error).slice(0,240)});
       }
     }
-    const update={
-      deliveredCount:{integerValue:String(campaignDelivered)},
-      failedCount:{integerValue:String(campaignFailed)},
-      updatedAt:{stringValue:new Date().toISOString()}
-    };
-    if(campaignFailed===0) {
-      update.status={stringValue:"sent"};
-      update.sentAt={stringValue:new Date().toISOString()};
-    }
+
+    const completedAt=new Date().toISOString();
+    const attempts=(Number(get("attempts"))||0)+1;
+    const retryDelayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
     await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId),{
       deliveredCount:{integerValue:String(campaignDelivered)},
       failedCount:{integerValue:String(campaignFailed)},
-      updatedAt:{stringValue:new Date().toISOString()}
+      updatedAt:{stringValue:completedAt}
     });
-    await patchDocument(env,token,"/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId),update);
+    await patchDocument(env,token,campaignPath,{
+      deliveredCount:{integerValue:String(campaignDelivered)},
+      failedCount:{integerValue:String(campaignFailed)},
+      updatedAt:{stringValue:completedAt},
+      status:{stringValue:campaignFailed===0?"sent":"scheduled"},
+      processingAt:{nullValue:null},
+      attempts:{integerValue:String(attempts)},
+      ...(campaignFailed===0?{sentAt:{stringValue:completedAt}}:{nextAttemptAt:{stringValue:new Date(now+retryDelayMinutes*60*1000).toISOString()}})
+    });
     processed++;
     delivered+=campaignDelivered;
     failed+=campaignFailed;
   }
-  if(processed) console.log("Scheduled notification campaigns processed", {processed, delivered, failed});
+  if(processed) console.log("Scheduled notification campaigns processed",{processed,delivered,failed});
 }
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
@@ -312,7 +653,13 @@ async function run(env) {
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
+  await processAdminPushTestRequests(env,token,tokenIndex);
   await processScheduledNotificationCampaigns(env,token,tokenIndex);
+  const recoveryNow=Date.now();
+  for(const bookingDoc of bookingDocs) {
+    try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
+    catch(error) { console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)}); }
+  }
   await processPushQueue(env,token,tokenIndex);
   const now=Date.now();
   console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
