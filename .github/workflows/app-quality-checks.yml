@@ -44,6 +44,9 @@ jobs:
       - name: Run account-bound notification tests
         run: npm run test:notifications
 
+      - name: Run booking reminder Worker unit tests
+        run: npm run test:worker
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 
