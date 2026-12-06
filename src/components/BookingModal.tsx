@@ -150,7 +150,8 @@ function getQuickLocationCity(value: string): string {
   if (value.includes('سفنكس')) return 'الجيزة';
   if (value.includes('العلمين')) return 'العلمين';
   if (value.includes('الساحل')) return 'الساحل الشمالي';
-  if (value.includes('برج العرب') || value.includes('الإسكندرية')) return 'الإسكندرية';
+  if (value.includes('برج العرب')) return 'برج العرب';
+  if (value.includes('الإسكندرية')) return 'الإسكندرية';
   return '';
 }
 
