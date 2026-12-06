@@ -49,7 +49,8 @@ function createFirestoreInstance(): Firestore {
 export const db = createFirestoreInstance();
 
 // Emulator routing is opt-in and development-only; never activated in production.
-if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
+const viteEnv = (import.meta as ImportMeta & { env?: ImportMetaEnv }).env;
+if (viteEnv?.DEV && viteEnv.VITE_USE_FIREBASE_EMULATOR === 'true') {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
 
