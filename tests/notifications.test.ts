@@ -349,6 +349,14 @@ test('creates the initial customer booking push queue item and runs it through t
   const scheduledRun = worker.slice(worker.indexOf('async function run(env)'), worker.indexOf('export default'));
 
   assert.match(bookingHandler, /await setDoc\(doc\(db, 'bookings', bookingId\), bookingRecord\)/);
+  assert.match(bookingHandler, /buildCustomerDirectoryProfile\(/);
+  assert.match(bookingHandler, /setDoc\(doc\(db, 'customers', customerId\), customerProfile, \{ merge: true \}\)/);
+  assert.match(bookingHandler, /Booking saved, but customer directory sync failed/);
+  assert.ok(
+    bookingHandler.indexOf("setDoc(doc(db, 'customers', customerId), customerProfile") >
+      bookingHandler.indexOf("await setDoc(doc(db, 'bookings', bookingId), bookingRecord)"),
+    'Customer directory indexing must run only after the booking is persisted'
+  );
   assert.match(bookingHandler, /doc\(db, 'pushQueue', notificationId\)/);
   assert.match(bookingHandler, /targetUid:\s*customerId/);
   assert.match(bookingHandler, /bookingId, title:\s*'تم استلام طلب الحجز'/);
