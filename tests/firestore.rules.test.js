@@ -75,6 +75,11 @@ const mediaManagerDb = () =>
     email: "media-manager@example.com",
     email_verified: true,
   }).firestore();
+const mediaEditorDb = () =>
+  testEnv.authenticatedContext("media-editor-uid", {
+    email: "media-editor@example.com",
+    email_verified: true,
+  }).firestore();
 const ownerWithEmailDb = () =>
   testEnv.authenticatedContext(OWNER_UID, {
     email: "customer@example.com",
@@ -1376,6 +1381,25 @@ describe("Private fleet and trip operations rules", () => {
       adminUid: "media-manager-uid", adminEmail: "media-manager@example.com",
       summary: "Created a media asset reference", createdAt: "2026-12-06T18:10:00.000Z",
     }));
+
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/media-editor-uid"), {
+        uid: "media-editor-uid", email: "media-editor@example.com", displayName: "Second Media Editor",
+        role: "content_editor", active: true, permissions: ["media.manage"],
+        createdAt: "2026-12-06T18:00:00.000Z", updatedAt: "2026-12-06T18:00:00.000Z",
+      });
+    });
+
+    // A different authorized editor may update the asset without taking ownership.
+    await assertSucceeds(updateDoc(doc(mediaEditorDb(), "mediaAssets/asset-1"), {
+      title: "Updated by another editor",
+      updatedAt: "2026-12-06T18:20:00.000Z",
+    }));
+    await assertSucceeds(getDoc(doc(mediaEditorDb(), "mediaAssets/asset-1")));
+    await assertFails(updateDoc(doc(mediaEditorDb(), "mediaAssets/asset-1"), {
+      createdByUid: "media-editor-uid",
+    }));
+
     await assertSucceeds(deleteDoc(doc(mediaManagerDb(), "mediaAssets", "asset-1")));
   });
 
