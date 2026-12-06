@@ -3,9 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": {
-    "node": ">=20.19.0"
-  },
+  "engines": { "node": ">=20.19.0" },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs",
@@ -15,6 +13,7 @@
     "test:firestore": "firebase emulators:exec --only firestore --project demo-alwakeel-rules-tests \"node --test tests/firestore.rules.test.js\"",
     "deploy:firestore": "firebase deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
+    "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs && tsx --test tests/placeSearchClient.test.ts",
