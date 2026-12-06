@@ -14,6 +14,9 @@ interface PlaceAutocompleteProps {
   placeholder: string;
   className: string;
   autoComplete?: string;
+  autoFocus?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
+  onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
 
 export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
@@ -24,6 +27,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   placeholder,
   className,
   autoComplete = 'street-address',
+  autoFocus = false,
+  onKeyDown,
+  onBlur,
 }) => {
   const [query, setQuery] = useState('');
   const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
@@ -104,7 +110,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         id={id}
         type="text"
         required
+        autoFocus={autoFocus}
         autoComplete={autoComplete}
+        onKeyDown={onKeyDown}
+        onBlur={onBlur}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showPanel && (status === 'ready' || status === 'loading' || status === 'empty')}
@@ -151,6 +160,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
                 type="button"
                 role="option"
                 aria-selected="false"
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseFeature(feature)}
                 className="block w-full border-b border-white/5 px-3 py-3 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
               >
@@ -166,6 +176,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           {status !== 'loading' && (
             <button
               type="button"
+              onMouseDown={(event) => event.preventDefault()}
               onClick={confirmManualValue}
               className="w-full px-3 py-3 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
             >
