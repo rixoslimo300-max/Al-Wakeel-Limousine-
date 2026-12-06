@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
-import { auth, signOut } from '../lib/firebase';
+import { auth, signOut } from '../lib/firebaseAuth';
 import { authRedirectResult, startGoogleLogin, switchToExistingGoogleAccount } from '../lib/googleAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
-import { syncAuthenticatedCustomerAccount } from '../lib/notifications';
+
 
 interface NavbarProps {
   activeTab: string;
@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       setUser(refreshedUser);
       // Keep the customer directory in sync for every signed-in account so
       // administrators can target registered customers from the message center.
-      void syncAuthenticatedCustomerAccount(refreshedUser);
+      void import('../lib/notifications').then(({ syncAuthenticatedCustomerAccount }) => syncAuthenticatedCustomerAccount(refreshedUser));
     });
     return () => {
       active = false;
