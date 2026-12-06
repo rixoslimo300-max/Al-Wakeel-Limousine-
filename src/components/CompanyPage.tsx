@@ -22,6 +22,7 @@ const policyItems: Array<{ number: string; title: string; summary: string; slug:
 interface CompanyPageProps { slug: CompanyPageSlug; onBack: () => void; }
 
 type PublishedCompanyPageContent = {
+  slug: CompanyPageSlug;
   eyebrow: string;
   title: string;
   intro: string;
@@ -63,6 +64,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
               ] as [string, string])
             : [];
           setCmsContent({
+            slug,
             eyebrow: String(data.eyebrow || ''),
             title: String(data.title || ''),
             intro: String(data.intro || ''),
@@ -85,13 +87,14 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     };
   }, [slug, isPolicyIndex]);
 
-  const pageTitle = isPolicyIndex ? 'سياسة الشركة وشروط الخدمة' : cmsContent?.title || detail?.title || general?.title || 'سياسة الشركة وشروط الخدمة';
+  const currentCmsContent = cmsContent?.slug === slug ? cmsContent : null;
+  const pageTitle = isPolicyIndex ? 'سياسة الشركة وشروط الخدمة' : currentCmsContent?.title || detail?.title || general?.title || 'سياسة الشركة وشروط الخدمة';
   const intro = isPolicyIndex
     ? 'وضوح التفاصيل هو بداية كل تجربة مميزة. تعرّف على الإطار الذي ينظم طلب الخدمة وتأكيد الرحلة والتعامل مع مختلف تفاصيلها.'
-    : cmsContent?.intro || detail?.intro || general?.intro || '';
-  const description = cmsContent?.seo || detail?.seo || intro;
-  const sections = cmsContent?.sections.length ? cmsContent.sections : detail?.sections || general?.sections || [];
-  const pageEyebrow = cmsContent?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
+     : currentCmsContent?.intro || detail?.intro || general?.intro || '';
+  const description = currentCmsContent?.seo || detail?.seo || intro;
+  const sections = currentCmsContent?.sections.length ? currentCmsContent.sections : detail?.sections || general?.sections || [];
+  const pageEyebrow = currentCmsContent?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : slug === 'el-alamein-airport' ? MapPin : FileText;
 
   useEffect(() => {
