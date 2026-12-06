@@ -26,6 +26,7 @@ import { AdminOperationalNotifications } from './AdminOperationalNotifications';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAuditLogPanel } from './AdminAuditLogPanel';
 import { AdminMembersPanel } from './AdminMembersPanel';
+import { AdminPresencePanel } from './AdminPresencePanel';
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
@@ -99,7 +100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [authChecked, setAuthChecked] = useState(Boolean(auth.currentUser));
   const [adminProfileChecked, setAdminProfileChecked] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit' | 'members'>('bookings');
+  const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit' | 'members' | 'presence'>('bookings');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
   const [bookingOperations, setBookingOperations] = useState<Record<string, BookingOperation>>({});
@@ -189,6 +190,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const canManageDrivers = hasPermission('drivers.manage');
   const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
   const canReadAudit = hasPermission('audit.read');
+  const canReadPresence = hasPermission('presence.read');
   const canManageAdmins = isSuperAdmin;
   const canSendMessages = hasPermission('messages.send');
   const canReadRecipients = hasPermission('members.read') || hasPermission('members.manage');
@@ -1125,6 +1127,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             إدارة السائقين
           </button>}
           {isAdmin && <button onClick={() => setActiveTab('fleetInternal')} className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'fleetInternal' ? 'bg-[#C9A96B] text-[#101010]' : 'bg-[#242424] text-[#9A9A96] border border-[#C9A96B]/20'}`}>سجل سيارات التشغيل ({fleetVehicles.length})</button>}
+          {canReadPresence && <button
+            onClick={() => setActiveTab('presence')}
+            className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'presence' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
+          >
+            المستخدمون المتصلون
+          </button>}
           {canReadAudit && <button
             onClick={() => setActiveTab('audit')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'audit' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
@@ -1560,6 +1568,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
         {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
         {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} canReadBookings={canReadBookings} />}
+        {activeTab === 'presence' && canReadPresence && <AdminPresencePanel />}
 
         {/* Tab 3: Internal Fleet Reference */}
         {activeTab === 'fleet' && isAdmin && (
