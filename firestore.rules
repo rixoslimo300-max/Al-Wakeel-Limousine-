@@ -264,7 +264,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'customerId', 'customerName', 'customerPhone', 'customerEmail',
           'serviceId', 'serviceName', 'vehicleCategoryId', 'pickupLocation',
-          'dropoffLocation', 'pickupDateTime', 'passengersCount', 'luggageCount',
+          'dropoffLocation', 'pickupCity', 'dropoffCity', 'returnPickupCity', 'returnDropoffCity', 'pickupDateTime', 'passengersCount', 'luggageCount',
           'notes', 'status', 'estimatedPrice', 'paymentStatus', 'createdAt',
           'serviceCategory', 'serviceCategoryLabel', 'pricingType', 'assignmentStatus',
           'hasReturnTrip', 'outboundPrice', 'outboundPricingType',
