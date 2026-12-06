@@ -180,10 +180,10 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
       // never carry the defaults onto an unrelated free-text address.
       pickupCity: typeof parsed.formData.pickupCity === 'string'
         ? parsed.formData.pickupCity
-        : getQuickLocationCity(String(parsed.formData.pickupLocation ?? '')),
+        : getQuickLocationCity(String(parsed.formData.pickupLocation ?? DEFAULT_FORM_DATA.pickupLocation)),
       dropoffCity: typeof parsed.formData.dropoffCity === 'string'
         ? parsed.formData.dropoffCity
-        : getQuickLocationCity(String(parsed.formData.dropoffLocation ?? '')),
+        : getQuickLocationCity(String(parsed.formData.dropoffLocation ?? DEFAULT_FORM_DATA.dropoffLocation)),
       returnPickupCity: typeof parsed.formData.returnPickupCity === 'string'
         ? parsed.formData.returnPickupCity
         : getQuickLocationCity(String(parsed.formData.returnPickupLocation ?? '')),
