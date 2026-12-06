@@ -111,6 +111,8 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   tripType: 'توصيل إلى المطار',
   pickupLocation: 'الإسكندرية',
   dropoffLocation: 'مطار برج العرب الدولي',
+  pickupCity: 'الإسكندرية',
+  dropoffCity: 'الإسكندرية',
   additionalStops: [],
   tripDate: '',
   tripTime: '',
@@ -125,6 +127,8 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnTime: '',
   returnPickupLocation: '',
   returnDropoffLocation: '',
+  returnPickupCity: '',
+  returnDropoffCity: '',
   returnAirline: '',
   returnFlightNumber: '',
   returnActualArrivalTime: '',
@@ -140,6 +144,14 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   companyName: '',
   notes: '',
 };
+
+function getQuickLocationCity(value: string): string {
+  if (value.includes('القاهرة')) return 'القاهرة';
+  if (value.includes('سفنكس')) return 'الجيزة';
+  if (value.includes('العلمين') || value.includes('الساحل')) return 'العلمين';
+  if (value.includes('برج العرب') || value.includes('الإسكندرية')) return 'الإسكندرية';
+  return '';
+}
 
 function sanitizeIntegerInput(raw: string): string {
   return raw.replace(/[^\d]/g, '');
@@ -580,6 +592,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       ...prev,
       pickupLocation: prev.dropoffLocation,
       dropoffLocation: prev.pickupLocation,
+      pickupCity: prev.dropoffCity || '',
+      dropoffCity: prev.pickupCity || '',
       tripType: inferTripTypeFromRoute(prev.dropoffLocation, prev.pickupLocation),
     }));
     setErrors((prev) => {
@@ -596,6 +610,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       ...prev,
       returnPickupLocation: prev.dropoffLocation,
       returnDropoffLocation: prev.pickupLocation,
+      returnPickupCity: prev.dropoffCity || '',
+      returnDropoffCity: prev.pickupCity || '',
     }));
     setErrors((prev) => {
       const next = { ...prev };
@@ -1316,6 +1332,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                     </div>
                   </div>
+                  {(formData.pickupCity || formData.dropoffCity) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-[#C9A96B]/20 bg-black/20 px-3 py-2 text-xs" role="status" aria-live="polite">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C9A96B]" />
+                      {formData.pickupCity && formData.dropoffCity ? (
+                        <span className="text-[#E6D4AE]">
+                          {formData.pickupCity === formData.dropoffCity
+                            ? `رحلة داخل مدينة ${formData.pickupCity}`
+                            : `تم فهم المسار: ${formData.pickupCity} ← ${formData.dropoffCity}`}
+                        </span>
+                      ) : (
+                        <span className="text-[#B7B7B7]">
+                          {formData.pickupCity
+                            ? `مدينة الانطلاق: ${formData.pickupCity} — اختر الوجهة من نتائج البحث لتحديد مدينتها`
+                            : `مدينة الوجهة: ${formData.dropoffCity} — اختر نقطة التحرك من نتائج البحث لتحديد مدينتها`}
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {(formData.tripDate || formData.tripTime) && (
                     <div className="aw-journey-schedule">
                       <Calendar className="w-4 h-4" aria-hidden="true" />
@@ -1381,7 +1415,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           id="bk-pickup"
                           autoFocus={!formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
-                          onChange={(value) => updateField('pickupLocation', value)}
+                          onChange={(value) => { updateField('pickupLocation', value); updateField('pickupCity', ''); }}
+                          onCityChange={(city) => updateField('pickupCity', city)}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           onBlur={() => advanceToNextRequiredField('pickupLocation')}
                           pricingRules={pricingRules}
@@ -1396,7 +1431,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <button
                             key={loc}
                             type="button"
-                            onClick={() => updateField('pickupLocation', loc)}
+                            onClick={() => { updateField('pickupLocation', loc); updateField('pickupCity', getQuickLocationCity(loc)); }}
                             className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                           >
                             {loc}
@@ -1420,7 +1455,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           id="bk-dropoff"
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
-                          onChange={(value) => updateField('dropoffLocation', value)}
+                          onChange={(value) => { updateField('dropoffLocation', value); updateField('dropoffCity', ''); }}
+                          onCityChange={(city) => updateField('dropoffCity', city)}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           onBlur={() => advanceToNextRequiredField('dropoffLocation')}
                           pricingRules={pricingRules}
@@ -1435,7 +1471,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <button
                             key={loc}
                             type="button"
-                            onClick={() => updateField('dropoffLocation', loc)}
+                            onClick={() => { updateField('dropoffLocation', loc); updateField('dropoffCity', getQuickLocationCity(loc)); }}
                             className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                           >
                             {loc}
@@ -1779,7 +1815,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <PlaceAutocomplete
                                 id="bk-return-pickup"
                                 value={formData.returnPickupLocation}
-                                onChange={(value) => updateField('returnPickupLocation', value)}
+                                onChange={(value) => { updateField('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
+                                onCityChange={(city) => updateField('returnPickupCity', city)}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
                                 pricingRules={pricingRules}
@@ -1802,7 +1839,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <PlaceAutocomplete
                                 id="bk-return-dropoff"
                                 value={formData.returnDropoffLocation}
-                                onChange={(value) => updateField('returnDropoffLocation', value)}
+                                onChange={(value) => { updateField('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
+                                onCityChange={(city) => updateField('returnDropoffCity', city)}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
                                 pricingRules={pricingRules}
