@@ -1,12 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { onIdTokenChanged, User } from 'firebase/auth';
+import { auth } from '../lib/firebaseAuth';
 import {
-  auth,
   handleFirestoreError,
   isOfflineOrNetworkError,
   onSnapshot,
   OperationType,
-} from '../lib/firebase';
+} from '../lib/firebaseFirestore';
 import {
   clearSyncedAccountCache,
   deduplicateAndSortNotifications,
