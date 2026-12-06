@@ -13,6 +13,7 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
+  writeBatch,
   query,
   where,
   orderBy,
@@ -142,6 +143,6 @@ export async function testConnection(): Promise<boolean> {
 }
 
 export {
-  collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, query, where,
+  collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where,
   orderBy, onSnapshot, doc, getDocFromServer, runTransaction,
 };
