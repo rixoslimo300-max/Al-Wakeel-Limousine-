@@ -1345,13 +1345,11 @@ describe("Private fleet and trip operations rules", () => {
       uid: OWNER_UID,
       displayName: "Test Customer",
       isAnonymous: false,
-      state: "active",
       lastSeenAt: "2026-12-06T18:00:00.000Z",
     };
 
     await assertSucceeds(setDoc(doc(ownerDb(), "userPresence", OWNER_UID), ownPresence));
     await assertSucceeds(updateDoc(doc(ownerDb(), "userPresence", OWNER_UID), {
-      state: "background",
       lastSeenAt: "2026-12-06T18:01:00.000Z",
     }));
     await assertSucceeds(getDoc(doc(ownerDb(), "userPresence", OWNER_UID)));
