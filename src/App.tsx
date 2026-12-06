@@ -6,7 +6,6 @@ import { QuickBookingBar, QuickBookingPreset } from './components/QuickBookingBa
 import { ServicesSection, AirportTransferSelection } from './components/ServicesSection';
 import { DailyRentalSection } from './components/DailyRentalSection';
 import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
-import { FleetSection } from './components/FleetSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
@@ -631,7 +630,7 @@ export default function App() {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
-      const element = document.getElementById(target);
+      const element = document.getElementById(target === 'fleet' ? 'services' : target);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -689,16 +688,13 @@ export default function App() {
           <ServicesSection
             pricingRules={pricingRules}
             onSelectTransfer={handleOpenAirportTransfer}
+            onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
           <DailyRentalSection
             onSelectPackage={handleOpenDailyRental}
           />
           <WhyAlWakeelSection />
-          <FleetSection
-            onSelectCategory={handleOpenBookingWithCategory}
-            onOpenCategoryPage={handleOpenCategoryPage}
-          />
           <DestinationsSection
             services={services}
             pricingRules={pricingRules}

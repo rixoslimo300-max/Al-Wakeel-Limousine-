@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { PricingRule, ServiceCategoryKey } from '../types';
 import {
   ArrowUpLeft,
@@ -9,6 +9,8 @@ import {
   UserCheck,
   PlaneLanding,
   ArrowLeftRight,
+  Share2,
+  Check,
 } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 import {
@@ -21,6 +23,7 @@ import {
 } from '../lib/bookingEngine';
 import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
+import { shareServiceCategory } from '../lib/seoAndShare';
 
 import {
   ServiceCategorySlug,
@@ -37,6 +40,7 @@ export interface AirportTransferSelection {
 interface ServicesSectionProps {
   pricingRules: PricingRule[];
   onSelectTransfer: (selection: AirportTransferSelection) => void;
+  onSelectCategory: (category: ServiceCategoryKey | null) => void;
   onOpenCategoryPage: (slug: ServiceCategorySlug) => void;
 }
 
@@ -61,8 +65,10 @@ const WhatsAppGlyph: React.FC<{ className?: string }> = ({ className = 'w-4 h-4'
 export const ServicesSection: React.FC<ServicesSectionProps> = ({
   pricingRules,
   onSelectTransfer,
+  onSelectCategory,
   onOpenCategoryPage,
 }) => {
+  const [shareFeedback, setShareFeedback] = useState<{ slug: ServiceCategorySlug; status: 'shared' | 'copied' } | null>(null);
   const effectiveRules = useMemo(
     () => extractStructuredRouteRules(pricingRules.length ? pricingRules : OFFICIAL_ROUTE_PRICING),
     [pricingRules]
@@ -215,21 +221,35 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       </div>
                     </div>
 
-                    <div className="relative z-20">
+                    <div className="relative z-20 grid grid-cols-[1fr_auto] gap-2">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onSelectTransfer({
-                            origin: 'الإسكندرية',
-                            destination: 'مطار برج العرب الدولي',
-                            category: item.key,
-                          });
+                          onSelectCategory(item.key);
                         }}
-                        className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base whitespace-nowrap"
+                        className="min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-3 sm:px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base"
                       >
-                        <span>احجز انتقال مطار ({meta.titleAr})</span>
+                        <span>احجز هذه الفئة</span>
                         <ArrowUpLeft className="w-4 h-4 shrink-0" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const result = await shareServiceCategory(categorySlug);
+                          if (result.status === 'copied' || result.status === 'shared') {
+                            setShareFeedback({ slug: categorySlug, status: result.status });
+                            window.setTimeout(() => {
+                              setShareFeedback((current) => current?.slug === categorySlug ? null : current);
+                            }, 2500);
+                          }
+                        }}
+                        aria-label={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت مشاركة الفئة' : 'تم نسخ رابط الفئة') : 'مشاركة الفئة'}
+                        title={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت المشاركة' : 'تم نسخ الرابط') : 'مشاركة الفئة'}
+                        className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] border border-[#E8D2A8] text-[#101010] inline-flex items-center justify-center shadow-md transition-colors"
+                      >
+                        {shareFeedback?.slug === categorySlug ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
