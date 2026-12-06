@@ -413,7 +413,8 @@ service cloud.firestore {
         (data.entityType == 'booking' && hasPermission('bookings.manage')) ||
         (data.entityType == 'pricingRule' && hasPermission('pricing.manage')) ||
         (data.entityType == 'driver' && hasPermission('drivers.manage')) ||
-        (data.entityType == 'vehicle' && hasPermission('fleet.manage'))
+        (data.entityType == 'vehicle' && hasPermission('fleet.manage')) ||
+        (data.entityType == 'adminUser' && isSuperAdmin())
       ) &&
         data.keys().hasAll([
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'createdAt'
@@ -422,7 +423,7 @@ service cloud.firestore {
           'action', 'entityType', 'entityId', 'adminUid', 'adminEmail', 'summary', 'details', 'createdAt'
         ]) &&
         data.action is string && data.action.size() > 0 && data.action.size() <= 80 &&
-        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle', 'message_campaign'] &&
+        data.entityType in ['booking', 'pricingRule', 'driver', 'vehicle', 'adminUser', 'message_campaign'] &&
         data.entityId is string && data.entityId.size() > 0 && data.entityId.size() <= 128 &&
         data.adminUid == request.auth.uid &&
         data.adminEmail == request.auth.token.email &&
