@@ -5,6 +5,8 @@ import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
 
 
+type GoogleAuthModule = typeof import('../lib/googleAuth');
+
 interface NavbarProps {
   activeTab: string;
   onNavigateSection: (
@@ -26,6 +28,8 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onOpenBooking }) => {
   const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
+  const [googleAuthReady, setGoogleAuthReady] = useState(false);
+  const googleAuthModuleRef = useRef<GoogleAuthModule | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
@@ -48,7 +52,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   useEffect(() => {
     let active = true;
     void import('../lib/googleAuth')
-      .then(({ authRedirectResult }) => authRedirectResult)
+      .then((googleAuthModule) => {
+        googleAuthModuleRef.current = googleAuthModule;
+        setGoogleAuthReady(true);
+        return googleAuthModule.authRedirectResult;
+      })
       .then(({ error }) => {
         if (!active || !error) return;
         const code = (error as { code?: string })?.code || '';
@@ -134,8 +142,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const handleLogin = async () => {
     setAuthNotice(null);
     try {
-      const { startGoogleLogin } = await import('../lib/googleAuth');
-      await startGoogleLogin(true);
+      const googleAuthModule = googleAuthModuleRef.current;
+      if (!googleAuthModule) {
+        setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
+        return;
+      }
+      await googleAuthModule.startGoogleLogin(true);
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -165,8 +177,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAuthConflictOpen(false);
     setAuthNotice(null);
     try {
-      const { switchToExistingGoogleAccount } = await import('../lib/googleAuth');
-      await switchToExistingGoogleAccount();
+      const googleAuthModule = googleAuthModuleRef.current;
+      if (!googleAuthModule) {
+        setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
+        return;
+      }
+      await googleAuthModule.switchToExistingGoogleAccount();
       setMobileMenuOpen(false);
     } catch (error: unknown) {
       const code = (error as { code?: string })?.code || '';
@@ -373,8 +389,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <button
                   type="button"
                   onClick={handleLogin}
+                  disabled={!googleAuthReady}
                   aria-label={user?.isAnonymous ? 'ربط بحساب جوجل' : 'تسجيل الدخول'}
-                  className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap disabled:opacity-50"
                 >
                   {user?.isAnonymous ? (
                     <Link2 className="w-4 h-4 text-[#C9A96B] shrink-0" />
@@ -581,7 +598,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <button
                 type="button"
                 onClick={handleSwitchToExistingGoogle}
-                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4"
+                disabled={!googleAuthReady}
+                className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4 disabled:opacity-50"
               >
                 التبديل لحساب جوجل المسجل
               </button>
