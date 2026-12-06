@@ -23,6 +23,7 @@ import {
   validateNotificationDraft,
 } from '../lib/notifications';
 import type {
+  Booking,
   CampaignDelivery,
   NotificationCampaign,
   NotificationCategory,
@@ -30,12 +31,19 @@ import type {
   NotificationType,
 } from '../types';
 
-type CustomerRecipient = { id: string; displayName?: string; phone?: string; email?: string };
+type CustomerRecipient = {
+  id: string;
+  displayName?: string;
+  phone?: string;
+  email?: string;
+  source: 'profile' | 'booking';
+};
 type TargetAudienceMode = 'single_user' | 'group' | 'all_users';
 
 interface AdminMessagesPanelProps {
   canSendMessages: boolean;
   canReadRecipients: boolean;
+  customerBookings: Booking[];
 }
 
 const inputClass =
@@ -50,6 +58,7 @@ const SCOPE_LABELS_AR: Record<TargetAudienceMode, string> = {
 export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
   canSendMessages,
   canReadRecipients,
+  customerBookings,
 }) => {
   const [customers, setCustomers] = useState<CustomerRecipient[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState(false);
@@ -92,7 +101,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
       collection(db, 'customers'),
       (snapshot) => {
         const rows = snapshot.docs.map(
-          (item) => ({ id: item.id, ...item.data() }) as CustomerRecipient
+          (item) => ({ id: item.id, source: 'profile', ...item.data() }) as CustomerRecipient
         );
         rows.sort((a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'ar'));
         setCustomers(rows);
@@ -184,21 +193,49 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
     );
   }, [expandedCampaignId, canSendMessages]);
 
+  const allRecipients = useMemo(() => {
+    const byUid = new Map<string, CustomerRecipient>();
+    customers.forEach((customer) => byUid.set(customer.id, customer));
+    customerBookings.forEach((booking) => {
+      if (!booking.customerId) return;
+      const existing = byUid.get(booking.customerId);
+      if (existing) {
+        byUid.set(booking.customerId, {
+          ...existing,
+          displayName: existing.displayName || booking.customerName || 'عميل الوكيل',
+          phone: existing.phone || booking.customerPhone || '',
+          email: existing.email || booking.customerEmail || '',
+        });
+      } else {
+        byUid.set(booking.customerId, {
+          id: booking.customerId,
+          displayName: booking.customerName || 'عميل من حجز سابق',
+          phone: booking.customerPhone || '',
+          email: booking.customerEmail || '',
+          source: 'booking',
+        });
+      }
+    });
+    return Array.from(byUid.values()).sort((a, b) =>
+      (a.displayName || '').localeCompare(b.displayName || '', 'ar')
+    );
+  }, [customers, customerBookings]);
+
   const filteredCustomers = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
-    if (!needle) return customers;
-    return customers.filter((customer) =>
+    if (!needle) return allRecipients;
+    return allRecipients.filter((customer) =>
       [customer.displayName, customer.phone, customer.email, customer.id].some((value) =>
         String(value || '').toLocaleLowerCase().includes(needle)
       )
     );
-  }, [customers, search]);
+  }, [allRecipients, search]);
 
   const effectiveRecipients = useMemo(() => {
-    if (targetScope === 'all_users') return customers;
+    if (targetScope === 'all_users') return allRecipients;
     const selectedSet = new Set(selectedIds);
-    return customers.filter((c) => selectedSet.has(c.id));
-  }, [targetScope, customers, selectedIds]);
+    return allRecipients.filter((c) => selectedSet.has(c.id));
+  }, [targetScope, allRecipients, selectedIds]);
 
   const executeSchedule = async () => {
     const validation = validateNotificationDraft({ title, body, recipientIds: effectiveRecipients.map((r) => r.id) });
@@ -380,7 +417,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
           </span>
         </div>
         <p className="mt-2 text-xs leading-6 text-[#9A9A96]">
-          يمكنك توجيه إشعار لمستخدم محدد، أو لمجموعة مختارة، أو لجميع الحسابات المسجلة مع متابعة حفظ الرسالة وفتحها وتأكيد قراءتها لحظيًا.
+          يمكنك توجيه إشعار لحساب محدد أو مجموعة أو لكل العملاء. ويشمل الدليل الحسابات المسجلة وسجلات الحجوزات السابقة حتى لا يغيب عميل لم يُنشئ ملفًا شخصيًا.
         </p>
 
         {!canReadRecipients ? (
@@ -423,7 +460,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                 <div className="rounded-2xl border border-[#C9A96B]/30 bg-[#171717] p-5 text-center space-y-2">
                   <UserCheck className="mx-auto text-[#C9A96B]" size={26} />
                   <p className="text-sm font-semibold text-white">
-                    سيتم الإرسال إلى جميع الحسابات المسجلة ({customers.length} حساب)
+                    سيتم الإرسال إلى جميع حسابات العملاء والعملاء السابقين ({allRecipients.length} مستلم)
                   </p>
                   <p className="text-xs text-[#9A9A96]">
                     يصل الإشعار مباشرةً إلى حساب كل عميل مسجل، ويُحدّث عداد القراءة فور فتحه.
@@ -486,6 +523,11 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
                             >
                               {customer.email || customer.id}
                             </span>
+                            {customer.source === 'booking' && (
+                              <span className="mt-1 inline-block rounded-full border border-amber-300/20 bg-amber-300/5 px-2 py-0.5 text-[10px] text-amber-100">
+                                من سجل الحجوزات السابقة
+                              </span>
+                            )}
                           </span>
                         </label>
                       ))
