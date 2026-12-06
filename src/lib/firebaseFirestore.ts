@@ -17,6 +17,7 @@ import {
   query,
   where,
   orderBy,
+  limit,
   onSnapshot,
   enableNetwork,
   disableNetwork,
@@ -144,5 +145,5 @@ export async function testConnection(): Promise<boolean> {
 
 export {
   collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where,
-  orderBy, onSnapshot, doc, getDocFromServer, runTransaction,
+  orderBy, limit, onSnapshot, doc, getDocFromServer, runTransaction,
 };
