@@ -1,8 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
-import { buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
+
+test('creates a directory profile for customers who book with anonymous sessions', () => {
+  const profile = buildCustomerDirectoryProfile({
+    displayName: '  عميل جديد  ',
+    phone: '  +201000000000  ',
+    email: 'unverified@example.com',
+    emailVerified: false,
+    updatedAt: '2026-12-06T00:00:00.000Z',
+  });
+
+  assert.deepEqual(profile, {
+    displayName: 'عميل جديد',
+    phone: '+201000000000',
+    updatedAt: '2026-12-06T00:00:00.000Z',
+  });
+});
+
+test('only includes verified account email and keeps profile fields within Firestore rule limits', () => {
+  const profile = buildCustomerDirectoryProfile({
+    displayName: 'أ'.repeat(100),
+    phone: '1'.repeat(50),
+    email: ' verified@example.com ',
+    emailVerified: true,
+    updatedAt: '2026-12-06T00:00:00.000Z',
+  });
+
+  assert.equal(profile.displayName.length, 80);
+  assert.equal(profile.phone.length, 35);
+  assert.equal(profile.email, 'verified@example.com');
+  assert.deepEqual(Object.keys(profile).sort(), ['displayName', 'email', 'phone', 'updatedAt']);
+});
 
 test('formats the local calendar date without converting it to UTC', () => {
   const localDate = new Date(2026, 10, 28, 0, 30, 0);

@@ -349,6 +349,16 @@ test('creates the initial customer booking push queue item and runs it through t
   const scheduledRun = worker.slice(worker.indexOf('async function run(env)'), worker.indexOf('export default'));
 
   assert.match(bookingHandler, /await setDoc\(doc\(db, 'bookings', bookingId\), bookingRecord\)/);
+  assert.match(bookingHandler, /buildCustomerDirectoryProfile\(/);
+  assert.match(bookingHandler, /setDoc\(doc\(db, 'customers', customerId\), customerProfile, \{ merge: true \}\)/);
+  assert.match(bookingHandler, /void setDoc\(doc\(db, 'customers', customerId\), customerProfile/);
+  assert.doesNotMatch(bookingHandler, /await setDoc\(doc\(db, 'customers', customerId\)/);
+  assert.match(bookingHandler, /Booking saved, but customer directory sync failed/);
+  assert.ok(
+    bookingHandler.indexOf("setDoc(doc(db, 'customers', customerId), customerProfile") >
+      bookingHandler.indexOf("await setDoc(doc(db, 'bookings', bookingId), bookingRecord)"),
+    'Customer directory indexing must run only after the booking is persisted'
+  );
   assert.match(bookingHandler, /doc\(db, 'pushQueue', notificationId\)/);
   assert.match(bookingHandler, /targetUid:\s*customerId/);
   assert.match(bookingHandler, /bookingId, title:\s*'تم استلام طلب الحجز'/);
@@ -362,6 +372,12 @@ test('creates the initial customer booking push queue item and runs it through t
   assert.match(scheduledRun, /await processPushQueue\(env,token\)/);
 });
 
+
+test('keeps the admin message-center customer directory live as booking profiles are created', () => {
+  const panel = readFileSync(join(process.cwd(), 'src/components/AdminMessagesPanel.tsx'), 'utf8');
+  assert.match(panel, /onSnapshot\(\s*collection\(db, 'customers'\)/);
+  assert.doesNotMatch(panel, /getDocs\(collection\(db, 'customers'\)\)/);
+});
 
 test('syncs every authenticated customer profile into the admin message-center directory', () => {
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');

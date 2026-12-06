@@ -1,6 +1,39 @@
 import { SERVICE_CATEGORIES } from './bookingEngine';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from './whatsappBooking';
 
+export interface CustomerDirectoryProfileInput {
+  displayName: string;
+  phone: string;
+  email?: string | null;
+  emailVerified?: boolean;
+  updatedAt: string;
+}
+
+/**
+ * Build the minimal customer-directory profile allowed by Firestore rules.
+ * This is written by the signed-in customer (including anonymous booking users)
+ * after a booking is safely persisted. Unverified email addresses are omitted.
+ */
+export function buildCustomerDirectoryProfile(input: CustomerDirectoryProfileInput) {
+  const profile: {
+    displayName: string;
+    phone: string;
+    updatedAt: string;
+    email?: string;
+  } = {
+    displayName: (input.displayName.trim() || 'عميل الوكيل').slice(0, 80),
+    phone: input.phone.trim().slice(0, 35),
+    updatedAt: input.updatedAt.slice(0, 40),
+  };
+
+  const email = input.email?.trim();
+  if (input.emailVerified && email) {
+    profile.email = email.slice(0, 254);
+  }
+
+  return profile;
+}
+
 /**
  * Build the canonical Firestore booking payload. Return-trip details are stored
  * as first-class fields so operations can filter and schedule each leg separately.
