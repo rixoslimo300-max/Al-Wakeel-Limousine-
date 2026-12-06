@@ -176,6 +176,20 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
       additionalStops: Array.isArray(parsed.formData.additionalStops)
         ? parsed.formData.additionalStops.filter((stop): stop is string => typeof stop === 'string').slice(0, 3)
         : [],
+      // Older drafts predate geocoded city metadata. Infer only from known shortcuts;
+      // never carry the defaults onto an unrelated free-text address.
+      pickupCity: typeof parsed.formData.pickupCity === 'string'
+        ? parsed.formData.pickupCity
+        : getQuickLocationCity(String(parsed.formData.pickupLocation ?? '')),
+      dropoffCity: typeof parsed.formData.dropoffCity === 'string'
+        ? parsed.formData.dropoffCity
+        : getQuickLocationCity(String(parsed.formData.dropoffLocation ?? '')),
+      returnPickupCity: typeof parsed.formData.returnPickupCity === 'string'
+        ? parsed.formData.returnPickupCity
+        : getQuickLocationCity(String(parsed.formData.returnPickupLocation ?? '')),
+      returnDropoffCity: typeof parsed.formData.returnDropoffCity === 'string'
+        ? parsed.formData.returnDropoffCity
+        : getQuickLocationCity(String(parsed.formData.returnDropoffLocation ?? '')),
       tripType: normalizeTripType(parsed.formData.tripType),
       passengersCount:
         typeof parsed.formData.passengersCount === 'string'
