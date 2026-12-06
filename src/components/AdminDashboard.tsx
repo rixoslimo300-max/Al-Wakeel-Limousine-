@@ -27,6 +27,7 @@ import { AdminFleetVehiclesPanel } from './AdminFleetVehiclesPanel';
 import { AdminOperationalNotifications } from './AdminOperationalNotifications';
 import { AdminAnalyticsPanel } from './AdminAnalyticsPanel';
 import { AdminAuditLogPanel } from './AdminAuditLogPanel';
+import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
   INTERNAL_ASSIGNMENT_POOLS,
@@ -877,7 +878,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     };
 
     try {
-      await setDoc(doc(db, 'pricingRules', targetId), updatedRule, { merge: true });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'pricingRules', targetId), updatedRule, { merge: true }),
+        {
+          action: editingRuleId ? 'pricingRule.updated' : 'pricingRule.created',
+          entityType: 'pricingRule',
+          entityId: targetId,
+          summary: editingRuleId ? 'Updated a route pricing rule' : 'Created a route pricing rule',
+          details: {
+            origin: updatedRule.origin,
+            destination: updatedRule.destination,
+            isActive: updatedRule.isActive,
+            bidirectional: updatedRule.bidirectional,
+            prices: {
+              sedan: updatedRule.sedanPrice,
+              suv: updatedRule.suvPrice,
+              miniVan: updatedRule.miniVanPrice,
+              miniVanPremium: updatedRule.miniVanPremiumPrice,
+              van: updatedRule.vanPrice,
+            },
+          },
+        },
+      );
       const nextList = editingRuleId
         ? structuredRules.map((r) => (r.id === targetId ? updatedRule : r))
         : [...structuredRules, updatedRule];
@@ -902,7 +924,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!canManagePricing) return;
     const nextRule: PricingRule = { ...rule, isActive: rule.isActive === false };
     try {
-      await setDoc(doc(db, 'pricingRules', rule.id), nextRule, { merge: true });
+      await commitAdminAuditBatch(
+        (batch) => batch.set(doc(db, 'pricingRules', rule.id), nextRule, { merge: true }),
+        {
+          action: nextRule.isActive ? 'pricingRule.activated' : 'pricingRule.deactivated',
+          entityType: 'pricingRule',
+          entityId: rule.id,
+          summary: nextRule.isActive ? 'Activated a route pricing rule' : 'Deactivated a route pricing rule',
+          details: { previousActive: rule.isActive !== false, nextActive: nextRule.isActive },
+        },
+      );
       onPricingRulesUpdated?.(structuredRules.map((r) => (r.id === rule.id ? nextRule : r)));
       showNotice('success', nextRule.isActive ? 'تم تفعيل تسعير المسار.' : 'تم إيقاف تسعير المسار.');
     } catch (error) {
@@ -917,7 +948,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleDeletePricingRule = async (ruleId: string) => {
     if (!canManagePricing) return;
     try {
-      await deleteDoc(doc(db, 'pricingRules', ruleId));
+      const deletedRule = structuredRules.find((rule) => rule.id === ruleId);
+      await commitAdminAuditBatch(
+        (batch) => batch.delete(doc(db, 'pricingRules', ruleId)),
+        {
+          action: 'pricingRule.deleted',
+          entityType: 'pricingRule',
+          entityId: ruleId,
+          summary: 'Deleted a route pricing rule',
+          details: deletedRule ? { origin: deletedRule.origin, destination: deletedRule.destination } : undefined,
+        },
+      );
       setConfirmDeleteRuleId(null);
       onPricingRulesUpdated?.(structuredRules.filter((r) => r.id !== ruleId));
       showNotice('success', 'تم حذف قاعدة المسار بنجاح.');
