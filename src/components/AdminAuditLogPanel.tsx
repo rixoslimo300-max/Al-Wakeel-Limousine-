@@ -17,6 +17,7 @@ const entityLabels: Record<string, string> = {
   pricingRule: 'تسعير',
   driver: 'سائق',
   vehicle: 'سيارة',
+  adminUser: 'حساب إداري',
   message_campaign: 'حملة رسائل',
 };
 
