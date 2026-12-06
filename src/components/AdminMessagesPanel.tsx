@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { auth } from '../lib/firebaseAuth';
+import { mergeCustomerRecipients, type CustomerRecipient } from '../lib/customerRecipients';
 import { collection, db, doc, isOfflineOrNetworkError, onSnapshot, setDoc, updateDoc } from '../lib/firebaseFirestore';
 import {
   dispatchAdminNotificationCampaign,
@@ -23,7 +24,6 @@ import {
   validateNotificationDraft,
 } from '../lib/notifications';
 import type {
-  Booking,
   CampaignDelivery,
   NotificationCampaign,
   NotificationCategory,
@@ -31,13 +31,6 @@ import type {
   NotificationType,
 } from '../types';
 
-type CustomerRecipient = {
-  id: string;
-  displayName?: string;
-  phone?: string;
-  email?: string;
-  source: 'profile' | 'booking';
-};
 type TargetAudienceMode = 'single_user' | 'group' | 'all_users';
 
 interface AdminMessagesPanelProps {
@@ -193,33 +186,10 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
     );
   }, [expandedCampaignId, canSendMessages]);
 
-  const allRecipients = useMemo(() => {
-    const byUid = new Map<string, CustomerRecipient>();
-    customers.forEach((customer) => byUid.set(customer.id, customer));
-    [...customerBookings].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).forEach((booking) => {
-      if (!booking.customerId) return;
-      const existing = byUid.get(booking.customerId);
-      if (existing) {
-        byUid.set(booking.customerId, {
-          ...existing,
-          displayName: existing.displayName || booking.customerName || 'عميل الوكيل',
-          phone: existing.phone || booking.customerPhone || '',
-          email: existing.email || booking.customerEmail || '',
-        });
-      } else {
-        byUid.set(booking.customerId, {
-          id: booking.customerId,
-          displayName: booking.customerName || 'عميل من حجز سابق',
-          phone: booking.customerPhone || '',
-          email: booking.customerEmail || '',
-          source: 'booking',
-        });
-      }
-    });
-    return Array.from(byUid.values()).sort((a, b) =>
-      (a.displayName || '').localeCompare(b.displayName || '', 'ar')
-    );
-  }, [customers, customerBookings]);
+  const allRecipients = useMemo(
+    () => mergeCustomerRecipients(customers, customerBookings),
+    [customers, customerBookings],
+  );
 
   const filteredCustomers = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
