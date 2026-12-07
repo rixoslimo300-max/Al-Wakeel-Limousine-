@@ -54,7 +54,9 @@ test('keeps the original query when the model reports ambiguity', async () => {
   const result = await interpretEgyptianPlaceQuery(ai, 'ورا مول العرب');
   assert.equal(result.query, 'ورا مول العرب');
   assert.equal(result.enhanced, false);
-  assert.equal(result.reason, 'low_confidence');
+  assert.equal(result.reason, 'needs_clarification');
+  assert.equal(result.needsClarification, true);
+  assert.match(result.clarificationQuestion, /تحدد/);
 });
 
 test('falls back to the original query when AI is unavailable or malformed', async () => {
@@ -179,6 +181,34 @@ test('falls back to the original query and still searches when AI throws', async
     assert.equal(upstreamBody.query, 'سموحة شارع فوزي معاذ');
     assert.equal(payload.aiEnhanced, false);
     assert.equal(payload.interpretation, 'ai_error');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test('orchestrator returns a clarification prompt without spending a Photon request on ambiguous input', async () => {
+  const originalFetch = globalThis.fetch;
+  let upstreamCalls = 0;
+  globalThis.fetch = async () => { upstreamCalls += 1; throw new Error('should not call geocoder'); };
+  try {
+    const response = await onRequest({
+      request: request({ query: 'ورا مول العرب' }),
+      env: {
+        AI: { async run() { return { response: JSON.stringify({
+          search_query: 'ورا مول العرب', confidence: 0.3, needs_clarification: true,
+          clarification_question: 'تقصد خلف مول العرب في أي مدينة أو منطقة؟'
+        }) }; } },
+        PLACE_SEARCH_URL: 'https://places.test/search',
+      },
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.needsClarification, true);
+    assert.equal(payload.interpretation, 'needs_clarification');
+    assert.match(payload.clarificationQuestion, /أي مدينة/);
+    assert.equal(payload.providerCalls, 0);
+    assert.equal(upstreamCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
