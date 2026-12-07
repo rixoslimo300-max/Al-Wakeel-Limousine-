@@ -187,10 +187,18 @@ test('falls back to the original query and still searches when AI throws', async
 });
 
 
-test('orchestrator returns a clarification prompt without spending a Photon request on ambiguous input', async () => {
+test('AI ambiguity falls back to geocoder and returns candidates instead of blocking autocomplete', async () => {
   const originalFetch = globalThis.fetch;
   let upstreamCalls = 0;
-  globalThis.fetch = async () => { upstreamCalls += 1; throw new Error('should not call geocoder'); };
+  let upstreamQuery = '';
+  globalThis.fetch = async (_url, init) => {
+    upstreamCalls += 1;
+    upstreamQuery = JSON.parse(init.body).query;
+    return new Response(JSON.stringify({
+      features: [{ id: 'N:1', name: 'Mall of Arabia', address: '6th of October, Giza', city: '6th of October', country: 'Egypt', latitude: 29.9, longitude: 30.9 }],
+      attribution: 'Photon', providerCalls: 1, cacheHit: false
+    }), { status: 200 });
+  };
   try {
     const response = await onRequest({
       request: request({ query: 'ورا مول العرب' }),
@@ -204,11 +212,11 @@ test('orchestrator returns a clarification prompt without spending a Photon requ
     });
     const payload = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(payload.needsClarification, true);
-    assert.equal(payload.interpretation, 'needs_clarification');
-    assert.match(payload.clarificationQuestion, /أي مدينة/);
-    assert.equal(payload.providerCalls, 0);
-    assert.equal(upstreamCalls, 0);
+    assert.equal(upstreamCalls, 1);
+    assert.equal(upstreamQuery, 'ورا مول العرب');
+    assert.equal(payload.features.length, 1);
+    assert.equal(payload.needsClarification, false);
+    assert.equal(payload.interpretation, 'geocoder_fallback');
   } finally {
     globalThis.fetch = originalFetch;
   }

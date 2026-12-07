@@ -157,19 +157,11 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
+  // AI interpretation is advisory only: it must never suppress a real geocoder
+  // lookup. Ambiguous/low-confidence model output falls back to the user's exact
+  // query, then the authoritative Egypt-filtering Photon worker returns candidates.
   const interpreted = await interpretEgyptianPlaceQuery(env?.AI, query, city);
-  if (interpreted.needsClarification) {
-    return json({
-      features: [],
-      attribution: '© OpenStreetMap contributors · Photon',
-      aiEnhanced: false,
-      interpretation: 'needs_clarification',
-      needsClarification: true,
-      clarificationQuestion: interpreted.clarificationQuestion,
-      cacheHit: false,
-      providerCalls: 0,
-    });
-  }
+  const searchQuery = interpreted.needsClarification ? query : interpreted.query;
   const upstreamUrl = env?.PLACE_SEARCH_URL || PLACE_SEARCH_URL;
 
   let upstream;
@@ -181,7 +173,7 @@ export async function onRequest({ request, env }) {
         accept: 'application/json',
       },
       body: JSON.stringify({
-        query: interpreted.query,
+        query: searchQuery,
         city,
         lang,
       }),
@@ -202,9 +194,18 @@ export async function onRequest({ request, env }) {
     return json(payload, upstream.status);
   }
 
+  const hasFeatures = Array.isArray(payload?.features) && payload.features.length > 0;
   return json({
     ...payload,
+    // Do not ask for clarification if the geocoder has already found usable
+    // candidates. Only surface the AI's prompt after the real lookup is empty.
     aiEnhanced: interpreted.enhanced,
-    interpretation: interpreted.reason,
+    interpretation: interpreted.needsClarification
+      ? (hasFeatures ? 'geocoder_fallback' : 'needs_clarification')
+      : interpreted.reason,
+    needsClarification: interpreted.needsClarification && !hasFeatures,
+    clarificationQuestion: interpreted.needsClarification && !hasFeatures
+      ? interpreted.clarificationQuestion
+      : '',
   });
 }
