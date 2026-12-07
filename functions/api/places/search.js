@@ -47,7 +47,7 @@ function isSafeSearchQuery(value) {
   return typeof value === 'string'
     && value.length >= 2
     && value.length <= 180
-    && /^[\p{L}\p{N}\s,.'’()\-/#]+$/u.test(value)
+    && /^[\p{L}\p{N}\s,.'’()\-/#؟?]+$/u.test(value)
     && !/[<>\[\]{}]/.test(value);
 }
 
