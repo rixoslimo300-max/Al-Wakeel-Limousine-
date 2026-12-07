@@ -87,6 +87,12 @@ test('supports incomplete neighborhood aliases while the customer is typing', ()
   assert.equal(getEgyptianPlaceSearchVariants('tahrir')[0], 'tahrir square cairo');
 });
 
+test('retains city context when a district alias is translated', () => {
+  const variants = getEgyptianPlaceSearchVariants('tahrir square cairo');
+  assert.ok(variants.some((variant) => variant.includes('ميدان التحرير cairo')));
+  assert.ok(variants.every((variant) => variant.includes('cairo')));
+});
+
 test('preserves street and gate context in every Arabic and Latin alias fallback', () => {
   const variants = getEgyptianPlaceSearchVariants('سموحة شارع فوزي معاذ');
   assert.equal(variants.length, 3);
