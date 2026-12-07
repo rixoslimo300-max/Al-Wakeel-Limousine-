@@ -151,11 +151,31 @@ export async function acknowledgePushDisplay(
   displayMode: 'foreground' | 'background'
 ): Promise<void> {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId) || !/^[A-Za-z0-9_-]{43}$/.test(receiptNonce)) return;
-  await updateDoc(doc(db, 'adminPushTestRequests', requestId), {
-    status: 'displayed',
-    displayedAt: new Date().toISOString(),
-    displayMode,
-    displayReceiptNonce: receiptNonce
+  const requestRef = doc(db, 'adminPushTestRequests', requestId);
+  await new Promise<void>((resolve, reject) => {
+    let finished = false;
+    let unsubscribe = () => undefined;
+    const timeout = setTimeout(() => finish(new Error('انتهت مهلة انتظار اعتماد طلب الاختبار من الخادم.')), 15000);
+    const finish = (error?: Error) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      unsubscribe();
+      if (error) reject(error); else resolve();
+    };
+    unsubscribe = onSnapshot(requestRef, (snapshot) => {
+      if (!snapshot.exists()) return finish(new Error('اختفى طلب اختبار الإشعارات.'));
+      const status = snapshot.data().status;
+      if (status === 'displayed') return finish();
+      if (status === 'failed') return finish(new Error('رفض خادم الإشعارات الطلب.'));
+      if (status !== 'sent') return;
+      void updateDoc(requestRef, {
+        status: 'displayed',
+        displayedAt: new Date().toISOString(),
+        displayMode,
+        displayReceiptNonce: receiptNonce
+      }).then(() => finish()).catch((error: unknown) => finish(error instanceof Error ? error : new Error('تعذر اعتماد عرض الإشعار.')));
+    }, (error) => finish(new Error(error.message || 'تعذر متابعة طلب الاختبار.')));
   });
 }
 
