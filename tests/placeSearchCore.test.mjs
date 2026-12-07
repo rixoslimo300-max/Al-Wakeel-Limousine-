@@ -4,7 +4,8 @@ import {
   normalizeSearchText,
   canonicalizePlaceAlias,
   buildPlaceSearchIdentity,
-  sanitizePhotonFeatures,\n  getEgyptianPlaceSearchVariants,
+  sanitizePhotonFeatures,
+  getEgyptianPlaceSearchVariants,
 } from '../workers/place-search/core.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
