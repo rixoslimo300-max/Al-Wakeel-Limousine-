@@ -28,6 +28,7 @@ const EGYPT_PLACE_ALIASES = [
   { canonical: 'ain sokhna', aliases: ['العين السخنة', 'عين السخنه', 'ain sokhna', 'el sokhna'] },
   { canonical: 'new alamein', aliases: ['العلمين الجديدة', 'مدينة العلمين الجديدة', 'new alamein', 'new alamain'] },
   { canonical: 'marina north coast egypt', aliases: ['مارينا الساحل', 'marina north coast', 'marina el sahel'] },
+  { canonical: 'marina 5 north coast egypt', aliases: ['مارينا 5', 'مارينا ٥', 'قرية مارينا 5', 'marina 5', 'marina five'] },
   { canonical: 'ras el hekma north coast', aliases: ['راس الحكمة', 'رأس الحكمة', 'ras el hekma', 'ras al hekma'] },
   { canonical: 'marassi north coast egypt', aliases: ['مراسي', 'marassi', 'marassi north coast'] },
   { canonical: 'hacienda bay north coast egypt', aliases: ['هاسيندا باي', 'hacienda bay', 'hacienda bay north coast'] },
