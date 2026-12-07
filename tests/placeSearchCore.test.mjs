@@ -101,6 +101,12 @@ test('preserves street and gate context in every Arabic and Latin alias fallback
   assert.ok(variants.some((variant) => variant.includes('smouha')));
 });
 
+test('does not duplicate the North Coast suffix in resort aliases', () => {
+  const variants = getEgyptianPlaceSearchVariants('marina north coast');
+  assert.ok(variants.some((variant) => variant === 'مارينا الساحل north coast egypt'));
+  assert.ok(variants.every((variant) => !variant.includes('north coast north coast')));
+});
+
 test('normalizes North Coast resort names without dropping the resort context', () => {
   const variants = getEgyptianPlaceSearchVariants('هاسيندا باي بوابة 2');
   assert.equal(variants[0], 'hacienda bay north coast egypt بوابة 2');
