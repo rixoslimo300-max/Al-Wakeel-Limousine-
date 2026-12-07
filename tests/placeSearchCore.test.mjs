@@ -116,6 +116,6 @@ test('does not duplicate the North Coast suffix in resort aliases', () => {
 test('normalizes North Coast resort names without dropping the resort context', () => {
   const variants = getEgyptianPlaceSearchVariants('هاسيندا باي بوابة 2');
   assert.equal(variants[0], 'hacienda bay north coast egypt بوابه 2');
-  assert.ok(variants.every((variant) => variant.includes('بوابة 2')));
+  assert.ok(variants.every((variant) => variant.includes('بوابه 2')));
   assert.ok(variants.some((variant) => variant.includes('هاسيندا باي')));
 });
