@@ -41,7 +41,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');\n  const [manualConfirmed, setManualConfirmed] = useState(false);
+  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
+  const [manualConfirmed, setManualConfirmed] = useState(false);
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
