@@ -1813,3 +1813,101 @@ input[type="submit"] {
 .aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:11px;color:#B7B2A6;line-height:1.6}
 .aw-booking-occasion-card input[type="text"],.aw-company-booking-card input[type="text"]{transition:border-color .2s ease,box-shadow .2s ease}
 .aw-booking-occasion-card input[type="text"]:focus,.aw-company-booking-card input[type="text"]:focus{box-shadow:0 0 0 3px rgba(201,169,107,.10)}
+
+
+/* Booking wizard refinement: calm density, focus-first navigation, compact suggestions. */
+.aw-booking-quick-locations {
+  color: rgba(214,193,154,.78);
+  font-size: 11px;
+}
+.aw-booking-quick-locations summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 30px;
+  padding: 3px 2px;
+  cursor: pointer;
+  list-style: none;
+  color: #B9A47D;
+  transition: color .18s ease;
+}
+.aw-booking-quick-locations summary::-webkit-details-marker { display: none; }
+.aw-booking-quick-locations summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid rgba(205,183,141,.35);
+  border-radius: 50%;
+  font-size: 13px;
+  line-height: 1;
+}
+.aw-booking-quick-locations[open] summary::before { content: "−"; }
+.aw-booking-quick-locations summary:hover,
+.aw-booking-quick-locations summary:focus-visible { color: #F0D9A7; }
+.aw-place-resolved {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: rgba(166,220,184,.82);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.aw-place-resolved span { font-size: 11px; }
+.aw-place-suggestion-panel {
+  max-height: min(13rem, 34vh);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-color: rgba(205,183,141,.28);
+  background: rgba(20,20,19,.985);
+  backdrop-filter: blur(14px);
+}
+.aw-place-suggestion-option { min-height: 44px; }
+.aw-booking-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  white-space: normal !important;
+  text-overflow: clip !important;
+}
+.aw-booking-step .aw-step-index {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 10px;
+  line-height: 1;
+}
+.aw-booking-step[aria-current="step"] { box-shadow: 0 5px 16px rgba(201,169,107,.13); }
+.aw-booking-step:focus-visible {
+  outline: 2px solid #F0D9A7;
+  outline-offset: 3px;
+}
+.aw-booking-stage { scroll-margin-block: 12px; }
+.aw-premium-booking-scroll { scrollbar-gutter: stable; }
+@media (max-width: 480px) {
+  .aw-booking-progress .grid { gap: 6px; }
+  .aw-booking-step {
+    min-height: 48px;
+    padding-inline: 5px;
+    gap: 5px;
+    font-size: 10px !important;
+    line-height: 1.35;
+  }
+  .aw-booking-step .aw-step-index {
+    flex-basis: 20px;
+    width: 20px;
+    height: 20px;
+    font-size: 9px;
+  }
+  .aw-place-suggestion-panel { max-height: 11rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-booking-quick-locations summary { transition: none; }
+}

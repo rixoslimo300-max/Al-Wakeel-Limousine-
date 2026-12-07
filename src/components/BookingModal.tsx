@@ -338,7 +338,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             : 1;
       setStep(nextStep);
       onClearReturnStep?.();
-    } else if (hasExplicitPresets) {
+    } else {
+      // Every fresh booking opens at the beginning; draft values remain preserved.
       setStep(1);
     }
 
@@ -407,6 +408,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   ]);
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  const bookingScrollRef = useRef<HTMLDivElement>(null);
+  const previousVisibleStepRef = useRef<WizardStep | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -474,6 +477,33 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       previouslyFocusedRef.current?.focus();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      previousVisibleStepRef.current = null;
+      return;
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      const container = bookingScrollRef.current;
+      if (!container) return;
+
+      const previousStep = previousVisibleStepRef.current;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (previousStep === null || step === 1 || bookingMode === 'daily_rental') {
+        container.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (previousStep !== step) {
+        const stage = container.querySelector<HTMLElement>('.aw-booking-stage');
+        if (stage) {
+          const top = Math.max(0, container.scrollTop + stage.getBoundingClientRect().top - container.getBoundingClientRect().top - 12);
+          container.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+      }
+      previousVisibleStepRef.current = step;
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [isOpen, step, bookingMode]);
 
   const pricingSummary = useMemo(
     () => computeBookingPricingSummary(formData, pricingRules),
@@ -718,6 +748,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       if (Object.keys(stepErr).length > 0) {
         setErrors((prev) => ({ ...prev, ...stepErr }));
         setStep(s as WizardStep);
+        const invalidField = getRequiredFieldSequence().find(
+          (field) => field.step === s && Boolean(stepErr[field.key])
+        );
+        if (invalidField) {
+          window.setTimeout(() => {
+            const element = document.getElementById(invalidField.id);
+            element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            element?.focus({ preventScroll: true });
+          }, 100);
+        }
         return;
       }
     }
@@ -739,7 +779,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const firstForStep = getRequiredFieldSequence().find(
         (field) => field.step === targetStep && Boolean(validation.errors[field.key])
       );
-      if (firstForStep) document.getElementById(firstForStep.id)?.focus();
+      if (firstForStep) {
+        const field = document.getElementById(firstForStep.id);
+        field?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+        field?.focus({ preventScroll: true });
+      }
     }, 60);
   };
 
@@ -907,9 +951,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
-    { num: 1, shortLabel: '1. تفاصيل الرحلة' },
-    { num: 2, shortLabel: '2. الركاب والسيارة' },
-    { num: 3, shortLabel: '3. البيانات والمراجعة' },
+    { num: 1, shortLabel: 'تفاصيل الرحلة' },
+    { num: 2, shortLabel: 'الركاب والسيارة' },
+    { num: 3, shortLabel: 'البيانات والمراجعة' },
   ];
 
   const effectiveCategory =
@@ -962,7 +1006,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        <div className="aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain">
+        <div className="aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain scroll-pt-4" ref={bookingScrollRef}>
 
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
@@ -1438,18 +1482,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           }`}
                         />
                       </div>
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {QUICK_LOCATIONS.map((loc) => (
-                          <button
-                            key={loc}
-                            type="button"
-                            onClick={() => { updateField('pickupLocation', loc); updateField('pickupCity', getQuickLocationCity(loc)); }}
-                            className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                          >
-                            {loc}
-                          </button>
-                        ))}
-                      </div>
+                      <details className="aw-booking-quick-locations mt-2">
+                        <summary>اختيار وجهة شائعة</summary>
+                        <div className="flex flex-wrap gap-1.5 pt-2">
+                          {QUICK_LOCATIONS.map((loc) => (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() => { updateField('pickupLocation', loc); updateField('pickupCity', getQuickLocationCity(loc)); }}
+                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                            >
+                              {loc}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
                       {errors.pickupLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.pickupLocation}
@@ -1479,18 +1526,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           }`}
                         />
                       </div>
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {QUICK_LOCATIONS.map((loc) => (
-                          <button
-                            key={loc}
-                            type="button"
-                            onClick={() => { updateField('dropoffLocation', loc); updateField('dropoffCity', getQuickLocationCity(loc)); }}
-                            className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                          >
-                            {loc}
-                          </button>
-                        ))}
-                      </div>
+                      <details className="aw-booking-quick-locations mt-2">
+                        <summary>اختيار وجهة شائعة</summary>
+                        <div className="flex flex-wrap gap-1.5 pt-2">
+                          {QUICK_LOCATIONS.map((loc) => (
+                            <button
+                              key={loc}
+                              type="button"
+                              onClick={() => { updateField('dropoffLocation', loc); updateField('dropoffCity', getQuickLocationCity(loc)); }}
+                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                            >
+                              {loc}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
                       {errors.dropoffLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.dropoffLocation}
@@ -1882,7 +1932,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onClick={handleNext}
                       className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
                     >
-                      <span>التالي: الركاب والسيارة</span>
+                      <span>متابعة إلى الركاب والسيارة</span>
                       <ArrowLeft className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
@@ -2327,7 +2377,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onClick={handleNext}
                       className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
                     >
-                      <span>التالي: البيانات والمراجعة</span>
+                      <span>متابعة إلى بيانات العميل</span>
                       <ArrowLeft className="w-4 h-4 shrink-0" />
                     </button>
                   </div>
