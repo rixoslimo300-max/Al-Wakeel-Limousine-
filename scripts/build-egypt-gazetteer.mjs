@@ -23,14 +23,9 @@ function text(value) {
 
 function aliasesFrom(properties) {
   const values = [
-    properties['name:ar'],
-    properties['name:en'],
-    properties.alt_name,
-    properties['alt_name:ar'],
-    properties['alt_name:en'],
-    properties.short_name,
-    properties['official_name:ar'],
-    properties['official_name:en'],
+    properties['name:ar'], properties['name:en'], properties.alt_name,
+    properties['alt_name:ar'], properties['alt_name:en'], properties.short_name,
+    properties['official_name:ar'], properties['official_name:en'],
   ];
   if (Array.isArray(properties.aliases)) values.push(...properties.aliases);
   else if (typeof properties.aliases === 'string') values.push(...properties.aliases.split(';'));
@@ -44,6 +39,12 @@ export function buildEgyptGazetteer(featureCollection, metadata) {
   for (const field of ['source', 'license', 'attribution', 'retrievedAt']) {
     if (!text(metadata?.[field])) throw new TypeError(`Missing provenance field: ${field}`);
   }
+  if (metadata.countryCode !== 'EG' || metadata.extractBoundaryVerified !== true) {
+    throw new TypeError('An explicitly verified Egypt-only source extract is required');
+  }
+  if (!Number.isFinite(Date.parse(metadata.retrievedAt))) {
+    throw new TypeError('retrievedAt must be a valid ISO-compatible date');
+  }
 
   const records = new Map();
   const rejected = { missingId: 0, missingName: 0, unverifiedCountry: 0, invalidGeometry: 0, outsideEgypt: 0 };
@@ -56,8 +57,17 @@ export function buildEgyptGazetteer(featureCollection, metadata) {
     const name = text(p.name) || text(p['name:ar']) || text(p['name:en']);
     if (!name) { rejected.missingName++; continue; }
 
-    const country = normalizeGazetteerText(p.country ?? p['addr:country'] ?? p.country_code ?? '');
-    if (!['egypt', 'masr', 'مصر', 'eg'].includes(country)) { rejected.unverifiedCountry++; continue; }
+    const rawCountry = p.country ?? p['addr:country'] ?? p.country_code;
+    if (rawCountry !== undefined && rawCountry !== null && text(rawCountry)) {
+      const country = normalizeGazetteerText(rawCountry);
+      if (!['egypt', 'masr', 'مصر', 'eg'].includes(country)) {
+        rejected.unverifiedCountry++;
+        continue;
+      }
+    } else if (metadata.extractBoundaryVerified !== true || metadata.countryCode !== 'EG') {
+      rejected.unverifiedCountry++;
+      continue;
+    }
 
     const coordinates = feature?.geometry?.type === 'Point' ? feature.geometry.coordinates : null;
     if (!Array.isArray(coordinates) || coordinates.length < 2 ||
@@ -77,25 +87,23 @@ export function buildEgyptGazetteer(featureCollection, metadata) {
       .map((alias) => alias.trim())
       .filter((alias) => normalizeGazetteerText(alias) !== normalizeGazetteerText(name)))];
 
-    const record = {
-      id,
-      name,
+    records.set(id, {
+      id, name,
       ...(nameAr ? { nameAr } : {}),
       ...(nameEn ? { nameEn } : {}),
       aliases,
       category: text(p.category) || text(p.amenity) || text(p.shop) || text(p.tourism) || text(p.place),
       city: text(p.city) || text(p['addr:city']),
       governorate: text(p.state) || text(p.governorate) || text(p['addr:state']),
-      latitude,
-      longitude,
+      latitude, longitude,
       provenance: {
         source: metadata.source,
         license: metadata.license,
         attribution: metadata.attribution,
         retrievedAt: metadata.retrievedAt,
+        countryCode: metadata.countryCode,
       },
-    };
-    records.set(id, record);
+    });
   }
 
   const places = [...records.values()].sort((a, b) => a.id.localeCompare(b.id));
@@ -111,12 +119,17 @@ export function buildEgyptGazetteer(featureCollection, metadata) {
 }
 
 async function main() {
-  const [, , inputPath, outputPath, source, license, attribution, retrievedAt] = process.argv;
-  if (![inputPath, outputPath, source, license, attribution, retrievedAt].every(Boolean)) {
-    throw new Error('Usage: node scripts/build-egypt-gazetteer.mjs <input.geojson> <output.json> <source> <license> <attribution> <retrievedAt-ISO>');
+  const [, , inputPath, outputPath, source, license, attribution, retrievedAt, boundaryFlag] = process.argv;
+  if (![inputPath, outputPath, source, license, attribution, retrievedAt].every(Boolean) ||
+      boundaryFlag !== '--verified-egypt-extract') {
+    throw new Error('Usage: node scripts/build-egypt-gazetteer.mjs <input.geojson> <output.json> <source> <license> <attribution> <retrievedAt-ISO> --verified-egypt-extract');
   }
   const input = JSON.parse(await readFile(resolve(inputPath), 'utf8'));
-  const output = buildEgyptGazetteer(input, { source, license, attribution, retrievedAt });
+  const output = buildEgyptGazetteer(input, {
+    source, license, attribution, retrievedAt,
+    countryCode: 'EG',
+    extractBoundaryVerified: true,
+  });
   await writeFile(resolve(outputPath), JSON.stringify(output));
   process.stdout.write(`Built ${output.count} verified Egypt point records; rejected: ${JSON.stringify(output.rejected)}\n`);
 }
