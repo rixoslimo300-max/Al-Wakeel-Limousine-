@@ -41,7 +41,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
+  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');\n  const [manualConfirmed, setManualConfirmed] = useState(false);
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
@@ -186,6 +186,11 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       {value.trim() && resolvedCity && (
         <p className="aw-place-resolved mt-1" aria-live="polite">
           <span aria-hidden="true">✓</span> تم التعرف على المدينة · {resolvedCity}
+        </p>
+      )}
+      {value.trim() && !resolvedCity && manualConfirmed && (
+        <p className="aw-place-unresolved mt-1" aria-live="polite">
+          لم يتم التحقق جغرافيًا من هذا النص؛ ستظل المدينة غير محددة تلقائيًا.
         </p>
       )}
 
