@@ -168,3 +168,10 @@ test('does not infer a city from a district-like name without Egypt evidence', (
     ''
   );
 });
+
+test('does not map an entire Matrouh governorate to Alamein without locality evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: '', state: 'Matrouh Governorate', address: 'Matrouh Governorate, Egypt', country: 'Egypt' }),
+    ''
+  );
+});
