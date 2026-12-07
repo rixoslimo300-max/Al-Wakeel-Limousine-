@@ -24,7 +24,7 @@ function parseModelResult(result) {
   const raw = cleanModelText(
     typeof result === 'string'
       ? result
-      : result?.response ?? result?.result ?? result?.output_text ?? ''
+      : result?.choices?.[0]?.message?.content ?? result?.response ?? result?.result ?? result?.output_text ?? ''
   );
   if (!raw || raw.length > 1200) return null;
 
@@ -84,7 +84,8 @@ export async function interpretEgyptianPlaceQuery(ai, query, city = '') {
         },
         { role: 'user', content: prompt },
       ],
-      max_tokens: 180,
+      max_completion_tokens: 220,
+      chat_template_kwargs: { enable_thinking: false },
       temperature: 0.1,
     });
 
