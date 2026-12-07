@@ -147,3 +147,24 @@ test('repeated exact queries use the short-lived client cache', async () => {
     clearPlaceSearchCacheForTests();
   }
 });
+
+test('infers Alexandria for curated district aliases when country evidence is Egypt', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Smouha', state: '', address: 'Smouha, Egypt', country: 'Egypt' }),
+    'الإسكندرية'
+  );
+});
+
+test('infers Cairo for Tahrir alias when country evidence is Egypt', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Tahrir Square', state: '', address: 'Tahrir Square, Egypt', country: 'Egypt' }),
+    'القاهرة'
+  );
+});
+
+test('does not infer a city from a district-like name without Egypt evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Smouha', state: '', address: 'Smouha', country: '' }),
+    ''
+  );
+});
