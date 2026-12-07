@@ -86,3 +86,18 @@ test('supports incomplete neighborhood aliases while the customer is typing', ()
   assert.equal(getEgyptianPlaceSearchVariants('smouh')[0], 'smouha alexandria');
   assert.equal(getEgyptianPlaceSearchVariants('tahrir')[0], 'tahrir square cairo');
 });
+
+test('preserves street and gate context in every Arabic and Latin alias fallback', () => {
+  const variants = getEgyptianPlaceSearchVariants('سموحة شارع فوزي معاذ');
+  assert.equal(variants.length, 3);
+  assert.ok(variants.every((variant) => variant.includes('شارع فوزي معاذ')));
+  assert.ok(variants.some((variant) => variant.includes('سموحه')));
+  assert.ok(variants.some((variant) => variant.includes('smouha')));
+});
+
+test('normalizes North Coast resort names without dropping the resort context', () => {
+  const variants = getEgyptianPlaceSearchVariants('هاسيندا باي بوابة 2');
+  assert.equal(variants[0], 'hacienda bay north coast egypt بوابة 2');
+  assert.ok(variants.every((variant) => variant.includes('بوابة 2')));
+  assert.ok(variants.some((variant) => variant.includes('هاسيندا باي')));
+});
