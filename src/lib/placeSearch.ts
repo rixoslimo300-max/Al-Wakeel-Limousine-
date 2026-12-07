@@ -186,7 +186,7 @@ export function formatPlaceSelectionLabel(
 }
 
 /** Resolve a Photon result to an Egyptian operational city using geocoder locality/admin-area evidence. */
-export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'>): string {
+export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address' | 'country'>): string {
   const locality = normalizePlaceText(feature.city);
   const adminArea = normalizePlaceText(feature.state);
   const address = normalizePlaceText(feature.address);
@@ -219,6 +219,26 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
     if (has(address, 'Cairo', 'القاهرة')) return 'القاهرة';
     if (has(address, 'Giza', 'الجيزة')) return 'الجيزة';
     if (has(address, 'Alamein', 'العلمين')) return 'العلمين';
+  }
+
+  // Curated district fallback is used only with explicit Egypt country evidence.
+  const country = normalizePlaceText(feature.country);
+  const knownAlexandriaDistricts = [
+    'سموحة', 'smouha', 'سيدي جابر', 'sidi gaber', 'سان ستيفانو', 'san stefano',
+    'جليم', 'gleem', 'لوران', 'loran', 'ميامي', 'miami', 'المندرة', 'mandara',
+    'المنتزه', 'montaza', 'المعمورة', 'maamoura', 'العجمي', 'agami', 'كفر عبده', 'kafr abdo',
+    'فلمنج', 'fleming', 'راس التين', 'ras el tin',
+  ];
+  const knownCairoDistricts = [
+    'ميدان التحرير', 'tahrir square', 'وسط البلد', 'downtown cairo', 'مدينة نصر', 'nasr city',
+    'مصر الجديدة', 'heliopolis', 'المعادي', 'maadi', 'الزمالك', 'zamalek',
+    'الدقي', 'dokki', 'المهندسين', 'mohandessin', 'التجمع الخامس', 'fifth settlement',
+    'القاهرة الجديدة', 'new cairo', 'الرحاب', 'rehab', 'مدينتي', 'madinaty',
+  ];
+  const geographicEvidence = normalizePlaceText([feature.city, feature.address].join(' '));
+  if (has(country, 'Egypt', 'مصر')) {
+    if (knownAlexandriaDistricts.some((district) => geographicEvidence.includes(normalizePlaceText(district)))) return 'الإسكندرية';
+    if (knownCairoDistricts.some((district) => geographicEvidence.includes(normalizePlaceText(district)))) return 'القاهرة';
   }
   return '';
 }
