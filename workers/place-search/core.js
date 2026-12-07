@@ -210,13 +210,18 @@ export function getEgyptianPlaceSearchVariants(value) {
   // fallback variants collapsed to the district name and discarded user context.
   const matchedEntry = EGYPT_PLACE_ALIASES.find((entry) => entry.aliases === expanded.aliases);
   const canonicalLocality = matchedEntry ? normalizeSearchText(matchedEntry.canonical) : '';
+  const canonicalContext = ['north coast egypt', 'alexandria', 'cairo', 'giza', 'egypt']
+    .find((suffix) => canonicalLocality.endsWith(` ${suffix}`)) || '';
   const buildVariant = (alias) => {
     const normalizedAlias = normalizeSearchText(alias);
+    const aliasWithContext = canonicalContext && !normalizedAlias.endsWith(canonicalContext)
+      ? `${normalizedAlias} ${canonicalContext}`
+      : normalizedAlias;
     if (!canonicalLocality || !expanded.canonicalQuery.includes(canonicalLocality)) {
       return expanded.canonicalQuery;
     }
     return expanded.canonicalQuery
-      .replace(canonicalLocality, normalizedAlias)
+      .replace(canonicalLocality, aliasWithContext)
       .replace(/\s+/g, ' ')
       .trim();
   };
