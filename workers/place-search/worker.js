@@ -157,7 +157,7 @@ export class SearchCoordinator {
       await this.ctx.storage.delete([storageKey, stored.expiryKey].filter(Boolean));
     }
 
-    const searchText = city ? `${query} ${city}` : query;
+    const normalizedQuery = normalizeSearchText(query);\n    const normalizedCity = normalizeSearchText(city);\n    const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
     const variants = getEgyptianPlaceSearchVariants(searchText);
     const merged = new Map();
     let providerCalls = 0;
