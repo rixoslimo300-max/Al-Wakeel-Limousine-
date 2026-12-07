@@ -91,6 +91,15 @@ export function normalizeSearchText(value) {
     .trim();
 }
 
+export function getEgyptianPlaceSearchVariants(value) {
+  const normalized = normalizeSearchText(value);
+  const expanded = expandEgyptianPlaceQuery(normalized);
+  if (!expanded.aliases.length) return [normalized];
+  const preferred = expanded.aliases.find((alias) => /[\\u0600-\\u06FF]/.test(alias)) || expanded.aliases[0];
+  const english = expanded.canonicalQuery;
+  return [...new Set([english, preferred, expanded.aliases.find((alias) => /^[a-z]/i.test(alias)) || english])].slice(0, 3);
+}
+
 export function canonicalizePlaceAlias(value) {
   const normalized = normalizeSearchText(value);
   const compact = normalized.replace(/\s/g, '');
@@ -100,6 +109,8 @@ export function canonicalizePlaceAlias(value) {
 
   const known = resolveEgyptianPlaceAlias(normalized);
   if (known) return known.canonical;
+  const expanded = expandEgyptianPlaceQuery(normalized);
+  if (expanded.canonicalQuery !== normalized) return expanded.canonicalQuery;
 
   return normalized;
 }
