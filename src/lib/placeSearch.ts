@@ -18,7 +18,6 @@ export interface PlaceSearchResult {
   cacheHit?: boolean;
   providerCalls?: number;
   searchMode?: 'standard' | 'expanded';
-  aiEnhanced?: boolean;
   needsClarification?: boolean;
   clarificationQuestion?: string;
 }
@@ -90,7 +89,6 @@ export async function searchPlaces(
     cacheHit: Boolean(payload.cacheHit),
     providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
     searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
-    aiEnhanced: payload.aiEnhanced === true,
     needsClarification: payload.needsClarification === true,
     clarificationQuestion: typeof payload.clarificationQuestion === 'string' ? payload.clarificationQuestion : undefined,
   };
