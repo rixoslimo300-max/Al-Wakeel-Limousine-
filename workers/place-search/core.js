@@ -1,3 +1,71 @@
+const EGYPT_PLACE_ALIASES = [
+  { canonical: 'smouha alexandria', aliases: ['سموحة', 'سموحه', 'smouha', 'smouha alexandria'] },
+  { canonical: 'sidi gaber alexandria', aliases: ['سيدي جابر', 'سيدى جابر', 'sidi gaber', 'sidy gaber'] },
+  { canonical: 'san stefano alexandria', aliases: ['سان ستيفانو', 'سان استفانو', 'san stefano', 'san stephano'] },
+  { canonical: 'gleem alexandria', aliases: ['جليم', 'gleem', 'glim'] },
+  { canonical: 'loran alexandria', aliases: ['لوران', 'loran', 'lauran'] },
+  { canonical: 'miami alexandria', aliases: ['ميامي', 'miami alexandria', 'miami'] },
+  { canonical: 'mandara alexandria', aliases: ['المندرة', 'مندرة', 'el mandara', 'mandara'] },
+  { canonical: 'montaza alexandria', aliases: ['المنتزه', 'المنتزة', 'montaza', 'montazah'] },
+  { canonical: 'maamoura alexandria', aliases: ['المعمورة', 'المعموره', 'maamoura', 'mamoura'] },
+  { canonical: 'agami alexandria', aliases: ['العجمي', 'عجمي', 'agami', 'el agamy'] },
+  { canonical: 'kafr abdo alexandria', aliases: ['كفر عبده', 'كفرعبده', 'kafr abdo', 'kafr abdou'] },
+  { canonical: 'fleming alexandria', aliases: ['فلمنج', 'فليمنج', 'fleming'] },
+  { canonical: 'ras el tin alexandria', aliases: ['راس التين', 'رأس التين', 'ras el tin', 'ras el teen'] },
+  { canonical: 'downtown cairo', aliases: ['وسط البلد', 'وسط القاهره', 'downtown cairo', 'cairo downtown'] },
+  { canonical: 'tahrir square cairo', aliases: ['ميدان التحرير', 'التحرير', 'tahrir square', 'tahrir cairo'] },
+  { canonical: 'nasr city cairo', aliases: ['مدينة نصر', 'مدينه نصر', 'nasr city', 'madinet nasr'] },
+  { canonical: 'heliopolis cairo', aliases: ['مصر الجديدة', 'هليوبوليس', 'heliopolis', 'masr el gedida', 'misr el gedida'] },
+  { canonical: 'maadi cairo', aliases: ['المعادي', 'معادي', 'maadi', 'el maadi'] },
+  { canonical: 'zamalek cairo', aliases: ['الزمالك', 'zamalek', 'zamaleek'] },
+  { canonical: 'dokki giza', aliases: ['الدقي', 'دقي', 'dokki', 'el dokki'] },
+  { canonical: 'mohandessin giza', aliases: ['المهندسين', 'مهندسين', 'mohandessin', 'mohandeseen'] },
+  { canonical: '6th of october city giza', aliases: ['٦ اكتوبر', '6 اكتوبر', 'السادس من اكتوبر', '6th of october', 'sixth of october', 'october city'] },
+  { canonical: 'sheikh zayed city giza', aliases: ['الشيخ زايد', 'شيخ زايد', 'sheikh zayed', 'sheikh zayed city'] },
+  { canonical: 'new cairo fifth settlement', aliases: ['التجمع الخامس', 'القاهرة الجديدة', 'new cairo', 'fifth settlement', 'tagamoa khames'] },
+  { canonical: 'rehab city new cairo', aliases: ['الرحاب', 'مدينة الرحاب', 'rehab', 'el rehab'] },
+  { canonical: 'madinaty new cairo', aliases: ['مدينتي', 'مدينتى', 'madinaty', 'madinati'] },
+  { canonical: 'ain sokhna', aliases: ['العين السخنة', 'عين السخنه', 'ain sokhna', 'el sokhna'] },
+  { canonical: 'new alamein', aliases: ['العلمين الجديدة', 'مدينة العلمين الجديدة', 'new alamein', 'new alamain'] },
+  { canonical: 'marina north coast egypt', aliases: ['مارينا', 'مارينا الساحل', 'marina north coast', 'marina el sahel'] },
+  { canonical: 'ras el hekma north coast', aliases: ['راس الحكمة', 'رأس الحكمة', 'ras el hekma', 'ras al hekma'] },
+  { canonical: 'hurghada', aliases: ['الغردقة', 'غردقة', 'hurghada', 'ghardaqa'] },
+  { canonical: 'sharm el sheikh', aliases: ['شرم الشيخ', 'شرم', 'sharm el sheikh', 'sharm'] },
+];
+
+function resolveEgyptianPlaceAlias(normalized) {
+  const compact = normalized.replace(/\\s/g, '');
+  for (const entry of EGYPT_PLACE_ALIASES) {
+    for (const alias of entry.aliases) {
+      const normalizedAlias = normalizeSearchText(alias);
+      const compactAlias = normalizedAlias.replace(/\\s/g, '');
+      if (normalized === normalizedAlias || compact === compactAlias) {
+        return entry;
+      }
+    }
+  }
+  return null;
+}
+
+export function expandEgyptianPlaceQuery(value) {
+  const normalized = normalizeSearchText(value);
+  const exact = resolveEgyptianPlaceAlias(normalized);
+  if (exact) return { canonicalQuery: exact.canonical, aliases: exact.aliases, localityHint: exact.canonical.split(' ').slice(-1)[0] };
+  for (const entry of EGYPT_PLACE_ALIASES) {
+    for (const alias of entry.aliases) {
+      const normalizedAlias = normalizeSearchText(alias);
+      if (normalized.includes(normalizedAlias) && normalizedAlias.length >= 4) {
+        return {
+          canonicalQuery: normalized.replace(normalizedAlias, entry.canonical).replace(/\\s+/g, ' ').trim(),
+          aliases: entry.aliases,
+          localityHint: entry.canonical.split(' ').slice(-1)[0],
+        };
+      }
+    }
+  }
+  return { canonicalQuery: normalized, aliases: [], localityHint: '' };
+}
+
 const CITY_ALIASES = [
   { canonical: 'alexandria', aliases: ['الاسكندريه', 'اسكندريه', 'alexandria', 'alex'] },
   { canonical: 'cairo', aliases: ['القاهره', 'قاهره', 'cairo'] },
@@ -27,16 +95,11 @@ export function canonicalizePlaceAlias(value) {
   const normalized = normalizeSearchText(value);
   const compact = normalized.replace(/\s/g, '');
 
-  const fourSeasonsAliases = [
-    'fourseasons',
-    'forseasons',
-    'فورسيزون',
-    'فورسيزونز',
-  ];
+  const fourSeasonsAliases = ['fourseasons', 'forseasons', 'فورسيزون', 'فورسيزونز'];
+  if (fourSeasonsAliases.some((alias) => compact.includes(alias))) return 'four seasons';
 
-  if (fourSeasonsAliases.some((alias) => compact.includes(alias))) {
-    return 'four seasons';
-  }
+  const known = resolveEgyptianPlaceAlias(normalized);
+  if (known) return known.canonical;
 
   return normalized;
 }
