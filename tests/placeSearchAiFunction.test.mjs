@@ -62,7 +62,7 @@ test('keeps the original query when the model reports ambiguity', async () => {
 test('falls back to the original query when AI is unavailable or malformed', async () => {
   assert.deepEqual(
     await interpretEgyptianPlaceQuery(undefined, 'سموحة'),
-    { query: 'سموحة', enhanced: false, reason: 'ai_unavailable' }
+    { query: 'سموحة', enhanced: false, reason: 'ai_unavailable', needsClarification: false, clarificationQuestion: '' }
   );
 
   const malformed = await interpretEgyptianPlaceQuery(
