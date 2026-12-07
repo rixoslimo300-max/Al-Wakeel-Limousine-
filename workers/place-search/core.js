@@ -278,6 +278,19 @@ export function sanitizePhotonFeatures(features) {
       continue;
     }
 
+    // Photon is queried with an Egypt bounding box, but a bounding box alone
+    // also contains parts of neighboring countries and offshore locations.
+    // Require explicit Egyptian country evidence and plausible national bounds
+    // before a result can be selected as an operational pickup/drop-off point.
+    const longitude = coordinates[0];
+    const latitude = coordinates[1];
+    const country = normalizeSearchText(properties.country ?? '');
+    const isEgyptianCountry = ['egypt', 'مصر', 'arab republic of egypt'].includes(country);
+    const isWithinEgyptBounds =
+      longitude >= 24.5 && longitude <= 37.5 &&
+      latitude >= 21.5 && latitude <= 31.9;
+    if (!isEgyptianCountry || !isWithinEgyptBounds) continue;
+
     const name = String(properties.name ?? properties.street ?? properties.city ?? '').trim();
     if (!name) continue;
 

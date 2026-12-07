@@ -43,6 +43,30 @@ test('sanitizes Photon results and discards malformed coordinates', () => {
   assert.equal(results[0].longitude, 29.9);
 });
 
+test('rejects coordinates outside Egypt and results without explicit Egyptian country evidence', () => {
+  const results = sanitizePhotonFeatures([
+    {
+      properties: { name: 'Alexandria', city: 'Alexandria', country: 'Egypt' },
+      geometry: { coordinates: [29.9, 31.2] },
+    },
+    {
+      properties: { name: 'Foreign place', city: 'Libya', country: 'Libya' },
+      geometry: { coordinates: [25.0, 31.0] },
+    },
+    {
+      properties: { name: 'Unverified country', city: 'Unknown' },
+      geometry: { coordinates: [29.9, 31.2] },
+    },
+    {
+      properties: { name: 'Outside national bounds', country: 'Egypt' },
+      geometry: { coordinates: [40.0, 31.2] },
+    },
+  ]);
+
+  assert.equal(results.length, 1);
+  assert.equal(results[0].name, 'Alexandria');
+});
+
 test('canonicalizes official and colloquial Egyptian district aliases into a shared search identity', () => {
   const arabic = buildPlaceSearchIdentity({ query: 'سموحة', lang: 'ar' });
   const latin = buildPlaceSearchIdentity({ query: 'Smouha', lang: 'en' });
