@@ -254,7 +254,7 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   }
 
   // Curated district fallback is used only with explicit Egypt country evidence.
-  const country = normalizePlaceText(feature.country);
+  const country = normalizePlaceText(feature.country ?? '');
   const knownAlexandriaDistricts = [
     'سموحة', 'smouha', 'سيدي جابر', 'sidi gaber', 'سان ستيفانو', 'san stefano',
     'جليم', 'gleem', 'لوران', 'loran', 'ميامي', 'miami', 'المندرة', 'mandara',
