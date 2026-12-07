@@ -23,9 +23,9 @@ export interface PlaceSearchResult {
 
 const PLACE_SEARCH_ENDPOINT =
   import.meta.env?.VITE_PLACE_SEARCH_URL ||
-  import.meta.env?.DEV
+  (import.meta.env?.DEV
     ? 'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search'
-    : '/api/places/search';
+    : '/api/places/search');
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
 const resultCache = new Map<string, { expiresAt: number; result: PlaceSearchResult }>();
