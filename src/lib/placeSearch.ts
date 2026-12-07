@@ -16,7 +16,8 @@ export interface PlaceSearchResult {
   features: PlaceSearchFeature[];
   attribution: string;
   cacheHit?: boolean;
-  providerCalls?: number;\n  searchMode?: 'standard' | 'expanded';
+  providerCalls?: number;
+  searchMode?: 'standard' | 'expanded';
 }
 
 const PLACE_SEARCH_ENDPOINT =
@@ -82,7 +83,8 @@ export async function searchPlaces(
         ? payload.attribution
         : '© OpenStreetMap contributors · Photon',
     cacheHit: Boolean(payload.cacheHit),
-    providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,\n    searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
+    providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
+    searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
   };
 
   resultCache.set(cacheKey, { expiresAt: Date.now() + CLIENT_CACHE_TTL_MS, result });
