@@ -29,6 +29,19 @@ const EGYPT_PLACE_ALIASES = [
   { canonical: 'new alamein', aliases: ['العلمين الجديدة', 'مدينة العلمين الجديدة', 'new alamein', 'new alamain'] },
   { canonical: 'marina north coast egypt', aliases: ['مارينا الساحل', 'marina north coast', 'marina el sahel'] },
   { canonical: 'ras el hekma north coast', aliases: ['راس الحكمة', 'رأس الحكمة', 'ras el hekma', 'ras al hekma'] },
+  { canonical: 'marassi north coast egypt', aliases: ['مراسي', 'marassi', 'marassi north coast'] },
+  { canonical: 'hacienda bay north coast egypt', aliases: ['هاسيندا باي', 'hacienda bay', 'hacienda bay north coast'] },
+  { canonical: 'hacienda white north coast egypt', aliases: ['هاسيندا وايت', 'hacienda white', 'hacienda white north coast'] },
+  { canonical: 'amwaj north coast egypt', aliases: ['امواج الساحل', 'أمواج الساحل', 'amwaj', 'amwaj north coast'] },
+  { canonical: 'diplo north coast egypt', aliases: ['ديبلو الساحل', 'ديبلو', 'diplo', 'diplo north coast'] },
+  { canonical: 'stella north coast egypt', aliases: ['ستيلا الساحل', 'ستيلا', 'stella', 'stella north coast'] },
+  { canonical: 'sidi abdel rahman north coast egypt', aliases: ['سيدي عبد الرحمن', 'سيدي عبدالرحمن', 'sidi abdel rahman', 'sidi abd el rahman'] },
+  { canonical: 'ghazala bay north coast egypt', aliases: ['غزالة باي', 'غزاله باي', 'ghazala bay', 'ghazala bay north coast'] },
+  { canonical: 'seashell north coast egypt', aliases: ['سي شيل', 'سيشل الساحل', 'seashell', 'sea shell north coast'] },
+  { canonical: 'fouka bay north coast egypt', aliases: ['فوكا باي', 'fouka bay', 'fouka bay north coast'] },
+  { canonical: 'caesar north coast egypt', aliases: ['قيصر الساحل', 'ساحل قيصر', 'caesar north coast', 'kesar north coast'] },
+  { canonical: 'new alamein city egypt', aliases: ['مدينة العلمين الجديدة', 'العلمين الجديدة', 'new alamein', 'new alamain'] },
+  { canonical: 'el dabaa matrouh egypt', aliases: ['الضبعة', 'الضبعه', 'el dabaa', 'al dabaa', 'dabaa'] },
   { canonical: 'hurghada', aliases: ['الغردقة', 'غردقة', 'hurghada', 'ghardaqa'] },
   { canonical: 'sharm el sheikh', aliases: ['شرم الشيخ', 'شرم', 'sharm el sheikh', 'sharm'] },
   { canonical: 'ibrahimia alexandria', aliases: ['الإبراهيمية', 'ابراهيمية', 'ibrahimia', 'el ibrahimia'] },
@@ -191,9 +204,30 @@ export function getEgyptianPlaceSearchVariants(value) {
   const normalized = normalizeSearchText(value);
   const expanded = expandEgyptianPlaceQuery(normalized);
   if (!expanded.aliases.length) return [normalized];
-  const preferred = expanded.aliases.find((alias) => /[\u0600-\u06FF]/.test(alias)) || expanded.aliases[0];
-  const english = expanded.canonicalQuery;
-  return [...new Set([english, preferred, expanded.aliases.find((alias) => /^[a-z]/i.test(alias)) || english])].slice(0, 3);
+
+  // Keep street, gate, phase and compound details in every language variant.
+  // Replacing only the recognized locality avoids the previous behavior where
+  // fallback variants collapsed to the district name and discarded user context.
+  const matchedEntry = EGYPT_PLACE_ALIASES.find((entry) => entry.aliases === expanded.aliases);
+  const canonicalLocality = matchedEntry ? normalizeSearchText(matchedEntry.canonical) : '';
+  const buildVariant = (alias) => {
+    const normalizedAlias = normalizeSearchText(alias);
+    if (!canonicalLocality || !expanded.canonicalQuery.includes(canonicalLocality)) {
+      return expanded.canonicalQuery;
+    }
+    return expanded.canonicalQuery
+      .replace(canonicalLocality, normalizedAlias)
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  const arabic = expanded.aliases.find((alias) => /[\u0600-\u06FF]/.test(alias));
+  const latin = expanded.aliases.find((alias) => /^[a-z]/i.test(alias));
+  return [...new Set([
+    expanded.canonicalQuery,
+    arabic ? buildVariant(arabic) : expanded.canonicalQuery,
+    latin ? buildVariant(latin) : expanded.canonicalQuery,
+  ])].filter(Boolean).slice(0, 3);
 }
 
 export function canonicalizePlaceAlias(value) {
