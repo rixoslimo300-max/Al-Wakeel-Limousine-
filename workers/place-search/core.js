@@ -213,8 +213,12 @@ export function getEgyptianPlaceSearchVariants(value) {
     .find((suffix) => canonicalLocality.endsWith(` ${suffix}`)) || '';
   const buildVariant = (alias) => {
     const normalizedAlias = normalizeSearchText(alias);
-    const aliasWithContext = canonicalContext && !normalizedAlias.endsWith(canonicalContext)
-      ? `${normalizedAlias} ${canonicalContext}`
+    const contextToAppend = canonicalContext === 'north coast egypt'
+      && normalizedAlias.endsWith('north coast')
+      ? 'egypt'
+      : canonicalContext;
+    const aliasWithContext = contextToAppend && !normalizedAlias.endsWith(canonicalContext)
+      ? `${normalizedAlias} ${contextToAppend}`
       : normalizedAlias;
     if (!canonicalLocality || !expanded.canonicalQuery.includes(canonicalLocality)) {
       return expanded.canonicalQuery;
