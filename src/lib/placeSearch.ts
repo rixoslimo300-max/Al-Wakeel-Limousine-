@@ -188,7 +188,7 @@ export function formatPlaceSelectionLabel(
 }
 
 /** Resolve a Photon result to an Egyptian operational city using geocoder locality/admin-area evidence. */
-export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address' | 'country'>): string {
+export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'> & { country?: string }): string {
   const locality = normalizePlaceText(feature.city);
   const adminArea = normalizePlaceText(feature.state);
   const address = normalizePlaceText(feature.address);
