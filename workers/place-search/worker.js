@@ -23,10 +23,11 @@ function json(data, status = 200, headers = {}) {
 
 function isAllowedOrigin(origin) {
   if (!origin) return true;
-  if (origin === 'https://al-wakeel-limousine.pages.dev') return true;\n  if (origin === 'https://wakeel-limousine.pages.dev') return true;
+  if (origin === 'https://al-wakeel-limousine.pages.dev') return true;
+  if (origin === 'https://wakeel-limousine.pages.dev') return true;
   if (origin === 'https://ai-development.al-wakeel-limousine.pages.dev') return true;
   if (origin === 'http://localhost:3000') return true;
-  return /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
+  return /^https:\/\/[a-z0-9-]+\.(?:al-wakeel-limousine|wakeel-limousine)\.pages\.dev$/.test(origin);
 }
 
 function corsHeaders(origin) {
