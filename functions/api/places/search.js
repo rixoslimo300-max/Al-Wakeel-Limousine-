@@ -157,54 +157,77 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
-  // AI interpretation is advisory only: it must never suppress a real geocoder
-  // lookup. Ambiguous/low-confidence model output falls back to the user's exact
-  // query, then the authoritative Egypt-filtering Photon worker returns candidates.
-  const interpreted = await interpretEgyptianPlaceQuery(env?.AI, query, city);
-  const searchQuery = interpreted.needsClarification ? query : interpreted.query;
   const upstreamUrl = env?.PLACE_SEARCH_URL || PLACE_SEARCH_URL;
+  const runGeocoder = async (searchQuery) => {
+    let response;
+    try {
+      response = await fetch(upstreamUrl, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: JSON.stringify({ query: searchQuery, city, lang }),
+      });
+    } catch {
+      return { error: 'place_search_unavailable', status: 503, payload: null };
+    }
 
-  let upstream;
-  try {
-    upstream = await fetch(upstreamUrl, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      body: JSON.stringify({
-        query: searchQuery,
-        city,
-        lang,
-      }),
+    let payload;
+    try {
+      payload = JSON.parse(await response.text());
+    } catch {
+      return { error: 'invalid_place_search_response', status: 502, payload: null };
+    }
+    if (!response.ok) {
+      return { error: null, status: response.status, payload };
+    }
+    return { error: null, status: response.status, payload };
+  };
+
+  // Fast path: query the Egyptian geocoder immediately. Do not make every
+  // keystroke wait for an AI inference when the geocoder already knows the place.
+  const initial = await runGeocoder(query);
+  if (initial.error) return json({ error: initial.error }, initial.status);
+  if (initial.status >= 400) return json(initial.payload, initial.status);
+
+  const initialHasFeatures = Array.isArray(initial.payload?.features)
+    && initial.payload.features.length > 0;
+  if (initialHasFeatures) {
+    return json({
+      ...initial.payload,
+      aiEnhanced: false,
+      interpretation: 'fast_geocoder',
+      needsClarification: false,
+      clarificationQuestion: '',
     });
-  } catch {
-    return json({ error: 'place_search_unavailable' }, 503);
   }
 
-  const text = await upstream.text();
-  let payload;
-  try {
-    payload = JSON.parse(text);
-  } catch {
-    return json({ error: 'invalid_place_search_response' }, 502);
+  // AI is a recovery path only for queries the geocoder could not resolve.
+  const interpreted = await interpretEgyptianPlaceQuery(env?.AI, query, city);
+  if (interpreted.enhanced && interpreted.query !== query) {
+    const recovered = await runGeocoder(interpreted.query);
+    if (!recovered.error && recovered.status < 400) {
+      const recoveredHasFeatures = Array.isArray(recovered.payload?.features)
+        && recovered.payload.features.length > 0;
+      if (recoveredHasFeatures) {
+        return json({
+          ...recovered.payload,
+          aiEnhanced: true,
+          interpretation: 'ai_recovery',
+          needsClarification: false,
+          clarificationQuestion: '',
+        });
+      }
+    }
   }
 
-  if (!upstream.ok) {
-    return json(payload, upstream.status);
-  }
-
-  const hasFeatures = Array.isArray(payload?.features) && payload.features.length > 0;
   return json({
-    ...payload,
-    // Do not ask for clarification if the geocoder has already found usable
-    // candidates. Only surface the AI's prompt after the real lookup is empty.
-    aiEnhanced: interpreted.enhanced,
-    interpretation: interpreted.needsClarification
-      ? (hasFeatures ? 'geocoder_fallback' : 'needs_clarification')
-      : interpreted.reason,
-    needsClarification: interpreted.needsClarification && !hasFeatures,
-    clarificationQuestion: interpreted.needsClarification && !hasFeatures
+    ...initial.payload,
+    aiEnhanced: false,
+    interpretation: interpreted.reason,
+    needsClarification: interpreted.needsClarification,
+    clarificationQuestion: interpreted.needsClarification
       ? interpreted.clarificationQuestion
       : '',
   });

@@ -171,7 +171,7 @@ test('scheduled cleanup removes expired cache records and preserves active recor
   assert.ok(await storage.get(activeIndex));
 });
 
-test('uses Arabic and transliteration fallbacks and deduplicates district search results', async () => {
+test('uses one fast primary geocoder request when the Egyptian district is found', async () => {
   const env = createEnvironment();
   const originalFetch = globalThis.fetch;
   const queries = [];
@@ -192,9 +192,9 @@ test('uses Arabic and transliteration fallbacks and deduplicates district search
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.features.length, 1);
-    assert.ok(queries.length >= 2 && queries.length <= 3);
-    assert.equal(body.providerCalls, queries.length);
-    assert.equal(body.searchMode, 'expanded');
+    assert.equal(queries.length, 1);
+    assert.equal(body.providerCalls, 1);
+    assert.equal(body.searchMode, 'standard');
   } finally {
     globalThis.fetch = originalFetch;
   }
