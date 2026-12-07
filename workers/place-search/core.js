@@ -34,11 +34,11 @@ const EGYPT_PLACE_ALIASES = [
 ];
 
 function resolveEgyptianPlaceAlias(normalized) {
-  const compact = normalized.replace(/\\s/g, '');
+  const compact = normalized.replace(/\s/g, '');
   for (const entry of EGYPT_PLACE_ALIASES) {
     for (const alias of entry.aliases) {
       const normalizedAlias = normalizeSearchText(alias);
-      const compactAlias = normalizedAlias.replace(/\\s/g, '');
+      const compactAlias = normalizedAlias.replace(/\s/g, '');
       if (normalized === normalizedAlias || compact === compactAlias) {
         return entry;
       }
@@ -56,7 +56,7 @@ export function expandEgyptianPlaceQuery(value) {
       const normalizedAlias = normalizeSearchText(alias);
       if (normalized.includes(normalizedAlias) && normalizedAlias.length >= 4) {
         return {
-          canonicalQuery: normalized.replace(normalizedAlias, entry.canonical).replace(/\\s+/g, ' ').trim(),
+          canonicalQuery: normalized.replace(normalizedAlias, entry.canonical).replace(/\s+/g, ' ').trim(),
           aliases: entry.aliases,
           localityHint: entry.canonical.split(' ').slice(-1)[0],
         };
