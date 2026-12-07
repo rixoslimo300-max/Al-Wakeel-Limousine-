@@ -113,9 +113,10 @@ test('validates request method, origin, JSON and query length before calling AI'
   assert.equal(aiCalls, 0);
 });
 
-test('uses AI-normalized text with the existing Egypt-verifying search worker', async () => {
+test('returns immediate geocoder matches without waiting for AI', async () => {
   const originalFetch = globalThis.fetch;
   let upstreamBody;
+  let aiCalls = 0;
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'https://places.test/search');
     upstreamBody = JSON.parse(init.body);
@@ -139,25 +140,65 @@ test('uses AI-normalized text with the existing Egypt-verifying search worker', 
       request: request({ query: 'بوابة 5 مارينا 5 الساحل', lang: 'ar' }),
       env: {
         PLACE_SEARCH_URL: 'https://places.test/search',
+        AI: { async run() { aiCalls += 1; throw new Error('AI must not run on a successful fast path'); } },
+      },
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(upstreamBody.query, 'بوابة 5 مارينا 5 الساحل');
+    assert.equal(upstreamBody.lang, 'ar');
+    assert.equal(aiCalls, 0);
+    assert.equal(payload.aiEnhanced, false);
+    assert.equal(payload.interpretation, 'fast_geocoder');
+    assert.equal(payload.features[0].country, 'Egypt');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('uses AI normalization only after the direct geocoder returns no candidates', async () => {
+  const originalFetch = globalThis.fetch;
+  const upstreamQueries = [];
+  let aiCalls = 0;
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    upstreamQueries.push(body.query);
+    const found = body.query === 'Marina 5 Gate 5 North Coast Egypt';
+    return new Response(JSON.stringify({
+      features: found ? [{
+        id: 'N:123', name: 'Marina Gate 5', country: 'Egypt',
+        latitude: 30.9, longitude: 28.9,
+      }] : [],
+      attribution: 'Photon',
+      providerCalls: 1,
+      cacheHit: false,
+    }), { status: 200 });
+  };
+
+  try {
+    const response = await onRequest({
+      request: request({ query: 'بوابة 5 مارينا 5 الساحل', lang: 'ar' }),
+      env: {
+        PLACE_SEARCH_URL: 'https://places.test/search',
         AI: {
           async run() {
-            return {
-              response: JSON.stringify({
-                search_query: 'Marina 5 Gate 5 North Coast Egypt',
-                confidence: 0.94,
-                needs_clarification: false,
-              }),
-            };
+            aiCalls += 1;
+            return { response: JSON.stringify({
+              search_query: 'Marina 5 Gate 5 North Coast Egypt',
+              confidence: 0.94,
+              needs_clarification: false,
+            }) };
           },
         },
       },
     });
     const payload = await response.json();
     assert.equal(response.status, 200);
-    assert.equal(upstreamBody.query, 'Marina 5 Gate 5 North Coast Egypt');
-    assert.equal(upstreamBody.lang, 'ar');
+    assert.deepEqual(upstreamQueries, ['بوابة 5 مارينا 5 الساحل', 'Marina 5 Gate 5 North Coast Egypt']);
+    assert.equal(aiCalls, 1);
     assert.equal(payload.aiEnhanced, true);
-    assert.equal(payload.features[0].country, 'Egypt');
+    assert.equal(payload.interpretation, 'ai_recovery');
+    assert.equal(payload.features.length, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -191,6 +232,7 @@ test('AI ambiguity falls back to geocoder and returns candidates instead of bloc
   const originalFetch = globalThis.fetch;
   let upstreamCalls = 0;
   let upstreamQuery = '';
+  let aiCalls = 0;
   globalThis.fetch = async (_url, init) => {
     upstreamCalls += 1;
     upstreamQuery = JSON.parse(init.body).query;
@@ -203,7 +245,7 @@ test('AI ambiguity falls back to geocoder and returns candidates instead of bloc
     const response = await onRequest({
       request: request({ query: 'ورا مول العرب' }),
       env: {
-        AI: { async run() { return { response: JSON.stringify({
+        AI: { async run() { aiCalls += 1; return { response: JSON.stringify({
           search_query: 'ورا مول العرب', confidence: 0.3, needs_clarification: true,
           clarification_question: 'تقصد خلف مول العرب في أي مدينة أو منطقة؟'
         }) }; } },
@@ -216,7 +258,8 @@ test('AI ambiguity falls back to geocoder and returns candidates instead of bloc
     assert.equal(upstreamQuery, 'ورا مول العرب');
     assert.equal(payload.features.length, 1);
     assert.equal(payload.needsClarification, false);
-    assert.equal(payload.interpretation, 'geocoder_fallback');
+    assert.equal(payload.interpretation, 'fast_geocoder');
+    assert.equal(aiCalls, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
