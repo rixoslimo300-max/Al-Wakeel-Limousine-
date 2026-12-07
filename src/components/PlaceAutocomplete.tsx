@@ -69,7 +69,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       try {
         const result = await searchPlaces(cleanQuery, { signal: controller.signal });
         if (sequence !== requestSequence.current) return;
-        setFeatures(result.features.slice(0, 6));
+        setFeatures(result.features.slice(0, 4));
         setAttribution(result.attribution);
         setStatus(result.features.length > 0 ? 'ready' : 'empty');
       } catch (error) {
@@ -118,7 +118,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         required
         autoFocus={autoFocus}
         autoComplete={autoComplete}
-        onKeyDown={onKeyDown}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && showPanel) {
+            event.preventDefault();
+            setQuery('');
+            setFeatures([]);
+            setStatus('idle');
+            return;
+          }
+          onKeyDown?.(event);
+        }}
         onBlur={onBlur}
         role="combobox"
         aria-autocomplete="list"
@@ -136,9 +145,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         className={className}
       />
 
-      {value.trim() && (
-        <p className={`mt-1.5 text-[10px] ${resolvedCity ? 'text-emerald-300/90' : 'text-[#B7B7B7]/80'}`}>
-          {resolvedCity ? `تم تحديد المدينة تلقائيًا: ${resolvedCity}` : 'اختر العنوان من نتائج البحث لتحديد المدينة بدقة'}
+      {value.trim() && resolvedCity && (
+        <p className="aw-place-resolved mt-1" aria-live="polite">
+          <span aria-hidden="true">✓</span> تم تحديد المدينة · {resolvedCity}
         </p>
       )}
 
@@ -146,7 +155,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         <div
           id={`${id}-suggestions`}
           role="listbox"
-          className="absolute z-50 top-full mt-2 w-full max-h-64 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
+          className="aw-place-suggestion-panel absolute z-50 top-full mt-1.5 w-full max-h-52 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
         >
           {status === 'loading' && (
             <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
@@ -175,7 +184,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
                 aria-selected="false"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseFeature(feature)}
-                className="block w-full border-b border-white/5 px-3 py-3 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+                className="aw-place-suggestion-option block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
               >
                 <span className="block text-sm font-semibold text-white">{feature.name}</span>
                 {feature.address && (
@@ -191,7 +200,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={confirmManualValue}
-              className="w-full px-3 py-3 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
+              className="w-full px-3 py-2.5 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
             >
               استخدام العنوان المكتوب كما هو
             </button>
