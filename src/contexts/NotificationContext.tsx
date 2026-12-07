@@ -170,6 +170,40 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
     soundPlayedIdsRef.current.add(notification.id);
   }, [latestLiveNotification]);
 
+  // Foreground FCM is not routed to onBackgroundMessage. Display it explicitly
+  // and acknowledge push-test receipts through the authenticated Firestore SDK.
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    void import('../lib/firebaseMessagingCore').then(async ({ listenForForegroundPush }) => {
+      const unsubscribe = await listenForForegroundPush(async (payload) => {
+        if (!active || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
+        const data = payload.data || {};
+        const title = payload.notification?.title || data.title || 'الوكيل لخدمات الليموزين';
+        const body = payload.notification?.body || data.body || 'لديك تحديث جديد';
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          await registration.showNotification(title, {
+            body,
+            icon: '/pwa-192x192.png',
+            badge: '/brand-app-icon.svg',
+            tag: data.eventId || data.bookingId || 'alwakeel-foreground-notification',
+            data: { url: data.url || '/' }
+          });
+          if (data.type === 'push_test' && data.receiptRequestId && data.receiptNonce) {
+            const { acknowledgePushDisplay } = await import('../lib/firebaseMessaging');
+            await acknowledgePushDisplay(data.receiptRequestId, data.receiptNonce, 'foreground');
+          }
+        } catch (displayError) {
+          console.warn('Foreground push could not be displayed/acknowledged:', displayError);
+        }
+      });
+      if (active) stop = unsubscribe;
+      else unsubscribe();
+    }).catch((error: unknown) => console.warn('Foreground push listener could not start:', error));
+    return () => { active = false; stop?.(); };
+  }, []);
+
   useEffect(() => {
     const handleOnline = () => {
       setOfflineMode(false);
