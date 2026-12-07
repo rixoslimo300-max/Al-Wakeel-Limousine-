@@ -209,7 +209,7 @@ export function getEgyptianPlaceSearchVariants(value) {
   // fallback variants collapsed to the district name and discarded user context.
   const matchedEntry = EGYPT_PLACE_ALIASES.find((entry) => entry.aliases === expanded.aliases);
   const canonicalLocality = matchedEntry ? normalizeSearchText(matchedEntry.canonical) : '';
-  const canonicalContext = ['north coast egypt', 'alexandria', 'cairo', 'giza', 'egypt']
+  const canonicalContext = ['north coast egypt', 'matrouh egypt', 'north coast', 'alexandria', 'cairo', 'giza', 'egypt']
     .find((suffix) => canonicalLocality.endsWith(` ${suffix}`)) || '';
   const buildVariant = (alias) => {
     const normalizedAlias = normalizeSearchText(alias);
