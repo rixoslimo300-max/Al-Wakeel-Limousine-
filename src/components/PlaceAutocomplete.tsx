@@ -41,7 +41,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [searchMode, setSearchMode] = useState<'standard' | 'expanded' | 'ai'>('standard');
+  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
   const [manualConfirmed, setManualConfirmed] = useState(false);
   const [clarificationQuestion, setClarificationQuestion] = useState('');
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
@@ -79,7 +79,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         setFeatures(result.features.slice(0, 4));
         setClarificationQuestion(result.needsClarification ? (result.clarificationQuestion || 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟') : '');
         setActiveIndex(0);
-        setSearchMode(result.aiEnhanced ? 'ai' : result.searchMode || 'standard');
+        setSearchMode(result.searchMode || 'standard');
         setAttribution(result.attribution);
         setStatus(result.features.length > 0 ? 'ready' : 'empty');
       } catch (error) {
@@ -224,12 +224,6 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           {status === 'error' && (
             <p className="px-3 py-3 text-xs text-amber-200" role="status">
               {errorMessage}
-            </p>
-          )}
-
-          {status === 'ready' && searchMode === 'ai' && (
-            <p className="px-3 pt-2 text-[10px] text-[#B9A47D]" role="status">
-              تم فهم صياغة العنوان وتحسين البحث قبل التحقق الجغرافي
             </p>
           )}
 
