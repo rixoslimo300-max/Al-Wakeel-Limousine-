@@ -154,7 +154,7 @@ export async function acknowledgePushDisplay(
   const requestRef = doc(db, 'adminPushTestRequests', requestId);
   await new Promise<void>((resolve, reject) => {
     let finished = false;
-    let unsubscribe = () => undefined;
+    let unsubscribe: () => void = () => {};
     const timeout = setTimeout(() => finish(new Error('انتهت مهلة انتظار اعتماد طلب الاختبار من الخادم.')), 15000);
     const finish = (error?: Error) => {
       if (finished) return;
