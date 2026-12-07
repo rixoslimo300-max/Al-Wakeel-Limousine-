@@ -165,55 +165,87 @@ export class SearchCoordinator {
     const variants = getEgyptianPlaceSearchVariants(searchText);
     const merged = new Map();
     let providerCalls = 0;
+    let failedCalls = 0;
+
+    const fetchVariant = async (variant) => {
+      const providerUrl = new URL('https://photon.komoot.io/api/');
+      providerUrl.searchParams.set('q', variant);
+      providerUrl.searchParams.set('limit', '12');
+      providerUrl.searchParams.set('bbox', '24.5,22,37.5,31.8');
+      if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3500);
+      try {
+        const response = await fetch(providerUrl, {
+          method: 'GET',
+          headers: {
+            accept: 'application/geo+json, application/json',
+            'user-agent': 'AlWakeelLimousine-PlaceSearch/1.2',
+          },
+          signal: controller.signal,
+        });
+        if (!response.ok) return { features: [], failed: true };
+        const providerData = await response.json();
+        return { features: sanitizePhotonFeatures(providerData?.features), failed: false };
+      } catch {
+        return { features: [], failed: true };
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
 
     try {
-      for (const variant of variants) {
-        const providerUrl = new URL('https://photon.komoot.io/api/');
-        providerUrl.searchParams.set('q', variant);
-        providerUrl.searchParams.set('limit', '8');
-        providerUrl.searchParams.set('bbox', '24.5,22,37.5,31.8');
-        if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
+      // The common path is one geocoder request. Only expand when the exact,
+      // context-preserving query produces no usable Egyptian candidates.
+      const primary = await fetchVariant(variants[0] || searchText);
+      providerCalls += 1;
+      if (primary.failed) failedCalls += 1;
+      for (const feature of primary.features) merged.set(feature.id, feature);
 
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 7000);
-        let response;
-        try {
-          response = await fetch(providerUrl, {
-            method: 'GET',
-            headers: {
-              accept: 'application/geo+json, application/json',
-              'user-agent': 'AlWakeelLimousine-PlaceSearch/1.1',
-            },
-            signal: controller.signal,
-          });
-        } finally {
-          clearTimeout(timeout);
+      // Fallback variants are independent and therefore run concurrently.
+      if (merged.size === 0 && variants.length > 1) {
+        const fallbackResults = await Promise.all(variants.slice(1).map(fetchVariant));
+        providerCalls += fallbackResults.length;
+        for (const result of fallbackResults) {
+          if (result.failed) failedCalls += 1;
+          for (const feature of result.features) {
+            if (!merged.has(feature.id)) merged.set(feature.id, feature);
+          }
         }
-
-        providerCalls += 1;
-        if (!response.ok) {
-          if (merged.size) continue;
-          return { status: 502, body: { error: 'place_provider_unavailable' } };
-        }
-
-        const providerData = await response.json();
-        for (const feature of sanitizePhotonFeatures(providerData?.features)) {
-          if (!merged.has(feature.id)) merged.set(feature.id, feature);
-        }
-        // One rich response is enough; otherwise use at most two multilingual/alias fallbacks.
-        if (merged.size >= 6) break;
       }
 
-      const queryTokens = normalizeSearchText(searchText).split(' ').filter((token) => token.length > 2);
+      if (merged.size === 0 && failedCalls === providerCalls) {
+        return {
+          status: 503,
+          body: { error: 'place_provider_unavailable' },
+        };
+      }
+
+      const queryText = normalizeSearchText(searchText);
+      const queryTokens = queryText.split(' ').filter((token) => token.length > 1);
       const features = [...merged.values()]
         .map((feature, index) => {
-          const evidence = normalizeSearchText([feature.name, feature.address, feature.city, feature.state].join(' '));
-          const matched = queryTokens.filter((token) => evidence.includes(token)).length;
-          return { feature, index, score: matched / Math.max(1, queryTokens.length) };
+          const name = normalizeSearchText(feature.name);
+          const address = normalizeSearchText(feature.address);
+          const locality = normalizeSearchText(`${feature.city} ${feature.state}`);
+          const allEvidence = `${name} ${address} ${locality}`;
+          const nameMatches = queryTokens.filter((token) => name.includes(token)).length;
+          const addressMatches = queryTokens.filter((token) => address.includes(token)).length;
+          const localityMatches = queryTokens.filter((token) => locality.includes(token)).length;
+          const total = Math.max(1, queryTokens.length);
+          const exactName = name && (name === queryText || queryText.includes(name)) ? 3 : 0;
+          const score = exactName
+            + (nameMatches / total) * 5
+            + (addressMatches / total) * 2
+            + (localityMatches / total)
+            + (allEvidence.includes(queryText) ? 2 : 0);
+          return { feature, index, score };
         })
         .sort((a, b) => b.score - a.score || a.index - b.index)
         .slice(0, 8)
         .map(({ feature }) => feature);
+
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
       const expiresAt = now + ttl * 1000;
       const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);
@@ -240,12 +272,10 @@ export class SearchCoordinator {
           searchMode: cacheValue.searchMode,
         },
       };
-    } catch (error) {
+    } catch {
       return {
         status: 503,
-        body: {
-          error: error?.name === 'AbortError' ? 'place_provider_timeout' : 'place_search_failed',
-        },
+        body: { error: 'place_search_failed' },
       };
     }
   }
