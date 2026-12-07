@@ -1,4 +1,9 @@
 import {
+  handleGooglePlacesAutocomplete,
+  handleGooglePlaceDetails,
+  handleGoogleComputeRoute,
+} from './googleMaps.js';
+import {
   buildPlaceSearchIdentity,
   getEgyptianPlaceSearchVariants,
   normalizeSearchText,
@@ -310,6 +315,21 @@ export class SearchCoordinator {
   }
 }
 
+async function checkProviderRateLimit(request, env) {
+  if (!env.SEARCH_COORDINATOR) return json({ error: 'service_not_configured' }, 503);
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const rateKey = await sha256Hex(`google-provider:${ip}`);
+  const coordinator = env.SEARCH_COORDINATOR.get(
+    env.SEARCH_COORDINATOR.idFromName('shared-place-search-v1')
+  );
+  const response = await coordinator.fetch('https://coordinator/rate-limit', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ rateKey }),
+  });
+  return response.ok ? null : json({ error: 'rate_limit_exceeded' }, 429, { 'retry-after': '600' });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') ?? '';
@@ -325,7 +345,30 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, service: 'al-wakeel-place-search', provider: 'photon', storage: 'durable-object-sqlite' }, 200, cors);
+      return json({
+        ok: true,
+        service: 'al-wakeel-place-search',
+        providers: { fallback: 'photon', googlePlaces: Boolean(env.GOOGLE_MAPS_API_KEY), googleRoutes: Boolean(env.GOOGLE_MAPS_API_KEY) },
+        storage: 'durable-object-sqlite',
+      }, 200, cors);
+    }
+
+    if (request.method === 'POST' && [
+      '/places/autocomplete',
+      '/places/details',
+      '/routes/compute',
+    ].includes(url.pathname)) {
+      const contentLength = Number(request.headers.get('content-length') ?? 0);
+      if (contentLength > 8000) return json({ error: 'request_too_large' }, 413, cors);
+      const limited = await checkProviderRateLimit(request, env);
+      if (limited) return new Response(limited.body, { status: limited.status, headers: { ...Object.fromEntries(limited.headers), ...cors } });
+      let result;
+      if (url.pathname === '/places/autocomplete') result = await handleGooglePlacesAutocomplete(request, env);
+      else if (url.pathname === '/places/details') result = await handleGooglePlaceDetails(request, env);
+      else result = await handleGoogleComputeRoute(request, env);
+      const headers = new Headers(result.headers);
+      for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+      return new Response(result.body, { status: result.status, headers });
     }
 
     if (request.method !== 'POST' || url.pathname !== '/places/search') {
