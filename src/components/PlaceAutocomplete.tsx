@@ -92,7 +92,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         );
         setStatus('error');
       }
-    }, 420);
+    }, 260);
 
     return () => {
       window.clearTimeout(timeoutId);
