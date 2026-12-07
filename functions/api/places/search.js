@@ -158,6 +158,18 @@ export async function onRequest({ request, env }) {
   }
 
   const interpreted = await interpretEgyptianPlaceQuery(env?.AI, query, city);
+  if (interpreted.needsClarification) {
+    return json({
+      features: [],
+      attribution: '© OpenStreetMap contributors · Photon',
+      aiEnhanced: false,
+      interpretation: 'needs_clarification',
+      needsClarification: true,
+      clarificationQuestion: interpreted.clarificationQuestion,
+      cacheHit: false,
+      providerCalls: 0,
+    });
+  }
   const upstreamUrl = env?.PLACE_SEARCH_URL || PLACE_SEARCH_URL;
 
   let upstream;
