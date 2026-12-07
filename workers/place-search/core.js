@@ -63,6 +63,15 @@ export function expandEgyptianPlaceQuery(value) {
       }
     }
   }
+  if (normalized.length >= 4) {
+    const prefixMatches = EGYPT_PLACE_ALIASES.filter((entry) =>
+      entry.aliases.some((alias) => normalizeSearchText(alias).startsWith(normalized))
+    );
+    if (prefixMatches.length === 1) {
+      const entry = prefixMatches[0];
+      return { canonicalQuery: entry.canonical, aliases: entry.aliases, localityHint: entry.canonical.split(' ').slice(-1)[0] };
+    }
+  }
   return { canonicalQuery: normalized, aliases: [], localityHint: '' };
 }
 
@@ -141,8 +150,16 @@ export function canonicalizeCity(value) {
 export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', country = 'eg' }) {
   const normalizedQuery = normalizeSearchText(query);
   const extracted = extractCityFromQuery(normalizedQuery);
-  const canonicalCity = canonicalizeCity(city) || extracted.city;
-  const queryWithoutCity = city ? normalizedQuery : extracted.query;
+  const expandedPlace = expandEgyptianPlaceQuery(normalizedQuery);
+  const inferredCityFromAlias = /\\balexandria\\b/.test(expandedPlace.canonicalQuery) ? 'alexandria'
+    : /\\bcairo\\b/.test(expandedPlace.canonicalQuery) || /\\bnew cairo\\b/.test(expandedPlace.canonicalQuery) ? 'cairo'
+      : /\\bgiza\\b/.test(expandedPlace.canonicalQuery) ? 'giza'
+        : /\\bhurghada\\b/.test(expandedPlace.canonicalQuery) ? 'hurghada'
+          : /\\bsharm el sheikh\\b/.test(expandedPlace.canonicalQuery) ? 'sharm el sheikh'
+            : /\\balamein\\b/.test(expandedPlace.canonicalQuery) ? 'alamein'
+              : /\\bnorth coast\\b/.test(expandedPlace.canonicalQuery) ? 'north coast' : '';
+  const canonicalCity = canonicalizeCity(city) || extracted.city || inferredCityFromAlias;
+  const queryWithoutCity = city ? extracted.query : normalizedQuery;
   const canonicalQuery = canonicalizePlaceAlias(queryWithoutCity);
   const safeLang = lang === 'en' ? 'en' : 'ar';
 
