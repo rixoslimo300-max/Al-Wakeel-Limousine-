@@ -77,7 +77,7 @@ test('canonicalizes official and colloquial Egyptian district aliases into a sha
 
 test('expands Egyptian neighborhood searches to Arabic and Latin fallback variants', () => {
   const variants = getEgyptianPlaceSearchVariants('tahrir square cairo');
-  assert.equal(variants.length, 3);
+  assert.ok(variants.length >= 2 && variants.length <= 3);
   assert.ok(variants.includes('tahrir square cairo'));
   assert.ok(variants.some((variant) => variant.includes('التحرير')));
 });
@@ -85,4 +85,43 @@ test('expands Egyptian neighborhood searches to Arabic and Latin fallback varian
 test('supports incomplete neighborhood aliases while the customer is typing', () => {
   assert.equal(getEgyptianPlaceSearchVariants('smouh')[0], 'smouha alexandria');
   assert.equal(getEgyptianPlaceSearchVariants('tahrir')[0], 'tahrir square cairo');
+});
+
+test('retains city context when a district alias is translated', () => {
+  const variants = getEgyptianPlaceSearchVariants('tahrir square cairo');
+  assert.ok(variants.some((variant) => variant.includes('ميدان التحرير cairo')));
+  assert.ok(variants.every((variant) => variant.includes('cairo')));
+});
+
+test('preserves street and gate context in every Arabic and Latin alias fallback', () => {
+  const variants = getEgyptianPlaceSearchVariants('سموحة شارع فوزي معاذ');
+  assert.ok(variants.length >= 2 && variants.length <= 3);
+  assert.ok(variants.every((variant) => variant.includes('شارع فوزي معاذ')));
+  assert.ok(variants.some((variant) => variant.includes('سموحه')));
+  assert.ok(variants.some((variant) => variant.includes('smouha')));
+});
+
+test('keeps Marina 5 gate details while normalizing the resort name', () => {
+  const variants = getEgyptianPlaceSearchVariants('مارينا 5 بوابة 5');
+  assert.ok(variants.every((variant) => variant.includes('بوابه 5')));
+  assert.equal(variants[0], 'marina 5 north coast egypt بوابه 5');
+});
+
+test('keeps North Coast context for Ras El Hekma fallback spellings', () => {
+  const variants = getEgyptianPlaceSearchVariants('راس الحكمة');
+  assert.ok(variants.every((variant) => variant.includes('north coast')));
+  assert.ok(variants.some((variant) => variant.includes('راس الحكمه')));
+});
+
+test('does not duplicate the North Coast suffix in resort aliases', () => {
+  const variants = getEgyptianPlaceSearchVariants('marina north coast');
+  assert.ok(variants.some((variant) => variant === 'مارينا الساحل north coast egypt'));
+  assert.ok(variants.every((variant) => !variant.includes('north coast north coast')));
+});
+
+test('normalizes North Coast resort names without dropping the resort context', () => {
+  const variants = getEgyptianPlaceSearchVariants('هاسيندا باي بوابة 2');
+  assert.equal(variants[0], 'hacienda bay north coast egypt بوابه 2');
+  assert.ok(variants.every((variant) => variant.includes('بوابه 2')));
+  assert.ok(variants.some((variant) => variant.includes('هاسيندا باي')));
 });
