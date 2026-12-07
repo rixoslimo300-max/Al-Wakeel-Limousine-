@@ -187,7 +187,7 @@ export function getEgyptianPlaceSearchVariants(value) {
   const normalized = normalizeSearchText(value);
   const expanded = expandEgyptianPlaceQuery(normalized);
   if (!expanded.aliases.length) return [normalized];
-  const preferred = expanded.aliases.find((alias) => /[\\u0600-\\u06FF]/.test(alias)) || expanded.aliases[0];
+  const preferred = expanded.aliases.find((alias) => /[\u0600-\u06FF]/.test(alias)) || expanded.aliases[0];
   const english = expanded.canonicalQuery;
   return [...new Set([english, preferred, expanded.aliases.find((alias) => /^[a-z]/i.test(alias)) || english])].slice(0, 3);
 }
