@@ -255,7 +255,7 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    keyMaterial: ['place-search-v1', country, canonicalCity, canonicalQuery].join('|'),
+    keyMaterial: ['place-search-v2', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
