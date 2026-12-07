@@ -102,6 +102,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     lastInputValue.current = label;
     onChange(label);
     onCityChange?.(inferEgyptianCityLabel(feature));
+    setManualConfirmed(false);
     setQuery('');
     setFeatures([]);
     setActiveIndex(0);
@@ -115,6 +116,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     lastInputValue.current = manualValue;
     onChange(manualValue);
     onCityChange?.('');
+    setManualConfirmed(true);
     setQuery('');
     setFeatures([]);
     setActiveIndex(0);
@@ -177,6 +179,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           lastInputValue.current = nextValue;
           onChange(nextValue);
           onCityChange?.('');
+          setManualConfirmed(false);
           setActiveIndex(0);
           setSearchMode('standard');
           setQuery(nextValue);
