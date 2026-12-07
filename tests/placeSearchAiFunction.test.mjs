@@ -16,11 +16,15 @@ test('normalizes Egyptian colloquial destination while preserving gate and resor
     async run(model, input) {
       calls.push({ model, input });
       return {
-        response: JSON.stringify({
-          search_query: 'Marina 5 Gate 5 North Coast Egypt',
-          confidence: 0.94,
-          needs_clarification: false,
-        }),
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              search_query: 'Marina 5 Gate 5 North Coast Egypt',
+              confidence: 0.94,
+              needs_clarification: false,
+            }),
+          },
+        }],
       };
     },
   };
@@ -30,6 +34,8 @@ test('normalizes Egyptian colloquial destination while preserving gate and resor
   assert.equal(result.enhanced, true);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].model, '@cf/qwen/qwen3.8-27b');
+  assert.equal(calls[0].input.chat_template_kwargs.enable_thinking, false);
+  assert.equal(calls[0].input.max_completion_tokens, 220);
 });
 
 test('keeps the original query when the model reports ambiguity', async () => {
