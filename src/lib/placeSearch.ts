@@ -19,6 +19,8 @@ export interface PlaceSearchResult {
   providerCalls?: number;
   searchMode?: 'standard' | 'expanded';
   aiEnhanced?: boolean;
+  needsClarification?: boolean;
+  clarificationQuestion?: string;
 }
 
 const PLACE_SEARCH_ENDPOINT =
@@ -89,6 +91,8 @@ export async function searchPlaces(
     providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
     searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
     aiEnhanced: payload.aiEnhanced === true,
+    needsClarification: payload.needsClarification === true,
+    clarificationQuestion: typeof payload.clarificationQuestion === 'string' ? payload.clarificationQuestion : undefined,
   };
 
   resultCache.set(cacheKey, { expiresAt: Date.now() + CLIENT_CACHE_TTL_MS, result });

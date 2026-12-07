@@ -43,6 +43,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchMode, setSearchMode] = useState<'standard' | 'expanded' | 'ai'>('standard');
   const [manualConfirmed, setManualConfirmed] = useState(false);
+  const [clarificationQuestion, setClarificationQuestion] = useState('');
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
@@ -76,6 +77,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         const result = await searchPlaces(cleanQuery, { signal: controller.signal });
         if (sequence !== requestSequence.current) return;
         setFeatures(result.features.slice(0, 4));
+        setClarificationQuestion(result.needsClarification ? (result.clarificationQuestion || 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟') : '');
         setActiveIndex(0);
         setSearchMode(result.aiEnhanced ? 'ai' : result.searchMode || 'standard');
         setAttribution(result.attribution);
@@ -83,6 +85,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       } catch (error) {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
         setFeatures([]);
+        setClarificationQuestion('');
         setSearchMode('standard');
         setErrorMessage(
           error instanceof Error ? error.message : 'تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.'
@@ -105,6 +108,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setManualConfirmed(false);
     setQuery('');
     setFeatures([]);
+    setClarificationQuestion('');
     setActiveIndex(0);
     setStatus('idle');
     setSearchMode('standard');
@@ -212,8 +216,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           )}
 
           {status === 'empty' && (
-            <p className="px-3 py-3 text-xs text-[#B7B7B7]">
-              لم نعثر على نتيجة مؤكدة. يمكنك استخدام النص يدويًا، وسيظل تحديد المدينة غير مؤكد.
+            <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
+              {clarificationQuestion || 'لم نعثر على نتيجة مؤكدة. أضف اسم المدينة أو المنطقة أو علامة مميزة لزيادة دقة البحث.'}
             </p>
           )}
 
