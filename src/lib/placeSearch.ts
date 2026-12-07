@@ -204,9 +204,6 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   if (has(adminArea, 'Alexandria Governorate', 'محافظة الاسكندرية', 'Alexandria')) return 'الإسكندرية';
   if (has(adminArea, 'Cairo Governorate', 'محافظة القاهرة', 'Cairo')) return 'القاهرة';
   if (has(adminArea, 'Giza Governorate', 'محافظة الجيزة', 'Giza')) return 'الجيزة';
-  if (has(adminArea, 'Matrouh Governorate', 'محافظة مطروح')) return 'العلمين';
-  if (has(adminArea, 'Red Sea Governorate', 'محافظة البحر الاحمر')) return 'الغردقة';
-  if (has(adminArea, 'South Sinai', 'جنوب سيناء')) return 'شرم الشيخ';
 
   if (has(locality, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
   if (has(locality, 'Cairo', 'القاهرة')) return 'القاهرة';
