@@ -183,7 +183,7 @@ test('uses Arabic and transliteration fallbacks and deduplicates district search
       features: isSmouha ? [{
         properties: { osm_type: 'N', osm_id: 7001, name: 'Smouha', city: 'Alexandria', state: 'Alexandria Governorate', country: 'Egypt' },
         geometry: { coordinates: [29.94, 31.21] },
-      }] : { type: 'FeatureCollection', features: [] },
+      }] : [],
     }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
 
