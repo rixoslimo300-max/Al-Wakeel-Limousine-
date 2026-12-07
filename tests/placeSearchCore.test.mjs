@@ -101,6 +101,12 @@ test('preserves street and gate context in every Arabic and Latin alias fallback
   assert.ok(variants.some((variant) => variant.includes('smouha')));
 });
 
+test('keeps North Coast context for Ras El Hekma fallback spellings', () => {
+  const variants = getEgyptianPlaceSearchVariants('راس الحكمة');
+  assert.ok(variants.every((variant) => variant.includes('north coast')));
+  assert.ok(variants.some((variant) => variant.includes('راس الحكمه')));
+});
+
 test('does not duplicate the North Coast suffix in resort aliases', () => {
   const variants = getEgyptianPlaceSearchVariants('marina north coast');
   assert.ok(variants.some((variant) => variant === 'مارينا الساحل north coast egypt'));
