@@ -53,6 +53,9 @@ jobs:
       - name: Run shared place-search tests
         run: npm run test:place-search
 
+      - name: Run Egypt gazetteer importer tests
+        run: npm run test:gazetteer
+
       - name: Run Firebase Auth proxy tests
         run: npm run test:auth-proxy
 
