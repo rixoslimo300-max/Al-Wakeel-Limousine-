@@ -18,11 +18,14 @@ export interface PlaceSearchResult {
   cacheHit?: boolean;
   providerCalls?: number;
   searchMode?: 'standard' | 'expanded';
+  aiEnhanced?: boolean;
 }
 
 const PLACE_SEARCH_ENDPOINT =
   import.meta.env?.VITE_PLACE_SEARCH_URL ||
-  'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';
+  import.meta.env?.DEV
+    ? 'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search'
+    : '/api/places/search';
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
 const resultCache = new Map<string, { expiresAt: number; result: PlaceSearchResult }>();
@@ -85,6 +88,7 @@ export async function searchPlaces(
     cacheHit: Boolean(payload.cacheHit),
     providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
     searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
+    aiEnhanced: payload.aiEnhanced === true,
   };
 
   resultCache.set(cacheKey, { expiresAt: Date.now() + CLIENT_CACHE_TTL_MS, result });
