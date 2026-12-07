@@ -134,6 +134,8 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_json' }, 400);
   }
 
+  if (JSON.stringify(body).length > 5000) return json({ error: 'request_too_large' }, 413);
+
   const query = typeof body?.query === 'string' ? body.query.trim() : '';
   const city = typeof body?.city === 'string' ? body.city.trim() : '';
   const lang = body?.lang === 'en' ? 'en' : 'ar';
