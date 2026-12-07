@@ -39,7 +39,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [query, setQuery] = useState('');
   const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');\n  const [activeIndex, setActiveIndex] = useState(0);\n  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
@@ -108,7 +108,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setStatus('idle');
   };
 
-  const showPanel = query.trim().length >= 3 && status !== 'idle';
+  const showPanel = query.trim().length >= 3 && status !== 'idle';\n  const chooseActiveFeature = () => {\n    if (features[activeIndex]) chooseFeature(features[activeIndex]);\n  };
 
   return (
     <div className="relative">
