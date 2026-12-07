@@ -101,6 +101,12 @@ test('preserves street and gate context in every Arabic and Latin alias fallback
   assert.ok(variants.some((variant) => variant.includes('smouha')));
 });
 
+test('keeps Marina 5 gate details while normalizing the resort name', () => {
+  const variants = getEgyptianPlaceSearchVariants('مارينا 5 بوابة 5');
+  assert.ok(variants.every((variant) => variant.includes('بوابه 5')));
+  assert.equal(variants[0], 'marina 5 north coast egypt بوابه 5');
+});
+
 test('keeps North Coast context for Ras El Hekma fallback spellings', () => {
   const variants = getEgyptianPlaceSearchVariants('راس الحكمة');
   assert.ok(variants.every((variant) => variant.includes('north coast')));
