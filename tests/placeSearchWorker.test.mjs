@@ -170,3 +170,54 @@ test('scheduled cleanup removes expired cache records and preserves active recor
   assert.ok(await storage.get('place-result:active'));
   assert.ok(await storage.get(activeIndex));
 });
+
+test('uses Arabic and transliteration fallbacks and deduplicates district search results', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  const queries = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    queries.push(url.searchParams.get('q'));
+    const isSmouha = url.searchParams.get('q')?.includes('سموحة') || url.searchParams.get('q')?.includes('smouha');
+    return new Response(JSON.stringify({
+      features: isSmouha ? [{
+        properties: { osm_type: 'N', osm_id: 7001, name: 'Smouha', city: 'Alexandria', state: 'Alexandria Governorate', country: 'Egypt' },
+        geometry: { coordinates: [29.94, 31.21] },
+      }] : [],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.88', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.features.length, 1);
+    assert.ok(queries.length >= 2 && queries.length <= 3);
+    assert.equal(body.providerCalls, queries.length);
+    assert.equal(body.searchMode, 'expanded');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('accepts the secondary approved production origin', async () => {
+  const env = createEnvironment();
+  const request = new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://wakeel-limousine.pages.dev',
+      'content-type': 'application/json',
+      'cf-connecting-ip': '198.51.100.45',
+    },
+    body: JSON.stringify({ query: 'Smouha', lang: 'en' }),
+  });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
+  try {
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), 'https://wakeel-limousine.pages.dev');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

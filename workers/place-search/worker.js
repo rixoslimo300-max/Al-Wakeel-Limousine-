@@ -1,5 +1,7 @@
 import {
   buildPlaceSearchIdentity,
+  getEgyptianPlaceSearchVariants,
+  normalizeSearchText,
   sanitizePhotonFeatures,
 } from './core.js';
 
@@ -22,9 +24,10 @@ function json(data, status = 200, headers = {}) {
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (origin === 'https://al-wakeel-limousine.pages.dev') return true;
+  if (origin === 'https://wakeel-limousine.pages.dev') return true;
   if (origin === 'https://ai-development.al-wakeel-limousine.pages.dev') return true;
   if (origin === 'http://localhost:3000') return true;
-  return /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
+  return /^https:\/\/[a-z0-9-]+\.(?:al-wakeel-limousine|wakeel-limousine)\.pages\.dev$/.test(origin);
 }
 
 function corsHeaders(origin) {
@@ -147,6 +150,7 @@ export class SearchCoordinator {
           attribution: stored.attribution,
           cacheHit: true,
           providerCalls: 0,
+          searchMode: stored.searchMode || 'standard',
         },
       };
     }
@@ -155,32 +159,61 @@ export class SearchCoordinator {
       await this.ctx.storage.delete([storageKey, stored.expiryKey].filter(Boolean));
     }
 
-    const searchText = city ? `${query} ${city}` : query;
-    const providerUrl = new URL('https://photon.komoot.io/api/');
-    providerUrl.searchParams.set('q', searchText);
-    providerUrl.searchParams.set('limit', '8');
-    providerUrl.searchParams.set('bbox', '24.5,22,37.5,31.8');
-    if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
+    const normalizedQuery = normalizeSearchText(query);
+    const normalizedCity = normalizeSearchText(city);
+    const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
+    const variants = getEgyptianPlaceSearchVariants(searchText);
+    const merged = new Map();
+    let providerCalls = 0;
 
     try {
-      const response = await fetch(providerUrl, {
-        method: 'GET',
-        headers: {
-          accept: 'application/geo+json, application/json',
-          'user-agent': 'AlWakeelLimousine-PlaceSearch/1.0',
-        },
-        signal: controller.signal,
-      });
+      for (const variant of variants) {
+        const providerUrl = new URL('https://photon.komoot.io/api/');
+        providerUrl.searchParams.set('q', variant);
+        providerUrl.searchParams.set('limit', '8');
+        providerUrl.searchParams.set('bbox', '24.5,22,37.5,31.8');
+        if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
 
-      if (!response.ok) {
-        return { status: 502, body: { error: 'place_provider_unavailable' } };
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 7000);
+        let response;
+        try {
+          response = await fetch(providerUrl, {
+            method: 'GET',
+            headers: {
+              accept: 'application/geo+json, application/json',
+              'user-agent': 'AlWakeelLimousine-PlaceSearch/1.1',
+            },
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeout);
+        }
+
+        providerCalls += 1;
+        if (!response.ok) {
+          if (merged.size) continue;
+          return { status: 502, body: { error: 'place_provider_unavailable' } };
+        }
+
+        const providerData = await response.json();
+        for (const feature of sanitizePhotonFeatures(providerData?.features)) {
+          if (!merged.has(feature.id)) merged.set(feature.id, feature);
+        }
+        // One rich response is enough; otherwise use at most two multilingual/alias fallbacks.
+        if (merged.size >= 6) break;
       }
 
-      const providerData = await response.json();
-      const features = sanitizePhotonFeatures(providerData?.features);
+      const queryTokens = normalizeSearchText(searchText).split(' ').filter((token) => token.length > 2);
+      const features = [...merged.values()]
+        .map((feature, index) => {
+          const evidence = normalizeSearchText([feature.name, feature.address, feature.city, feature.state].join(' '));
+          const matched = queryTokens.filter((token) => evidence.includes(token)).length;
+          return { feature, index, score: matched / Math.max(1, queryTokens.length) };
+        })
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .slice(0, 8)
+        .map(({ feature }) => feature);
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
       const expiresAt = now + ttl * 1000;
       const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);
@@ -188,6 +221,7 @@ export class SearchCoordinator {
         features,
         attribution: '© OpenStreetMap contributors · Photon',
         provider: 'Photon',
+        searchMode: providerCalls > 1 ? 'expanded' : 'standard',
         cachedAt: now,
         expiresAt,
         expiryKey,
@@ -202,7 +236,8 @@ export class SearchCoordinator {
           features,
           attribution: cacheValue.attribution,
           cacheHit: false,
-          providerCalls: 1,
+          providerCalls,
+          searchMode: cacheValue.searchMode,
         },
       };
     } catch (error) {
@@ -212,8 +247,6 @@ export class SearchCoordinator {
           error: error?.name === 'AbortError' ? 'place_provider_timeout' : 'place_search_failed',
         },
       };
-    } finally {
-      clearTimeout(timeout);
     }
   }
 

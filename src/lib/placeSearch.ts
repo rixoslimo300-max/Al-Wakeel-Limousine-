@@ -17,6 +17,7 @@ export interface PlaceSearchResult {
   attribution: string;
   cacheHit?: boolean;
   providerCalls?: number;
+  searchMode?: 'standard' | 'expanded';
 }
 
 const PLACE_SEARCH_ENDPOINT =
@@ -83,6 +84,7 @@ export async function searchPlaces(
         : '© OpenStreetMap contributors · Photon',
     cacheHit: Boolean(payload.cacheHit),
     providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
+    searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
   };
 
   resultCache.set(cacheKey, { expiresAt: Date.now() + CLIENT_CACHE_TTL_MS, result });
@@ -186,7 +188,7 @@ export function formatPlaceSelectionLabel(
 }
 
 /** Resolve a Photon result to an Egyptian operational city using geocoder locality/admin-area evidence. */
-export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'>): string {
+export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' | 'state' | 'address'> & { country?: string }): string {
   const locality = normalizePlaceText(feature.city);
   const adminArea = normalizePlaceText(feature.state);
   const address = normalizePlaceText(feature.address);
@@ -202,9 +204,6 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   if (has(adminArea, 'Alexandria Governorate', 'محافظة الاسكندرية', 'Alexandria')) return 'الإسكندرية';
   if (has(adminArea, 'Cairo Governorate', 'محافظة القاهرة', 'Cairo')) return 'القاهرة';
   if (has(adminArea, 'Giza Governorate', 'محافظة الجيزة', 'Giza')) return 'الجيزة';
-  if (has(adminArea, 'Matrouh Governorate', 'محافظة مطروح')) return 'العلمين';
-  if (has(adminArea, 'Red Sea Governorate', 'محافظة البحر الاحمر')) return 'الغردقة';
-  if (has(adminArea, 'South Sinai', 'جنوب سيناء')) return 'شرم الشيخ';
 
   if (has(locality, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
   if (has(locality, 'Cairo', 'القاهرة')) return 'القاهرة';
@@ -213,12 +212,65 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   if (has(locality, 'Hurghada', 'الغردقة')) return 'الغردقة';
   if (has(locality, 'Sharm El Sheikh', 'شرم الشيخ')) return 'شرم الشيخ';
 
+  const localityCityLabels: Array<[string[], string]> = [
+    [['Mansoura', 'المنصورة'], 'المنصورة'],
+    [['Tanta', 'طنطا'], 'طنطا'],
+    [['Damanhour', 'دمنهور'], 'دمنهور'],
+    [['Kafr El Sheikh', 'كفر الشيخ'], 'كفر الشيخ'],
+    [['Zagazig', 'الزقازيق'], 'الزقازيق'],
+    [['Ismailia', 'الإسماعيلية', 'الاسماعيلية'], 'الإسماعيلية'],
+    [['Port Said', 'بورسعيد'], 'بورسعيد'],
+    [['Suez', 'السويس'], 'السويس'],
+    [['Damietta', 'دمياط'], 'دمياط'],
+    [['Beni Suef', 'بني سويف'], 'بني سويف'],
+    [['Minya', 'المنيا'], 'المنيا'],
+    [['Assiut', 'أسيوط', 'اسيوط'], 'أسيوط'],
+    [['Sohag', 'سوهاج'], 'سوهاج'],
+    [['Qena', 'قنا'], 'قنا'],
+    [['Luxor', 'الأقصر', 'الاقصر'], 'الأقصر'],
+    [['Aswan', 'أسوان', 'اسوان'], 'أسوان'],
+    [['Faiyum', 'Fayoum', 'الفيوم'], 'الفيوم'],
+    [['Marsa Matruh', 'مرسى مطروح', 'مطروح'], 'مرسى مطروح'],
+    [['El Arish', 'العريش'], 'العريش'],
+    [['Dahab', 'دهب'], 'دهب'],
+    [['Nuweiba', 'نويبع'], 'نويبع'],
+    [['Safaga', 'سفاجا'], 'سفاجا'],
+    [['Marsa Alam', 'مرسى علم'], 'مرسى علم'],
+    [['Ras Sudr', 'رأس سدر', 'راس سدر'], 'رأس سدر'],
+    [['El Tor', 'At Tur', 'الطور'], 'الطور'],
+    [['Kharga', 'الخارجة'], 'الخارجة'],
+    [['Dakhla', 'الداخلة'], 'الداخلة'],
+  ];
+  for (const [aliases, label] of localityCityLabels) {
+    if (aliases.some((alias) => has(locality, alias))) return label;
+  }
+
   // Address fallback is used only when structured city/admin-area fields are absent.
   if (!locality && !adminArea) {
     if (has(address, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
     if (has(address, 'Cairo', 'القاهرة')) return 'القاهرة';
     if (has(address, 'Giza', 'الجيزة')) return 'الجيزة';
     if (has(address, 'Alamein', 'العلمين')) return 'العلمين';
+  }
+
+  // Curated district fallback is used only with explicit Egypt country evidence.
+  const country = normalizePlaceText(feature.country ?? '');
+  const knownAlexandriaDistricts = [
+    'سموحة', 'smouha', 'سيدي جابر', 'sidi gaber', 'سان ستيفانو', 'san stefano',
+    'جليم', 'gleem', 'لوران', 'loran', 'ميامي', 'miami', 'المندرة', 'mandara',
+    'المنتزه', 'montaza', 'المعمورة', 'maamoura', 'العجمي', 'agami', 'كفر عبده', 'kafr abdo',
+    'فلمنج', 'fleming', 'راس التين', 'ras el tin',
+  ];
+  const knownCairoDistricts = [
+    'ميدان التحرير', 'tahrir square', 'وسط البلد', 'downtown cairo', 'مدينة نصر', 'nasr city',
+    'مصر الجديدة', 'heliopolis', 'المعادي', 'maadi', 'الزمالك', 'zamalek',
+    'الدقي', 'dokki', 'المهندسين', 'mohandessin', 'التجمع الخامس', 'fifth settlement',
+    'القاهرة الجديدة', 'new cairo', 'الرحاب', 'rehab', 'مدينتي', 'madinaty',
+  ];
+  const geographicEvidence = normalizePlaceText([feature.city, feature.address].join(' '));
+  if (has(country, 'Egypt', 'مصر')) {
+    if (knownAlexandriaDistricts.some((district) => geographicEvidence.includes(normalizePlaceText(district)))) return 'الإسكندرية';
+    if (knownCairoDistricts.some((district) => geographicEvidence.includes(normalizePlaceText(district)))) return 'القاهرة';
   }
   return '';
 }

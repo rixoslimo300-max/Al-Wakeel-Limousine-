@@ -40,6 +40,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
+  const [manualConfirmed, setManualConfirmed] = useState(false);
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
@@ -49,6 +52,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       lastInputValue.current = value;
       setQuery('');
       setFeatures([]);
+      setActiveIndex(0);
+      setSearchMode('standard');
       setStatus('idle');
     }
   }, [value]);
@@ -64,23 +69,27 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const sequence = ++requestSequence.current;
     const controller = new AbortController();
     setStatus('loading');
+    setActiveIndex(0);
 
     const timeoutId = window.setTimeout(async () => {
       try {
         const result = await searchPlaces(cleanQuery, { signal: controller.signal });
         if (sequence !== requestSequence.current) return;
         setFeatures(result.features.slice(0, 4));
+        setActiveIndex(0);
+        setSearchMode(result.searchMode || 'standard');
         setAttribution(result.attribution);
         setStatus(result.features.length > 0 ? 'ready' : 'empty');
       } catch (error) {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
         setFeatures([]);
+        setSearchMode('standard');
         setErrorMessage(
           error instanceof Error ? error.message : 'تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.'
         );
         setStatus('error');
       }
-    }, 450);
+    }, 420);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -95,7 +104,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     onCityChange?.(inferEgyptianCityLabel(feature));
     setQuery('');
     setFeatures([]);
+    setActiveIndex(0);
     setStatus('idle');
+    setSearchMode('standard');
   };
 
   const confirmManualValue = () => {
@@ -103,12 +114,19 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     if (!manualValue) return;
     lastInputValue.current = manualValue;
     onChange(manualValue);
+    onCityChange?.('');
     setQuery('');
     setFeatures([]);
+    setActiveIndex(0);
     setStatus('idle');
+    setSearchMode('standard');
   };
 
   const showPanel = query.trim().length >= 3 && status !== 'idle';
+  const chooseActiveFeature = () => {
+    const active = features[activeIndex];
+    if (active) chooseFeature(active);
+  };
 
   return (
     <div className="relative">
@@ -118,28 +136,49 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         required
         autoFocus={autoFocus}
         autoComplete={autoComplete}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showPanel}
+        aria-controls={`${id}-suggestions`}
+        aria-activedescendant={showPanel && status === 'ready' && features[activeIndex] ? `${id}-option-${activeIndex}` : undefined}
+        placeholder={placeholder}
+        value={value}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && showPanel) {
             event.preventDefault();
             setQuery('');
             setFeatures([]);
             setStatus('idle');
+            setSearchMode('standard');
             return;
+          }
+          if (showPanel && status === 'ready' && features.length > 0) {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setActiveIndex((current) => (current + 1) % features.length);
+              return;
+            }
+            if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setActiveIndex((current) => (current - 1 + features.length) % features.length);
+              return;
+            }
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              chooseActiveFeature();
+              return;
+            }
           }
           onKeyDown?.(event);
         }}
         onBlur={onBlur}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={showPanel && (status === 'ready' || status === 'loading' || status === 'empty')}
-        aria-controls={`${id}-suggestions`}
-        placeholder={placeholder}
-        value={value}
         onChange={(event) => {
           const nextValue = event.target.value;
           lastInputValue.current = nextValue;
           onChange(nextValue);
           onCityChange?.('');
+          setActiveIndex(0);
+          setSearchMode('standard');
           setQuery(nextValue);
         }}
         className={className}
@@ -147,7 +186,12 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
       {value.trim() && resolvedCity && (
         <p className="aw-place-resolved mt-1" aria-live="polite">
-          <span aria-hidden="true">✓</span> تم تحديد المدينة · {resolvedCity}
+          <span aria-hidden="true">✓</span> تم التعرف على المدينة · {resolvedCity}
+        </p>
+      )}
+      {value.trim() && !resolvedCity && manualConfirmed && (
+        <p className="aw-place-unresolved mt-1" aria-live="polite">
+          لم يتم التحقق جغرافيًا من هذا النص؛ ستظل المدينة غير محددة تلقائيًا.
         </p>
       )}
 
@@ -155,36 +199,45 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         <div
           id={`${id}-suggestions`}
           role="listbox"
+          aria-label="اقتراحات العناوين"
           className="aw-place-suggestion-panel absolute z-50 top-full mt-1.5 w-full max-h-52 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
         >
           {status === 'loading' && (
             <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
-              جاري البحث عن العنوان...
+              جاري مطابقة العنوان والأسماء الشائعة...
             </p>
           )}
 
           {status === 'empty' && (
             <p className="px-3 py-3 text-xs text-[#B7B7B7]">
-              لم نعثر على اقتراح مطابق. يمكنك اعتماد النص الذي كتبته يدويًا.
+              لم نعثر على نتيجة مؤكدة. يمكنك استخدام النص يدويًا، وسيظل تحديد المدينة غير مؤكد.
             </p>
           )}
 
           {status === 'error' && (
-            <p className="px-3 py-3 text-xs text-amber-200">
+            <p className="px-3 py-3 text-xs text-amber-200" role="status">
               {errorMessage}
             </p>
           )}
 
+          {status === 'ready' && searchMode === 'expanded' && (
+            <p className="px-3 pt-2 text-[10px] text-[#B9A47D]" role="status">
+              تم توسيع البحث بالاسم الرسمي والشائع والتهجئات البديلة
+            </p>
+          )}
+
           {status === 'ready' &&
-            features.map((feature) => (
+            features.map((feature, index) => (
               <button
+                id={`${id}-option-${index}`}
                 key={feature.id}
                 type="button"
                 role="option"
-                aria-selected="false"
+                aria-selected={index === activeIndex}
+                onMouseEnter={() => setActiveIndex(index)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseFeature(feature)}
-                className="aw-place-suggestion-option block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+                className={`aw-place-suggestion-option block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors focus:bg-white/5 focus:outline-none ${index === activeIndex ? 'bg-white/5' : 'hover:bg-white/5'}`}
               >
                 <span className="block text-sm font-semibold text-white">{feature.name}</span>
                 {feature.address && (
