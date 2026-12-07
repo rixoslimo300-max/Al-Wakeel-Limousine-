@@ -213,6 +213,39 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   if (has(locality, 'Hurghada', 'الغردقة')) return 'الغردقة';
   if (has(locality, 'Sharm El Sheikh', 'شرم الشيخ')) return 'شرم الشيخ';
 
+  const localityCityLabels: Array<[string[], string]> = [
+    [['Mansoura', 'المنصورة'], 'المنصورة'],
+    [['Tanta', 'طنطا'], 'طنطا'],
+    [['Damanhour', 'دمنهور'], 'دمنهور'],
+    [['Kafr El Sheikh', 'كفر الشيخ'], 'كفر الشيخ'],
+    [['Zagazig', 'الزقازيق'], 'الزقازيق'],
+    [['Ismailia', 'الإسماعيلية', 'الاسماعيلية'], 'الإسماعيلية'],
+    [['Port Said', 'بورسعيد'], 'بورسعيد'],
+    [['Suez', 'السويس'], 'السويس'],
+    [['Damietta', 'دمياط'], 'دمياط'],
+    [['Beni Suef', 'بني سويف'], 'بني سويف'],
+    [['Minya', 'المنيا'], 'المنيا'],
+    [['Assiut', 'أسيوط', 'اسيوط'], 'أسيوط'],
+    [['Sohag', 'سوهاج'], 'سوهاج'],
+    [['Qena', 'قنا'], 'قنا'],
+    [['Luxor', 'الأقصر', 'الاقصر'], 'الأقصر'],
+    [['Aswan', 'أسوان', 'اسوان'], 'أسوان'],
+    [['Faiyum', 'Fayoum', 'الفيوم'], 'الفيوم'],
+    [['Marsa Matruh', 'مرسى مطروح', 'مطروح'], 'مرسى مطروح'],
+    [['El Arish', 'العريش'], 'العريش'],
+    [['Dahab', 'دهب'], 'دهب'],
+    [['Nuweiba', 'نويبع'], 'نويبع'],
+    [['Safaga', 'سفاجا'], 'سفاجا'],
+    [['Marsa Alam', 'مرسى علم'], 'مرسى علم'],
+    [['Ras Sudr', 'رأس سدر', 'راس سدر'], 'رأس سدر'],
+    [['El Tor', 'At Tur', 'الطور'], 'الطور'],
+    [['Kharga', 'الخارجة'], 'الخارجة'],
+    [['Dakhla', 'الداخلة'], 'الداخلة'],
+  ];
+  for (const [aliases, label] of localityCityLabels) {
+    if (aliases.some((alias) => has(locality, alias))) return label;
+  }
+
   // Address fallback is used only when structured city/admin-area fields are absent.
   if (!locality && !adminArea) {
     if (has(address, 'Alexandria', 'الاسكندرية')) return 'الإسكندرية';
