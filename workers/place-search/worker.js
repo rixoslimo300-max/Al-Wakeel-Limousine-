@@ -150,6 +150,7 @@ export class SearchCoordinator {
           attribution: stored.attribution,
           cacheHit: true,
           providerCalls: 0,
+          searchMode: stored.searchMode || 'standard',
         },
       };
     }
@@ -158,7 +159,9 @@ export class SearchCoordinator {
       await this.ctx.storage.delete([storageKey, stored.expiryKey].filter(Boolean));
     }
 
-    const normalizedQuery = normalizeSearchText(query);\n    const normalizedCity = normalizeSearchText(city);\n    const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
+    const normalizedQuery = normalizeSearchText(query);
+    const normalizedCity = normalizeSearchText(city);
+    const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
     const variants = getEgyptianPlaceSearchVariants(searchText);
     const merged = new Map();
     let providerCalls = 0;
@@ -218,6 +221,7 @@ export class SearchCoordinator {
         features,
         attribution: '© OpenStreetMap contributors · Photon',
         provider: 'Photon',
+        searchMode: providerCalls > 1 ? 'expanded' : 'standard',
         cachedAt: now,
         expiresAt,
         expiryKey,
@@ -233,6 +237,7 @@ export class SearchCoordinator {
           attribution: cacheValue.attribution,
           cacheHit: false,
           providerCalls,
+          searchMode: cacheValue.searchMode,
         },
       };
     } catch (error) {
