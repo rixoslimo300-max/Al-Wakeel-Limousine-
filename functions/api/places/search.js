@@ -97,8 +97,7 @@ export async function interpretEgyptianPlaceQuery(ai, query, city = '') {
     const needsClarification = parsed?.needs_clarification === true;\n    const clarificationQuestion = typeof parsed?.clarification_question === 'string'\n      ? parsed.clarification_question.trim().slice(0, 180)\n      : '';\n\n    if (needsClarification) {\n      return {\n        query, enhanced: false, reason: 'needs_clarification',\n        needsClarification: true,\n        clarificationQuestion: isSafeSearchQuery(clarificationQuestion) ? clarificationQuestion : 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟',\n      };\n    }
 
     if (
-      needsClarification
-      || !Number.isFinite(confidence)
+      !Number.isFinite(confidence)
       || confidence < 0.8
       || !isSafeSearchQuery(candidate)
     ) {
@@ -111,6 +110,8 @@ export async function interpretEgyptianPlaceQuery(ai, query, city = '') {
       query: same ? query : candidate,
       enhanced: !same,
       reason: same ? 'unchanged' : 'normalized',
+      needsClarification: false,
+      clarificationQuestion: '',
     };
   } catch {
     return { query, enhanced: false, reason: 'ai_error', needsClarification: false, clarificationQuestion: '' };
