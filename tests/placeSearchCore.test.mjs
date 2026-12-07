@@ -4,7 +4,7 @@ import {
   normalizeSearchText,
   canonicalizePlaceAlias,
   buildPlaceSearchIdentity,
-  sanitizePhotonFeatures,
+  sanitizePhotonFeatures,\n  getEgyptianPlaceSearchVariants,
 } from '../workers/place-search/core.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
@@ -40,4 +40,24 @@ test('sanitizes Photon results and discards malformed coordinates', () => {
   assert.equal(results[0].id, 'R:123');
   assert.equal(results[0].latitude, 31.2);
   assert.equal(results[0].longitude, 29.9);
+});
+
+test('canonicalizes official and colloquial Egyptian district aliases into a shared search identity', () => {
+  const arabic = buildPlaceSearchIdentity({ query: 'سموحة', lang: 'ar' });
+  const latin = buildPlaceSearchIdentity({ query: 'Smouha', lang: 'en' });
+  assert.equal(arabic.canonicalQuery, 'smouha alexandria');
+  assert.equal(arabic.canonicalCity, 'alexandria');
+  assert.equal(arabic.keyMaterial, latin.keyMaterial);
+});
+
+test('expands Egyptian neighborhood searches to Arabic and Latin fallback variants', () => {
+  const variants = getEgyptianPlaceSearchVariants('tahrir square cairo');
+  assert.equal(variants.length, 3);
+  assert.ok(variants.includes('tahrir square cairo'));
+  assert.ok(variants.some((variant) => variant.includes('التحرير')));
+});
+
+test('supports incomplete neighborhood aliases while the customer is typing', () => {
+  assert.equal(getEgyptianPlaceSearchVariants('smouh')[0], 'smouha alexandria');
+  assert.equal(getEgyptianPlaceSearchVariants('tahrir')[0], 'tahrir square cairo');
 });
