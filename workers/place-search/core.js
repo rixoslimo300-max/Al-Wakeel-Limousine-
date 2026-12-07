@@ -118,6 +118,10 @@ export function expandEgyptianPlaceQuery(value) {
   const exact = resolveEgyptianPlaceAlias(normalized);
   if (exact) return { canonicalQuery: exact.canonical, aliases: exact.aliases, localityHint: exact.canonical.split(' ').slice(-1)[0] };
   for (const entry of EGYPT_PLACE_ALIASES) {
+    const normalizedCanonical = normalizeSearchText(entry.canonical);
+    if (normalized.includes(normalizedCanonical)) {
+      return { canonicalQuery: normalized, aliases: entry.aliases, localityHint: entry.canonical.split(' ').slice(-1)[0] };
+    }
     for (const alias of entry.aliases) {
       const normalizedAlias = normalizeSearchText(alias);
       if (normalized.includes(normalizedAlias) && normalizedAlias.length >= 4) {
