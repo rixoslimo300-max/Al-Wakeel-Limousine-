@@ -94,7 +94,18 @@ export async function interpretEgyptianPlaceQuery(ai, query, city = '') {
       ? parsed.search_query.trim()
       : '';
     const confidence = Number(parsed?.confidence);
-    const needsClarification = parsed?.needs_clarification === true;\n    const clarificationQuestion = typeof parsed?.clarification_question === 'string'\n      ? parsed.clarification_question.trim().slice(0, 180)\n      : '';\n\n    if (needsClarification) {\n      return {\n        query, enhanced: false, reason: 'needs_clarification',\n        needsClarification: true,\n        clarificationQuestion: isSafeSearchQuery(clarificationQuestion) ? clarificationQuestion : 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟',\n      };\n    }
+    const needsClarification = parsed?.needs_clarification === true;
+    const clarificationQuestion = typeof parsed?.clarification_question === 'string'
+      ? parsed.clarification_question.trim().slice(0, 180)
+      : '';
+
+    if (needsClarification) {
+      return {
+        query, enhanced: false, reason: 'needs_clarification',
+        needsClarification: true,
+        clarificationQuestion: isSafeSearchQuery(clarificationQuestion) ? clarificationQuestion : 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟',
+      };
+    }
 
     if (
       !Number.isFinite(confidence)
