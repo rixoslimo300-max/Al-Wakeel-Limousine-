@@ -247,8 +247,6 @@ export class SearchCoordinator {
           error: error?.name === 'AbortError' ? 'place_provider_timeout' : 'place_search_failed',
         },
       };
-    } finally {
-      clearTimeout(timeout);
     }
   }
 
