@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
-import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
+import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
+import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
+import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -601,4 +603,334 @@ test('strictly validates real calendar dates and 24-hour times', () => {
   assert.equal(isValidTimeInput('23:59'), true);
   assert.equal(isValidTimeInput('12:99'), false);
   assert.equal(isValidTimeInput('24:00'), false);
+});
+
+
+test('booking-leg decision reports fixed provided-rule-set pricing with explicit provenance', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'fixed');
+  assert.equal(decision.priceEgp, 500);
+  assert.equal(decision.pricingSource, 'provided_rules');
+  assert.equal(decision.requiresPriceReview, false);
+});
+
+test('booking-leg decision labels the approved fallback separately from caller-provided rules', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules: [],
+  });
+
+  assert.equal(decision.pricingState, 'fixed');
+  assert.equal(decision.priceEgp, 850);
+  assert.equal(decision.pricingSource, 'approved_code_fallback');
+});
+
+test('booking-leg decision never turns an unconfigured category or extra stops into a fixed fare', () => {
+  const unconfigured = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 3,
+    luggageCount: 5,
+    preferredCategory: 'mini_van',
+    pricingRules,
+  });
+  assert.equal(unconfigured.pricingState, 'quote_required');
+  assert.equal(unconfigured.priceEgp, null);
+  assert.equal(unconfigured.pricingSource, null);
+
+  const extraStops = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+    additionalStops: ['سموحة'],
+  });
+  assert.equal(extraStops.quote?.fixedPrice, 500);
+  assert.equal(extraStops.pricingState, 'quote_required');
+  assert.equal(extraStops.priceEgp, null);
+  assert.equal(extraStops.pricingSource, null);
+});
+
+test('unlisted routes with a supplied pricing snapshot never claim a fixed fare source', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'القاهرة',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'quote_required');
+  assert.equal(decision.priceEgp, null);
+  assert.equal(decision.pricingSource, null);
+});
+
+test('booking-leg decision distinguishes invalid routes from quote-required routes', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'invalid');
+  assert.equal(decision.priceEgp, null);
+  assert.equal(decision.pricingSource, null);
+});
+
+test('trip decision resolves return route and category independently and aggregates only fixed fares', () => {
+  const rules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: 'مطار برج العرب الدولي',
+      destination: 'الإسكندرية',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'suv_premium',
+      pricingRules: rules,
+    },
+  });
+
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.returning.priceEgp, 1100);
+  assert.equal(decision.totalPriceEgp, 1600);
+  assert.equal(decision.outbound.pricingState, 'fixed');
+  assert.equal(decision.returning.pricingState, 'fixed');
+  assert.equal(decision.outbound.pricingSource, 'provided_rules');
+  assert.equal(decision.returning.pricingSource, 'provided_rules');
+});
+
+test('return leg inherits the resolved outbound category, not an ineligible raw preference', () => {
+  const rules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 4,
+      luggageCount: 2,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: 'مطار برج العرب الدولي',
+      destination: 'الإسكندرية',
+      passengersCount: 4,
+      luggageCount: 2,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+  });
+
+  assert.equal(decision.outbound.capacity.effectiveCategory, 'suv_premium');
+  assert.equal(decision.returning.capacity.effectiveCategory, 'suv_premium');
+  assert.equal(decision.returning.priceEgp, 1100);
+});
+
+test('one-way trip decision marks return pricing as not applicable', () => {
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: false,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules,
+    },
+    returning: {
+      origin: '',
+      destination: '',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: null,
+      pricingRules,
+    },
+  });
+
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.totalPriceEgp, 500);
+  assert.equal(decision.returning.quote, null);
+  assert.equal(decision.returning.pricingState, 'not_applicable');
+  assert.equal(decision.returning.pricingSource, null);
+});
+
+
+test('pricing-rule parser accepts complete route records and uses the Firestore document ID', () => {
+  const parsed = parsePricingRule({
+    serviceId: 'transfer-booking',
+    vehicleCategoryId: 'sedan-luxury',
+    routeName: 'Alexandria to Borg El Arab',
+    origin: ' الإسكندرية ',
+    destination: ' مطار برج العرب الدولي ',
+    baseRate: 500,
+    notes: ' approved ',
+    sedanPrice: 500,
+    suvPrice: 1200,
+    isActive: false,
+    bidirectional: true,
+  }, 'firestore-route-1');
+
+  assert.ok(parsed);
+  assert.equal(parsed.id, 'firestore-route-1');
+  assert.equal(parsed.origin, 'الإسكندرية');
+  assert.equal(parsed.destination, 'مطار برج العرب الدولي');
+  assert.equal(parsed.sedanPrice, 500);
+  assert.equal(parsed.suvPrice, 1200);
+  assert.equal(parsed.isActive, false);
+  assert.equal(parsed.bidirectional, true);
+});
+
+test('pricing-rule parser rejects documents without stable route endpoints', () => {
+  assert.equal(parsePricingRule({ id: 'missing-destination', origin: 'الإسكندرية' }), null);
+  assert.equal(parsePricingRule(null), null);
+  assert.deepEqual(parsePricingRules({ not: 'an array' }), []);
+});
+
+test('pricing-rule parser converts malformed fares to quote-required null values', () => {
+  const parsed = parsePricingRule({
+    id: 'malformed-prices',
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    sedanPrice: '850',
+    suvPrice: -1200,
+    miniVanPrice: Number.NaN,
+    miniVanPremiumPrice: 0,
+    vanPrice: 2400,
+    baseRate: Number.POSITIVE_INFINITY,
+    isActive: 'false',
+    bidirectional: 'true',
+  });
+
+  assert.ok(parsed);
+  assert.equal(parsed.sedanPrice, null);
+  assert.equal(parsed.suvPrice, null);
+  assert.equal(parsed.miniVanPrice, null);
+  assert.equal(parsed.miniVanPremiumPrice, null);
+  assert.equal(parsed.vanPrice, 2400);
+  assert.equal(parsed.baseRate, 0);
+  assert.equal(parsed.isActive, false);
+  assert.equal(parsed.bidirectional, false);
+});
+
+
+test('computed trip decision and persisted transfer record share the same quote-safe leg amounts', () => {
+  const form = baseTransferForm();
+  const rules = [pricingRules[0]];
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: form.pickupLocation,
+      destination: form.dropoffLocation,
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: form.returnPickupLocation,
+      destination: form.returnDropoffLocation,
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: null,
+      pricingRules: rules,
+    },
+  });
+
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: decision.outbound.capacity.allocation,
+    returnAllocation: decision.returning.capacity.allocation,
+    outboundPriceEgp: decision.outbound.priceEgp,
+    returnPriceEgp: decision.returning.priceEgp,
+    totalPriceEgp: decision.totalPriceEgp,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(
+    form,
+    summary,
+    'customer-uid',
+    '',
+    '2026-12-08T12:00:00.000Z'
+  );
+
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.returning.pricingState, 'quote_required');
+  assert.equal(decision.totalPriceEgp, null);
+  assert.equal(record.outboundPrice, decision.outbound.priceEgp);
+  assert.equal(record.returnPrice, decision.returning.priceEgp);
+  assert.equal(record.estimatedPrice, 0);
+  assert.equal(record.pricingType, 'quote_required');
+  assert.equal(record.outboundPricingType, 'fixed');
+  assert.equal(record.returnPricingType, 'quote_required');
+});
+
+
+test('daily rental package quote, WhatsApp message, and persisted booking use the same approved package', () => {
+  const pkg = getDailyRentalPackage('daily-rental-12h');
+  const record = buildDailyRentalBookingRecord({
+    customerId: 'customer-uid',
+    customerName: 'Daily Customer',
+    customerPhone: '+201000000000',
+    customerEmail: '',
+    pkg,
+    usageDate: '2026-12-20',
+    startTime: '09:30',
+    notes: 'ملاحظات اليوم',
+    createdAt: '2026-12-08T12:00:00.000Z',
+  });
+  const message = buildDailyRentalWhatsAppMessage({
+    customerName: 'Daily Customer',
+    customerPhone: '+201000000000',
+    pkg,
+    usageDate: '2026-12-20',
+    startTime: '09:30',
+    notes: 'ملاحظات اليوم',
+  });
+
+  assert.equal(pkg.priceEgp, 3600);
+  assert.equal(pkg.maxHours, 12);
+  assert.equal(pkg.maxKm, 150);
+  assert.equal(record.estimatedPrice, pkg.priceEgp);
+  assert.equal(record.serviceName, `تأجير يومي - ${pkg.titleAr}`);
+  assert.equal(record.pricingType, 'fixed');
+  assert.equal(record.pickupDateTime, '2026-12-20T09:30');
+  assert.match(message, /سعر الباقة: 3,600 جنيه مصري/);
+  assert.match(message, /حتى 12 ساعة/);
+  assert.match(message, /حتى 150 كم/);
 });

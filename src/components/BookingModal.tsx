@@ -45,7 +45,7 @@ import {
   isAirportLocation,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
-import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../lib/bookingRecord';
+import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -829,15 +829,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       bookingRecord = buildTransferBookingRecord(formData, pricingSummary, customerId, customerEmail, createdAt);
     } else {
       const pkg = getDailyRentalPackage(dailyPackageId);
-      bookingRecord = {
-        customerId, customerName: dailyName.trim(), customerPhone: dailyPhone.trim(), customerEmail,
-        serviceId: 'daily-rental', serviceName: `تأجير يومي - ${pkg.titleAr}`,
-        vehicleCategoryId: 'sedan_comfort', pickupLocation: 'الإسكندرية', dropoffLocation: pkg.titleAr,
-        pickupDateTime: `${dailyUsageDate}T${dailyStartTime || '09:00'}`, passengersCount: 4, luggageCount: 0,
-        notes: dailyNotes.trim(), status: 'pending_review', estimatedPrice: pkg.priceEgp,
-        paymentStatus: 'unpaid', createdAt, serviceCategory: 'sedan_comfort',
-        serviceCategoryLabel: pkg.titleAr, pricingType: 'fixed', assignmentStatus: 'unassigned',
-      };
+      bookingRecord = buildDailyRentalBookingRecord({
+        customerId,
+        customerName: dailyName,
+        customerPhone: dailyPhone,
+        customerEmail,
+        pkg,
+        usageDate: dailyUsageDate,
+        startTime: dailyStartTime,
+        notes: dailyNotes,
+        createdAt,
+      });
     }
     // bookingId is generated once per submission and is unique. Create directly:
     // customer rules intentionally do not allow reading arbitrary booking documents.

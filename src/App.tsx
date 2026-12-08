@@ -31,6 +31,7 @@ import type { CompanyPageSlug } from './components/CompanyPage';
 import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
 import { initialServices, initialVehicles, initialPricingRules } from './data/mockData';
 import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/bookingEngine';
+import { parsePricingRule, parsePricingRules } from './lib/pricingRuleParser';
 import {
   ServiceCategorySlug,
   parseServiceSlugFromLocation,
@@ -109,9 +110,20 @@ function readCatalogCache(): CatalogCache | null {
   try {
     const raw = localStorage.getItem(CATALOG_CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as CatalogCache;
-    if (!parsed.services?.length || !parsed.pricingRules?.length) return null;
-    return parsed;
+    const parsed = JSON.parse(raw) as Partial<CatalogCache> & { pricingRules?: unknown };
+    const pricingRules = parsePricingRules(parsed.pricingRules);
+    if (
+      !Array.isArray(parsed.services) ||
+      !parsed.services.length ||
+      !Array.isArray(parsed.pricingRules) ||
+      !parsed.pricingRules.length
+    ) return null;
+    return {
+      services: parsed.services,
+      vehicles: Array.isArray(parsed.vehicles) ? parsed.vehicles : [],
+      pricingRules: pricingRules.length ? pricingRules : initialPricingRules,
+      timestamp: typeof parsed.timestamp === 'number' ? parsed.timestamp : 0,
+    };
   } catch {
     return null;
   }
@@ -420,7 +432,15 @@ export default function App() {
                 rulesSnapshot.docChanges().length
               );
               const loadedRules: PricingRule[] = [];
-              rulesSnapshot.forEach((d) => loadedRules.push({ id: d.id, ...(d.data() as Omit<PricingRule, 'id'>) }));
+              let rejectedPricingRuleCount = 0;
+              rulesSnapshot.forEach((d) => {
+                const parsedRule = parsePricingRule(d.data(), d.id);
+                if (parsedRule) loadedRules.push(parsedRule);
+                else rejectedPricingRuleCount += 1;
+              });
+              if (rejectedPricingRuleCount > 0) {
+                console.warn(`[catalog] Ignored ${rejectedPricingRuleCount} malformed pricing rule document(s).`);
+              }
               const structuredLoaded = loadedRules.filter((r) => Boolean(r.origin && r.destination));
               const nextRules =
                 structuredLoaded.length === 0 ? initialPricingRules : structuredLoaded;
