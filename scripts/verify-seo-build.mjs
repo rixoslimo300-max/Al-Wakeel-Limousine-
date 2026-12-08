@@ -153,7 +153,7 @@ for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
 }
 const homeHtml = readDistFile('index.html');
 assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
-assert.match(homeHtml, /preload=["']metadata["']/i, 'Splash video must not eagerly preload the full media file');
+assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
 for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
   assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
   const start = headers.indexOf(route);
