@@ -25,10 +25,9 @@ function json(data, status = 200, headers = {}) {
 function isAllowedOrigin(origin) {
   if (!origin) return true;
   if (origin === 'https://al-wakeel-limousine.pages.dev') return true;
-  if (origin === 'https://wakeel-limousine.pages.dev') return true;
   if (origin === 'https://ai-development.al-wakeel-limousine.pages.dev') return true;
   if (origin === 'http://localhost:3000') return true;
-  return /^https:\/\/[a-z0-9-]+\.(?:al-wakeel-limousine|wakeel-limousine)\.pages\.dev$/.test(origin);
+  return /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
 }
 
 function corsHeaders(origin) {
@@ -79,6 +78,16 @@ export class SearchCoordinator {
     }
 
     const { cacheKey, query, city, lang, rateKey } = payload ?? {};
+    if (url.pathname === '/rate-limit') {
+      if (typeof rateKey !== 'string' || !rateKey || rateKey.length > 160) {
+        return json({ error: 'invalid_rate_limit_payload' }, 400);
+      }
+      const limit = payload?.scope === 'route' ? 10 : 30;
+      const result = await this.consumeRateLimit(rateKey, limit);
+      return json(result, result.allowed ? 200 : 429, {
+        'retry-after': String(result.retryAfterSeconds),
+      });
+    }
     if (typeof cacheKey !== 'string' || typeof query !== 'string') {
       return json({ error: 'invalid_search_payload' }, 400);
     }
@@ -100,7 +109,7 @@ export class SearchCoordinator {
     }
   }
 
-  async consumeRateLimit(rateKey) {
+  async consumeRateLimit(rateKey, limit = RATE_LIMIT) {
     const now = Date.now();
     const result = await this.ctx.storage.transaction(async (transaction) => {
       const storageKey = `rate-window:${rateKey}`;
@@ -121,9 +130,9 @@ export class SearchCoordinator {
       await transaction.put(storageKey, windowState);
 
       return {
-        allowed: windowState.count <= RATE_LIMIT,
+        allowed: windowState.count <= limit,
         retryAfterSeconds: Math.max(1, Math.ceil((windowState.resetAt - now) / 1000)),
-        remaining: Math.max(0, RATE_LIMIT - windowState.count),
+        remaining: Math.max(0, limit - windowState.count),
       };
     });
 
@@ -372,6 +381,54 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
       return json({ ok: true, service: 'al-wakeel-place-search', provider: env.GEOAPIFY_API_KEY ? 'geoapify-with-photon-fallback' : 'photon', storage: 'durable-object-sqlite' }, 200, cors);
+    }
+
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return json({
+        ok: true,
+        service: 'al-wakeel-place-search',
+        providers: {
+          fallback: env.GEOAPIFY_API_KEY ? 'geoapify-with-photon-fallback' : 'photon',
+          googlePlaces: Boolean(env.GOOGLE_MAPS_API_KEY),
+          googleRoutes: Boolean(env.GOOGLE_MAPS_API_KEY),
+        },
+        storage: 'durable-object-sqlite',
+      }, 200, cors);
+    }
+
+    const googlePaths = ['/places/autocomplete', '/places/details', '/routes/compute'];
+    if (request.method === 'POST' && googlePaths.includes(url.pathname)) {
+      if (!env.SEARCH_COORDINATOR) return json({ error: 'service_not_configured' }, 503, cors);
+      const contentLength = Number(request.headers.get('content-length') ?? 0);
+      if (contentLength > 8000) return json({ error: 'request_too_large' }, 413, cors);
+      const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+      const rateKey = await sha256Hex(`google-provider:${ip}:${url.pathname === '/routes/compute' ? 'route' : 'places'}`);
+      const coordinator = env.SEARCH_COORDINATOR.get(
+        env.SEARCH_COORDINATOR.idFromName('shared-place-search-v1')
+      );
+      const limitResponse = await coordinator.fetch('https://coordinator/rate-limit', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ rateKey, scope: url.pathname === '/routes/compute' ? 'route' : 'places' }),
+      });
+      if (!limitResponse.ok) {
+        const retryAfter = limitResponse.headers.get('retry-after') || '600';
+        return json({ error: 'rate_limit_exceeded' }, 429, { ...cors, 'retry-after': retryAfter });
+      }
+      let result;
+      try {
+        const { handleGooglePlacesAutocomplete, handleGooglePlaceDetails, handleGoogleComputeRoute } =
+          await import('./googleMaps.js');
+        if (url.pathname === '/places/autocomplete') result = await handleGooglePlacesAutocomplete(request, env);
+        else if (url.pathname === '/places/details') result = await handleGooglePlaceDetails(request, env);
+        else result = await handleGoogleComputeRoute(request, env);
+      } catch (error) {
+        console.error('google_maps_provider_error', error instanceof Error ? error.name : 'unknown');
+        return json({ error: 'google_provider_unavailable' }, 503, cors);
+      }
+      const headers = new Headers(result.headers);
+      for (const [key, value] of Object.entries(cors)) headers.set(key, value);
+      return new Response(result.body, { status: result.status, headers });
     }
 
     if (request.method !== 'POST' || url.pathname !== '/places/search') {
