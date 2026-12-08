@@ -29,11 +29,11 @@ const forbidText = (file, text, label) => {
 };
 
 // Keep canonical SEO identity aligned with the approved production domain.
-requireText('seo', "DEFAULT_PUBLIC_SITE_URL = 'https://al-wakeel-limousine.pages.dev'", 'approved production origin');
-requireText('html', 'href="https://al-wakeel-limousine.pages.dev/"', 'static production canonical origin');
-requireText('html', 'content="https://al-wakeel-limousine.pages.dev/"', 'static production Open Graph origin');
-forbidText('seo', 'https://al-wakeel-limousine.pages.dev', 'non-approved canonical origin');
-forbidText('html', 'https://al-wakeel-limousine.pages.dev', 'non-approved static SEO origin');
+requireText('seo', "DEFAULT_PUBLIC_SITE_URL = 'https://wakeel-limousine.pages.dev'", 'approved production origin');
+requireText('html', 'href="https://wakeel-limousine.pages.dev/"', 'static production canonical origin');
+requireText('html', 'content="https://wakeel-limousine.pages.dev/"', 'static production Open Graph origin');
+forbidText('seo', 'https://wakeel-limousine.pages.dev', 'incorrect canonical origin');
+forbidText('html', 'https://wakeel-limousine.pages.dev', 'incorrect static SEO origin');
 
 // Keep customer-facing capacity statements aligned with the booking engine.
 requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan capacity rule');
