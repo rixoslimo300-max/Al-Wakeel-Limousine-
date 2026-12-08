@@ -311,3 +311,39 @@ test('records provider-level failures when Geoapify fails and Photon succeeds wi
     console.log = originalLog;
   }
 });
+
+
+test('counts Photon network exceptions as failed provider calls and reports total provider failure', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const logs = [];
+  const requests = [];
+  console.log = (line) => logs.push(String(line));
+  globalThis.fetch = async (input) => {
+    requests.push(new URL(String(input)).hostname);
+    throw new Error('simulated network timeout');
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.92', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(body.error, 'place_provider_unavailable');
+    assert.ok(requests.length >= 2);
+    assert.equal(logs.length, 1);
+    const metric = JSON.parse(logs[0]);
+    assert.equal(metric.event, 'place_search_metric');
+    assert.equal(metric.outcome, 'provider_failure');
+    assert.equal(metric.providerCalls, metric.providerMetrics.geoapify + metric.providerMetrics.photon);
+    assert.equal(metric.failedCalls, metric.providerCalls);
+    assert.equal(metric.providerMetrics.failed, metric.providerCalls);
+    assert.equal(metric.providerMetrics.variantsAttempted, requests.length / 2);
+    assert.equal(logs[0].includes('سموحة'), false);
+    assert.equal(logs[0].includes('192.0.2.92'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+  }
+});
