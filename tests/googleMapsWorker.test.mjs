@@ -174,3 +174,24 @@ test('Durable Object only authorizes recently verified Egyptian Place IDs for ro
   const checked = await post('/check-verified-place', { placeIds: ['egypt-place', 'not-verified'] });
   assert.deepEqual((await checked.json()).places, [true, false]);
 });
+
+test('Place Details returns normalized Egyptian data with the Essentials-only field mask', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  let sent;
+  globalThis.fetch = async (url, options) => {
+    sent = { url: String(url), fieldMask: options.headers['X-Goog-FieldMask'] };
+    return jsonResponse(egPlace());
+  };
+  const response = await handleGooglePlaceDetails(
+    request({ placeId: 'ChIJ-eg-place', sessionToken: 'session-123' }),
+    { GOOGLE_MAPS_API_KEY: 'secret' },
+  );
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.feature.placeId, 'ChIJ-eg-place');
+  assert.equal(payload.feature.city, 'الإسكندرية');
+  assert.equal(payload.feature.isAirport, false);
+  assert.match(sent.url, /sessionToken=session-123/);
+  assert.doesNotMatch(sent.fieldMask, /displayName/);
+});
