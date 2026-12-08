@@ -221,3 +221,43 @@ test('accepts the secondary approved production origin', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+test('uses Geoapify Egypt autocomplete when the secret is configured and normalizes its results', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    requests.push(url);
+    return new Response(JSON.stringify({
+      features: [{
+        properties: {
+          place_id: 'geo-place-123',
+          name: 'Smouha',
+          city: 'Alexandria',
+          state: 'Alexandria Governorate',
+          country: 'Egypt',
+          street: 'Fawzy Moaz Street',
+          result_type: 'street',
+        },
+        geometry: { coordinates: [29.94, 31.21] },
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/geo+json' } });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.90', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.features.length, 1);
+    assert.equal(body.features[0].name, 'Smouha');
+    assert.equal(body.features[0].city, 'Alexandria');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].hostname, 'api.geoapify.com');
+    assert.equal(requests[0].searchParams.get('filter'), 'countrycode:eg');
+    assert.equal(requests[0].searchParams.get('apiKey'), 'test-only-secret');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

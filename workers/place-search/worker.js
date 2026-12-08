@@ -52,8 +52,9 @@ function expiryIndexKey(prefix, expiresAt, id) {
 }
 
 export class SearchCoordinator {
-  constructor(ctx) {
+  constructor(ctx, env = {}) {
     this.ctx = ctx;
+    this.env = env;
     this.inFlight = new Map();
     ctx.blockConcurrencyWhile(async () => {
       if (await ctx.storage.getAlarm() === null) {
@@ -168,6 +169,56 @@ export class SearchCoordinator {
     let failedCalls = 0;
 
     const fetchVariant = async (variant) => {
+      let providerCalls = 0;
+      let geoapifyFailed = false;
+      if (this.env.GEOAPIFY_API_KEY) {
+        const geoUrl = new URL('https://api.geoapify.com/v1/geocode/autocomplete');
+        geoUrl.searchParams.set('text', variant);
+        geoUrl.searchParams.set('filter', 'countrycode:eg');
+        geoUrl.searchParams.set('bias', 'rect:24.5,21.5,37.5,31.9');
+        geoUrl.searchParams.set('limit', '12');
+        geoUrl.searchParams.set('lang', lang === 'en' ? 'en' : 'ar');
+        geoUrl.searchParams.set('apiKey', this.env.GEOAPIFY_API_KEY);
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 3500);
+        try {
+          providerCalls += 1;
+          const response = await fetch(geoUrl, {
+            headers: { accept: 'application/geo+json, application/json' },
+            signal: controller.signal,
+          });
+          if (response.ok) {
+            const data = await response.json();
+            const normalized = (Array.isArray(data?.features) ? data.features : []).map((feature) => {
+              const p = feature?.properties ?? {};
+              const coords = feature?.geometry?.coordinates;
+              return {
+                properties: {
+                  osm_type: 'G',
+                  osm_id: p.place_id ?? p.datasource?.raw?.osm_id ?? p.id,
+                  name: p.name ?? p.address_line1 ?? p.formatted,
+                  housenumber: p.housenumber,
+                  street: p.street,
+                  city: p.city ?? p.town ?? p.village ?? p.municipality ?? p.suburb,
+                  state: p.state,
+                  country: p.country,
+                  osm_value: p.result_type ?? p.category,
+                },
+                geometry: { coordinates: coords },
+              };
+            });
+            const features = sanitizePhotonFeatures(normalized);
+            if (features.length) return { features, failed: false, providerCalls, provider: 'Geoapify' };
+          } else {
+            geoapifyFailed = true;
+          }
+        } catch {
+          geoapifyFailed = true;
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+
       const providerUrl = new URL('https://photon.komoot.io/api/');
       providerUrl.searchParams.set('q', variant);
       providerUrl.searchParams.set('limit', '12');
@@ -185,11 +236,13 @@ export class SearchCoordinator {
           },
           signal: controller.signal,
         });
-        if (!response.ok) return { features: [], failed: true };
+        providerCalls += 1;
+        if (!response.ok) return { features: [], failed: true, providerCalls, provider: 'Photon' };
         const providerData = await response.json();
-        return { features: sanitizePhotonFeatures(providerData?.features), failed: false };
+        const features = sanitizePhotonFeatures(providerData?.features);
+        return { features, failed: false, providerCalls, provider: 'Photon' };
       } catch {
-        return { features: [], failed: true };
+        return { features: [], failed: true, providerCalls, provider: 'Photon' };
       } finally {
         clearTimeout(timeout);
       }
@@ -199,16 +252,16 @@ export class SearchCoordinator {
       // The common path is one geocoder request. Only expand when the exact,
       // context-preserving query produces no usable Egyptian candidates.
       const primary = await fetchVariant(variants[0] || searchText);
-      providerCalls += 1;
-      if (primary.failed) failedCalls += 1;
+      providerCalls += primary.providerCalls || 1;
+      if (primary.failed) failedCalls += primary.providerCalls || 1;
       for (const feature of primary.features) merged.set(feature.id, feature);
 
       // Fallback variants are independent and therefore run concurrently.
       if (merged.size === 0 && variants.length > 1) {
         const fallbackResults = await Promise.all(variants.slice(1).map(fetchVariant));
-        providerCalls += fallbackResults.length;
+        providerCalls += fallbackResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
         for (const result of fallbackResults) {
-          if (result.failed) failedCalls += 1;
+          if (result.failed) failedCalls += result.providerCalls || 1;
           for (const feature of result.features) {
             if (!merged.has(feature.id)) merged.set(feature.id, feature);
           }
@@ -251,8 +304,8 @@ export class SearchCoordinator {
       const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);
       const cacheValue = {
         features,
-        attribution: '© OpenStreetMap contributors · Photon',
-        provider: 'Photon',
+        attribution: this.env.GEOAPIFY_API_KEY ? 'Geoapify · © OpenStreetMap contributors' : '© OpenStreetMap contributors · Photon',
+        provider: this.env.GEOAPIFY_API_KEY ? 'Geoapify with Photon fallback' : 'Photon',
         searchMode: providerCalls > 1 ? 'expanded' : 'standard',
         cachedAt: now,
         expiresAt,
@@ -325,7 +378,7 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, service: 'al-wakeel-place-search', provider: 'photon', storage: 'durable-object-sqlite' }, 200, cors);
+      return json({ ok: true, service: 'al-wakeel-place-search', provider: env.GEOAPIFY_API_KEY ? 'geoapify-with-photon-fallback' : 'photon', storage: 'durable-object-sqlite' }, 200, cors);
     }
 
     if (request.method !== 'POST' || url.pathname !== '/places/search') {
