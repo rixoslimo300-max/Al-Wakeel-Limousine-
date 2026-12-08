@@ -419,10 +419,6 @@ export default {
 
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
-      return json({ ok: true, service: 'al-wakeel-place-search', provider: env.GEOAPIFY_API_KEY ? 'geoapify-with-photon-fallback' : 'photon', storage: 'durable-object-sqlite' }, 200, cors);
-    }
-
-    if (request.method === 'GET' && url.pathname === '/health') {
       return json({
         ok: true,
         service: 'al-wakeel-place-search',
@@ -477,7 +473,10 @@ export default {
             if (!verification.ok) return json({ error: 'place_verification_unavailable' }, 503, cors);
           }
         } else {
-          const routeBody = await request.clone().json();
+          let routeBody;
+          try { routeBody = await request.clone().json(); } catch {
+            return json({ error: 'invalid_json' }, 400, cors);
+          }
           const placeIds = [
             routeBody?.originPlaceId,
             routeBody?.destinationPlaceId,
