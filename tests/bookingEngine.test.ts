@@ -622,7 +622,7 @@ test('booking-leg decision reports fixed provided-rule-set pricing with explicit
   assert.equal(decision.requiresPriceReview, false);
 });
 
-test('booking-leg decision labels the approved fallback separately from live catalog pricing', () => {
+test('booking-leg decision labels the approved fallback separately from caller-provided rules', () => {
   const decision = evaluateBookingLeg({
     origin: 'الإسكندرية',
     destination: 'مطار برج العرب الدولي',
