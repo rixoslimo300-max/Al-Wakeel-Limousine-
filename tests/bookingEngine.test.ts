@@ -606,7 +606,7 @@ test('strictly validates real calendar dates and 24-hour times', () => {
 });
 
 
-test('booking-leg decision reports fixed live-catalog pricing with explicit provenance', () => {
+test('booking-leg decision reports fixed provided-rule-set pricing with explicit provenance', () => {
   const decision = evaluateBookingLeg({
     origin: 'الإسكندرية',
     destination: 'مطار برج العرب الدولي',
@@ -618,7 +618,7 @@ test('booking-leg decision reports fixed live-catalog pricing with explicit prov
 
   assert.equal(decision.pricingState, 'fixed');
   assert.equal(decision.priceEgp, 500);
-  assert.equal(decision.pricingSource, 'live_catalog');
+  assert.equal(decision.pricingSource, 'provided_rules');
   assert.equal(decision.requiresPriceReview, false);
 });
 
@@ -695,8 +695,8 @@ test('booking summary resolves return leg independently and exposes each leg pri
   assert.equal(summary.totalPriceEgp, 1600);
   assert.equal(summary.outboundPricingState, 'fixed');
   assert.equal(summary.returnPricingState, 'fixed');
-  assert.equal(summary.outboundPricingSource, 'live_catalog');
-  assert.equal(summary.returnPricingSource, 'live_catalog');
+  assert.equal(summary.outboundPricingSource, 'provided_rules');
+  assert.equal(summary.returnPricingSource, 'provided_rules');
 });
 
 test('one-way booking summary marks return pricing as not applicable', () => {
