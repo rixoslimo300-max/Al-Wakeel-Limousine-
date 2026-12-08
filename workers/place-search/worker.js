@@ -168,7 +168,7 @@ export class SearchCoordinator {
     const merged = new Map();
     let providerCalls = 0;
     let failedCalls = 0;
-    const providerMetrics = { geoapify: 0, photon: 0, failed: 0, variants: variants.length };
+    const providerMetrics = { geoapify: 0, photon: 0, failed: 0, variantsAvailable: variants.length, variantsAttempted: 0 };
     const metricStart = Date.now();
     const emitSearchMetric = (outcome) => console.log(JSON.stringify({
       event: 'place_search_metric', outcome, providerCalls, failedCalls, providerMetrics,
@@ -178,7 +178,7 @@ export class SearchCoordinator {
 
     const fetchVariant = async (variant) => {
       let providerCalls = 0;
-      let geoapifyFailed = false;
+      providerMetrics.variantsAttempted += 1;
       if (this.env.GEOAPIFY_API_KEY) {
         const geoUrl = new URL('https://api.geoapify.com/v1/geocode/autocomplete');
         geoUrl.searchParams.set('text', variant);
@@ -219,10 +219,10 @@ export class SearchCoordinator {
             const features = sanitizePhotonFeatures(normalized);
             if (features.length) return { features, failed: false, providerCalls, provider: 'Geoapify' };
           } else {
-            geoapifyFailed = true;
+            providerMetrics.failed += 1;
           }
         } catch {
-          geoapifyFailed = true;
+          providerMetrics.failed += 1;
         } finally {
           clearTimeout(timeout);
         }
