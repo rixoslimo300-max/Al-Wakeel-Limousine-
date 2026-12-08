@@ -110,6 +110,7 @@ export interface BookingTripDecisionInput {
   outbound: BookingLegInput;
   returning: BookingLegInput;
   hasReturnTrip: boolean;
+  returnCategoryFollowsOutbound?: boolean;
 }
 
 export interface BookingTripDecision {
@@ -129,6 +130,9 @@ export function evaluateBookingTrip(input: BookingTripDecisionInput): BookingTri
   const outbound = evaluateBookingLeg(input.outbound);
   const returning = evaluateBookingLeg({
     ...input.returning,
+    preferredCategory: input.returnCategoryFollowsOutbound
+      ? outbound.capacity.effectiveCategory
+      : input.returning.preferredCategory,
     pricingEnabled: input.hasReturnTrip,
   });
 
