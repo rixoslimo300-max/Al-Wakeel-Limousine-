@@ -78,9 +78,12 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
       ? quote.fixedPrice
       : null;
 
-  const hasStructuredProvidedRules = input.pricingRules.some(
-    (rule) => Boolean(rule.origin?.trim() && rule.destination?.trim())
-  );
+  // Attribute a fare to caller-provided rules only when the exact rule that
+  // produced the quote is present in the supplied snapshot. Unrelated route
+  // rules must not make an approved fallback fare look catalog-derived.
+  const matchedProvidedRule = quote.matchedRuleId
+    ? input.pricingRules.some((rule) => rule.id === quote.matchedRuleId)
+    : false;
 
   const pricingState: BookingPricingState = priceEgp !== null
     ? 'fixed'
@@ -90,7 +93,7 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
 
   const pricingSource: BookingPricingSource = priceEgp === null
     ? null
-    : hasStructuredProvidedRules
+    : matchedProvidedRule
       ? 'provided_rules'
       : 'approved_code_fallback';
 
