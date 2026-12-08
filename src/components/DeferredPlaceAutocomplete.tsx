@@ -16,9 +16,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = (props) => (
       <input
         id={props.id}
         type="text"
+        name="street-address"
         required
         autoFocus={props.autoFocus}
-        autoComplete={props.autoComplete || 'street-address'}
+        autoComplete={(props.autoComplete || 'street-address').startsWith('section-') ? (props.autoComplete || 'street-address') : `section-${props.id} ${props.autoComplete || 'street-address'}`}
         onKeyDown={props.onKeyDown}
         onBlur={props.onBlur}
         role="combobox"

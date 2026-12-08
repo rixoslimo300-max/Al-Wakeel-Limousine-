@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { PricingRule, Service, ServiceCategoryKey } from '../types';
 import { Calendar, MapPin, Users, ArrowLeft, ArrowLeftRight } from 'lucide-react';
+import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import {
-  STANDARD_JOURNEY_LOCATIONS,
   UNLISTED_ROUTE_QUOTE_MESSAGE_AR,
   calculateTripQuote,
   evaluateVehicleCapacity,
@@ -29,7 +29,6 @@ interface QuickBookingBarProps {
   onStartBooking: (preset: QuickBookingPreset) => void;
 }
 
-const CUSTOM_VALUE = '__custom__';
 const PASSENGER_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 const LUGGAGE_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -40,16 +39,14 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   onStartBooking,
 }) => {
   const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
-  const [originSelect, setOriginSelect] = useState<string>('الإسكندرية');
-  const [customOrigin, setCustomOrigin] = useState<string>('');
-  const [destSelect, setDestSelect] = useState<string>('مطار برج العرب الدولي');
-  const [customDest, setCustomDest] = useState<string>('');
+  const [origin, setOrigin] = useState<string>('الإسكندرية');
+  const [destination, setDestination] = useState<string>('مطار برج العرب الدولي');
   const [travelDate, setTravelDate] = useState<string>('');
   const [passengersCount, setPassengersCount] = useState<number>(2);
   const [luggageCount, setLuggageCount] = useState<number>(0);
 
-  const effectiveOrigin = originSelect === CUSTOM_VALUE ? customOrigin.trim() : originSelect;
-  const effectiveDestination = destSelect === CUSTOM_VALUE ? customDest.trim() : destSelect;
+  const effectiveOrigin = origin.trim();
+  const effectiveDestination = destination.trim();
 
   const livePreview = useMemo(() => {
     if (!effectiveOrigin || !effectiveDestination) return null;
@@ -77,12 +74,8 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   }, [effectiveOrigin, effectiveDestination, passengersCount, luggageCount, pricingRules]);
 
   const handleSwapDirection = () => {
-    const prevOriginSelect = originSelect;
-    const prevCustomOrigin = customOrigin;
-    setOriginSelect(destSelect);
-    setCustomOrigin(customDest);
-    setDestSelect(prevOriginSelect);
-    setCustomDest(prevCustomOrigin);
+    setOrigin(destination);
+    setDestination(origin);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -112,30 +105,16 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                 نقطة الانطلاق
               </label>
               <div className="relative">
-                <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 pointer-events-none" />
-                <select
+                <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 z-10 pointer-events-none" />
+                <PlaceAutocomplete
                   id="qb-origin"
-                  value={originSelect}
-                  onChange={(e) => setOriginSelect(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
-                >
-                  {STANDARD_JOURNEY_LOCATIONS.map((loc) => (
-                    <option key={loc.id} value={loc.labelAr}>
-                      {loc.labelAr}
-                    </option>
-                  ))}
-                  <option value={CUSTOM_VALUE}>موقع آخر (تحديد يدوي)</option>
-                </select>
-              </div>
-              {originSelect === CUSTOM_VALUE && (
-                <input
-                  type="text"
-                  placeholder="أدخل نقطة الانطلاق..."
-                  value={customOrigin}
-                  onChange={(e) => setCustomOrigin(e.target.value)}
-                  className="mt-2 w-full min-h-[42px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
+                  value={origin}
+                  onChange={setOrigin}
+                  pricingRules={pricingRules}
+                  placeholder="اكتب مدينة أو منطقة أو عنوان الانطلاق..."
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
                 />
-              )}
+              </div>
             </div>
 
             {/* Destination + Quick Swap */}
@@ -155,30 +134,16 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                 </button>
               </div>
               <div className="relative">
-                <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 pointer-events-none" />
-                <select
+                <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 z-10 pointer-events-none" />
+                <PlaceAutocomplete
                   id="qb-destination"
-                  value={destSelect}
-                  onChange={(e) => setDestSelect(e.target.value)}
-                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white focus:outline-none"
-                >
-                  {STANDARD_JOURNEY_LOCATIONS.map((loc) => (
-                    <option key={loc.id} value={loc.labelAr}>
-                      {loc.labelAr}
-                    </option>
-                  ))}
-                  <option value={CUSTOM_VALUE}>وجهة أخرى (تحديد يدوي)</option>
-                </select>
-              </div>
-              {destSelect === CUSTOM_VALUE && (
-                <input
-                  type="text"
-                  placeholder="مثال: الساحل الشمالي / مارينا..."
-                  value={customDest}
-                  onChange={(e) => setCustomDest(e.target.value)}
-                  className="mt-2 w-full min-h-[42px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
+                  value={destination}
+                  onChange={setDestination}
+                  pricingRules={pricingRules}
+                  placeholder="اكتب مدينة أو منطقة أو وجهة الوصول..."
+                  className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
                 />
-              )}
+              </div>
             </div>
 
             {/* Passengers Count (1..10) */}
