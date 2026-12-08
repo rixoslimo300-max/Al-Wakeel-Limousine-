@@ -1,4 +1,5 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
+import { evaluateBookingLeg } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import {
@@ -9,7 +10,6 @@ import {
   VEHICLE_ALLOCATION_DISCLAIMER_AR,
   VehicleAllocationResult,
   allocateVehicleForTrip,
-  evaluateBookingLeg,
   getLocalDateInputValue,
   isValidDateInput,
   isValidTimeInput,
