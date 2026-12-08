@@ -32,7 +32,7 @@ export function normalizeGooglePlace(place) {
   return {
     id: place.id,
     placeId: place.id,
-    name: cleanText(place.displayName?.text || place.formattedAddress, 180) || 'مكان محدد',
+    name: cleanText(city?.longText || place.formattedAddress, 180) || 'مكان محدد',
     address: cleanText(place.formattedAddress, 300),
     city: cleanText(city?.longText, 100),
     state: cleanText(state?.longText, 100),
@@ -74,9 +74,9 @@ export async function handleGooglePlacesAutocomplete(request, env) {
   const body = await readBody(request);
   if (!body) return json({ error: 'invalid_json' }, 400);
   const input = cleanText(body.input, 160);
-  const sessionToken = cleanText(body.sessionToken, 180);
+  const sessionToken = cleanText(body.sessionToken, 36);
   const languageCode = body.languageCode === 'en' ? 'en' : 'ar';
-  if (input.length < 3 || !sessionToken) return json({ error: 'invalid_autocomplete_payload' }, 400);
+  if (input.length < 3 || !/^[A-Za-z0-9_-]{1,36}$/.test(sessionToken)) return json({ error: 'invalid_autocomplete_payload' }, 400);
 
   const response = await googleFetch(`${GOOGLE_API_BASE}/places:autocomplete`, {
     method: 'POST',
@@ -109,16 +109,18 @@ export async function handleGooglePlaceDetails(request, env) {
   const body = await readBody(request);
   if (!body) return json({ error: 'invalid_json' }, 400);
   const placeId = cleanText(body.placeId, 256);
-  const sessionToken = cleanText(body.sessionToken, 180);
-  if (!placeId) return json({ error: 'invalid_place_id' }, 400);
+  const sessionToken = cleanText(body.sessionToken, 36);
+  if (!placeId || (sessionToken && !/^[A-Za-z0-9_-]{1,36}$/.test(sessionToken))) return json({ error: 'invalid_place_id_or_session_token' }, 400);
 
   const url = new URL(`${GOOGLE_API_BASE}/places/${encodeURIComponent(placeId)}`);
   if (sessionToken) url.searchParams.set('sessionToken', sessionToken);
+  url.searchParams.set('languageCode', 'ar');
+  url.searchParams.set('regionCode', 'EG');
   const response = await googleFetch(url.toString(), {
     method: 'GET',
     headers: {
       'X-Goog-Api-Key': env.GOOGLE_MAPS_API_KEY,
-      'X-Goog-FieldMask': 'id,displayName,formattedAddress,location,addressComponents,types',
+      'X-Goog-FieldMask': 'id,formattedAddress,location,addressComponents,types',
     },
   });
   if (!response.ok) return apiError(response.status);
