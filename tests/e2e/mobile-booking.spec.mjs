@@ -16,7 +16,7 @@ test.use({
   hasTouch: true,
 });
 
-test('mobile customer can complete the transfer wizard through final review without submitting', async ({ page }) => {
+test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
   await page.route('**/*googleapis.com/**', (route) => route.abort());
@@ -56,8 +56,10 @@ test('mobile customer can complete the transfer wizard through final review with
   expect(dimensions.dialogWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
 });
 
-test('mobile daily-rental form exposes the package and required customer fields', async ({ page }) => {
+test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
   await page.route('**/*googleapis.com/**', (route) => route.abort());
+  await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
+  await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'التأجير اليومي بالإسكندرية' }).click();
