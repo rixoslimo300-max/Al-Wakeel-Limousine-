@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
 import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
-import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import { buildStructuredWhatsAppBookingMessage } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
@@ -888,4 +888,39 @@ test('computed trip decision and persisted transfer record share the same quote-
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.outboundPricingType, 'fixed');
   assert.equal(record.returnPricingType, 'quote_required');
+});
+
+
+test('daily rental package quote, WhatsApp message, and persisted booking use the same approved package', () => {
+  const pkg = getDailyRentalPackage('daily-rental-12h');
+  const record = buildDailyRentalBookingRecord({
+    customerId: 'customer-uid',
+    customerName: 'Daily Customer',
+    customerPhone: '+201000000000',
+    customerEmail: '',
+    pkg,
+    usageDate: '2026-12-20',
+    startTime: '09:30',
+    notes: 'ملاحظات اليوم',
+    createdAt: '2026-12-08T12:00:00.000Z',
+  });
+  const message = buildDailyRentalWhatsAppMessage({
+    customerName: 'Daily Customer',
+    customerPhone: '+201000000000',
+    pkg,
+    usageDate: '2026-12-20',
+    startTime: '09:30',
+    notes: 'ملاحظات اليوم',
+  });
+
+  assert.equal(pkg.priceEgp, 3600);
+  assert.equal(pkg.maxHours, 12);
+  assert.equal(pkg.maxKm, 150);
+  assert.equal(record.estimatedPrice, pkg.priceEgp);
+  assert.equal(record.serviceName, `تأجير يومي - ${pkg.titleAr}`);
+  assert.equal(record.pricingType, 'fixed');
+  assert.equal(record.pickupDateTime, '2026-12-20T09:30');
+  assert.match(message, /سعر الباقة: 3,600 جنيه مصري/);
+  assert.match(message, /حتى 12 ساعة/);
+  assert.match(message, /حتى 150 كم/);
 });
