@@ -55,8 +55,11 @@ The resolver returns:
 - independent outbound and return category pricing and provenance;
 - one-way return state.
 
-## Remaining work in Phase 2
+## Phase-2 completion and explicit deferrals
 
-- Define and test catalog freshness, cache-age, and stale/offline pricing behavior; the new source label intentionally does not claim freshness.
-- Complete mobile end-to-end regression coverage for review, WhatsApp handoff, persistence success/failure, and one-way/return journeys before closing this phase.
-- Keep daily-rental package pricing as its own domain contract; do not force it into the transfer-leg model.
+The transfer decision-engine scope is implemented: one per-leg resolver, independent return-leg orchestration, safe total aggregation, pricing-rule runtime parsing, and focused regression coverage.
+
+The following are explicitly deferred rather than guessed:
+- **Catalog freshness / stale-offline pricing:** the repository records cache timestamps but has no approved maximum age or customer-facing stale-price policy. No arbitrary expiry threshold is introduced here. This belongs in a separately reviewed catalog-reliability increment.
+- **Full mobile end-to-end walkthrough:** the current phase validates domain decisions and the shared summary-to-review/message/record path. Device-width, interaction, persistence-failure, and WhatsApp handoff walkthroughs belong in the adaptive booking experience phase.
+- **Daily rental:** remains its own package-pricing domain; do not force it into the transfer-leg model.
