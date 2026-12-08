@@ -50,7 +50,11 @@ export function isAirportLocation(location: string): boolean {
     /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(value);
 }
 
-export function isAirportToAirportRoute(origin: string, destination: string): boolean {\n  return isAirportLocation(origin) && isAirportLocation(destination);\n}\n\nexport function getMinimumBookingNoticeMinutes(...locations: string[]): number {
+export function isAirportToAirportRoute(origin: string, destination: string): boolean {
+  return isAirportLocation(origin) && isAirportLocation(destination);
+}
+
+export function getMinimumBookingNoticeMinutes(...locations: string[]): number {
   return locations.some(isAirportLocation)
     ? MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES
     : MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES;
