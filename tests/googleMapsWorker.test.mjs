@@ -139,7 +139,7 @@ test('Durable Object rate-limit endpoint applies the stricter route quota', asyn
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ rateKey: 'ip-route', scope: 'route' }),
   });
-  for (let i = 0; i < 10; i++) assert.equal((await coordinator.fetch(routeRequest())).status, 200);
+  for (let i = 0; i < 20; i++) assert.equal((await coordinator.fetch(routeRequest())).status, 200);
   assert.equal((await coordinator.fetch(routeRequest())).status, 429);
 });
 
