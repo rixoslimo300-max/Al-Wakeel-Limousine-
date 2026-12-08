@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const blockProductionGoogleApis = /^https:\/\/(?:[a-z0-9-]+\\.)*googleapis\\.com\//;
+const blockProductionGoogleApis = /^https:\/\/(?:[a-z0-9-]+\.)*googleapis\.com\//;
 
 test.setTimeout(60_000);
 
