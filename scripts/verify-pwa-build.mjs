@@ -40,12 +40,8 @@ const html = readFileSync(htmlPath, 'utf8');
 assert.match(html, /rel=["']manifest["']/, 'Production HTML must link the generated web manifest');
 assert.match(html, /name=["']theme-color["']/, 'Production HTML must define the browser theme color');
 
-// Strict production splash screen verification
-assert.match(html, /id=["']aw-startup-splash["']/, 'Production HTML must contain id="aw-startup-splash"');
-assert.match(html, /id=["']aw-splash-video["']/, 'Production HTML must contain id="aw-splash-video"');
-assert.match(html, /splash-reveal\.mp4/, 'Production HTML must reference the new splash-reveal.mp4 asset');
-assert.match(html, /brand-lockup\.png/, 'Production HTML must reference the Al Wakeel Limousine brand-lockup.png logo');
-assert.ok(html.includes('رحلة تليق بوجهتك'), 'Production HTML must contain the exact Arabic tagline "رحلة تليق بوجهتك"');
+// Verify the startup splash implementation and its media remain completely absent.
+assert.doesNotMatch(html, /aw-startup-splash|aw-splash-video|splash-reveal\\.mp4/, 'Splash overlay/video markup must remain removed');
 
 for (const obsoletePattern of [
   /aw-startup-content/,
@@ -60,16 +56,8 @@ for (const obsoletePattern of [
   );
 }
 
-for (const [label, relPath] of [
-  ['Splash reveal video', 'splash-reveal.mp4'],
-  ['Splash poster image', 'splash-poster.jpg'],
-  ['Splash fallback vehicle image', 'splash-fallback-car.jpg'],
-  ['Splash brand lockup logo', 'brand-lockup.png'],
-  ['Brand emblem PNG', 'brand-emblem.png'],
-]) {
-  const fullPath = join(dist, relPath);
-  assert.ok(existsSync(fullPath), `Missing ${label} in dist output: ${relPath}`);
-  assert.ok(statSync(fullPath).size > 0, `${label} in dist output is empty: ${relPath}`);
+for (const removedSplashAsset of ['splash-reveal.mp4', 'splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png']) {
+  assert.ok(!existsSync(join(dist, removedSplashAsset)), `Removed splash asset must not be emitted: ${removedSplashAsset}`);
 }
 
 const worker = readFileSync(workerPath, 'utf8');
@@ -84,18 +72,10 @@ const messagingWorker = readFileSync(messagingWorkerPath, 'utf8');
 assert.match(messagingWorker, /onBackgroundMessage/, 'Firebase Messaging background handler must be present in production output');
 assert.match(worker, /firebase-messaging-sw\.js/, 'Generated PWA service worker must import the Firebase Messaging handler');
 assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker must include a precache manifest');
-// Keep the lightweight poster and fallback assets available offline. The cinematic
-// splash video remains in dist and is fetched by the page, but is deliberately not
-// part of the install-time precache so first installation does not download a large video.
-for (const swAsset of [
-  'splash-poster.jpg',
-  'splash-fallback-car.jpg',
-  'brand-lockup.png',
-  'brand-emblem.png',
-]) {
-  assert.ok(worker.includes(swAsset), `Generated service worker must precache ${swAsset}`);
+// The splash media and splash-only logo are no longer copied or precached.
+for (const removedSplashAsset of ['splash-reveal.mp4', 'splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png']) {
+  assert.ok(!worker.includes(removedSplashAsset), `Removed splash asset must not be precached: ${removedSplashAsset}`);
 }
-assert.doesNotMatch(worker, /splash-reveal\.mp4/, 'Large splash video must not be included in the install-time precache');
 assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
 
 // Measure the actual generated Workbox manifest, not the whole dist directory.
@@ -115,4 +95,4 @@ assert.ok(precacheBytes <= precacheBudgetBytes,
   `PWA install precache exceeds the 4 MiB budget: ${(precacheBytes / 1024).toFixed(1)} KiB`);
 console.log(`Measured Workbox precache: ${uniquePrecachePaths.length} files, ${(precacheBytes / 1024).toFixed(1)} KiB (budget: 4096 KiB).`);
 
-console.log('PWA & Splash production artifact verification passed: manifest, standalone metadata, icons, splash video/logo/tagline, offline fallback assets, and Workbox service worker are verified; splash video is excluded from install-time precache.');
+console.log('PWA production artifact verification passed: manifest, standalone metadata, icons, retained brand assets, and Workbox service worker verified; splash media is fully removed.');
