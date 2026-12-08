@@ -220,12 +220,9 @@ export function computeBookingPricingSummary(
     };
   }
 
-  const desiredReturnCategory = data.returnUseDifferentCategory
-    ? data.returnServiceCategory
-    : data.serviceCategory;
-
   const tripDecision = evaluateBookingTrip({
     hasReturnTrip: data.hasReturnTrip,
+    returnCategoryFollowsOutbound: !data.returnUseDifferentCategory,
     outbound: {
       origin: data.pickupLocation,
       destination: data.dropoffLocation,
@@ -240,7 +237,7 @@ export function computeBookingPricingSummary(
       destination: data.returnDropoffLocation,
       passengersCount,
       luggageCount,
-      preferredCategory: desiredReturnCategory,
+      preferredCategory: data.returnServiceCategory,
       pricingRules,
     },
   });
