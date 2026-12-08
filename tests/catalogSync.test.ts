@@ -6,6 +6,8 @@ import {
   deriveCatalogSyncFlags,
   evaluateCatalogSnapshotTransition,
 } from "../src/lib/catalogSync.ts";
+import { resolveCustomerPricingRules, getPricingAuthorityMessage } from "../src/lib/catalogAuthority.ts";
+import type { PricingRule } from "../src/types.ts";
 
 describe("catalogSync real-time Firestore state transitions", () => {
   it("starts with initial loading active across services, vehicles, and pricing", () => {
@@ -85,5 +87,40 @@ describe("catalogSync real-time Firestore state transitions", () => {
     );
     assert.equal(flags.isLoading, false);
     assert.equal(flags.isRefreshing, true);
+  });
+});
+
+
+describe("customer pricing authority", () => {
+  const fallback = [{ id: "approved-fallback" }] as unknown as PricingRule[];
+  const cachedOrUnverified = [{ id: "cached-admin-fare" }] as unknown as PricingRule[];
+  const serverRules = [{ id: "server-confirmed-fare" }] as unknown as PricingRule[];
+
+  it("never promotes cached or unverified operator fares to customer-facing prices", () => {
+    assert.deepEqual(
+      resolveCustomerPricingRules("verifying", cachedOrUnverified, fallback),
+      fallback,
+    );
+    assert.deepEqual(
+      resolveCustomerPricingRules("fallback", cachedOrUnverified, fallback),
+      fallback,
+    );
+  });
+
+  it("uses operator pricing only after a server-confirmed snapshot", () => {
+    assert.deepEqual(
+      resolveCustomerPricingRules("server", serverRules, fallback),
+      serverRules,
+    );
+  });
+
+  it("falls back to the approved code catalog when the confirmed server catalog is empty", () => {
+    assert.deepEqual(resolveCustomerPricingRules("server", [], fallback), fallback);
+  });
+
+  it("explains verification and fallback states without inventing a cache expiry", () => {
+    assert.match(getPricingAuthorityMessage("verifying") || "", /جارٍ التحقق/);
+    assert.match(getPricingAuthorityMessage("fallback") || "", /التسعيرة الأساسية المعتمدة/);
+    assert.equal(getPricingAuthorityMessage("server"), null);
   });
 });

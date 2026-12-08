@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { PushForegroundListener, PushNotificationControl } from './components/PushNotificationControl';
 import { Hero } from './components/Hero';
@@ -32,6 +32,7 @@ import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
 import { initialServices, initialVehicles, initialPricingRules } from './data/mockData';
 import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/bookingEngine';
 import { parsePricingRule, parsePricingRules } from './lib/pricingRuleParser';
+import { getPricingAuthorityMessage, resolveCustomerPricingRules, type PricingAuthority } from './lib/catalogAuthority';
 import {
   ServiceCategorySlug,
   parseServiceSlugFromLocation,
@@ -178,6 +179,14 @@ export default function App() {
   const [pricingRules, setPricingRules] = useState<PricingRule[]>(
     extractStructuredRouteRules(cached?.pricingRules || initialPricingRules)
   );
+  const [pricingAuthority, setPricingAuthority] = useState<PricingAuthority>(
+    typeof navigator !== 'undefined' && !navigator.onLine ? 'fallback' : 'verifying'
+  );
+  const customerPricingRules = useMemo(
+    () => resolveCustomerPricingRules(pricingAuthority, pricingRules, initialPricingRules),
+    [pricingAuthority, pricingRules]
+  );
+  const pricingAuthorityMessage = getPricingAuthorityMessage(pricingAuthority);
   const [catalogSync, setCatalogSync] = useState<CatalogSyncState>(() => {
     const base = createInitialCatalogSyncState();
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -275,7 +284,10 @@ export default function App() {
       CATALOG_INITIAL_SYNC_TIMEOUT_MS
     );
 
-    const handleOffline = () => settleAllInitial();
+    const handleOffline = () => {
+      settleAllInitial();
+      setPricingAuthority('fallback');
+    };
     if (typeof window !== 'undefined') {
       window.addEventListener('offline', handleOffline);
     }
@@ -348,6 +360,7 @@ export default function App() {
               };
             });
           }
+          if (slice === 'pricing') setPricingAuthority('fallback');
           if (isOfflineOrNetworkError(error)) {
             console.warn('Operating with cached/local catalog data because Firestore is unreachable.');
           } else {
@@ -444,8 +457,16 @@ export default function App() {
               const structuredLoaded = loadedRules.filter((r) => Boolean(r.origin && r.destination));
               const nextRules =
                 structuredLoaded.length === 0 ? initialPricingRules : structuredLoaded;
-              latestCatalog.pricingRules = nextRules;
-              setPricingRules(nextRules);
+              if (rulesSnapshot.metadata.fromCache) {
+                // Preserve cached rules for the next cache write/admin view, but do
+                // not expose them as a confirmed customer fare source.
+                if (structuredLoaded.length > 0) latestCatalog.pricingRules = structuredLoaded;
+                setPricingAuthority(navigator.onLine ? 'verifying' : 'fallback');
+              } else {
+                latestCatalog.pricingRules = nextRules;
+                setPricingRules(nextRules);
+                setPricingAuthority(structuredLoaded.length > 0 ? 'server' : 'fallback');
+              }
               writeCatalogCache(
                 latestCatalog.services,
                 latestCatalog.vehicles,
@@ -605,6 +626,7 @@ export default function App() {
 
   const handlePricingRulesUpdated = (updated: PricingRule[]) => {
     setPricingRules(updated);
+    setPricingAuthority(typeof navigator !== 'undefined' && navigator.onLine ? 'verifying' : 'fallback');
     writeCatalogCache(services, vehicles, updated);
   };
 
@@ -669,6 +691,14 @@ export default function App() {
       <PushNotificationControl onboardingOnly />
       <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
+      {pricingAuthorityMessage && (
+        <div className="mx-auto max-w-7xl px-4 pt-3" role="status" aria-live="polite">
+          <div className="rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3.5 py-2.5 text-xs leading-relaxed text-[#DFC89B]">
+            {pricingAuthorityMessage}
+          </div>
+        </div>
+      )}
+
       {!isStandaloneBookingPage && (
         <Navbar
           activeTab={activeTab}
@@ -687,7 +717,7 @@ export default function App() {
         >
           <LazyServiceCategoryPage
             slug={activeCategorySlug}
-            pricingRules={pricingRules}
+            pricingRules={customerPricingRules}
             onNavigateHome={() => handleNavigateSection('home')}
             onNavigateCategory={handleOpenCategoryPage}
             onBookCategory={handleOpenBookingWithCategory}
@@ -702,11 +732,11 @@ export default function App() {
             onNavigateServices={() => handleNavigateSection('fleet')}
           />
           <QuickBookingBar
-            pricingRules={pricingRules}
+            pricingRules={customerPricingRules}
             onStartBooking={handleQuickBooking}
           />
           <ServicesSection
-            pricingRules={pricingRules}
+            pricingRules={customerPricingRules}
             onSelectTransfer={handleOpenAirportTransfer}
             onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
@@ -717,7 +747,7 @@ export default function App() {
           <WhyAlWakeelSection />
           <DestinationsSection
             services={services}
-            pricingRules={pricingRules}
+            pricingRules={customerPricingRules}
             onSelectDestination={handleOpenBookingWithDestination}
             onOpenBooking={handleOpenBooking}
           />
@@ -812,7 +842,7 @@ export default function App() {
           if (isStandaloneBookingPage) window.location.assign('/');
         }}
         services={services}
-        pricingRules={pricingRules}
+        pricingRules={customerPricingRules}
         initialBookingMode={bookingMode}
         preselectedDailyPackageId={preselectedDailyPackageId}
         preselectedOrigin={preselectedOrigin}
