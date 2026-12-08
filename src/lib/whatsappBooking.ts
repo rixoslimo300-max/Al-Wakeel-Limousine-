@@ -15,6 +15,10 @@ import {
   isValidDateInput,
   isValidTimeInput,
   normalizeLocationKey,
+  getMinimumBookingNoticeMinutes,
+  isAtLeastMinutesFromNow,
+  isAtLeastMinutesAfter,
+  MINIMUM_RETURN_DEPARTURE_GAP_MINUTES,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
@@ -349,6 +353,15 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     errors.tripTime = 'أدخل وقتًا صحيحًا.';
   } else if (tripDateVal === today && isTimeAlreadyPassed(tripDateVal, tripTimeVal)) {
     errors.tripTime = 'وقت الرحلة يجب أن يكون في المستقبل.';
+  } else if (
+    !isAtLeastMinutesFromNow(
+      tripDateVal,
+      tripTimeVal,
+      getMinimumBookingNoticeMinutes(pickup, dropoff)
+    )
+  ) {
+    const requiredHours = getMinimumBookingNoticeMinutes(pickup, dropoff) / 60;
+    errors.tripTime = `يجب حجز الرحلة قبل موعد التحرك بـ ${requiredHours} ساعات على الأقل${requiredHours === 4 ? ' لارتباط المسار بمطار' : ''}.`;
   }
 
   if (data.hasReturnTrip) {
@@ -383,6 +396,15 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
     errors.returnTime = 'أدخل وقت عودة صحيحًا.';
   } else if (retDate === today && isTimeAlreadyPassed(retDate, retTime)) {
     errors.returnTime = 'وقت العودة يجب أن يكون في المستقبل.';
+  } else if (
+    !isAtLeastMinutesFromNow(
+      retDate,
+      retTime,
+      getMinimumBookingNoticeMinutes(retPickup, retDropoff)
+    )
+  ) {
+    const requiredHours = getMinimumBookingNoticeMinutes(retPickup, retDropoff) / 60;
+    errors.returnTime = `يجب حجز رحلة العودة قبل موعد تحركها بـ ${requiredHours} ساعات على الأقل${requiredHours === 4 ? ' لارتباط المسار بمطار' : ''}.`;
   }
 
   if (!retPickup) {
