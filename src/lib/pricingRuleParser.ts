@@ -56,7 +56,7 @@ export function parsePricingRule(
     miniVanPrice: positivePrice(value.miniVanPrice),
     miniVanPremiumPrice: positivePrice(value.miniVanPremiumPrice),
     vanPrice: positivePrice(value.vanPrice),
-    isActive: typeof value.isActive === 'boolean' ? value.isActive : true,
+    isActive: value.isActive === undefined ? true : value.isActive === true,
     bidirectional: value.bidirectional === true,
   };
 }
