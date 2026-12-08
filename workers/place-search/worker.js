@@ -82,7 +82,7 @@ export class SearchCoordinator {
       if (typeof rateKey !== 'string' || !rateKey || rateKey.length > 160) {
         return json({ error: 'invalid_rate_limit_payload' }, 400);
       }
-      const limit = payload?.scope === 'route' ? 10 : 30;
+      const limit = payload?.scope === 'route' ? 20 : 120;
       const result = await this.consumeRateLimit(rateKey, limit);
       return json(result, result.allowed ? 200 : 429, {
         'retry-after': String(result.retryAfterSeconds),
