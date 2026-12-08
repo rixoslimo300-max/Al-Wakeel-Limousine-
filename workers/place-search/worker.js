@@ -395,7 +395,7 @@ export class SearchCoordinator {
         await this.ctx.storage.delete(keysToDelete);
       }
 
-      if (entries.size === CLEANUP_BATCH_SIZE && keysToDelete.length === CLEANUP_BATCH_SIZE * 2) {
+      if (entries.size === CLEANUP_BATCH_SIZE && keysToDelete.length >= CLEANUP_BATCH_SIZE) {
         needsQuickRetry = true;
       }
     }
