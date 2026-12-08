@@ -41,6 +41,7 @@ test('autocomplete validates query and session token before calling Google', asy
   const env = { GOOGLE_MAPS_API_KEY: 'test-key' };
   assert.equal((await handleGooglePlacesAutocomplete(request({ input: 'ab', sessionToken: 'session-123' }), env)).status, 400);
   assert.equal((await handleGooglePlacesAutocomplete(request({ input: 'سموحة' }), env)).status, 400);
+  assert.equal((await handleGooglePlacesAutocomplete(request({ input: 'سموحة', sessionToken: 'x'.repeat(37) }), env)).status, 400);
 });
 
 test('place normalization requires Egypt country code and in-country coordinates', () => {
