@@ -13,7 +13,7 @@ import {
  * A quote-required state must never be interpreted as a zero-fare booking.
  */
 export type BookingPricingState = 'fixed' | 'quote_required' | 'invalid' | 'not_applicable';
-export type BookingPricingSource = 'live_catalog' | 'approved_code_fallback' | null;
+export type BookingPricingSource = 'provided_rules' | 'approved_code_fallback' | null;
 
 export interface BookingLegInput {
   origin: string;
@@ -38,8 +38,9 @@ export interface BookingLegDecision {
 
 /**
  * Resolve one leg through the same capacity and pricing authority.
- * This function is deliberately pure: callers supply the current catalog snapshot,
- * and no Firestore/UI state is read here.
+ * This function is deliberately pure: callers supply the current rule set,
+ * and no Firestore/UI state is read here. 'provided_rules' does not assert that
+ * the caller's snapshot is fresh; freshness is owned by the catalog layer.
  */
 export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
   const capacity = evaluateVehicleCapacity({
@@ -78,7 +79,7 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
       ? quote.fixedPrice
       : null;
 
-  const hasStructuredCatalogRules = input.pricingRules.some(
+  const hasStructuredProvidedRules = input.pricingRules.some(
     (rule) => Boolean(rule.origin?.trim() && rule.destination?.trim())
   );
 
@@ -90,8 +91,8 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
 
   const pricingSource: BookingPricingSource = priceEgp === null
     ? null
-    : hasStructuredCatalogRules
-      ? 'live_catalog'
+    : hasStructuredProvidedRules
+      ? 'provided_rules'
       : 'approved_code_fallback';
 
   return {
