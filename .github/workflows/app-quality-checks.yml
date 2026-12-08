@@ -53,6 +53,9 @@ jobs:
       - name: Run shared place-search tests
         run: npm run test:place-search
 
+      - name: Run Google Places and Routes Worker tests
+        run: npm run test:google-maps-worker
+
       - name: Run Egypt gazetteer importer tests
         run: npm run test:gazetteer
 
