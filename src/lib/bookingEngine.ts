@@ -776,6 +776,7 @@ export interface TripQuoteResult {
     | 'unlisted_route'
     | 'invalid_passengers'
     | 'same_location'
+    | 'airport_to_airport'
     | 'category_mismatch'
     | 'missing_route';
   fixedPrice: number | null;
