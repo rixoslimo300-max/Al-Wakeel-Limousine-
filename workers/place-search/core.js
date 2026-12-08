@@ -187,23 +187,20 @@ const CITY_ALIASES = [
 ];
 
 
-const ARABIC_CHAR_EQUIVALENTS = [
-  ['ا','أإآٱ'], ['ه','ة'], ['ي','ى'], ['و','ؤ'], ['ي','ئ'],
-];
-const ARABIC_PREFIXES = ['ال','لل','بال','كال','فال','وال'];
+const ARABIC_PREFIXES = ['وال','بال','كال','فال','لل','ال'];
 const ARABIC_SUFFIXES = ['ها','هم','هن','كم','كن','نا','ية','يات','ين','ون','ات'];
 const LATIN_ARABIC_CONFUSIONS = [
   ['kh','خ'], ['gh','غ'], ['sh','ش'], ['ch','تش'], ['th','ث'], ['dh','ذ'],
   ['ph','ف'], ['ou','و'], ['oo','و'], ['ee','ي'], ['ai','اي'], ['ei','ي'],
-  ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'], ['kh','خ'],
+  ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'],
 ];
 export function normalizeForTypoSearch(value) {
   let raw = String(value ?? '').normalize('NFKC').toLowerCase().trim();
   raw = raw.replace(/\bel\s*ma3adi\b/g, 'المعادي').replace(/\bma3adi\b/g, 'معادي');
-  let s = normalizeSearchText(raw).replace(/\s+/g,' ').trim();
+  let s = normalizeSearchText(raw).replace(/\s+/g, ' ').trim();
   // Common Arabizi digits and phonetic spellings, normalized without changing display text.
   s = s.replace(/7/g,'ح').replace(/3/g,'ع').replace(/2/g,'ء').replace(/5/g,'خ');
-  for (const [latin, arabic] of LATIN_ARABIC_CONFUSIONS) s=s.replaceAll(latin,arabic);
+  for (const [latin, arabic] of LATIN_ARABIC_CONFUSIONS) s = s.replaceAll(latin, arabic);
   return s.replace(/\s+/g,' ').trim();
 }
 function stripArabicAffixes(token) {
@@ -222,18 +219,23 @@ function levenshteinBounded(a,b,max=2) {
 }
 export function typoAwareTokenScore(queryToken, candidateToken) {
   const q=normalizeForTypoSearch(queryToken), c=normalizeForTypoSearch(candidateToken);
-  if(!q||!c)return 0;if(q===c)return 1;
+  if (!q || !c) return 0;
+  if (q === c) return 1;
   const qs=stripArabicAffixes(q), cs=stripArabicAffixes(c);
-  if(qs===cs)return .96;
-  if(c.startsWith(q)&&q.length>=3)return .88;
-  if(q.startsWith(c)&&c.length>=4)return .78;
+  if (qs === cs) return .96;
+  if (c.startsWith(q) && q.length >= 3) return .88;
+  if (q.startsWith(c) && c.length >= 4) return .78;
   const min=Math.min(q.length,c.length);
-  if(min<4)return 0;
-  const d=levenshteinBounded(q,c,min>=8?2:1);
-  if(d===1)return .84;
-  if(d===2&&min>=6)return .68;
+  if (min < 4) return 0;
+  const d = levenshteinBounded(q, c, min >= 8 ? 2 : 1);
+  if (d === 1) return .84;
+  if (d === 2 && min >= 6) return .68;
   // Adjacent keyboard-key transposition (common fast typing error).
-  if(q.length===c.length){for(let i=0;i<q.length-1;i++)if(q[i]!==c[i]&&q[i]===c[i+1]&&q[i+1]===c[i]&&q.slice(i+2)===c.slice(i+2))return .82;}
+  if (q.length === c.length) {
+    for (let i = 0; i < q.length - 1; i++) {
+      if (q[i] !== c[i] && q[i] === c[i + 1] && q[i + 1] === c[i] && q.slice(i + 2) === c.slice(i + 2)) return .82;
+    }
+  }
   return 0;
 }
 export function rankPlaceCandidates(features, query) {
