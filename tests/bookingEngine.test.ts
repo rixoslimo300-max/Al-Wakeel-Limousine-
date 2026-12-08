@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
 import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
+import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
@@ -771,4 +772,62 @@ test('one-way trip decision marks return pricing as not applicable', () => {
   assert.equal(decision.returning.quote, null);
   assert.equal(decision.returning.pricingState, 'not_applicable');
   assert.equal(decision.returning.pricingSource, null);
+});
+
+
+test('pricing-rule parser accepts complete route records and uses the Firestore document ID', () => {
+  const parsed = parsePricingRule({
+    serviceId: 'transfer-booking',
+    vehicleCategoryId: 'sedan-luxury',
+    routeName: 'Alexandria to Borg El Arab',
+    origin: ' الإسكندرية ',
+    destination: ' مطار برج العرب الدولي ',
+    baseRate: 500,
+    notes: ' approved ',
+    sedanPrice: 500,
+    suvPrice: 1200,
+    isActive: false,
+    bidirectional: true,
+  }, 'firestore-route-1');
+
+  assert.ok(parsed);
+  assert.equal(parsed.id, 'firestore-route-1');
+  assert.equal(parsed.origin, 'الإسكندرية');
+  assert.equal(parsed.destination, 'مطار برج العرب الدولي');
+  assert.equal(parsed.sedanPrice, 500);
+  assert.equal(parsed.suvPrice, 1200);
+  assert.equal(parsed.isActive, false);
+  assert.equal(parsed.bidirectional, true);
+});
+
+test('pricing-rule parser rejects documents without stable route endpoints', () => {
+  assert.equal(parsePricingRule({ id: 'missing-destination', origin: 'الإسكندرية' }), null);
+  assert.equal(parsePricingRule(null), null);
+  assert.deepEqual(parsePricingRules({ not: 'an array' }), []);
+});
+
+test('pricing-rule parser converts malformed fares to quote-required null values', () => {
+  const parsed = parsePricingRule({
+    id: 'malformed-prices',
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    sedanPrice: '850',
+    suvPrice: -1200,
+    miniVanPrice: Number.NaN,
+    miniVanPremiumPrice: 0,
+    vanPrice: 2400,
+    baseRate: Number.POSITIVE_INFINITY,
+    isActive: 'false',
+    bidirectional: 'true',
+  });
+
+  assert.ok(parsed);
+  assert.equal(parsed.sedanPrice, null);
+  assert.equal(parsed.suvPrice, null);
+  assert.equal(parsed.miniVanPrice, null);
+  assert.equal(parsed.miniVanPremiumPrice, null);
+  assert.equal(parsed.vanPrice, 2400);
+  assert.equal(parsed.baseRate, 0);
+  assert.equal(parsed.isActive, true);
+  assert.equal(parsed.bidirectional, false);
 });
