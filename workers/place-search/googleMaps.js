@@ -74,7 +74,7 @@ export async function handleGooglePlacesAutocomplete(request, env) {
   const body = await readBody(request);
   if (!body) return json({ error: 'invalid_json' }, 400);
   const input = cleanText(body.input, 160);
-  const sessionToken = cleanText(body.sessionToken, 36);
+  const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken.trim() : '';
   const languageCode = body.languageCode === 'en' ? 'en' : 'ar';
   if (input.length < 3 || !/^[A-Za-z0-9_-]{1,36}$/.test(sessionToken)) return json({ error: 'invalid_autocomplete_payload' }, 400);
 
