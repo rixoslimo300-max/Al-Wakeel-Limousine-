@@ -67,10 +67,6 @@ export class SearchCoordinator {
   async fetch(request) {
     const url = new URL(request.url);
 
-    if (url.pathname === '/rate-limit') {
-      return this.checkRateLimit(request);
-    }
-
     if (request.method !== 'POST') {
       return json({ error: 'method_not_allowed' }, 405);
     }
@@ -82,7 +78,7 @@ export class SearchCoordinator {
       return json({ error: 'invalid_json' }, 400);
     }
 
-    const { cacheKey, query, city, lang } = payload ?? {};
+    const { cacheKey, query, city, lang, rateKey } = payload ?? {};
     if (typeof cacheKey !== 'string' || typeof query !== 'string') {
       return json({ error: 'invalid_search_payload' }, 400);
     }
@@ -93,7 +89,7 @@ export class SearchCoordinator {
       return json(shared.body, shared.status);
     }
 
-    const pending = this.resolveSearch({ cacheKey, query, city, lang });
+    const pending = this.resolveSearch({ cacheKey, query, city, lang, rateKey });
     this.inFlight.set(cacheKey, pending);
 
     try {
@@ -109,7 +105,11 @@ export class SearchCoordinator {
     if (typeof rateKey !== 'string' || !rateKey) {
       return json({ allowed: false, retryAfterSeconds: RATE_WINDOW_MS / 1000 }, 429);
     }
+    const result = await this.consumeRateLimit(rateKey);
+    return json(result, result.allowed ? 200 : 429);
+  }
 
+  async consumeRateLimit(rateKey) {
     const now = Date.now();
     const result = await this.ctx.storage.transaction(async (transaction) => {
       const storageKey = `rate-window:${rateKey}`;
@@ -136,10 +136,10 @@ export class SearchCoordinator {
       };
     });
 
-    return json(result, result.allowed ? 200 : 429);
+    return result;
   }
 
-  async resolveSearch({ cacheKey, query, city, lang }) {
+  async resolveSearch({ cacheKey, query, city, lang, rateKey }) {
     const now = Date.now();
     const storageKey = `place-result:${cacheKey}`;
     const stored = await this.ctx.storage.get(storageKey);
@@ -159,6 +159,15 @@ export class SearchCoordinator {
 
     if (stored) {
       await this.ctx.storage.delete([storageKey, stored.expiryKey].filter(Boolean));
+    }
+
+    // Only uncached searches consume the provider-protection quota. Repeated
+    // requests served by Durable Object cache remain available without quota burn.
+    if (typeof rateKey === 'string' && rateKey) {
+      const limit = await this.consumeRateLimit(rateKey);
+      if (!limit.allowed) {
+        return { status: 429, body: { error: 'rate_limit_exceeded', retryAfterSeconds: limit.retryAfterSeconds } };
+      }
     }
 
     const normalizedQuery = normalizeSearchText(query);
@@ -396,19 +405,6 @@ export default {
     const coordinatorId = env.SEARCH_COORDINATOR.idFromName('shared-place-search-v1');
     const coordinator = env.SEARCH_COORDINATOR.get(coordinatorId);
 
-    const rateResponse = await coordinator.fetch('https://coordinator/rate-limit', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ rateKey }),
-    });
-
-    if (!rateResponse.ok) {
-      return json({ error: 'rate_limit_exceeded' }, 429, {
-        ...cors,
-        'retry-after': '600',
-      });
-    }
-
     const result = await coordinator.fetch('https://coordinator/search', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -417,6 +413,7 @@ export default {
         query: identity.canonicalQuery,
         city: identity.canonicalCity,
         lang: identity.lang,
+        rateKey,
       }),
     });
 
