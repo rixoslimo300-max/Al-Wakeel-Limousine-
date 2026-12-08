@@ -247,7 +247,7 @@ export class SearchCoordinator {
           signal: controller.signal,
         });
         providerCalls += 1;
-        if (!response.ok) { providerMetrics.failed += 1; return { features: [], failed: true, providerCalls, provider: 'Photon' };
+        if (!response.ok) { providerMetrics.failed += 1; return { features: [], failed: true, providerCalls, provider: 'Photon' }; }
         const providerData = await response.json();
         const features = sanitizePhotonFeatures(providerData?.features);
         return { features, failed: false, providerCalls, provider: 'Photon' };
