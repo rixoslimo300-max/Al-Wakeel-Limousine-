@@ -137,7 +137,7 @@ test('enforces per-IP rate limits without affecting other users', async () => {
 
   try {
     const responses = await Promise.all(
-      Array.from({ length: 151 }, () => worker.fetch(makeRequest('203.0.113.77'), env)),
+      Array.from({ length: 151 }, (_, index) => worker.fetch(makeRequest('203.0.113.77', `unique destination ${index}`), env)),
     );
     assert.equal(responses.filter((response) => response.status === 429).length, 1);
   } finally {
