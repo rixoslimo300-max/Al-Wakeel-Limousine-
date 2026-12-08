@@ -237,6 +237,9 @@ export class SearchCoordinator {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3500);
       try {
+        // Count the attempt before awaiting fetch so network errors and timeouts
+        // are included in providerCalls just like HTTP responses.
+        providerCalls += 1;
         providerMetrics.photon += 1;
         const response = await fetch(providerUrl, {
           method: 'GET',
@@ -246,7 +249,6 @@ export class SearchCoordinator {
           },
           signal: controller.signal,
         });
-        providerCalls += 1;
         if (!response.ok) { providerMetrics.failed += 1; return { features: [], failed: true, providerCalls, provider: 'Photon' }; }
         const providerData = await response.json();
         const features = sanitizePhotonFeatures(providerData?.features);
