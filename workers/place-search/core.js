@@ -199,12 +199,12 @@ const LATIN_ARABIC_CONFUSIONS = [
 ];
 export function normalizeForTypoSearch(value) {
   let raw = String(value ?? '').normalize('NFKC').toLowerCase().trim();
-  raw = raw.replace(/\\bel\\s*ma3adi\\b/g, 'المعادي').replace(/\\bma3adi\\b/g, 'معادي');
-  let s = normalizeSearchText(raw).replace(/\\s+/g,' ').trim();
+  raw = raw.replace(/\bel\s*ma3adi\b/g, 'المعادي').replace(/\bma3adi\b/g, 'معادي');
+  let s = normalizeSearchText(raw).replace(/\s+/g,' ').trim();
   // Common Arabizi digits and phonetic spellings, normalized without changing display text.
   s = s.replace(/7/g,'ح').replace(/3/g,'ع').replace(/2/g,'ء').replace(/5/g,'خ');
   for (const [latin, arabic] of LATIN_ARABIC_CONFUSIONS) s=s.replaceAll(latin,arabic);
-  return s.replace(/\\s+/g,' ').trim();
+  return s.replace(/\s+/g,' ').trim();
 }
 function stripArabicAffixes(token) {
   let t=token;
