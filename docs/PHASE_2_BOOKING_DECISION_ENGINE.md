@@ -40,7 +40,7 @@ The resolver returns:
 - A return leg is `not_applicable` when the booking is one-way; its existing capacity projection is retained for compatibility with current UI consumers.
 - Aggregate price exists only when outbound and (if enabled) return prices are both fixed.
 - Additional stops continue to invalidate the direct-route fare and require manual quote review.
-- No Firestore fields, collections, rules, or persisted status values are changed.
+- No Firestore fields, collections, rules, or persisted status values are changed. The daily-rental builder uses only fields already permitted by the current booking rules.
 
 ## Known policy conflict — do not silently resolve
 
@@ -53,7 +53,8 @@ The resolver returns:
 - quote-required category and additional-stop behavior;
 - invalid same-location route;
 - independent outbound and return category pricing and provenance;
-- one-way return state.
+- one-way return state;
+- daily-rental package amount and payload parity.
 
 ## Phase-2 completion and explicit deferrals
 
