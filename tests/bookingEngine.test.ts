@@ -828,6 +828,6 @@ test('pricing-rule parser converts malformed fares to quote-required null values
   assert.equal(parsed.miniVanPremiumPrice, null);
   assert.equal(parsed.vanPrice, 2400);
   assert.equal(parsed.baseRate, 0);
-  assert.equal(parsed.isActive, true);
+  assert.equal(parsed.isActive, false);
   assert.equal(parsed.bidirectional, false);
 });
