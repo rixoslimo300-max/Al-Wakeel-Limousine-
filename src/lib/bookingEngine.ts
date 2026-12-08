@@ -50,7 +50,7 @@ export function isAirportLocation(location: string): boolean {
     /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(value);
 }
 
-export function getMinimumBookingNoticeMinutes(...locations: string[]): number {
+export function isAirportToAirportRoute(origin: string, destination: string): boolean {\n  return isAirportLocation(origin) && isAirportLocation(destination);\n}\n\nexport function getMinimumBookingNoticeMinutes(...locations: string[]): number {
   return locations.some(isAirportLocation)
     ? MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES
     : MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES;
@@ -849,6 +849,17 @@ export function calculateTripQuote(params: {
       quoteReason: 'same_location',
       fixedPrice: null,
       messageAr: 'لا يمكن أن تكون نقطة التحرك والوجهة متطابقتين.',
+    };
+  }
+
+  if (isAirportToAirportRoute(origin, destination)) {
+    return {
+      valid: false,
+      requiresSpecialArrangement: false,
+      requiresCustomQuote: false,
+      quoteReason: 'airport_to_airport',
+      fixedPrice: null,
+      messageAr: 'لا يمكن إرسال حجز انتقال مباشر من مطار إلى مطار عبر هذا النموذج. يرجى التواصل لمراجعة الترتيب.',
     };
   }
 
