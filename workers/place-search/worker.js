@@ -276,25 +276,33 @@ export class SearchCoordinator {
       }
 
       const queryText = normalizeSearchText(searchText);
-      const queryTokens = queryText.split(' ').filter((token) => token.length > 1);
+      const queryTokens = [...new Set(queryText.split(' ').filter((token) => token.length > 1))];
+      const tokenMatch = (token, field) => {
+        if (!field) return 0;
+        if (field.includes(token)) return 1;
+        // tolerate a single common typing/transliteration error on meaningful tokens
+        if (token.length < 5) return 0;
+        const words = field.split(' ');
+        return words.some((word) => word.length >= 5 && Math.abs(word.length - token.length) <= 1
+          && (() => { let edits=0, i=0, j=0; while(i<token.length&&j<word.length){if(token[i]===word[j]){i++;j++;continue;} edits++; if(edits>1)return false; if(token.length>word.length)i++; else if(word.length>token.length)j++; else {i++;j++;}} return edits + (i<token.length||j<word.length?1:0) <= 1; })()) ? 0.72 : 0;
+      };
       const features = [...merged.values()]
         .map((feature, index) => {
           const name = normalizeSearchText(feature.name);
           const address = normalizeSearchText(feature.address);
           const locality = normalizeSearchText(`${feature.city} ${feature.state}`);
-          const allEvidence = `${name} ${address} ${locality}`;
-          const nameMatches = queryTokens.filter((token) => name.includes(token)).length;
-          const addressMatches = queryTokens.filter((token) => address.includes(token)).length;
-          const localityMatches = queryTokens.filter((token) => locality.includes(token)).length;
-          const total = Math.max(1, queryTokens.length);
-          const exactName = name && (name === queryText || queryText.includes(name)) ? 3 : 0;
-          const score = exactName
-            + (nameMatches / total) * 5
-            + (addressMatches / total) * 2
-            + (localityMatches / total)
-            + (allEvidence.includes(queryText) ? 2 : 0);
-          return { feature, index, score };
+          const category = normalizeSearchText(feature.category);
+          const nameCoverage = queryTokens.reduce((sum, token) => sum + tokenMatch(token, name), 0);
+          const addressCoverage = queryTokens.reduce((sum, token) => sum + tokenMatch(token, address), 0);
+          const localityCoverage = queryTokens.reduce((sum, token) => sum + tokenMatch(token, locality), 0);
+          const phrase = name === queryText ? 18 : name.startsWith(queryText) ? 12 : name.includes(queryText) ? 8 : 0;
+          const coverage = Math.max(1, queryTokens.length);
+          const completeness = (nameCoverage * 7 + addressCoverage * 2.5 + localityCoverage * 1.5) / coverage;
+          const specificity = /airport|مطار/.test(queryText) && /airport|مطار/.test(category) ? 4 : 0;
+          const score = phrase + completeness + specificity;
+          return { feature, index, score, matched: Math.max(nameCoverage, addressCoverage, localityCoverage) };
         })
+        .filter((item) => queryTokens.length < 2 || item.matched > 0)
         .sort((a, b) => b.score - a.score || a.index - b.index)
         .slice(0, 8)
         .map(({ feature }) => feature);
