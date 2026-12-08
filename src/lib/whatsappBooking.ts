@@ -19,7 +19,7 @@ import {
   isAtLeastMinutesFromNow,
   isAtLeastMinutesAfter,
   MINIMUM_RETURN_DEPARTURE_GAP_MINUTES,
-  isAirportLocation,
+  isAirportLocation,\n  isAirportToAirportRoute,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
@@ -336,6 +336,9 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
   if (pickup && dropoff && normalizeLocationKey(pickup) === normalizeLocationKey(dropoff)) {
     errors.dropoffLocation = 'الوجهة مطابقة لنقطة التحرك.';
   }
+  else if (pickup && dropoff && isAirportToAirportRoute(pickup, dropoff)) {
+    errors.dropoffLocation = 'لا يمكن حجز انتقال مباشر من مطار إلى مطار عبر الاستمارة.';
+  }
 
   const today = getLocalDateInputValue();
   const tripDateVal = sanitizeText(data.tripDate);
@@ -422,6 +425,9 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
     normalizeLocationKey(retPickup) === normalizeLocationKey(retDropoff)
   ) {
     errors.returnDropoffLocation = 'الوجهة مطابقة لنقطة التحرك في العودة.';
+  }
+  else if (retPickup && retDropoff && isAirportToAirportRoute(retPickup, retDropoff)) {
+    errors.returnDropoffLocation = 'لا يمكن حجز انتقال مباشر من مطار إلى مطار في رحلة العودة.';
   }
 
   const outDate = sanitizeText(data.tripDate);
