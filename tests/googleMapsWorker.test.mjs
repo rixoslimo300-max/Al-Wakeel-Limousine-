@@ -142,3 +142,35 @@ test('Durable Object rate-limit endpoint applies the stricter route quota', asyn
   for (let i = 0; i < 10; i++) assert.equal((await coordinator.fetch(routeRequest())).status, 200);
   assert.equal((await coordinator.fetch(routeRequest())).status, 429);
 });
+
+test('Durable Object only authorizes recently verified Egyptian Place IDs for routes', async () => {
+  const values = new Map();
+  const storage = {
+    getAlarm: async () => 1,
+    get: async (key) => values.get(key),
+    put: async (key, value) => values.set(key, value),
+    delete: async (keys) => { for (const key of Array.isArray(keys) ? keys : [keys]) values.delete(key); },
+    transaction: async (callback) => callback({
+      get: async (key) => values.get(key),
+      put: async (key, value) => values.set(key, value),
+      delete: async (key) => values.delete(key),
+    }),
+  };
+  const coordinator = new SearchCoordinator({ storage, blockConcurrencyWhile: (fn) => fn() });
+  const post = (path, body) => coordinator.fetch(new Request(`https://coordinator${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  }));
+  const invalid = await post('/verify-place', {
+    placeId: 'foreign', latitude: 31.2, longitude: 29.9, countryCode: 'LY',
+  });
+  assert.equal(invalid.status, 400);
+  const verified = await post('/verify-place', {
+    placeId: 'egypt-place', latitude: 31.2, longitude: 29.9, countryCode: 'EG',
+  });
+  assert.equal(verified.status, 200);
+  assert.equal((await post('/check-verified-place', { placeIds: ['egypt-place', 'not-verified'] })).status, 200);
+  const checked = await post('/check-verified-place', { placeIds: ['egypt-place', 'not-verified'] });
+  assert.deepEqual((await checked.json()).places, [true, false]);
+});
