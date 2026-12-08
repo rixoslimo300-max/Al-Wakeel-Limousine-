@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
-import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';\nimport { inferTripTypeFromRoute } from '../src/lib/whatsappBooking.ts';
+import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';\nimport { inferTripTypeFromRoute, validateSectionB } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -251,6 +251,42 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   isCompanyBooking: false,
   companyName: '',
   notes: 'Test note',
+});
+
+function localDateAndTimeAfter(minutesFromNow: number): { date: string; time: string } {
+  const value = new Date(Date.now() + minutesFromNow * 60_000);
+  return {
+    date: getLocalDateInputValue(value),
+    time: `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`,
+  };
+}
+
+test('booking form validation applies four-hour airport notice and two-hour standard notice', () => {
+  const soon = localDateAndTimeAfter(180);
+  const airportForm = baseTransferForm();
+  airportForm.hasReturnTrip = false;
+  airportForm.pickupLocation = 'الإسكندرية';
+  airportForm.dropoffLocation = 'DBB';
+  airportForm.tripDate = soon.date;
+  airportForm.tripTime = soon.time;
+  assert.match(validateSectionB(airportForm).tripTime || '', /4 ساعات/);
+
+  const standardForm = { ...airportForm, dropoffLocation: 'سموحة' };
+  assert.equal(validateSectionB(standardForm).tripTime, undefined);
+});
+
+test('booking form validation rejects return departures less than two hours after outbound', () => {
+  const outbound = localDateAndTimeAfter(360);
+  const returning = localDateAndTimeAfter(420);
+  const form = baseTransferForm();
+  form.tripDate = outbound.date;
+  form.tripTime = outbound.time;
+  form.dropoffLocation = 'DBB';
+  form.returnPickupLocation = 'DBB';
+  form.returnDropoffLocation = 'الإسكندرية';
+  form.returnDate = returning.date;
+  form.returnTime = returning.time;
+  assert.match(validateSectionB(form).returnTime || '', /ساعتان على الأقل/);
 });
 
 const pricingRules = [
