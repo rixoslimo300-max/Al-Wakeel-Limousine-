@@ -24,8 +24,10 @@ All endpoints are POST requests and are restricted by the application-origin all
 ## Operational safeguards
 
 - The API key is read only from the Worker secret binding.
+- Autocomplete session tokens are restricted to URL-safe values of at most 36 characters and should be unique per search session.
+- Place Details requests use a narrow Essentials field mask (`id,formattedAddress,location,addressComponents,types`) and avoid requesting higher-cost display fields.
 - No Google response is accepted as a verified Egyptian place unless it includes a Place ID, an explicit Google country component with short code `EG`, and valid coordinates within the configured Egypt bounds.
-- Route computation requires Place IDs; free-text addresses are not silently geocoded into a priced route.
+- Route computation requires Place IDs that were first resolved through the server-side Place Details endpoint. Verified Egyptian Place IDs are cached in the Durable Object for 24 hours; unverified, expired, or foreign IDs are rejected. Free-text addresses are never silently geocoded into a priced route.
 - Google failures do not replace or corrupt Photon search results.
 - Configure conservative per-API daily quotas and budget alerts in Google Cloud before enabling the key.
 - Google Maps Platform billing and quota controls are managed in Google Cloud Console; the Worker rate limit is an additional abuse-control layer, not a substitute for project quotas.
