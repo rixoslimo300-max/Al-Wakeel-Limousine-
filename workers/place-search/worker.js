@@ -100,15 +100,6 @@ export class SearchCoordinator {
     }
   }
 
-  async checkRateLimit(request) {
-    const { rateKey } = await request.json();
-    if (typeof rateKey !== 'string' || !rateKey) {
-      return json({ allowed: false, retryAfterSeconds: RATE_WINDOW_MS / 1000 }, 429);
-    }
-    const result = await this.consumeRateLimit(rateKey);
-    return json(result, result.allowed ? 200 : 429);
-  }
-
   async consumeRateLimit(rateKey) {
     const now = Date.now();
     const result = await this.ctx.storage.transaction(async (transaction) => {
