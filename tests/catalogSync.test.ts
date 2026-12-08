@@ -93,8 +93,8 @@ describe("catalogSync real-time Firestore state transitions", () => {
 
 describe("customer pricing authority", () => {
   const fallback = [{ id: "approved-fallback" }] as unknown as PricingRule[];
-  const cachedOrUnverified = [{ id: "cached-admin-fare" }] as PricingRule[];
-  const serverRules = [{ id: "server-confirmed-fare" }] as PricingRule[];
+  const cachedOrUnverified = [{ id: "cached-admin-fare" }] as unknown as PricingRule[];
+  const serverRules = [{ id: "server-confirmed-fare" }] as unknown as PricingRule[];
 
   it("never promotes cached or unverified operator fares to customer-facing prices", () => {
     assert.deepEqual(
