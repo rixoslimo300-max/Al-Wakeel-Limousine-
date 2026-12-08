@@ -261,3 +261,53 @@ test('uses Geoapify Egypt autocomplete when the secret is configured and normali
     globalThis.fetch = originalFetch;
   }
 });
+
+test('records provider-level failures when Geoapify fails and Photon succeeds without logging query or IP', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const logs = [];
+  const requests = [];
+  console.log = (line) => logs.push(String(line));
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    requests.push(url.hostname);
+    if (url.hostname === 'api.geoapify.com') return new Response('unavailable', { status: 503 });
+    return new Response(JSON.stringify({
+      features: [{
+        properties: {
+          osm_type: 'N',
+          osm_id: 7002,
+          name: 'Smouha',
+          city: 'Alexandria',
+          country: 'Egypt',
+        },
+        geometry: { coordinates: [29.94, 31.21] },
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.91', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.features.length, 1);
+    assert.deepEqual(requests, ['api.geoapify.com', 'photon.komoot.io']);
+    assert.equal(logs.length, 1);
+    const metric = JSON.parse(logs[0]);
+    assert.equal(metric.event, 'place_search_metric');
+    assert.equal(metric.outcome, 'success');
+    assert.equal(metric.providerCalls, 2);
+    assert.equal(metric.providerMetrics.geoapify, 1);
+    assert.equal(metric.providerMetrics.photon, 1);
+    assert.equal(metric.providerMetrics.failed, 1);
+    assert.equal(metric.providerMetrics.variantsAttempted, 1);
+    assert.equal(metric.providerMetrics.variantsAvailable >= 1, true);
+    assert.equal(logs[0].includes('سموحة'), false);
+    assert.equal(logs[0].includes('192.0.2.91'), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+  }
+});
