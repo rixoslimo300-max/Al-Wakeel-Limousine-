@@ -665,6 +665,21 @@ test('booking-leg decision never turns an unconfigured category or extra stops i
   assert.equal(extraStops.pricingSource, null);
 });
 
+test('unlisted routes with a supplied pricing snapshot never claim a fixed fare source', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'القاهرة',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'quote_required');
+  assert.equal(decision.priceEgp, null);
+  assert.equal(decision.pricingSource, null);
+});
+
 test('booking-leg decision distinguishes invalid routes from quote-required routes', () => {
   const decision = evaluateBookingLeg({
     origin: 'الإسكندرية',
