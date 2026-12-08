@@ -2,7 +2,7 @@
 
 ## Scope of this increment
 
-This increment introduces a pure, testable per-leg decision boundary and routes the existing transfer pricing summary through it. It does not change the approved capacity matrix, route tariffs, Firestore schema/rules, booking status vocabulary, customer-facing wording, or submission channel.
+This increment introduces a pure, testable per-leg decision boundary and routes the existing transfer booking summary through it. Daily rental remains a separate package-pricing service, not a route leg; its approved package prices and payload are intentionally unchanged here. This increment does not change the approved transfer capacity matrix, route tariffs, Firestore schema/rules, booking status vocabulary, customer-facing wording, or submission channel.
 
 ## Decision contract
 
@@ -33,7 +33,9 @@ The resolver returns:
 
 ## Compatibility guarantees
 
-- Existing `computeBookingPricingSummary` output fields and current pricing behavior are retained.
+- Existing `computeBookingPricingSummary` output fields and current pricing behavior are retained, with additive internal pricing-state/source fields.
+- The booking modal computes one summary and reuses it for the customer review, WhatsApp message, and persisted transfer record; no second fare calculation is introduced at submission time.
+- A regression test feeds the same per-leg decision into the canonical record builder and verifies the persisted leg amounts and quote-required aggregate semantics.
 - Outbound and return legs are passed through the same resolver but receive their own route, category, quote, and amount.
 - A return leg is `not_applicable` when the booking is one-way; its existing capacity projection is retained for compatibility with current UI consumers.
 - Aggregate price exists only when outbound and (if enabled) return prices are both fixed.
@@ -55,7 +57,6 @@ The resolver returns:
 
 ## Remaining work in Phase 2
 
-- Extend the same decision contract to all persisted booking creation paths, including daily rental, without changing its approved package prices.
-- Validate that review display, WhatsApp message, and persisted transfer record consume the same computed leg decisions.
 - Define and test catalog freshness, cache-age, and stale/offline pricing behavior; the new source label intentionally does not claim freshness.
-- Complete review/message/persisted-payload parity, daily-rental alignment, and end-to-end regression coverage before closing this phase.
+- Complete mobile end-to-end regression coverage for review, WhatsApp handoff, persistence success/failure, and one-way/return journeys before closing this phase.
+- Keep daily-rental package pricing as its own domain contract; do not force it into the transfer-leg model.
