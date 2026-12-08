@@ -107,7 +107,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [query]);
+  }, [query, excludeAirports]);
 
   const chooseFeature = (feature: PlaceSearchFeature) => {
     const label = formatPlaceSelectionLabel(feature, pricingRules);
