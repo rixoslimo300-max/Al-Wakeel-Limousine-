@@ -12,6 +12,7 @@ const files = {
   policies: read('src/data/companyPageContent.ts'),
   app: read('src/App.tsx'),
   vite: read('vite.config.ts'),
+  html: read('index.html'),
   bookingModal: read('src/components/BookingModal.tsx'),
   services: read('src/components/ServicesSection.tsx'),
   categoryPage: read('src/components/ServiceCategoryPage.tsx'),
@@ -26,6 +27,13 @@ const requireText = (file, text, label) => {
 const forbidText = (file, text, label) => {
   if (files[file].includes(text)) failures.push(`Obsolete or conflicting ${label} remains in ${file}`);
 };
+
+// Keep canonical SEO identity aligned with the approved production domain.
+requireText('seo', "DEFAULT_PUBLIC_SITE_URL = 'https://wakeel-limousine.pages.dev'", 'approved canonical origin');
+requireText('html', 'href="https://wakeel-limousine.pages.dev/"', 'static canonical origin');
+requireText('html', 'content="https://wakeel-limousine.pages.dev/"', 'static Open Graph origin');
+forbidText('seo', 'https://al-wakeel-limousine.pages.dev', 'legacy canonical origin');
+forbidText('html', 'https://al-wakeel-limousine.pages.dev', 'legacy static SEO origin');
 
 // Keep customer-facing capacity statements aligned with the booking engine.
 requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan capacity rule');
