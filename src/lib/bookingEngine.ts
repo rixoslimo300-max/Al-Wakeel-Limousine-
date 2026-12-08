@@ -29,6 +29,72 @@ export function isValidTimeInput(value: string): boolean {
   return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+
+/** Booking notice and return-gap rules are expressed in minutes. */
+export const MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES = 120;
+export const MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES = 240;
+export const MINIMUM_RETURN_DEPARTURE_GAP_MINUTES = 120;
+
+const EGYPTIAN_AIRPORT_KEYS = new Set([
+  'borg-el-arab-airport',
+  'cairo-airport',
+  'sphinx-airport',
+  'el-alamein-airport',
+]);
+
+/** Recognizes canonical airport names, IATA codes, and common Arabic/English variants. */
+export function isAirportLocation(location: string): boolean {
+  const value = typeof location === 'string' ? location.trim() : '';
+  if (!value) return false;
+  return EGYPTIAN_AIRPORT_KEYS.has(normalizeLocationKey(value)) ||
+    /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(value);
+}
+
+export function isAirportToAirportRoute(origin: string, destination: string): boolean {
+  return isAirportLocation(origin) && isAirportLocation(destination);
+}
+
+export function getMinimumBookingNoticeMinutes(...locations: string[]): number {
+  return locations.some(isAirportLocation)
+    ? MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES
+    : MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES;
+}
+
+function localDateTimeValue(dateValue: string, timeValue: string): number | null {
+  if (!isValidDateInput(dateValue) || !isValidTimeInput(timeValue)) return null;
+  const [year, month, day] = dateValue.split('-').map(Number);
+  const [hour, minute] = timeValue.split(':').map(Number);
+  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime();
+}
+
+/** Returns false for invalid date/time inputs; callers validate those separately. */
+export function isAtLeastMinutesFromNow(
+  dateValue: string,
+  timeValue: string,
+  minimumMinutes: number,
+  now: Date = new Date()
+): boolean {
+  const target = localDateTimeValue(dateValue, timeValue);
+  if (target === null || !Number.isFinite(minimumMinutes) || minimumMinutes < 0) return false;
+  return target - now.getTime() >= minimumMinutes * 60_000;
+}
+
+/** Compares two locally entered trip departure times, including dates across midnight. */
+export function isAtLeastMinutesAfter(
+  earlierDate: string,
+  earlierTime: string,
+  laterDate: string,
+  laterTime: string,
+  minimumMinutes: number
+): boolean {
+  const earlier = localDateTimeValue(earlierDate, earlierTime);
+  const later = localDateTimeValue(laterDate, laterTime);
+  if (earlier === null || later === null || !Number.isFinite(minimumMinutes) || minimumMinutes < 0) {
+    return false;
+  }
+  return later - earlier >= minimumMinutes * 60_000;
+}
+
 export function getLocalDateInputValue(date: Date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -710,6 +776,7 @@ export interface TripQuoteResult {
     | 'unlisted_route'
     | 'invalid_passengers'
     | 'same_location'
+    | 'airport_to_airport'
     | 'category_mismatch'
     | 'missing_route';
   fixedPrice: number | null;
@@ -787,6 +854,17 @@ export function calculateTripQuote(params: {
       quoteReason: 'same_location',
       fixedPrice: null,
       messageAr: 'لا يمكن أن تكون نقطة التحرك والوجهة متطابقتين.',
+    };
+  }
+
+  if (isAirportToAirportRoute(origin, destination)) {
+    return {
+      valid: false,
+      requiresSpecialArrangement: false,
+      requiresCustomQuote: false,
+      quoteReason: 'airport_to_airport',
+      fixedPrice: null,
+      messageAr: 'لا يمكن إرسال حجز انتقال مباشر من مطار إلى مطار عبر هذا النموذج. يرجى التواصل لمراجعة الترتيب.',
     };
   }
 
@@ -977,7 +1055,7 @@ export function buildDailyRentalWhatsAppUrl(
 
 /** Airport flight details are relevant when either end of the route is an airport. */
 export function shouldShowAirportFlightFieldsForRoute(location: string): boolean {
-  return /مطار|airport|\b(hbe|cai|spx)\b/i.test(location || '');
+  return isAirportLocation(location);
 }
 export function shouldShowAirportFlightFields(tripType: string): boolean {
   return tripType === 'استقبال من المطار';

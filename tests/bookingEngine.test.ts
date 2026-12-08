@@ -2,9 +2,69 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
+
+
+test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specific booking rules', () => {
+  assert.equal(normalizeLocationKey('مطار العلمين الدولي (DBB)'), 'el-alamein-airport');
+  assert.equal(normalizeLocationKey('DBB'), 'el-alamein-airport');
+  assert.equal(normalizeLocationKey('HEAL'), 'el-alamein-airport');
+  assert.equal(isAirportLocation('مطار العلمين الدولي (DBB)'), true);
+  assert.equal(shouldShowAirportFlightFieldsForRoute('DBB'), true);
+  assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'DBB'), 240);
+  assert.equal(getMinimumBookingNoticeMinutes('سموحة', 'سيدي جابر'), 120);
+  assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'سموحة', 'DBB'), 240);
+});
+
+test('direct airport-to-airport transfers are blocked as an invalid route', () => {
+  assert.equal(isAirportToAirportRoute('DBB', 'CAI'), true);
+  assert.equal(isAirportToAirportRoute('مطار برج العرب الدولي', 'مطار العلمين الدولي (DBB)'), true);
+  assert.equal(isAirportToAirportRoute('الإسكندرية', 'DBB'), false);
+
+  const quote = calculateTripQuote({
+    origin: 'DBB',
+    destination: 'CAI',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: [],
+  });
+  assert.equal(quote.valid, false);
+  assert.equal(quote.quoteReason, 'airport_to_airport');
+  assert.equal(quote.fixedPrice, null);
+});
+
+test('Alamein routes remain quote-only until an approved fare is configured', () => {
+  const quote = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار العلمين الدولي (DBB)',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: [],
+  });
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.fixedPrice, null);
+  assert.equal(quote.quoteReason, 'unlisted_route');
+});
+
+test('booking notice windows enforce two hours normally and four hours for every airport leg', () => {
+  const now = new Date(2026, 11, 8, 10, 0, 0);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '12:00', 120, now), true);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '11:59', 120, now), false);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '14:00', 240, now), true);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '13:59', 240, now), false);
+});
+
+test('return departure must be at least two hours after outbound departure', () => {
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '12:00', 120), true);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '11:59', 120), false);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '23:00', '2026-12-09', '01:00', 120), true);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '09:59', 120), false);
+});
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
   const profile = buildCustomerDirectoryProfile({
