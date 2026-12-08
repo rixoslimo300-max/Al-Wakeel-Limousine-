@@ -6,6 +6,7 @@ import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignme
 import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { buildStructuredWhatsAppBookingMessage } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -494,6 +495,9 @@ test('does not misrepresent outbound-only amount as aggregate estimate when retu
   assert.equal(record.estimatedPrice, 0);
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.returnPricingType, 'quote_required');
+  assert.match(message, /سعر رحلة الذهاب: 500 جنيه مصري/);
+  assert.match(message, /سعر رحلة العودة: يتطلب مراجعة وتأكيد السعر/);
+  assert.match(message, /إجمالي السعر: يتطلب مراجعة وتأكيد السعر/);
 });
 
 test('does not emit return-leg fields for a one-way booking', () => {
@@ -873,6 +877,7 @@ test('computed trip decision and persisted transfer record share the same quote-
     '',
     '2026-12-08T12:00:00.000Z'
   );
+  const message = buildStructuredWhatsAppBookingMessage(form, summary);
 
   assert.equal(decision.outbound.priceEgp, 500);
   assert.equal(decision.returning.pricingState, 'quote_required');
