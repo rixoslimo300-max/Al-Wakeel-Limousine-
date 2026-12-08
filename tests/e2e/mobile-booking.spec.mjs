@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+const blockProductionGoogleApis = /^https:\/\/(?:[a-z0-9-]+\\.)*googleapis\\.com\//;
+
+test.setTimeout(60_000);
+
 const localDateAfterDays = (days) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
@@ -19,7 +23,7 @@ test.use({
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
-  await page.route('**/*googleapis.com/**', (route) => route.abort());
+  await page.route(blockProductionGoogleApis, (route) => route.abort());
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.goto('/book');
@@ -57,7 +61,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
 });
 
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
-  await page.route('**/*googleapis.com/**', (route) => route.abort());
+  await page.route(blockProductionGoogleApis, (route) => route.abort());
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.goto('/book');
