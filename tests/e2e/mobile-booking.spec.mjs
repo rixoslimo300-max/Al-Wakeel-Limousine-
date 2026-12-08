@@ -20,6 +20,8 @@ test('mobile customer can complete the transfer wizard through final review with
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
   await page.route('**/*googleapis.com/**', (route) => route.abort());
+  await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
+  await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.goto('/book');
 
   const dialog = page.getByRole('dialog');
@@ -40,7 +42,10 @@ test('mobile customer can complete the transfer wizard through final review with
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
   await expect(page.getByText('ملخص الرحلة')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'إرسال الحجز' })).toBeEnabled();
+  const consent = page.locator('label').filter({ hasText: 'أوافق على معالجة بيانات الحجز' }).locator('input[type="checkbox"]');
+  await consent.check();
+  await page.getByRole('button', { name: 'إرسال الحجز' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 
   const dimensions = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
@@ -61,6 +66,12 @@ test('mobile daily-rental form exposes the package and required customer fields'
   await expect(page.locator('#daily-date')).toBeVisible();
   await expect(page.locator('#daily-time')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
-  await expect(page.locator('#daily-phone')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'إرسال الحجز' })).toBeEnabled();
+  await page.locator('#daily-date').fill(localDateAfterDays(1));
+  await page.locator('#daily-time').fill('09:30');
+  await page.locator('#daily-name').fill('عميل تأجير اختبار');
+  await page.locator('#daily-phone').fill('+201000000000');
+  const consent = page.locator('label').filter({ hasText: 'أوافق على معالجة بيانات الحجز' }).locator('input[type="checkbox"]');
+  await consent.check();
+  await page.getByRole('button', { name: 'إرسال الحجز' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
