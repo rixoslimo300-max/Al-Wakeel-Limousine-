@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PricingRule } from '../types';
+import { isAirportLocation } from '../lib/bookingEngine';
 import {
   formatPlaceSelectionLabel,
   inferEgyptianCityLabel,
@@ -18,6 +19,7 @@ export interface PlaceAutocompleteProps {
   className: string;
   autoComplete?: string;
   autoFocus?: boolean;
+  excludeAirports?: boolean;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
@@ -33,6 +35,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   className,
   autoComplete = 'street-address',
   autoFocus = false,
+  excludeAirports = false,
   onKeyDown,
   onBlur,
 }) => {
@@ -43,6 +46,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
   const [manualConfirmed, setManualConfirmed] = useState(false);
+  const [airportBlocked, setAirportBlocked] = useState(false);
   const [clarificationQuestion, setClarificationQuestion] = useState('');
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
   const requestSequence = useRef(0);
@@ -76,12 +80,17 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       try {
         const result = await searchPlaces(cleanQuery, { signal: controller.signal });
         if (sequence !== requestSequence.current) return;
-        setFeatures(result.features.slice(0, 4));
+        const eligibleFeatures = result.features.filter((feature) => {
+          if (!excludeAirports) return true;
+          const searchableLabel = [feature.name, feature.address, feature.category].filter(Boolean).join(' ');
+          return !isAirportLocation(searchableLabel) && !/airport|aerodrome|airfield/i.test(feature.category || '');
+        });
+        setFeatures(eligibleFeatures.slice(0, 4));
         setClarificationQuestion(result.needsClarification ? (result.clarificationQuestion || 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟') : '');
         setActiveIndex(0);
         setSearchMode(result.searchMode || 'standard');
         setAttribution(result.attribution);
-        setStatus(result.features.length > 0 ? 'ready' : 'empty');
+        setStatus(eligibleFeatures.length > 0 ? 'ready' : 'empty');
       } catch (error) {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
         setFeatures([]);
@@ -117,6 +126,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const confirmManualValue = () => {
     const manualValue = query.trim();
     if (!manualValue) return;
+    if (excludeAirports && isAirportLocation(manualValue)) {
+      setAirportBlocked(true);
+      return;
+    }
     lastInputValue.current = manualValue;
     onChange(manualValue);
     onCityChange?.('');
@@ -181,6 +194,11 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         onBlur={onBlur}
         onChange={(event) => {
           const nextValue = event.target.value;
+          if (excludeAirports && isAirportLocation(nextValue)) {
+            setAirportBlocked(true);
+            return;
+          }
+          setAirportBlocked(false);
           lastInputValue.current = nextValue;
           onChange(nextValue);
           onCityChange?.('');
@@ -192,6 +210,11 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         className={className}
       />
 
+      {airportBlocked && (
+        <p className="mt-1 text-xs text-red-300" role="alert">
+          لا يجوز الحجز من مطار إلى مطار؛ اختر مدينة أو عنوانًا غير مطار في الجهة الأخرى.
+        </p>
+      )}
       {value.trim() && resolvedCity && (
         <p className="aw-place-resolved mt-1" aria-live="polite">
           <span aria-hidden="true">✓</span> تم التعرف على المدينة · {resolvedCity}
@@ -261,6 +284,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={confirmManualValue}
+              disabled={excludeAirports && isAirportLocation(query)}
               className="w-full px-3 py-2.5 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
             >
               استخدام العنوان المكتوب كما هو
