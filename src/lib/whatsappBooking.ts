@@ -407,8 +407,18 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
   if (outDate && retDate) {
     if (retDate < outDate) {
       errors.returnDate = 'تاريخ العودة يسبق الذهاب.';
-    } else if (retDate === outDate && outTime && retTime && retTime <= outTime) {
-      errors.returnTime = 'وقت العودة يجب أن يكون بعد الذهاب.';
+    } else if (
+      outTime &&
+      retTime &&
+      !isAtLeastMinutesAfter(
+        outDate,
+        outTime,
+        retDate,
+        retTime,
+        MINIMUM_RETURN_DEPARTURE_GAP_MINUTES
+      )
+    ) {
+      errors.returnTime = 'يجب أن يفصل بين موعد تحرك الذهاب وموعد تحرك العودة ساعتان على الأقل.';
     }
   }
 
