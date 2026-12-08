@@ -18,7 +18,7 @@ import {
   getMinimumBookingNoticeMinutes,
   isAtLeastMinutesFromNow,
   isAtLeastMinutesAfter,
-  MINIMUM_RETURN_DEPARTURE_GAP_MINUTES,
+  MINIMUM_RETURN_DEPARTURE_GAP_MINUTES,\n  isAirportLocation,
   shouldShowAirportFlightFields,
   shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
@@ -714,8 +714,8 @@ export function inferTripTypeFromRoute(origin: string, destination: string): Tri
   const orig = sanitizeText(origin);
   const dest = sanitizeText(destination);
 
-  if (orig.includes('مطار')) return 'استقبال من المطار';
-  if (dest.includes('مطار')) return 'توصيل إلى المطار';
+  if (isAirportLocation(orig)) return 'استقبال من المطار';
+  if (isAirportLocation(dest)) return 'توصيل إلى المطار';
   if (
     dest.includes('الساحل') ||
     dest.includes('مارينا') ||
