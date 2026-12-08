@@ -1,4 +1,5 @@
 import { SERVICE_CATEGORIES } from './bookingEngine';
+import type { DailyRentalPackage } from './bookingEngine';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from './whatsappBooking';
 
 export interface CustomerDirectoryProfileInput {
@@ -111,3 +112,46 @@ export function buildTransferBookingRecord(
   };
 }
 
+
+/**
+ * Build the existing Firestore-allowed daily-rental payload from the exact
+ * package object also used to render and compose the customer's WhatsApp request.
+ * Keep the payload additive only through fields already accepted by Firestore rules.
+ */
+export function buildDailyRentalBookingRecord(input: {
+  customerId: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  pkg: DailyRentalPackage;
+  usageDate: string;
+  startTime: string;
+  notes?: string;
+  createdAt: string;
+}) {
+  const name = input.customerName.trim();
+  const phone = input.customerPhone.trim();
+  return {
+    customerId: input.customerId,
+    customerName: name,
+    customerPhone: phone,
+    customerEmail: input.customerEmail,
+    serviceId: 'daily-rental',
+    serviceName: `تأجير يومي - ${input.pkg.titleAr}`,
+    vehicleCategoryId: 'sedan_comfort',
+    pickupLocation: 'الإسكندرية',
+    dropoffLocation: input.pkg.titleAr,
+    pickupDateTime: `${input.usageDate}T${input.startTime || '09:00'}`,
+    passengersCount: 4,
+    luggageCount: 0,
+    notes: input.notes?.trim() || '',
+    status: 'pending_review' as const,
+    estimatedPrice: input.pkg.priceEgp,
+    paymentStatus: 'unpaid' as const,
+    createdAt: input.createdAt,
+    serviceCategory: 'sedan_comfort' as const,
+    serviceCategoryLabel: input.pkg.titleAr,
+    pricingType: 'fixed' as const,
+    assignmentStatus: 'unassigned' as const,
+  };
+}
