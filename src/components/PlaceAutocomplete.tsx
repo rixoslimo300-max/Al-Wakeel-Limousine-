@@ -139,9 +139,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       <input
         id={id}
         type="text"
+        name="street-address"
         required
         autoFocus={autoFocus}
-        autoComplete={autoComplete}
+        autoComplete={autoComplete.startsWith('section-') ? autoComplete : `section-${id} ${autoComplete}`}
         role="combobox"
         aria-autocomplete="list"
         aria-expanded={showPanel}
