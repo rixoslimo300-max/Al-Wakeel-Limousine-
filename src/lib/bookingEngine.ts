@@ -1039,7 +1039,7 @@ export function buildDailyRentalWhatsAppUrl(
 
 /** Airport flight details are relevant when either end of the route is an airport. */
 export function shouldShowAirportFlightFieldsForRoute(location: string): boolean {
-  return /مطار|airport|\b(hbe|cai|spx)\b/i.test(location || '');
+  return isAirportLocation(location);
 }
 export function shouldShowAirportFlightFields(tripType: string): boolean {
   return tripType === 'استقبال من المطار';
