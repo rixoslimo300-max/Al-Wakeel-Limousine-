@@ -92,7 +92,7 @@ describe("catalogSync real-time Firestore state transitions", () => {
 
 
 describe("customer pricing authority", () => {
-  const fallback = [{ id: "approved-fallback" }] as PricingRule[];
+  const fallback = [{ id: "approved-fallback" }] as unknown as PricingRule[];
   const cachedOrUnverified = [{ id: "cached-admin-fare" }] as PricingRule[];
   const serverRules = [{ id: "server-confirmed-fare" }] as PricingRule[];
 
