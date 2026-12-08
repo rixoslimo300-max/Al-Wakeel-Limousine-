@@ -200,7 +200,7 @@ test('uses one fast primary geocoder request when the Egyptian district is found
   }
 });
 
-test('accepts the secondary approved production origin', async () => {
+test('rejects the retired alternate production origin', async () => {
   const env = createEnvironment();
   const request = new Request('https://place-search.test/places/search', {
     method: 'POST',
@@ -215,8 +215,8 @@ test('accepts the secondary approved production origin', async () => {
   globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
   try {
     const response = await worker.fetch(request, env);
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('access-control-allow-origin'), 'https://wakeel-limousine.pages.dev');
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get('access-control-allow-origin'), null);
   } finally {
     globalThis.fetch = originalFetch;
   }

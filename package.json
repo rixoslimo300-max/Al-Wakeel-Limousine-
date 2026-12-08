@@ -24,7 +24,8 @@
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs tests/placeSearchAiFunction.test.mjs && tsx --test tests/placeSearchClient.test.ts",
     "test:firebase-boundaries": "node scripts/verify-firebase-boundaries.mjs",
     "test:bundle-budget": "node scripts/verify-bundle-budget.mjs",
-    "test:gazetteer": "node --test tests/egyptGazetteerBuilder.test.mjs"
+    "test:gazetteer": "node --test tests/egyptGazetteerBuilder.test.mjs",
+    "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
