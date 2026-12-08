@@ -495,9 +495,6 @@ test('does not misrepresent outbound-only amount as aggregate estimate when retu
   assert.equal(record.estimatedPrice, 0);
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.returnPricingType, 'quote_required');
-  assert.match(message, /سعر رحلة الذهاب: 500 جنيه مصري/);
-  assert.match(message, /سعر رحلة العودة: السعر بعد مراجعة تفاصيل الرحلة/);
-  assert.match(message, /إجمالي السعر: السعر بعد مراجعة تفاصيل الرحلة/);
 });
 
 test('does not emit return-leg fields for a one-way booking', () => {
@@ -888,6 +885,9 @@ test('computed trip decision and persisted transfer record share the same quote-
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.outboundPricingType, 'fixed');
   assert.equal(record.returnPricingType, 'quote_required');
+  assert.match(message, /سعر رحلة الذهاب: 500 جنيه مصري/);
+  assert.match(message, /سعر رحلة العودة: السعر بعد مراجعة تفاصيل الرحلة/);
+  assert.match(message, /إجمالي السعر: السعر بعد مراجعة تفاصيل الرحلة/);
 });
 
 
