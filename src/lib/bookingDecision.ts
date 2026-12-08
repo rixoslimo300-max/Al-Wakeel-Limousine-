@@ -1,7 +1,6 @@
 import type { PricingRule, ServiceCategoryKey } from '../types';
+import type { CapacityEvaluationResult, TripQuoteResult } from './bookingEngine';
 import {
-  CapacityEvaluationResult,
-  TripQuoteResult,
   calculateTripQuote,
   evaluateVehicleCapacity,
   hasAdditionalJourneyStops,
@@ -103,5 +102,50 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
     pricingSource,
     requiresPriceReview: pricingState !== 'fixed',
     requiresVehicleReview: capacity.requiresAdminVehicleReview,
+  };
+}
+
+
+export interface BookingTripDecisionInput {
+  outbound: BookingLegInput;
+  returning: BookingLegInput;
+  hasReturnTrip: boolean;
+}
+
+export interface BookingTripDecision {
+  outbound: BookingLegDecision;
+  returning: BookingLegDecision;
+  totalPriceEgp: number | null;
+  requiresPriceReview: boolean;
+  requiresVehicleReview: boolean;
+}
+
+/**
+ * Resolve both legs through the same decision path and calculate a total only
+ * when every requested leg has a fixed price. A one-way trip retains a return
+ * capacity projection but marks return pricing as not applicable.
+ */
+export function evaluateBookingTrip(input: BookingTripDecisionInput): BookingTripDecision {
+  const outbound = evaluateBookingLeg(input.outbound);
+  const returning = evaluateBookingLeg({
+    ...input.returning,
+    pricingEnabled: input.hasReturnTrip,
+  });
+
+  const totalPriceEgp =
+    outbound.priceEgp !== null && (!input.hasReturnTrip || returning.priceEgp !== null)
+      ? outbound.priceEgp + (input.hasReturnTrip && returning.priceEgp !== null ? returning.priceEgp : 0)
+      : null;
+
+  return {
+    outbound,
+    returning,
+    totalPriceEgp,
+    requiresPriceReview:
+      outbound.requiresPriceReview ||
+      (input.hasReturnTrip && returning.requiresPriceReview),
+    requiresVehicleReview:
+      outbound.requiresVehicleReview ||
+      (input.hasReturnTrip && returning.requiresVehicleReview),
   };
 }
