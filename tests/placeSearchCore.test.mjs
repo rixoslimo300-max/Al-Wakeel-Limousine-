@@ -6,6 +6,9 @@ import {
   buildPlaceSearchIdentity,
   sanitizePhotonFeatures,
   getEgyptianPlaceSearchVariants,
+  normalizeForTypoSearch,
+  typoAwareTokenScore,
+  rankPlaceCandidates,
 } from '../workers/place-search/core.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
@@ -124,4 +127,22 @@ test('normalizes North Coast resort names without dropping the resort context', 
   assert.equal(variants[0], 'hacienda bay north coast egypt بوابه 2');
   assert.ok(variants.every((variant) => variant.includes('بوابه 2')));
   assert.ok(variants.some((variant) => variant.includes('هاسيندا باي')));
+});
+
+test('normalizes common Arabic orthographic variants and Arabizi forms for matching', () => {
+  assert.equal(normalizeForTypoSearch('El Ma3adi'), normalizeForTypoSearch('المعادي'));
+  assert.equal(normalizeForTypoSearch('الاسكندريه'), normalizeForTypoSearch('الإسكندرية'));
+});
+test('fuzzy token scoring tolerates one insertion, deletion, substitution and adjacent transposition', () => {
+  assert.ok(typoAwareTokenScore('smouha','smouh') > 0);
+  assert.ok(typoAwareTokenScore('alexandria','alexandira') > 0);
+  assert.ok(typoAwareTokenScore('marassi','marassi') === 1);
+  assert.ok(typoAwareTokenScore('tahrri','tahrir') > 0);
+});
+test('ranks the closest misspelled locality above unrelated candidates', () => {
+  const ranked=rankPlaceCandidates([
+    {id:'wrong',name:'Miami',address:'Miami Alexandria Egypt',city:'Alexandria',state:'Alexandria',country:'Egypt'},
+    {id:'right',name:'Smouha',address:'Smouha Alexandria Egypt',city:'Alexandria',state:'Alexandria',country:'Egypt'},
+  ],'smouhha');
+  assert.equal(ranked[0].id,'right');
 });

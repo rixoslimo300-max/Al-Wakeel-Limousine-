@@ -50,7 +50,7 @@ export async function searchPlaces(
   options: { signal?: AbortSignal; lang?: 'ar' | 'en' } = {}
 ): Promise<PlaceSearchResult> {
   const cleanQuery = query.trim();
-  if (cleanQuery.length < 3) {
+  if (cleanQuery.length < 2) {
     return { features: [], attribution: '© OpenStreetMap contributors · Photon' };
   }
 

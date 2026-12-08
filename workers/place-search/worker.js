@@ -2,6 +2,7 @@ import {
   buildPlaceSearchIdentity,
   getEgyptianPlaceSearchVariants,
   normalizeSearchText,
+  rankPlaceCandidates,
   sanitizePhotonFeatures,
 } from './core.js';
 
@@ -275,29 +276,7 @@ export class SearchCoordinator {
         };
       }
 
-      const queryText = normalizeSearchText(searchText);
-      const queryTokens = queryText.split(' ').filter((token) => token.length > 1);
-      const features = [...merged.values()]
-        .map((feature, index) => {
-          const name = normalizeSearchText(feature.name);
-          const address = normalizeSearchText(feature.address);
-          const locality = normalizeSearchText(`${feature.city} ${feature.state}`);
-          const allEvidence = `${name} ${address} ${locality}`;
-          const nameMatches = queryTokens.filter((token) => name.includes(token)).length;
-          const addressMatches = queryTokens.filter((token) => address.includes(token)).length;
-          const localityMatches = queryTokens.filter((token) => locality.includes(token)).length;
-          const total = Math.max(1, queryTokens.length);
-          const exactName = name && (name === queryText || queryText.includes(name)) ? 3 : 0;
-          const score = exactName
-            + (nameMatches / total) * 5
-            + (addressMatches / total) * 2
-            + (localityMatches / total)
-            + (allEvidence.includes(queryText) ? 2 : 0);
-          return { feature, index, score };
-        })
-        .sort((a, b) => b.score - a.score || a.index - b.index)
-        .slice(0, 8)
-        .map(({ feature }) => feature);
+      const features = rankPlaceCandidates([...merged.values()], searchText).slice(0,8);
 
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
       const expiresAt = now + ttl * 1000;
