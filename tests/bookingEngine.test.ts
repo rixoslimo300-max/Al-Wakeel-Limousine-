@@ -18,6 +18,21 @@ test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specifi
   assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'سموحة', 'DBB'), 240);
 });
 
+test('Alamein routes remain quote-only until an approved fare is configured', () => {
+  const quote = calculateTripQuote({
+    origin: 'الإسكندرية',
+    destination: 'مطار العلمين الدولي (DBB)',
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: 'sedan_comfort',
+    pricingRules: [],
+  });
+  assert.equal(quote.valid, true);
+  assert.equal(quote.requiresCustomQuote, true);
+  assert.equal(quote.fixedPrice, null);
+  assert.equal(quote.quoteReason, 'unlisted_route');
+});
+
 test('booking notice windows enforce two hours normally and four hours for every airport leg', () => {
   const now = new Date(2026, 11, 8, 10, 0, 0);
   assert.equal(isAtLeastMinutesFromNow('2026-12-08', '12:00', 120, now), true);
