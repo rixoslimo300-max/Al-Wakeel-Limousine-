@@ -336,8 +336,7 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
 
   if (pickup && dropoff && normalizeLocationKey(pickup) === normalizeLocationKey(dropoff)) {
     errors.dropoffLocation = 'الوجهة مطابقة لنقطة التحرك.';
-  }
-  else if (pickup && dropoff && isAirportToAirportRoute(pickup, dropoff)) {
+  } else if (pickup && dropoff && isAirportToAirportRoute(pickup, dropoff)) {
     errors.dropoffLocation = 'لا يمكن حجز انتقال مباشر من مطار إلى مطار عبر الاستمارة.';
   }
 
@@ -426,8 +425,7 @@ export function validateReturnSection(data: WhatsAppBookingFormData): BookingVal
     normalizeLocationKey(retPickup) === normalizeLocationKey(retDropoff)
   ) {
     errors.returnDropoffLocation = 'الوجهة مطابقة لنقطة التحرك في العودة.';
-  }
-  else if (retPickup && retDropoff && isAirportToAirportRoute(retPickup, retDropoff)) {
+  } else if (retPickup && retDropoff && isAirportToAirportRoute(retPickup, retDropoff)) {
     errors.returnDropoffLocation = 'لا يمكن حجز انتقال مباشر من مطار إلى مطار في رحلة العودة.';
   }
 
