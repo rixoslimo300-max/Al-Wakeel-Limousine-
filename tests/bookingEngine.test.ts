@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
+import { evaluateBookingLeg } from '../src/lib/bookingDecision.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { computeBookingPricingSummary } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -601,4 +603,110 @@ test('strictly validates real calendar dates and 24-hour times', () => {
   assert.equal(isValidTimeInput('23:59'), true);
   assert.equal(isValidTimeInput('12:99'), false);
   assert.equal(isValidTimeInput('24:00'), false);
+});
+
+
+test('booking-leg decision reports fixed live-catalog pricing with explicit provenance', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'fixed');
+  assert.equal(decision.priceEgp, 500);
+  assert.equal(decision.pricingSource, 'live_catalog');
+  assert.equal(decision.requiresPriceReview, false);
+});
+
+test('booking-leg decision labels the approved fallback separately from live catalog pricing', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules: [],
+  });
+
+  assert.equal(decision.pricingState, 'fixed');
+  assert.equal(decision.priceEgp, 850);
+  assert.equal(decision.pricingSource, 'approved_code_fallback');
+});
+
+test('booking-leg decision never turns an unconfigured category or extra stops into a fixed fare', () => {
+  const unconfigured = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 3,
+    luggageCount: 5,
+    preferredCategory: 'mini_van',
+    pricingRules,
+  });
+  assert.equal(unconfigured.pricingState, 'quote_required');
+  assert.equal(unconfigured.priceEgp, null);
+  assert.equal(unconfigured.pricingSource, null);
+
+  const extraStops = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'مطار برج العرب الدولي',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+    additionalStops: ['سموحة'],
+  });
+  assert.equal(extraStops.quote?.fixedPrice, 500);
+  assert.equal(extraStops.pricingState, 'quote_required');
+  assert.equal(extraStops.priceEgp, null);
+  assert.equal(extraStops.pricingSource, null);
+});
+
+test('booking-leg decision distinguishes invalid routes from quote-required routes', () => {
+  const decision = evaluateBookingLeg({
+    origin: 'الإسكندرية',
+    destination: 'الإسكندرية',
+    passengersCount: 2,
+    luggageCount: 1,
+    preferredCategory: 'sedan_comfort',
+    pricingRules,
+  });
+
+  assert.equal(decision.pricingState, 'invalid');
+  assert.equal(decision.priceEgp, null);
+  assert.equal(decision.pricingSource, null);
+});
+
+test('booking summary resolves return leg independently and exposes each leg price provenance', () => {
+  const form = baseTransferForm();
+  form.returnUseDifferentCategory = true;
+  form.returnServiceCategory = 'suv_premium';
+  const rules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+
+  const summary = computeBookingPricingSummary(form, rules);
+  assert.equal(summary.outboundPriceEgp, 500);
+  assert.equal(summary.returnPriceEgp, 1100);
+  assert.equal(summary.totalPriceEgp, 1600);
+  assert.equal(summary.outboundPricingState, 'fixed');
+  assert.equal(summary.returnPricingState, 'fixed');
+  assert.equal(summary.outboundPricingSource, 'live_catalog');
+  assert.equal(summary.returnPricingSource, 'live_catalog');
+});
+
+test('one-way booking summary marks return pricing as not applicable', () => {
+  const form = baseTransferForm();
+  form.hasReturnTrip = false;
+
+  const summary = computeBookingPricingSummary(form, pricingRules);
+  assert.equal(summary.outboundPriceEgp, 500);
+  assert.equal(summary.totalPriceEgp, 500);
+  assert.equal(summary.returnQuote, null);
+  assert.equal(summary.returnPricingState, 'not_applicable');
+  assert.equal(summary.returnPricingSource, null);
 });
