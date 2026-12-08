@@ -28,7 +28,7 @@ The resolver returns:
 - Firestore pricing documents and cached pricing entries are parsed from `unknown` before they enter the typed catalog.
 - Documents without a stable ID and explicit route endpoints are ignored.
 - Category fares must be finite positive numbers; malformed, string, zero, or negative values become `null` and therefore cannot become a fixed fare.
-- Missing active/bidirectional flags retain the current compatibility defaults; explicit booleans are preserved.
+- A missing active flag defaults to active for compatibility; a malformed provided active flag fails closed. Bidirectional is enabled only by the literal boolean `true`.
 - If a cache contains no usable structured pricing rules, the existing approved initial fallback remains available, matching the previous catalog fallback behavior.
 
 ## Compatibility guarantees
