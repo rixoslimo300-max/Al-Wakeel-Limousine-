@@ -41,7 +41,7 @@ assert.match(html, /rel=["']manifest["']/, 'Production HTML must link the genera
 assert.match(html, /name=["']theme-color["']/, 'Production HTML must define the browser theme color');
 
 // Verify the startup splash implementation and its media remain completely absent.
-assert.doesNotMatch(html, /aw-startup-splash|aw-splash-video|splash-reveal\\.mp4/, 'Splash overlay/video markup must remain removed');
+assert.doesNotMatch(html, /aw-startup-splash|aw-splash-video|splash-reveal\.mp4/, 'Splash overlay/video markup must remain removed');
 
 for (const obsoletePattern of [
   /aw-startup-content/,
