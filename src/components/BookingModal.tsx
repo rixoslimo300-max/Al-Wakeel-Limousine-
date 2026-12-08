@@ -1233,7 +1233,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <UserIcon className="absolute right-3.5 top-3.5 w-4 h-4 text-[#9A9A96] pointer-events-none" />
                     <input
                       id="daily-name"
+                      name="name"
                       type="text"
+                      autoComplete="name"
                       placeholder="الاسم الكامل"
                       value={dailyName}
                       onChange={(e) => {
@@ -1258,7 +1260,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <Phone className="absolute right-3.5 top-3.5 w-4 h-4 text-[#9A9A96] pointer-events-none" />
                     <input
                       id="daily-phone"
+                      name="tel"
                       type="tel"
+                      autoComplete="tel"
+                      inputMode="tel"
                       dir="ltr"
                       placeholder="+20 10..."
                       value={dailyPhone}
@@ -2406,6 +2411,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <UserIcon className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-fullname"
+                          name="name"
                           autoFocus={!formData.fullName.trim()}
                           type="text"
                           required
@@ -2438,6 +2444,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <Phone className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-phone"
+                          name="tel"
                           autoFocus={Boolean(formData.fullName.trim()) && !formData.phone.trim()}
                           type="tel"
                           dir="ltr"
