@@ -23,6 +23,14 @@ The resolver returns:
 
 `provided_rules` deliberately does not claim that data is live or fresh. The current UI receives pricing rules from cached, initial, and Firestore-backed catalog paths; those origins are not yet represented as metadata at the booking boundary. Freshness and offline/stale policy remain a catalog-layer concern.
 
+## Runtime data boundary
+
+- Firestore pricing documents and cached pricing entries are parsed from `unknown` before they enter the typed catalog.
+- Documents without a stable ID and explicit route endpoints are ignored.
+- Category fares must be finite positive numbers; malformed, string, zero, or negative values become `null` and therefore cannot become a fixed fare.
+- Missing active/bidirectional flags retain the current compatibility defaults; explicit booleans are preserved.
+- If a cache contains no usable structured pricing rules, the existing approved initial fallback remains available, matching the previous catalog fallback behavior.
+
 ## Compatibility guarantees
 
 - Existing `computeBookingPricingSummary` output fields and current pricing behavior are retained.
@@ -49,5 +57,5 @@ The resolver returns:
 
 - Extend the same decision contract to all persisted booking creation paths, including daily rental, without changing its approved package prices.
 - Validate that review display, WhatsApp message, and persisted transfer record consume the same computed leg decisions.
-- Add runtime parsing for untrusted catalog/Firestore pricing records before the decision engine accepts them.
-- Complete edge-case and integration regression coverage before closing this phase.
+- Define and test catalog freshness, cache-age, and stale/offline pricing behavior; the new source label intentionally does not claim freshness.
+- Complete review/message/persisted-payload parity, daily-rental alignment, and end-to-end regression coverage before closing this phase.
