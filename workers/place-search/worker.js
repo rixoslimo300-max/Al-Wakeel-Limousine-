@@ -378,7 +378,17 @@ export class SearchCoordinator {
       for (const [indexKey, targetKey] of entries) {
         const timestamp = Number(indexKey.slice(prefix.length).split(':', 1)[0]);
         if (!Number.isFinite(timestamp) || timestamp > now) break;
-        keysToDelete.push(indexKey, targetKey);
+        if (prefix === 'verified-place-expiry:') {
+          const current = await this.ctx.storage.get(targetKey);
+          // A newer verification for the same Place ID must not be removed by
+          // an older expiry index entry.
+          if (current?.expiryKey === indexKey && current.expiresAt <= now) {
+            keysToDelete.push(targetKey);
+          }
+          keysToDelete.push(indexKey);
+        } else {
+          keysToDelete.push(indexKey, targetKey);
+        }
       }
 
       if (keysToDelete.length > 0) {
