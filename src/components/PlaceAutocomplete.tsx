@@ -61,7 +61,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
   useEffect(() => {
     const cleanQuery = query.trim();
-    if (cleanQuery.length < 3) {
+    if (cleanQuery.length < 2) {
       setFeatures([]);
       setStatus('idle');
       return;
@@ -92,7 +92,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         );
         setStatus('error');
       }
-    }, 260);
+    }, cleanQuery.length < 4 ? 320 : 190);
 
     return () => {
       window.clearTimeout(timeoutId);
