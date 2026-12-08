@@ -112,11 +112,16 @@ function readCatalogCache(): CatalogCache | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CatalogCache> & { pricingRules?: unknown };
     const pricingRules = parsePricingRules(parsed.pricingRules);
-    if (!Array.isArray(parsed.services) || !parsed.services.length || !pricingRules.length) return null;
+    if (
+      !Array.isArray(parsed.services) ||
+      !parsed.services.length ||
+      !Array.isArray(parsed.pricingRules) ||
+      !parsed.pricingRules.length
+    ) return null;
     return {
       services: parsed.services,
       vehicles: Array.isArray(parsed.vehicles) ? parsed.vehicles : [],
-      pricingRules,
+      pricingRules: pricingRules.length ? pricingRules : initialPricingRules,
       timestamp: typeof parsed.timestamp === 'number' ? parsed.timestamp : 0,
     };
   } catch {
