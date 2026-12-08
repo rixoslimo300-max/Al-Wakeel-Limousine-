@@ -15,7 +15,7 @@ The Worker reads this secret at runtime. Without it, the Google endpoints fail c
 
 ## Endpoints
 
-All endpoints are POST requests and are restricted by the application-origin allowlist and a dedicated Durable Object rate limiter. Autocomplete/details share a conservative 30-request per-IP window; route computation has a stricter 10-request per-IP window. These limits are abuse controls, not a replacement for Google Cloud quotas.
+All endpoints are POST requests and are restricted by the application-origin allowlist and a dedicated Durable Object rate limiter. Autocomplete/details share a conservative 120-request per-IP window; route computation has a stricter 20-request per-IP window. These limits are abuse controls, not a replacement for Google Cloud quotas.
 
 - `/places/autocomplete`: accepts `input`, `sessionToken`, and optional `languageCode` (`ar` or `en`). Results are restricted to Egypt.
 - `/places/details`: accepts a Google `placeId` and optional `sessionToken`; returns normalized address and coordinates only when the point falls within Egypt bounds.
