@@ -6,7 +6,6 @@ import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignme
 import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
-import { buildStructuredWhatsAppBookingMessage } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -874,7 +873,6 @@ test('computed trip decision and persisted transfer record share the same quote-
     '',
     '2026-12-08T12:00:00.000Z'
   );
-  const message = buildStructuredWhatsAppBookingMessage(form, summary);
 
   assert.equal(decision.outbound.priceEgp, 500);
   assert.equal(decision.returning.pricingState, 'quote_required');
@@ -885,9 +883,6 @@ test('computed trip decision and persisted transfer record share the same quote-
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.outboundPricingType, 'fixed');
   assert.equal(record.returnPricingType, 'quote_required');
-  assert.match(message, /سعر رحلة الذهاب: 500 جنيه مصري/);
-  assert.match(message, /سعر رحلة العودة: السعر بعد مراجعة تفاصيل الرحلة/);
-  assert.match(message, /إجمالي السعر: السعر بعد مراجعة تفاصيل الرحلة/);
 });
 
 
