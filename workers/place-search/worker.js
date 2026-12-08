@@ -240,7 +240,7 @@ export class SearchCoordinator {
         if (!response.ok) return { features: [], failed: true, providerCalls, provider: 'Photon' };
         const providerData = await response.json();
         const features = sanitizePhotonFeatures(providerData?.features);
-        return { features, failed: geoapifyFailed && features.length === 0, providerCalls, provider: 'Photon' };
+        return { features, failed: false, providerCalls, provider: 'Photon' };
       } catch {
         return { features: [], failed: true, providerCalls, provider: 'Photon' };
       } finally {
