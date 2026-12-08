@@ -39,8 +39,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.locator('#bk-passengers')).toBeVisible();
   await page.locator('#bk-passengers').fill('2');
   await page.locator('#bk-luggage').fill('1');
-  await page.getByRole('button', { name: 'متابعة إلى بيانات العميل' }).click();
-
+  // Completing the last required capacity field advances directly to customer details.
   await expect(page.locator('#bk-fullname')).toBeVisible();
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
