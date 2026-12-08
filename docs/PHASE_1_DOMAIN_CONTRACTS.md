@@ -54,8 +54,8 @@ This document records the current authority and migration constraints. It does n
 - [x] TypeScript is declared directly because the repository's lint command invokes `tsc --noEmit`.
 - [x] Bun workspace identity matches the package name.
 - [x] Existing CI checks pass for the phase-1 toolchain change.
-- [ ] The source-of-truth inventory is reviewed and accepted.
-- [ ] No runtime behavior or production data is changed by this baseline document.
+- [x] The source-of-truth inventory is reviewed and accepted.
+- [x] No runtime behavior or production data is changed by this baseline document.
 
 ## Explicitly out of scope for this phase
 
