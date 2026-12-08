@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
-import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';\nimport { inferTripTypeFromRoute } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -30,6 +30,11 @@ test('return departure must be at least two hours after outbound departure', () 
   assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '11:59', 120), false);
   assert.equal(isAtLeastMinutesAfter('2026-12-08', '23:00', '2026-12-09', '01:00', 120), true);
   assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '09:59', 120), false);
+});
+
+test('Alamein airport route inference recognizes DBB even when the text contains no Arabic airport word', () => {
+  assert.equal(inferTripTypeFromRoute('DBB', 'الإسكندرية'), 'استقبال من المطار');
+  assert.equal(inferTripTypeFromRoute('الإسكندرية', 'El Alamein International Airport'), 'توصيل إلى المطار');
 });
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
