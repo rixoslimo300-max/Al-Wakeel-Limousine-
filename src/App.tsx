@@ -1,4 +1,4 @@
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { PushForegroundListener, PushNotificationControl } from './components/PushNotificationControl';
 import { Hero } from './components/Hero';
