@@ -29,7 +29,83 @@ const PLACE_SEARCH_ENDPOINT =
     : '/api/places/search');
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
+const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v1';
+const PERSISTENT_CACHE_STORE = 'results';
+const PERSISTENT_CACHE_MAX_ENTRIES = 150;
+const PERSISTENT_POSITIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const PERSISTENT_NEGATIVE_TTL_MS = 6 * 60 * 60 * 1000;
 const resultCache = new Map<string, { expiresAt: number; result: PlaceSearchResult }>();
+
+type PersistentCacheEntry = { key: string; storedAt: number; expiresAt: number; result: PlaceSearchResult };
+let persistentDbPromise: Promise<IDBDatabase | null> | null = null;
+
+function openPersistentCache(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (!persistentDbPromise) {
+    persistentDbPromise = new Promise((resolve) => {
+      try {
+        const request = indexedDB.open(PERSISTENT_CACHE_DB, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(PERSISTENT_CACHE_STORE)) {
+            const store = db.createObjectStore(PERSISTENT_CACHE_STORE, { keyPath: 'key' });
+            store.createIndex('storedAt', 'storedAt');
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = request.onblocked = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+  return persistentDbPromise;
+}
+
+async function readPersistentCache(key: string): Promise<PersistentCacheEntry | null> {
+  const db = await openPersistentCache();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const request = db.transaction(PERSISTENT_CACHE_STORE, 'readonly')
+        .objectStore(PERSISTENT_CACHE_STORE).get(key);
+      request.onsuccess = () => {
+        const entry = request.result as PersistentCacheEntry | undefined;
+        resolve(entry && entry.expiresAt > Date.now() ? entry : null);
+      };
+      request.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+
+async function writePersistentCache(key: string, result: PlaceSearchResult): Promise<void> {
+  const db = await openPersistentCache();
+  if (!db) return;
+  const now = Date.now();
+  const ttl = result.features.length ? PERSISTENT_POSITIVE_TTL_MS : PERSISTENT_NEGATIVE_TTL_MS;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(PERSISTENT_CACHE_STORE, 'readwrite');
+      const store = tx.objectStore(PERSISTENT_CACHE_STORE);
+      store.put({ key, storedAt: now, expiresAt: now + ttl, result } satisfies PersistentCacheEntry);
+      const count = store.count();
+      count.onsuccess = () => {
+        const excess = count.result - PERSISTENT_CACHE_MAX_ENTRIES;
+        if (excess <= 0) return;
+        const cursor = store.index('storedAt').openCursor();
+        let removed = 0;
+        cursor.onsuccess = () => {
+          const current = cursor.result;
+          if (!current || removed >= excess) return;
+          current.delete();
+          removed += 1;
+          current.continue();
+        };
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = () => resolve();
+    } catch { resolve(); }
+  });
+}
 
 function normalizePlaceText(value: string): string {
   return String(value ?? '')
@@ -58,9 +134,24 @@ export async function searchPlaces(
   const cacheKey = `${lang}:${normalizePlaceText(cleanQuery)}`;
   const cached = resultCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
+    // Refresh insertion order so the bounded Map behaves as an LRU.
+    resultCache.delete(cacheKey);
+    resultCache.set(cacheKey, cached);
     return { ...cached.result, cacheHit: true, providerCalls: 0 };
   }
   if (cached) resultCache.delete(cacheKey);
+
+  const persistent = await readPersistentCache(cacheKey);
+  if (persistent) {
+    const result = { ...persistent.result, cacheHit: true, providerCalls: 0 };
+    resultCache.set(cacheKey, { expiresAt: Math.min(persistent.expiresAt, Date.now() + CLIENT_CACHE_TTL_MS), result });
+    while (resultCache.size > CLIENT_CACHE_MAX_ENTRIES) {
+      const oldestKey = resultCache.keys().next().value;
+      if (!oldestKey) break;
+      resultCache.delete(oldestKey);
+    }
+    return result;
+  }
 
   const response = await fetch(PLACE_SEARCH_ENDPOINT, {
     method: 'POST',
@@ -94,6 +185,8 @@ export async function searchPlaces(
   };
 
   resultCache.set(cacheKey, { expiresAt: Date.now() + CLIENT_CACHE_TTL_MS, result });
+  // IndexedDB survives reloads; failure/quota/private-mode is deliberately non-fatal.
+  void writePersistentCache(cacheKey, result);
   while (resultCache.size > CLIENT_CACHE_MAX_ENTRIES) {
     const oldestKey = resultCache.keys().next().value;
     if (!oldestKey) break;
@@ -283,4 +376,5 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
 
 export function clearPlaceSearchCacheForTests(): void {
   resultCache.clear();
+  persistentDbPromise = null;
 }
