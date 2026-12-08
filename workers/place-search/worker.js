@@ -88,6 +88,35 @@ export class SearchCoordinator {
         'retry-after': String(result.retryAfterSeconds),
       });
     }
+    if (url.pathname === '/verify-place') {
+      const placeId = typeof payload?.placeId === 'string' ? payload.placeId.trim().slice(0, 256) : '';
+      const latitude = Number(payload?.latitude);
+      const longitude = Number(payload?.longitude);
+      const countryCode = payload?.countryCode;
+      if (!placeId || countryCode !== 'EG' || !Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
+        return json({ error: 'invalid_verified_place' }, 400);
+      }
+      const now = Date.now();
+      const expiresAt = now + 24 * 60 * 60 * 1000;
+      const storageKey = `verified-place:${placeId}`;
+      const expiryKey = expiryIndexKey('verified-place-expiry:', expiresAt, await sha256Hex(placeId));
+      await this.ctx.storage.put(storageKey, { countryCode: 'EG', latitude, longitude, expiresAt, expiryKey });
+      await this.ctx.storage.put(expiryKey, storageKey);
+      return json({ verified: true, expiresAt });
+    }
+    if (url.pathname === '/check-verified-place') {
+      const placeIds = Array.isArray(payload?.placeIds) ? payload.placeIds : [];
+      if (!placeIds.length || placeIds.length > 5 || placeIds.some((id) => typeof id !== 'string' || !id.trim() || id.length > 256)) {
+        return json({ error: 'invalid_place_ids' }, 400);
+      }
+      const verified = [];
+      for (const placeId of placeIds) {
+        const stored = await this.ctx.storage.get(`verified-place:${placeId.trim()}`);
+        verified.push(Boolean(stored && stored.expiresAt > Date.now() && stored.countryCode === 'EG'));
+      }
+      return json({ verified: verified.every(Boolean), places: verified });
+    }
     if (typeof cacheKey !== 'string' || typeof query !== 'string') {
       return json({ error: 'invalid_search_payload' }, 400);
     }
@@ -339,7 +368,7 @@ export class SearchCoordinator {
     const now = Date.now();
     let needsQuickRetry = false;
 
-    for (const prefix of ['place-expiry:', 'rate-expiry:']) {
+    for (const prefix of ['place-expiry:', 'rate-expiry:', 'verified-place-expiry:']) {
       const entries = await this.ctx.storage.list({
         prefix,
         limit: CLEANUP_BATCH_SIZE,
@@ -419,9 +448,42 @@ export default {
       try {
         const { handleGooglePlacesAutocomplete, handleGooglePlaceDetails, handleGoogleComputeRoute } =
           await import('./googleMaps.js');
-        if (url.pathname === '/places/autocomplete') result = await handleGooglePlacesAutocomplete(request, env);
-        else if (url.pathname === '/places/details') result = await handleGooglePlaceDetails(request, env);
-        else result = await handleGoogleComputeRoute(request, env);
+        if (url.pathname === '/places/autocomplete') {
+          result = await handleGooglePlacesAutocomplete(request, env);
+        } else if (url.pathname === '/places/details') {
+          result = await handleGooglePlaceDetails(request, env);
+          if (result.ok) {
+            const selected = await result.clone().json();
+            const verification = await coordinator.fetch('https://coordinator/verify-place', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                placeId: selected.feature?.placeId,
+                latitude: selected.feature?.latitude,
+                longitude: selected.feature?.longitude,
+                countryCode: selected.feature?.country === 'مصر' ? 'EG' : '',
+              }),
+            });
+            if (!verification.ok) return json({ error: 'place_verification_unavailable' }, 503, cors);
+          }
+        } else {
+          const routeBody = await request.clone().json();
+          const placeIds = [
+            routeBody?.originPlaceId,
+            routeBody?.destinationPlaceId,
+            ...(Array.isArray(routeBody?.intermediatePlaceIds) ? routeBody.intermediatePlaceIds : []),
+          ];
+          const verification = await coordinator.fetch('https://coordinator/check-verified-place', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ placeIds }),
+          });
+          const verificationResult = await verification.json();
+          if (!verification.ok || verificationResult.verified !== true) {
+            return json({ error: 'route_requires_previously_verified_egypt_places' }, 422, cors);
+          }
+          result = await handleGoogleComputeRoute(request, env);
+        }
       } catch (error) {
         console.error('google_maps_provider_error', error instanceof Error ? error.name : 'unknown');
         return json({ error: 'google_provider_unavailable' }, 503, cors);
