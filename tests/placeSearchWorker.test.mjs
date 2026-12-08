@@ -243,7 +243,7 @@ test('uses Geoapify Egypt autocomplete when the secret is configured and normali
         },
         geometry: { coordinates: [29.94, 31.21] },
       }],
-    }), { status: 200, headers: { 'content-type': ' application/geo+json' } });
+    }), { status: 200, headers: { 'content-type': 'application/geo+json' } });
   };
 
   try {
