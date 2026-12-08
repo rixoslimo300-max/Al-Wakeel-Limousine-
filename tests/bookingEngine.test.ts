@@ -831,3 +831,56 @@ test('pricing-rule parser converts malformed fares to quote-required null values
   assert.equal(parsed.isActive, false);
   assert.equal(parsed.bidirectional, false);
 });
+
+
+test('computed trip decision and persisted transfer record share the same quote-safe leg amounts', () => {
+  const form = baseTransferForm();
+  const rules = [pricingRules[0]];
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: form.pickupLocation,
+      destination: form.dropoffLocation,
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: form.returnPickupLocation,
+      destination: form.returnDropoffLocation,
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: null,
+      pricingRules: rules,
+    },
+  });
+
+  const summary = {
+    passengersCount: 2,
+    luggageCount: 1,
+    outboundAllocation: decision.outbound.capacity.allocation,
+    returnAllocation: decision.returning.capacity.allocation,
+    outboundPriceEgp: decision.outbound.priceEgp,
+    returnPriceEgp: decision.returning.priceEgp,
+    totalPriceEgp: decision.totalPriceEgp,
+  } as unknown as ComputedBookingPricingSummary;
+  const record = buildTransferBookingRecord(
+    form,
+    summary,
+    'customer-uid',
+    '',
+    '2026-12-08T12:00:00.000Z'
+  );
+
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.returning.pricingState, 'quote_required');
+  assert.equal(decision.totalPriceEgp, null);
+  assert.equal(record.outboundPrice, decision.outbound.priceEgp);
+  assert.equal(record.returnPrice, decision.returning.priceEgp);
+  assert.equal(record.estimatedPrice, 0);
+  assert.equal(record.pricingType, 'quote_required');
+  assert.equal(record.outboundPricingType, 'fixed');
+  assert.equal(record.returnPricingType, 'quote_required');
+});
