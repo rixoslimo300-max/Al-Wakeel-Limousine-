@@ -358,7 +358,7 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     !isAtLeastMinutesFromNow(
       tripDateVal,
       tripTimeVal,
-      getMinimumBookingNoticeMinutes(pickup, dropoff)
+      getMinimumBookingNoticeMinutes(pickup, dropoff, ...(data.additionalStops || []))
     )
   ) {
     const requiredHours = getMinimumBookingNoticeMinutes(pickup, dropoff) / 60;
