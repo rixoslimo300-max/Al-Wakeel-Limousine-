@@ -2,9 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput } from '../src/lib/bookingEngine.ts';
+import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
+
+
+test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specific booking rules', () => {
+  assert.equal(normalizeLocationKey('مطار العلمين الدولي (DBB)'), 'el-alamein-airport');
+  assert.equal(normalizeLocationKey('DBB'), 'el-alamein-airport');
+  assert.equal(normalizeLocationKey('HEAL'), 'el-alamein-airport');
+  assert.equal(isAirportLocation('مطار العلمين الدولي (DBB)'), true);
+  assert.equal(shouldShowAirportFlightFieldsForRoute('DBB'), true);
+  assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'DBB'), 240);
+  assert.equal(getMinimumBookingNoticeMinutes('سموحة', 'سيدي جابر'), 120);
+});
+
+test('booking notice windows enforce two hours normally and four hours for every airport leg', () => {
+  const now = new Date(2026, 11, 8, 10, 0, 0);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '12:00', 120, now), true);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '11:59', 120, now), false);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '14:00', 240, now), true);
+  assert.equal(isAtLeastMinutesFromNow('2026-12-08', '13:59', 240, now), false);
+});
+
+test('return departure must be at least two hours after outbound departure', () => {
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '12:00', 120), true);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '11:59', 120), false);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '23:00', '2026-12-09', '01:00', 120), true);
+  assert.equal(isAtLeastMinutesAfter('2026-12-08', '10:00', '2026-12-08', '09:59', 120), false);
+});
 
 test('creates a directory profile for customers who book with anonymous sessions', () => {
   const profile = buildCustomerDirectoryProfile({
