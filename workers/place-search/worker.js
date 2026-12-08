@@ -168,6 +168,13 @@ export class SearchCoordinator {
     const merged = new Map();
     let providerCalls = 0;
     let failedCalls = 0;
+    const providerMetrics = { geoapify: 0, photon: 0, failed: 0, variants: variants.length };
+    const metricStart = Date.now();
+    const emitSearchMetric = (outcome) => console.log(JSON.stringify({
+      event: 'place_search_metric', outcome, providerCalls, failedCalls, providerMetrics,
+      elapsedMs: Date.now() - metricStart, queryLength: normalizedQuery.length,
+      hasCityContext: Boolean(normalizedCity),
+    }));
 
     const fetchVariant = async (variant) => {
       let providerCalls = 0;
@@ -184,6 +191,7 @@ export class SearchCoordinator {
         const timeout = setTimeout(() => controller.abort(), 3500);
         try {
           providerCalls += 1;
+          providerMetrics.geoapify += 1;
           const response = await fetch(geoUrl, {
             headers: { accept: 'application/geo+json, application/json' },
             signal: controller.signal,
@@ -229,6 +237,7 @@ export class SearchCoordinator {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 3500);
       try {
+        providerMetrics.photon += 1;
         const response = await fetch(providerUrl, {
           method: 'GET',
           headers: {
@@ -238,11 +247,12 @@ export class SearchCoordinator {
           signal: controller.signal,
         });
         providerCalls += 1;
-        if (!response.ok) return { features: [], failed: true, providerCalls, provider: 'Photon' };
+        if (!response.ok) { providerMetrics.failed += 1; return { features: [], failed: true, providerCalls, provider: 'Photon' };
         const providerData = await response.json();
         const features = sanitizePhotonFeatures(providerData?.features);
         return { features, failed: false, providerCalls, provider: 'Photon' };
       } catch {
+        providerMetrics.failed += 1;
         return { features: [], failed: true, providerCalls, provider: 'Photon' };
       } finally {
         clearTimeout(timeout);
@@ -270,6 +280,7 @@ export class SearchCoordinator {
       }
 
       if (merged.size === 0 && failedCalls === providerCalls) {
+        emitSearchMetric('provider_failure');
         return {
           status: 503,
           body: { error: 'place_provider_unavailable' },
@@ -277,6 +288,7 @@ export class SearchCoordinator {
       }
 
       const features = rankPlaceCandidates([...merged.values()], searchText).slice(0,8);
+      emitSearchMetric(features.length ? 'success' : 'no_results');
 
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
       const expiresAt = now + ttl * 1000;
