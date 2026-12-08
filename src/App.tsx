@@ -288,10 +288,8 @@ export default function App() {
       settleAllInitial();
       setPricingAuthority('fallback');
     };
-    const handleOnline = () => setPricingAuthority('verifying');
     if (typeof window !== 'undefined') {
       window.addEventListener('offline', handleOffline);
-      window.addEventListener('online', handleOnline);
     }
 
     const recordSliceSnapshot = (
@@ -490,7 +488,6 @@ export default function App() {
       window.clearTimeout(initialSafetyTimer);
       if (typeof window !== 'undefined') {
         window.removeEventListener('offline', handleOffline);
-        window.removeEventListener('online', handleOnline);
       }
       (Object.keys(refreshTimers) as CatalogSliceKey[]).forEach((key) => {
         if (refreshTimers[key]) window.clearTimeout(refreshTimers[key]);
