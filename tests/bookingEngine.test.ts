@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey } from '../src/lib/bookingEngine.ts';
-import { evaluateBookingLeg } from '../src/lib/bookingDecision.ts';
+import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
 import { buildCustomerDirectoryProfile, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
-import { computeBookingPricingSummary } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 
@@ -680,33 +679,96 @@ test('booking-leg decision distinguishes invalid routes from quote-required rout
   assert.equal(decision.pricingSource, null);
 });
 
-test('booking summary resolves return leg independently and exposes each leg price provenance', () => {
-  const form = baseTransferForm();
-  form.returnUseDifferentCategory = true;
-  form.returnServiceCategory = 'suv_premium';
+test('trip decision resolves return route and category independently and aggregates only fixed fares', () => {
   const rules = pricingRules.map((rule) => ({
     ...rule,
     suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
   }));
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: 'مطار برج العرب الدولي',
+      destination: 'الإسكندرية',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'suv_premium',
+      pricingRules: rules,
+    },
+  });
 
-  const summary = computeBookingPricingSummary(form, rules);
-  assert.equal(summary.outboundPriceEgp, 500);
-  assert.equal(summary.returnPriceEgp, 1100);
-  assert.equal(summary.totalPriceEgp, 1600);
-  assert.equal(summary.outboundPricingState, 'fixed');
-  assert.equal(summary.returnPricingState, 'fixed');
-  assert.equal(summary.outboundPricingSource, 'provided_rules');
-  assert.equal(summary.returnPricingSource, 'provided_rules');
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.returning.priceEgp, 1100);
+  assert.equal(decision.totalPriceEgp, 1600);
+  assert.equal(decision.outbound.pricingState, 'fixed');
+  assert.equal(decision.returning.pricingState, 'fixed');
+  assert.equal(decision.outbound.pricingSource, 'provided_rules');
+  assert.equal(decision.returning.pricingSource, 'provided_rules');
 });
 
-test('one-way booking summary marks return pricing as not applicable', () => {
-  const form = baseTransferForm();
-  form.hasReturnTrip = false;
+test('return leg inherits the resolved outbound category, not an ineligible raw preference', () => {
+  const rules = pricingRules.map((rule) => ({
+    ...rule,
+    suvPrice: rule.origin === 'مطار برج العرب الدولي' ? 1100 : 900,
+  }));
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: true,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 4,
+      luggageCount: 2,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+    returning: {
+      origin: 'مطار برج العرب الدولي',
+      destination: 'الإسكندرية',
+      passengersCount: 4,
+      luggageCount: 2,
+      preferredCategory: 'sedan_comfort',
+      pricingRules: rules,
+    },
+  });
 
-  const summary = computeBookingPricingSummary(form, pricingRules);
-  assert.equal(summary.outboundPriceEgp, 500);
-  assert.equal(summary.totalPriceEgp, 500);
-  assert.equal(summary.returnQuote, null);
-  assert.equal(summary.returnPricingState, 'not_applicable');
-  assert.equal(summary.returnPricingSource, null);
+  assert.equal(decision.outbound.capacity.effectiveCategory, 'suv_premium');
+  assert.equal(decision.returning.capacity.effectiveCategory, 'suv_premium');
+  assert.equal(decision.returning.priceEgp, 1100);
+});
+
+test('one-way trip decision marks return pricing as not applicable', () => {
+  const decision = evaluateBookingTrip({
+    hasReturnTrip: false,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: 'الإسكندرية',
+      destination: 'مطار برج العرب الدولي',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: 'sedan_comfort',
+      pricingRules,
+    },
+    returning: {
+      origin: '',
+      destination: '',
+      passengersCount: 2,
+      luggageCount: 1,
+      preferredCategory: null,
+      pricingRules,
+    },
+  });
+
+  assert.equal(decision.outbound.priceEgp, 500);
+  assert.equal(decision.totalPriceEgp, 500);
+  assert.equal(decision.returning.quote, null);
+  assert.equal(decision.returning.pricingState, 'not_applicable');
+  assert.equal(decision.returning.pricingSource, null);
 });
