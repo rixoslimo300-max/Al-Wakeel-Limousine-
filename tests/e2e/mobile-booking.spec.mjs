@@ -2,8 +2,6 @@ import { test, expect } from '@playwright/test';
 
 const blockProductionGoogleApis = /^https:\/\/(?:[a-z0-9-]+\.)*googleapis\.com\//;
 
-test.setTimeout(60_000);
-
 const localDateAfterDays = (days) => {
   const date = new Date();
   date.setDate(date.getDate() + days);
