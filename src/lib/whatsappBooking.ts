@@ -1,5 +1,5 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
-import { evaluateBookingLeg } from './bookingDecision';
+import { evaluateBookingTrip } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import {
@@ -220,59 +220,41 @@ export function computeBookingPricingSummary(
     };
   }
 
-  const outboundDecision = evaluateBookingLeg({
-    origin: data.pickupLocation,
-    destination: data.dropoffLocation,
-    passengersCount,
-    luggageCount,
-    preferredCategory: data.serviceCategory,
-    pricingRules,
-    additionalStops: data.additionalStops,
+  const desiredReturnCategory = data.returnUseDifferentCategory
+    ? data.returnServiceCategory
+    : data.serviceCategory;
+
+  const tripDecision = evaluateBookingTrip({
+    hasReturnTrip: data.hasReturnTrip,
+    outbound: {
+      origin: data.pickupLocation,
+      destination: data.dropoffLocation,
+      passengersCount,
+      luggageCount,
+      preferredCategory: data.serviceCategory,
+      pricingRules,
+      additionalStops: data.additionalStops,
+    },
+    returning: {
+      origin: data.returnPickupLocation,
+      destination: data.returnDropoffLocation,
+      passengersCount,
+      luggageCount,
+      preferredCategory: desiredReturnCategory,
+      pricingRules,
+    },
   });
-  const outboundCapacity = outboundDecision.capacity;
+
+  const outboundCapacity = tripDecision.outbound.capacity;
   const outboundAllocation = outboundCapacity.allocation;
   const outboundRepresentativeVehicle = getVerifiedFleetModelById(
     outboundAllocation.representativeVehicleId
   );
-
-  // The return leg is resolved independently. If the customer did not request
-  // a return, keep its capacity projection for backwards-compatible UI consumers
-  // but explicitly mark its pricing as not applicable.
-  const desiredReturnCategory = data.returnUseDifferentCategory
-    ? data.returnServiceCategory
-    : outboundCapacity.effectiveCategory;
-
-  const returnDecision = evaluateBookingLeg({
-    origin: data.returnPickupLocation,
-    destination: data.returnDropoffLocation,
-    passengersCount,
-    luggageCount,
-    preferredCategory: desiredReturnCategory,
-    pricingRules,
-    pricingEnabled: data.hasReturnTrip,
-  });
-  const returnCapacity = returnDecision.capacity;
+  const returnCapacity = tripDecision.returning.capacity;
   const returnAllocation = returnCapacity.allocation;
   const returnRepresentativeVehicle = getVerifiedFleetModelById(
     returnAllocation.representativeVehicleId
   );
-
-  const outboundPriceEgp = outboundDecision.priceEgp;
-  const returnQuote = returnDecision.quote;
-  const returnPriceEgp = returnDecision.priceEgp;
-
-  const totalPriceEgp =
-    outboundPriceEgp !== null && (!data.hasReturnTrip || returnPriceEgp !== null)
-      ? outboundPriceEgp + (data.hasReturnTrip && returnPriceEgp !== null ? returnPriceEgp : 0)
-      : null;
-
-  const requiresPriceReview =
-    outboundDecision.requiresPriceReview ||
-    (data.hasReturnTrip && returnDecision.requiresPriceReview);
-
-  const requiresVehicleReview =
-    outboundDecision.requiresVehicleReview ||
-    (data.hasReturnTrip && returnDecision.requiresVehicleReview);
 
   return {
     countsConfirmed: true,
@@ -281,20 +263,20 @@ export function computeBookingPricingSummary(
     outboundCapacity,
     outboundAllocation,
     outboundRepresentativeVehicle,
-    outboundQuote: outboundDecision.quote,
-    outboundPriceEgp,
+    outboundQuote: tripDecision.outbound.quote,
+    outboundPriceEgp: tripDecision.outbound.priceEgp,
     returnCapacity,
     returnAllocation,
     returnRepresentativeVehicle,
-    returnQuote,
-    returnPriceEgp,
-    totalPriceEgp,
-    requiresPriceReview,
-    requiresVehicleReview,
-    outboundPricingState: outboundDecision.pricingState,
-    outboundPricingSource: outboundDecision.pricingSource,
-    returnPricingState: returnDecision.pricingState,
-    returnPricingSource: returnDecision.pricingSource,
+    returnQuote: tripDecision.returning.quote,
+    returnPriceEgp: tripDecision.returning.priceEgp,
+    totalPriceEgp: tripDecision.totalPriceEgp,
+    requiresPriceReview: tripDecision.requiresPriceReview,
+    requiresVehicleReview: tripDecision.requiresVehicleReview,
+    outboundPricingState: tripDecision.outbound.pricingState,
+    outboundPricingSource: tripDecision.outbound.pricingSource,
+    returnPricingState: tripDecision.returning.pricingState,
+    returnPricingSource: tripDecision.returning.pricingSource,
   };
 }
 
