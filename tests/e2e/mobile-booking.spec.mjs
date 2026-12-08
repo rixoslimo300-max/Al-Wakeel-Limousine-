@@ -35,8 +35,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-date').fill(localDateAfterDays(1));
   await page.locator('#bk-time').fill('10:30');
   await page.getByRole('button', { name: 'لا', exact: true }).click();
-  await page.getByRole('button', { name: 'متابعة إلى الركاب والسيارة' }).click();
-
+  // Choosing no return advances the wizard directly to passenger selection.
   await expect(page.locator('#bk-passengers')).toBeVisible();
   await page.locator('#bk-passengers').fill('2');
   await page.locator('#bk-luggage').fill('1');
