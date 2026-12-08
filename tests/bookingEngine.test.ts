@@ -14,7 +14,8 @@ test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specifi
   assert.equal(isAirportLocation('مطار العلمين الدولي (DBB)'), true);
   assert.equal(shouldShowAirportFlightFieldsForRoute('DBB'), true);
   assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'DBB'), 240);
-  assert.equal(getMinimumBookingNoticeMinutes('سموحة', 'سيدي جابر'), 120);\n  assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'سموحة', 'DBB'), 240);
+  assert.equal(getMinimumBookingNoticeMinutes('سموحة', 'سيدي جابر'), 120);
+  assert.equal(getMinimumBookingNoticeMinutes('الإسكندرية', 'سموحة', 'DBB'), 240);
 });
 
 test('booking notice windows enforce two hours normally and four hours for every airport leg', () => {
