@@ -198,7 +198,9 @@ const LATIN_ARABIC_CONFUSIONS = [
   ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'], ['kh','خ'],
 ];
 export function normalizeForTypoSearch(value) {
-  let s = normalizeSearchText(value).replace(/\\s+/g,' ').trim();
+  let raw = String(value ?? '').normalize('NFKC').toLowerCase().trim();
+  raw = raw.replace(/\\bel\\s*ma3adi\\b/g, 'المعادي').replace(/\\bma3adi\\b/g, 'معادي');
+  let s = normalizeSearchText(raw).replace(/\\s+/g,' ').trim();
   // Common Arabizi digits and phonetic spellings, normalized without changing display text.
   s = s.replace(/7/g,'ح').replace(/3/g,'ع').replace(/2/g,'ء').replace(/5/g,'خ');
   for (const [latin, arabic] of LATIN_ARABIC_CONFUSIONS) s=s.replaceAll(latin,arabic);
@@ -229,7 +231,7 @@ export function typoAwareTokenScore(queryToken, candidateToken) {
   if(min<4)return 0;
   const d=levenshteinBounded(q,c,min>=8?2:1);
   if(d===1)return .84;
-  if(d===2&&min>=7)return .68;
+  if(d===2&&min>=6)return .68;
   // Adjacent keyboard-key transposition (common fast typing error).
   if(q.length===c.length){for(let i=0;i<q.length-1;i++)if(q[i]!==c[i]&&q[i]===c[i+1]&&q[i+1]===c[i]&&q.slice(i+2)===c.slice(i+2))return .82;}
   return 0;
