@@ -1,0 +1,44 @@
+name: Deploy booking Worker to production
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "workers/booking-reminders/**"
+      - ".github/workflows/deploy-booking-worker.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: booking-worker-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy source-controlled Worker configuration
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --yes wrangler@4 deploy --config workers/booking-reminders/wrangler.toml --keep-vars
+      - name: Verify deployed health endpoint
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
