@@ -107,26 +107,14 @@ after(async () => {
 });
 
 describe("Firestore booking rules", () => {
-  it("allows an authenticated customer to create a valid booking for their UID", async () => {
-    await assertSucceeds(
-      setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()),
-    );
-  });
-  it("allows bounded geocoded city metadata on outbound and return locations", async () => {
-    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-geographic-cities"), {
+  it("denies direct customer booking creation, including forged fares and city metadata", async () => {
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()));
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-forged-fare"), {
       ...validBooking(),
+      estimatedPrice: 1,
+      outboundPrice: 1,
       pickupCity: "الإسكندرية",
-      dropoffCity: "القاهرة",
-      hasReturnTrip: true,
-      returnPickupLocation: "ميدان التحرير",
-      returnDropoffLocation: "سموحة",
-      returnPickupCity: "القاهرة",
-      returnDropoffCity: "الإسكندرية",
-    }));
-
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-city"), {
-      ...validBooking(),
-      pickupCity: "x".repeat(81),
+      dropoffCity: "برج العرب",
     }));
   });
 
