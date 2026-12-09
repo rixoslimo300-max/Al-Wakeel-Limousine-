@@ -918,7 +918,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             'AL WAKEEL™ LIMOUSINE',
             'رحلة تليق بوجهتك.',
           );
-          return lines.join('\\n');
+          return lines.join('\n');
         })();
     try {
       const inboxRef = doc(db, 'customers', customerId, 'inbox', notificationId);
