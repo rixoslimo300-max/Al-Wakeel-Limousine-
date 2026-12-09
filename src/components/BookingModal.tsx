@@ -1346,6 +1346,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       min={getLocalDateInputValue()}
                       value={dailyUsageDate}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyUsageDate(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyUsageDate: '' }));
                       }}
