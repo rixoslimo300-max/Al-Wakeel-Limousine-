@@ -73,6 +73,22 @@ test("server computes the approved Alexandria to Borg El Arab sedan and premium 
   assert.equal(premium.outboundPriceEgp, 1200);
 });
 
+test("server rejects a category that does not fit the passenger and luggage matrix", () => {
+  assert.throws(() => calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 4,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules));
+});
+
+test("server preserves van escalation for four passengers with four bags", () => {
+  assert.equal(allocateServerVehicle(4, 4).effectiveCategory, "van");
+  assert.equal(allocateServerVehicle(6, 1).effectiveCategory, "van");
+});
+
 test("server uses explicit direct route before a bidirectional reverse route", () => {
   const result = calculateServerTransferPricing({
     pickupLocation: "مطار برج العرب الدولي",
