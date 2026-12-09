@@ -15,6 +15,7 @@ export interface PlaceAutocompleteProps {
   onCityChange?: (city: string) => void;
   onPlaceSelected?: (place: PlaceSearchFeature) => void;
   resolvedCity?: string;
+  searchContextCity?: string;
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
@@ -32,6 +33,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   onCityChange,
   onPlaceSelected,
   resolvedCity = '',
+  searchContextCity = '',
   pricingRules,
   placeholder,
   className,
@@ -80,7 +82,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
     const timeoutId = window.setTimeout(async () => {
       try {
-        const result = await searchPlaces(cleanQuery, { signal: controller.signal });
+        const result = await searchPlaces(cleanQuery, { signal: controller.signal, city: searchContextCity });
         if (sequence !== requestSequence.current) return;
         const eligibleFeatures = result.features.filter((feature) => {
           if (!excludeAirports) return true;
@@ -109,7 +111,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [query, excludeAirports]);
+  }, [query, excludeAirports, searchContextCity]);
 
   const chooseFeature = (feature: PlaceSearchFeature) => {
     const label = formatPlaceSelectionLabel(feature, pricingRules);

@@ -245,6 +245,8 @@ function getCandidateCityPriority(feature) {
   // an arbitrary street-name occurrence in the free-form address.
   const locality = normalizeForTypoSearch(feature.city);
   const adminArea = normalizeForTypoSearch(feature.state);
+  // Borg El Arab is operationally distinct from Alexandria city, despite sharing its governorate.
+  if (['borg el arab', 'برج العرب'].some((term) => locality.includes(normalizeForTypoSearch(term)))) return 2;
   const alexandria = ['alexandria', 'الاسكندريه', 'محافظه الاسكندريه'];
   const cairo = ['cairo', 'القاهره', 'محافظه القاهره'];
   if ([locality, adminArea].some((value) => alexandria.some((term) => value.includes(normalizeForTypoSearch(term))))) return 0;

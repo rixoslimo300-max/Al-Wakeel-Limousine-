@@ -222,6 +222,35 @@ test('rejects the retired alternate production origin', async () => {
   }
 });
 
+test('uses the selected route city as geocoder context without dropping the typed place', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  const queries = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    queries.push(url.searchParams.get('q') || url.searchParams.get('text') || '');
+    return new Response(JSON.stringify({ features: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const request = new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://al-wakeel-limousine.pages.dev',
+      'content-type': 'application/json',
+      'cf-connecting-ip': '192.0.2.91',
+    },
+    body: JSON.stringify({ query: 'Cleopatra', city: 'الإسكندرية', lang: 'ar' }),
+  });
+  try {
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 200);
+    assert.equal(queries.length, 1);
+    assert.match(queries[0], /Cleopatra/);
+    assert.match(queries[0], /الإسكندرية/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('uses Geoapify Egypt autocomplete when the secret is configured and normalizes its results', async () => {
   const env = createEnvironment();
   env.GEOAPIFY_API_KEY = 'test-only-secret';

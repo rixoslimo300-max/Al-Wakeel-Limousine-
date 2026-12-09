@@ -123,7 +123,7 @@ function normalizePlaceText(value: string): string {
 
 export async function searchPlaces(
   query: string,
-  options: { signal?: AbortSignal; lang?: 'ar' | 'en' } = {}
+  options: { signal?: AbortSignal; lang?: 'ar' | 'en'; city?: string } = {}
 ): Promise<PlaceSearchResult> {
   const cleanQuery = query.trim();
   if (cleanQuery.length < 2) {
@@ -131,7 +131,8 @@ export async function searchPlaces(
   }
 
   const lang = options.lang === 'en' ? 'en' : 'ar';
-  const cacheKey = `${lang}:${normalizePlaceText(cleanQuery)}`;
+  const city = String(options.city ?? '').trim();
+  const cacheKey = `${lang}:${normalizePlaceText(city)}:${normalizePlaceText(cleanQuery)}`;
   const cached = resultCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     // Refresh insertion order so the bounded Map behaves as an LRU.
@@ -156,7 +157,7 @@ export async function searchPlaces(
   const response = await fetch(PLACE_SEARCH_ENDPOINT, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ query: cleanQuery, lang }),
+    body: JSON.stringify({ query: cleanQuery, city, lang }),
     signal: options.signal,
   });
 

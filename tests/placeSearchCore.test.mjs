@@ -167,3 +167,13 @@ test('uses governorate evidence to keep Alexandria first even when the locality 
   ], 'Cleopatra');
   assert.equal(ranked[0].id, 'alex');
 });
+
+
+test('keeps Borg El Arab outside the Alexandria-city priority tier when only its governorate matches', () => {
+  const ranked = rankPlaceCandidates([
+    { id: 'borg', name: 'Cleopatra', city: 'Borg El Arab', state: 'Alexandria Governorate', latitude: 30.93, longitude: 29.69 },
+    { id: 'alex', name: 'Cleopatra', city: 'Alexandria', state: 'Alexandria Governorate', latitude: 31.2, longitude: 29.92 },
+    { id: 'cairo', name: 'Cleopatra', city: 'Cairo', state: 'Cairo Governorate', latitude: 30.04, longitude: 31.24 },
+  ], 'Cleopatra');
+  assert.deepEqual(ranked.map((candidate) => candidate.id), ['alex', 'cairo', 'borg']);
+});
