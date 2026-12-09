@@ -80,7 +80,6 @@ type WizardStep = 1 | 2 | 3;
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  services: Service[];
   pricingRules: PricingRule[];
   initialBookingMode?: BookingFlowMode;
   preselectedDailyPackageId?: DailyRentalPackageId | null;
