@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { Service, PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
-import { db, collection, doc, setDoc } from '../lib/firebaseFirestore';
+import { db, doc, setDoc } from '../lib/firebaseFirestore';
 import {
   X,
   Calendar,
@@ -273,12 +273,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
-  const getStableSubmissionBookingId = () => submissionBookingIdRef.current ||= (() => {
-    try { const saved = window.sessionStorage.getItem(SUBMISSION_STORAGE_KEY); if (saved) return saved; } catch {}
-    const id = doc(collection(db, 'bookings')).id;
-    try { window.sessionStorage.setItem(SUBMISSION_STORAGE_KEY, id); } catch {}
-    return id;
-  })();
+  const getStableSubmissionBookingId = () => {
+    if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
+    try { submissionBookingIdRef.current = window.sessionStorage.getItem(SUBMISSION_STORAGE_KEY); } catch {}
+    if (!submissionBookingIdRef.current) {
+      submissionBookingIdRef.current = doc(db, 'bookings', crypto.randomUUID()).id;
+      try { window.sessionStorage.setItem(SUBMISSION_STORAGE_KEY, submissionBookingIdRef.current); } catch {}
+    }
+    return submissionBookingIdRef.current;
+  };
   const clearStableSubmissionBookingId = () => {
     submissionBookingIdRef.current = null;
     try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch {}
