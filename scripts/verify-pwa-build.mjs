@@ -76,7 +76,10 @@ assert.match(worker, /precacheAndRoute|precache/i, 'Generated service worker mus
 for (const removedSplashAsset of ['splash-reveal.mp4', 'splash-poster.jpg', 'splash-fallback-car.jpg', 'brand-lockup.png']) {
   assert.ok(!worker.includes(removedSplashAsset), `Removed splash asset must not be precached: ${removedSplashAsset}`);
 }
-assert.match(worker, /NetworkFirst/, 'Generated service worker must use NetworkFirst for navigation HTML');
+assert.match(viteConfig, /request\.mode === 'navigate'[\s\S]*?handler: 'NetworkOnly'/,
+  'Navigation documents must bypass stale runtime HTML caches');
+assert.match(worker, /NetworkOnly/, 'Generated service worker must fetch navigation HTML from the current deployment');
+assert.doesNotMatch(worker, /navigate[^;]{0,180}NetworkFirst/, 'Navigation HTML must not fall back to a stale cached document');
 
 // Measure the actual generated Workbox manifest, not the whole dist directory.
 const precacheCall = worker.match(/precacheAndRoute\((\[[\s\S]*?\])/);
