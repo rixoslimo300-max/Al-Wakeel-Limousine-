@@ -373,6 +373,8 @@ export function inferEgyptianCityLabel(feature: Pick<PlaceSearchFeature, 'city' 
   const country = normalizePlaceText(feature.country ?? '');
   const knownAlexandriaDistricts = [
     'نادي سبورتنج', 'سبورتنج', 'sporting club', 'sporting',
+    'باب شرق', 'باب شرقي', 'باب شرقى', 'bab sharq', 'bab sharaq',
+    'وابور المياه', 'وابور المياة', 'wabour el meyah', 'wabour al meyah', 'wabour el miyah',
     'سموحة', 'smouha', 'سيدي جابر', 'sidi gaber', 'سان ستيفانو', 'san stefano',
     'جليم', 'gleem', 'لوران', 'loran', 'ميامي', 'miami', 'المندرة', 'mandara',
     'المنتزه', 'montaza', 'المعمورة', 'maamoura', 'العجمي', 'agami', 'كفر عبده', 'kafr abdo',
