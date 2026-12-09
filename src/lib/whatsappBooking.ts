@@ -553,59 +553,45 @@ export function buildStructuredWhatsAppBookingMessage(
   const finalOutboundCategoryMeta = SERVICE_CATEGORIES[alloc.effectiveCategory];
 
   const lines: string[] = [
-    'طلب حجز – Al Wakeel Limousine',
+    '**AL WAKEEL™**',
+    '*LIMOUSINE & PRIVATE CHAUFFEUR*',
     '',
-    'بيانات التواصل:',
-    `الاسم: ${sanitizeText(data.fullName)}`,
-    `رقم الهاتف: ${sanitizeText(data.phone)}`,
+    '━━━━━━━━━━━━━━',
+    '',
+    '**YOUR JOURNEY**',
+    sanitizeText(data.fullName),
+    sanitizeText(data.phone),
+    '',
+    '**ROUTE**',
+    sanitizeText(data.pickupLocation),
+    '↓',
+    sanitizeText(data.dropoffLocation),
+    '',
+    formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime),
+    '',
+    '**SERVICE**',
+    sanitizeText(data.tripType),
+    finalOutboundCategoryMeta.fullLabelAr,
+    paxCount + (paxCount === 1 ? ' راكب' : ' ركاب') + ' · ' + bagsCount + ' حقائب',
   ];
 
   const company = data.isCompanyBooking ? sanitizeText(data.companyName) : '';
-  if (company) {
-    lines.push(`الشركة: ${company}`);
-  }
-
-  if (data.isSpecialOccasionBooking && shouldShowOccasionContext(data.tripType)) {
-    const occasionType = sanitizeText(data.occasionType);
-    const occasionDetails = sanitizeText(data.occasionDetails);
-    if (occasionType) lines.push('طبيعة المناسبة: ' + occasionType);
-    if (occasionDetails) lines.push('تفاصيل المناسبة: ' + occasionDetails);
-  }
-  lines.push(
-    '',
-    'تفاصيل الرحلة:',
-    `نوع الخدمة: ${sanitizeText(data.tripType)}`,
-    `من: ${sanitizeText(data.pickupLocation)}`,
-    `إلى: ${sanitizeText(data.dropoffLocation)}`,
-    ...(data.pickupCity ? [`مدينة الانطلاق المحددة جغرافيًا: ${data.pickupCity}`] : []),
-    ...(data.dropoffCity ? [`مدينة الوصول المحددة جغرافيًا: ${data.dropoffCity}`] : []),
-    ...(data.pickupCity && data.dropoffCity ? [`تصنيف المسار: ${data.pickupCity === data.dropoffCity ? 'داخل نفس المدينة' : 'بين مدينتين'}`] : []),
-    `التاريخ: ${formatReadableDate(data.tripDate)}`,
-    `الوقت: ${formatReadableTime(data.tripTime)}`
-  );
+  if (company) lines.splice(8, 0, '**COMPANY** · ' + company);
 
   const additionalStops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
-  if (additionalStops.length) {
-    lines.push(`المحطات الإضافية بالترتيب: ${additionalStops.join(' ← ')}`);
-  }
+  if (additionalStops.length) lines.push('', '**STOPS** · ' + additionalStops.join(' ← '));
 
   if (shouldShowAirportFlightFields(data.tripType)) {
     const airline = sanitizeText(data.airline);
     const flightNumber = sanitizeText(data.flightNumber);
     const actualArrival = sanitizeText(data.actualArrivalTime);
-    if (airline) lines.push(`شركة الطيران: ${airline}`);
-    if (flightNumber) lines.push(`رقم الرحلة الجوية: ${flightNumber}`);
-    if (actualArrival) lines.push(`موعد الوصول الفعلي: ${formatReadableTime(actualArrival)}`);
+    const flightDetails = [
+      airline ? 'الناقل: ' + airline : '',
+      flightNumber ? 'Flight: ' + flightNumber : '',
+      actualArrival ? 'الوصول: ' + formatReadableTime(actualArrival) : '',
+    ].filter(Boolean);
+    if (flightDetails.length) lines.push('', '**FLIGHT DETAILS**', ...flightDetails);
   }
-
-  lines.push(
-    '',
-    'تفاصيل الركاب وفئة الخدمة:',
-    `عدد الركاب: ${paxCount}`,
-    `عدد الحقائب: ${bagsCount}`,
-    `فئة الخدمة: ${finalOutboundCategoryMeta.fullLabelAr}`,
-    `الفئة التمثيلية للسعة: ${alloc.representativeModelNameEn} (${alloc.representativeColorAr}) — تتولى الشركة وحدها تعيين السيارة الفعلية`
-  );
 
   if (data.hasReturnTrip) {
     const returnAlloc =
@@ -620,40 +606,50 @@ export function buildStructuredWhatsAppBookingMessage(
     const finalReturnCategoryMeta = SERVICE_CATEGORIES[returnAlloc.effectiveCategory];
     lines.push(
       '',
-      'تفاصيل العودة:',
-      `من: ${sanitizeText(data.returnPickupLocation)}`,
-      `إلى: ${sanitizeText(data.returnDropoffLocation)}`,
-      ...(data.returnPickupCity ? [`مدينة انطلاق العودة: ${data.returnPickupCity}`] : []),
-      ...(data.returnDropoffCity ? [`مدينة وصول العودة: ${data.returnDropoffCity}`] : []),
-      `التاريخ: ${formatReadableDate(data.returnDate)}`,
-      `الوقت: ${formatReadableTime(data.returnTime)}`,
-      `فئة الخدمة للعودة: ${finalReturnCategoryMeta.fullLabelAr}`
+      '━━━━━━━━━━━━━━',
+      '',
+      '**RETURN JOURNEY**',
+      sanitizeText(data.returnPickupLocation),
+      '↓',
+      sanitizeText(data.returnDropoffLocation),
+      formatReadableDate(data.returnDate) + ' · ' + formatReadableTime(data.returnTime),
+      '',
+      '**SERVICE**',
+      finalReturnCategoryMeta.fullLabelAr
     );
 
     if (shouldShowAirportFlightFieldsForRoute(data.returnPickupLocation)) {
       const returnAirline = sanitizeText(data.returnAirline);
       const returnFlightNumber = sanitizeText(data.returnFlightNumber);
       const returnArrival = sanitizeText(data.returnActualArrivalTime);
-      if (returnAirline) lines.push(`شركة طيران العودة: ${returnAirline}`);
-      if (returnFlightNumber) lines.push(`رقم رحلة العودة: ${returnFlightNumber}`);
-      if (returnArrival) lines.push(`موعد وصول العودة: ${formatReadableTime(returnArrival)}`);
+      const returnFlightDetails = [
+        returnAirline ? 'الناقل: ' + returnAirline : '',
+        returnFlightNumber ? 'Flight: ' + returnFlightNumber : '',
+        returnArrival ? 'الوصول: ' + formatReadableTime(returnArrival) : '',
+      ].filter(Boolean);
+      if (returnFlightDetails.length) lines.push('', '**RETURN FLIGHT**', ...returnFlightDetails);
     }
   }
 
-  lines.push('', `سعر رحلة الذهاب: ${formatPriceLineValue(summary.outboundPriceEgp)}`);
-
-  if (data.hasReturnTrip) {
-    lines.push(`سعر رحلة العودة: ${formatPriceLineValue(summary.returnPriceEgp)}`);
-  }
-
-  lines.push(`إجمالي السعر: ${formatPriceLineValue(summary.totalPriceEgp)}`);
+  lines.push('', '━━━━━━━━━━━━━━', '', '**FARE**',
+    'الذهاب · ' + formatPriceLineValue(summary.outboundPriceEgp));
+  if (data.hasReturnTrip) lines.push('العودة · ' + formatPriceLineValue(summary.returnPriceEgp));
+  lines.push('الإجمالي · ' + formatPriceLineValue(summary.totalPriceEgp));
 
   const notes = sanitizeText(data.notes);
-  if (notes) {
-    lines.push('', 'ملاحظات إضافية:', notes);
+  if (notes) lines.push('', '**NOTES**', notes);
+
+  if (data.isSpecialOccasionBooking && shouldShowOccasionContext(data.tripType)) {
+    const occasionType = sanitizeText(data.occasionType);
+    const occasionDetails = sanitizeText(data.occasionDetails);
+    if (occasionType || occasionDetails) {
+      lines.push('', '**OCCASION**', [occasionType, occasionDetails].filter(Boolean).join(' · '));
+    }
   }
 
-  lines.push('', `ملاحظة: ${VEHICLE_ALLOCATION_DISCLAIMER_AR}`);
+  lines.push('', '━━━━━━━━━━━━━━', '',
+    'يرجى تأكيد توافر الخدمة والتكلفة النهائية، تمهيدًا لاعتماد الحجز.',
+    '', '*رحلة تليق بوجهتك.*');
 
   return lines.join('\n');
 }
