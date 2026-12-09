@@ -22,7 +22,9 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     }
     previousUidRef.current = currentUid;
 
-    if (!user) {
+    if (!user || user.isAnonymous) {
+      // Guest sessions may book without creating an account. Never interrupt
+      // that flow with a push-permission prompt; wait for a permanent sign-in.
       setEnabled(false);
       setOnboardingOpen(false);
       setPermissionDenied(false);
@@ -35,7 +37,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     }
 
     const syncRegistrationState = () => {
-      if (user) {
+      if (user && !user.isAnonymous) {
         setEnabled(localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done');
       }
     };
@@ -67,7 +69,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   }, [successNotice]);
 
   const handleEnable = async () => {
-    if (busy || !user || !supported || !configured) return;
+    if (busy || !user || user.isAnonymous || !supported || !configured) return;
     setBusy(true);
     setMessage('');
     try {
@@ -96,8 +98,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   };
 
 
-  const statusText = !user
-    ? 'سجّل الدخول إلى حسابك أولًا لتسجيل هذا الجهاز.'
+  const statusText = !user || user.isAnonymous
+    ? 'يمكنك إكمال الحجز كزائر. سجّل الدخول إلى حسابك لتفعيل إشعارات الهاتف.'
     : !configured
       ? 'مفتاح إشعارات الويب غير مضمّن في نسخة التطبيق الحالية.'
       : !supportChecked
@@ -139,7 +141,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
           <button type="button" onClick={() => setSuccessNotice(false)} aria-label="إغلاق رسالة نجاح التفعيل" className="rounded-lg p-1 text-[#9A9A96] hover:text-white"><X className="h-4 w-4" /></button>
         </div>
       )}
-      {!suppressOnboarding && onboardingOpen && user && supported && configured && !enabled && (
+      {!suppressOnboarding && onboardingOpen && user && !user.isAnonymous && supported && configured && !enabled && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="aw-push-onboarding-title">
           <div className="w-full max-w-lg rounded-3xl border border-[#C9A96B]/50 bg-[#202020] p-6 text-[#F6F5F1] shadow-2xl sm:p-8">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
