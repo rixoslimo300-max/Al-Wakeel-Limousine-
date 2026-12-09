@@ -31,6 +31,10 @@ export const authRedirectResult = getRedirectResult(auth).then(
  * unsafe client-side merge of Firestore records owned by the anonymous UID.
  */
 async function linkAnonymousGoogleAccount(): Promise<void> {
+  // Wait until Firebase restores persisted state before deciding whether this
+  // is a guest upgrade or a fresh sign-in. Otherwise a persisted anonymous
+  // session can briefly look like signed-out state during app startup.
+  await auth.authStateReady();
   const anonymousUser = auth.currentUser;
   if (!anonymousUser?.isAnonymous) {
     throw new Error('An active anonymous session is required to link Google.');
@@ -54,6 +58,9 @@ async function linkAnonymousGoogleAccount(): Promise<void> {
 }
 
 export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
+  // Prevent a startup race where currentUser is still null while Firebase is
+  // restoring the previous guest/permanent session from local persistence.
+  await auth.authStateReady();
   const currentUser = auth.currentUser;
   if (linkAnonymous && currentUser?.isAnonymous) {
     await linkAnonymousGoogleAccount();
@@ -67,5 +74,6 @@ export async function startGoogleAccountLink(): Promise<void> {
 }
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
+  await auth.authStateReady();
   await signInWithPopup(auth, googleProvider);
 }
