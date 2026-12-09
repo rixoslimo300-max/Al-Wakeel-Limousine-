@@ -859,14 +859,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
-    let customerId = auth.currentUser?.uid;
-    if (!customerId) {
+    // Wait for Firebase to restore any persisted customer session before
+    // deciding whether this booking needs a new anonymous identity.
+    await auth.authStateReady();
+    let customer = auth.currentUser;
+    if (!customer) {
       const credential = await signInAnonymously(auth);
-      customerId = credential.user.uid;
+      customer = credential.user;
     }
-    if (!customerId) throw new Error('تعذر إنشاء جلسة آمنة لتسجيل الحجز.');
+    const customerId = customer.uid;
     const createdAt = new Date().toISOString();
-    const customerEmail = auth.currentUser?.email || '';
+    const customerEmail = customer.email || '';
     let bookingRecord: Record<string, unknown>;
     if (mode === 'transfer') {
       bookingRecord = buildTransferBookingRecord(formData, pricingSummary, customerId, customerEmail, createdAt);
