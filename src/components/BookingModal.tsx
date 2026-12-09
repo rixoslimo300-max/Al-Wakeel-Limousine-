@@ -61,6 +61,7 @@ import {
   validateSectionA,
   validateSectionB,
   validateSectionC,
+  isValidPhoneInput,
   validateWhatsAppBookingForm,
   buildStructuredWhatsAppBookingMessage,
   buildWhatsAppClickToChatUrl,
@@ -1066,7 +1067,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     else if (dailyUsageDate.trim() < today) nextErr.dailyUsageDate = 'تاريخ الاستخدام لا يمكن أن يكون في الماضي.';
     if (!dailyStartTime.trim()) nextErr.dailyStartTime = 'حدد وقت البدء.';
     if (!dailyName.trim()) nextErr.dailyName = 'أدخل الاسم بالكامل.';
-    if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
+    else if (dailyName.trim().length > 120) nextErr.dailyName = 'الاسم يجب ألا يتجاوز 120 حرفًا.';
+    if (!isValidPhoneInput(dailyPhone)) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
     if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
     setDailyErrors({});
     submissionLockRef.current = true;
@@ -1344,6 +1346,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       min={getLocalDateInputValue()}
                       value={dailyUsageDate}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyUsageDate(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyUsageDate: '' }));
                       }}
@@ -1368,6 +1371,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       type="time"
                       value={dailyStartTime}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyStartTime(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyStartTime: '' }));
                       }}
@@ -1395,6 +1399,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       placeholder="الاسم الكامل"
                       value={dailyName}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyName(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyName: '' }));
                       }}
@@ -1424,6 +1429,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       placeholder="+20 10..."
                       value={dailyPhone}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyPhone(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyPhone: '' }));
                       }}

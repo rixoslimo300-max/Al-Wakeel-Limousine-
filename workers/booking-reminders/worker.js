@@ -964,7 +964,20 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
       ["new alamein", "العلمين"], ["العلمين", "العلمين"],
       ["borg el arab", "برج العرب"], ["برج العرب", "برج العرب"],
     ]);
-    const expectedCity = exactCityLabels.get(normalizeLocationEvidence(clean)) || "";
+    const normalizedLabel = ` ${normalizeLocationEvidence(clean)} `;
+    const alexandriaLocalityAliases = [
+      "alexandria", "الإسكندرية", "sporting", "سبورتنج", "smouha", "سموحة",
+      "sidi gaber", "سيدي جابر", "shatby", "الشاطبي", "bab sharq", "باب شرق",
+      "san stefano", "سان ستيفانو", "gleem", "جليم", "loran", "لوران",
+      "miami", "ميامي", "mandara", "المندرة", "montaza", "المنتزه",
+      "agami", "العجمي", "kafr abdo", "كفر عبده", "fleming", "فلمنج",
+      "ras el tin", "راس التين"
+    ];
+    const labelIdentifiesAlexandria = alexandriaLocalityAliases.some(alias =>
+      normalizedLabel.includes(` ${normalizeLocationEvidence(alias)} `)
+    );
+    const expectedCity = exactCityLabels.get(normalizeLocationEvidence(clean)) ||
+      (labelIdentifiesAlexandria ? "الإسكندرية" : "");
     if (expectedCity && normalizeLocationEvidence(city) !== normalizeLocationEvidence(expectedCity)) {
       return { ...unresolvedBookingLocation(clean, "label_coordinate_city_conflict"), city };
     }
@@ -1031,8 +1044,10 @@ async function submitServerAuthoritativeBooking(request, env) {
   const pickupDateTime = String(record.pickupDateTime || "");
   const returnDateTime = String(record.returnPickupDateTime || "");
   const scheduleValidation = validateServerBookingSchedule(record, Date.now());
-  if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
+  const customerPhoneDigits = String(record.customerPhone || "").replace(/\D/g, "").length;
+  if (!String(record.customerName || "").trim() || String(record.customerName).trim().length > 120 ||
       !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
+      customerPhoneDigits < 7 || customerPhoneDigits > 16 ||
       !String(record.pickupLocation || "").trim() || String(record.pickupLocation).length > 250 ||
       !String(record.dropoffLocation || "").trim() || String(record.dropoffLocation).length > 250 ||
       !scheduleValidation.valid ||

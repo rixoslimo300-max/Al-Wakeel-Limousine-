@@ -1,5 +1,5 @@
 import test from "node:test";
-import { normalizeGeocodedCity } from "../workers/booking-reminders/worker.js";
+import { normalizeGeocodedCity, resolveTrustedBookingLocation } from "../workers/booking-reminders/worker.js";
 import assert from "node:assert/strict";
 import {
   allocateServerVehicle,
@@ -255,6 +255,36 @@ test("operational city plus canonical airport endpoint resolves the published Pr
   assert.equal(result.outboundPricingType, "fixed");
 });
 
+
+test("trusted booking location rejects Sporting coordinates that reverse-geocode outside Alexandria", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "نادي سبورتنج — شارع بورسعيد",
+    { latitude: 30.0, longitude: 31.2 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Cairo", state: "Cairo Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "label_coordinate_city_conflict");
+  assert.equal(resolved.pricingEndpoint, "");
+});
+
+test("trusted booking location accepts Sporting coordinates that reverse-geocode to Alexandria", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "نادي سبورتنج — شارع بورسعيد",
+    { latitude: 31.215, longitude: 29.94 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Sporting", state: "Alexandria Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "verified_reverse_geocode");
+  assert.equal(resolved.pricingEndpoint, "الإسكندرية");
+});
 
 test("canonical pricing endpoint is independent from the stored human city and address label", () => {
   const result = calculateServerTransferPricing({

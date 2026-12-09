@@ -130,7 +130,7 @@ export function normalizeTripType(raw: string | undefined | null): TripTypeOptio
 
 export function isValidPhoneInput(rawPhone: string): boolean {
   const trimmed = sanitizeText(rawPhone);
-  if (!trimmed) return false;
+  if (!trimmed || !/^\+?[0-9 ()-]{7,35}$/.test(trimmed)) return false;
   const digitsOnly = trimmed.replace(/\D/g, '');
   return digitsOnly.length >= 7 && digitsOnly.length <= 16;
 }
@@ -466,8 +466,11 @@ export function validateSectionC(data: WhatsAppBookingFormData): BookingValidati
 export function validateSectionA(data: WhatsAppBookingFormData): BookingValidationErrors {
   const errors: BookingValidationErrors = {};
 
-  if (!sanitizeText(data.fullName)) {
+  const fullName = sanitizeText(data.fullName);
+  if (!fullName) {
     errors.fullName = 'أدخل الاسم بالكامل.';
+  } else if (fullName.length > 120) {
+    errors.fullName = 'الاسم يجب ألا يتجاوز 120 حرفًا.';
   }
 
   if (!sanitizeText(data.phone)) {
