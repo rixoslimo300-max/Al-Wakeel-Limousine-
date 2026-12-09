@@ -875,9 +875,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         createdAt,
       });
     }
-    // bookingId is generated once per submission and is unique. Create directly:
-    // customer rules intentionally do not allow reading arbitrary booking documents.
-    await setDoc(doc(db, 'bookings', bookingId), bookingRecord);
+    const serverSubmission = await createServerAuthoritativeBooking({
+      bookingId,
+      mode,
+      record: bookingRecord,
+      ...(mode === 'daily_rental' ? { packageId: dailyPackageId } : {
+        additionalStops: formData.additionalStops,
+        places: {
+          pickup: formData.pickupLatitude !== undefined && formData.pickupLongitude !== undefined
+            ? { latitude: formData.pickupLatitude, longitude: formData.pickupLongitude } : undefined,
+          dropoff: formData.dropoffLatitude !== undefined && formData.dropoffLongitude !== undefined
+            ? { latitude: formData.dropoffLatitude, longitude: formData.dropoffLongitude } : undefined,
+          returnPickup: formData.returnPickupLatitude !== undefined && formData.returnPickupLongitude !== undefined
+            ? { latitude: formData.returnPickupLatitude, longitude: formData.returnPickupLongitude } : undefined,
+          returnDropoff: formData.returnDropoffLatitude !== undefined && formData.returnDropoffLongitude !== undefined
+            ? { latitude: formData.returnDropoffLatitude, longitude: formData.returnDropoffLongitude } : undefined,
+        },
+      }),
+    });
+    const savedRecord = serverSubmission.record;
 
     // Ensure every customer who completes a booking has a directory profile,
     // including anonymous Auth sessions. This is best-effort so a profile
@@ -898,9 +914,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const notificationBody = mode === 'daily_rental'
       ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
       : (() => {
-          const categoryKey = pricingSummary.outboundAllocation?.effectiveCategory ?? formData.serviceCategory;
-          const categoryLabel = categoryKey ? SERVICE_CATEGORIES[categoryKey]?.fullLabelAr : null;
-          const totalPrice = pricingSummary.totalPriceEgp;
+          const categoryLabel = typeof savedRecord.serviceCategoryLabel === 'string' ? savedRecord.serviceCategoryLabel : null;
+          const totalPrice = typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : null;
           const priceLabel = totalPrice !== null && Number.isFinite(totalPrice) && totalPrice > 0
             ? `${totalPrice.toLocaleString('en-US')} جنيه مصري`
             : 'عرض سعر بعد مراجعة تفاصيل المسار';
@@ -927,8 +942,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               `▪️ موعد التحرك: ${formatReadableTime(formData.returnTime)}`,
               `▪️ نقطة الانطلاق: ${formData.returnPickupLocation}`,
               `▪️ الوجهة: ${formData.returnDropoffLocation}`,
-              `▪️ القيمة: ${pricingSummary.returnPriceEgp !== null && pricingSummary.returnPriceEgp > 0
-                ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
+              `▪️ القيمة: ${typeof savedRecord.returnPrice === 'number' && savedRecord.returnPrice > 0
+                ? `${savedRecord.returnPrice.toLocaleString('en-US')} جنيه مصري`
                 : 'ضمن عرض السعر بعد مراجعة المسار'}`,
             );
           }
@@ -961,6 +976,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) { console.warn('Booking saved, but push queue failed:', error); }
     try { onBookingSubmitted?.(); } catch (error) { console.warn('Post-booking callback failed:', error); }
     try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* ignore */ }
+    return savedRecord;
   };
 
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
