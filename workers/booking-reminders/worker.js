@@ -740,7 +740,11 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
 const BOOKING_CORS_ORIGINS = new Set([
   "https://al-wakeel-limousine.pages.dev",
   "https://ai-development.al-wakeel-limousine.pages.dev",
-  "http://localhost:3000",\n  "http://localhost:5173",\n  "http://127.0.0.1:5173",\n  "http://localhost:4173",\n  "http://127.0.0.1:4173"
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:4173",
+  "http://127.0.0.1:4173"
 ]);
 function bookingOriginAllowed(origin) {
   return !origin || BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
