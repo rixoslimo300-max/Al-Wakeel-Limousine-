@@ -139,7 +139,7 @@ test('server geocoding does not trust a canonical city or airport label when coo
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /const hasCoordinateInput = coordinates &&/);
   assert.match(worker, /normalizeServerLocation\(city\) !== normalizeServerLocation\(expectedCity\)/);
-  assert.match(worker, /return \{ label: clean, city, pricingLocation: "" \}/);
+  assert.match(worker, /return \{ label: clean, city, placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" \}/);
   assert.match(worker, /const expectedCity = canonicalCities\[canonical\]/);
 });
 
