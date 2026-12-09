@@ -95,7 +95,7 @@ export function calculateServerTransferPricing(input, pricingRules) {
   const outbound = quoteLeg({
     origin: input.resolvedPickupCity || input.pickupLocation,
     destination: input.resolvedDropoffCity || input.dropoffLocation,
-    passengersCount, luggageCount, category: input.serviceCategory || null,
+    passengersCount, luggageCount, category: outboundAllocation.effectiveCategory,
     pricingRules, additionalStops: Array.isArray(input.additionalStops) ? input.additionalStops : [],
   });
   let returning = null;
@@ -106,7 +106,7 @@ export function calculateServerTransferPricing(input, pricingRules) {
     returning = quoteLeg({
       origin: input.resolvedReturnPickupCity || input.returnPickupLocation,
       destination: input.resolvedReturnDropoffCity || input.returnDropoffLocation,
-      passengersCount, luggageCount, category: requestedReturnCategory,
+      passengersCount, luggageCount, category: returnAllocation.effectiveCategory,
       pricingRules, additionalStops: [],
     });
   }
