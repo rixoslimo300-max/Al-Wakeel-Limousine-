@@ -799,6 +799,7 @@ function normalizeGeocodedCity(properties) {
   if (/^cairo$/i.test(city) || city === "القاهرة") return "القاهرة";
   if (/^giza$/i.test(city) || city === "الجيزة") return "الجيزة";
   if (/^borg el arab$/i.test(city) || city === "برج العرب") return "برج العرب";
+  if (/^(el )?al[- ]?alamein$/i.test(city) || city === "العلمين") return "العلمين";
   return city;
 }
 async function resolveTrustedBookingLocation(location, coordinates) {
