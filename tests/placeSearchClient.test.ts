@@ -166,7 +166,58 @@ test('repeated exact queries use the short-lived client cache', async () => {
   }
 });
 
+test('infers Alexandria for Bab Sharq and Wabour El Meyah from verified Egypt geocoder evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({
+      city: 'Bab Sharq And Wabour Al Meyah',
+      state: '',
+      address: 'Bab Sharq And Wabour Al Meyah, Alexandria, Egypt',
+      country: 'Egypt',
+    }),
+    'الإسكندرية'
+  );
+});
+
 test('infers Alexandria for Sporting Club when Egypt country evidence is present', () => {
+  assert.equal(
+    inferEgyptianCityLabel({
+      city: 'Sporting Club',
+      state: '',
+      address: 'Sporting Club, Alexandria, Egypt',
+      country: 'Egypt',
+    }),
+    'الإسكندرية'
+  );
+});
+
+test('infers Alexandria for curated district aliases when country evidence is Egypt', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Smouha', state: '', address: 'Smouha, Egypt', country: 'Egypt' }),
+    'الإسكندرية'
+  );
+});
+
+test('infers Cairo for Tahrir alias when country evidence is Egypt', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Tahrir Square', state: '', address: 'Tahrir Square, Egypt', country: 'Egypt' }),
+    'القاهرة'
+  );
+});
+
+test('does not infer a city from a district-like name without Egypt evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: 'Smouha', state: '', address: 'Smouha', country: '' }),
+    ''
+  );
+});
+
+test('does not map an entire Matrouh governorate to Alamein without locality evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({ city: '', state: 'Matrouh Governorate', address: 'Matrouh Governorate, Egypt', country: 'Egypt' }),
+    ''
+  );
+});
+
   assert.equal(
     inferEgyptianCityLabel({
       city: 'Sporting Club',
