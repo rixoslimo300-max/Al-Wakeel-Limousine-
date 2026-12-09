@@ -220,12 +220,28 @@ export function computeBookingPricingSummary(
     };
   }
 
+  // Route tariffs are city-to-airport products, not POI-name products.
+  // Use geocoder-confirmed city metadata for ordinary addresses while retaining
+  // the selected airport endpoint itself for exact airport alias matching.
+  const outboundPricingOrigin = isAirportLocation(data.pickupLocation)
+    ? data.pickupLocation
+    : data.pickupCity?.trim() || data.pickupLocation;
+  const outboundPricingDestination = isAirportLocation(data.dropoffLocation)
+    ? data.dropoffLocation
+    : data.dropoffCity?.trim() || data.dropoffLocation;
+  const returnPricingOrigin = isAirportLocation(data.returnPickupLocation)
+    ? data.returnPickupLocation
+    : data.returnPickupCity?.trim() || data.returnPickupLocation;
+  const returnPricingDestination = isAirportLocation(data.returnDropoffLocation)
+    ? data.returnDropoffLocation
+    : data.returnDropoffCity?.trim() || data.returnDropoffLocation;
+
   const tripDecision = evaluateBookingTrip({
     hasReturnTrip: data.hasReturnTrip,
     returnCategoryFollowsOutbound: !data.returnUseDifferentCategory,
     outbound: {
-      origin: data.pickupLocation,
-      destination: data.dropoffLocation,
+      origin: outboundPricingOrigin,
+      destination: outboundPricingDestination,
       passengersCount,
       luggageCount,
       preferredCategory: data.serviceCategory,
@@ -233,8 +249,8 @@ export function computeBookingPricingSummary(
       additionalStops: data.additionalStops,
     },
     returning: {
-      origin: data.returnPickupLocation,
-      destination: data.returnDropoffLocation,
+      origin: returnPricingOrigin,
+      destination: returnPricingDestination,
       passengersCount,
       luggageCount,
       preferredCategory: data.returnServiceCategory,
