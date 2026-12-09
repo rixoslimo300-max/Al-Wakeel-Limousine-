@@ -15,6 +15,8 @@ import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice'
 export interface QuickBookingPreset {
   origin?: string;
   destination?: string;
+  originCity?: string;
+  destinationCity?: string;
   travelDate?: string;
   travelTime?: string;
   passengersCount?: number;
@@ -54,9 +56,11 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   const livePreview = useMemo(() => {
     if (!effectiveOrigin || !effectiveDestination) return null;
     const allocation = evaluateVehicleCapacity({ passengersCount, luggageCount });
+    const pricingOrigin = isAirportLocation(effectiveOrigin) ? effectiveOrigin : originCity.trim() || effectiveOrigin;
+    const pricingDestination = isAirportLocation(effectiveDestination) ? effectiveDestination : destinationCity.trim() || effectiveDestination;
     const quote = calculateTripQuote({
-      origin: effectiveOrigin,
-      destination: effectiveDestination,
+      origin: pricingOrigin,
+      destination: pricingDestination,
       passengersCount,
       luggageCount,
       serviceCategory: allocation.effectiveCategory,
@@ -74,7 +78,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
         ? `${SERVICE_CATEGORIES[allocation.effectiveCategory].titleAr}: ${quote.fixedPrice.toLocaleString('en-US')} جنيه — اتجاه واحد`
         : `${SERVICE_CATEGORIES[allocation.effectiveCategory].titleAr}: السعر بعد مراجعة تفاصيل الرحلة`,
     };
-  }, [effectiveOrigin, effectiveDestination, passengersCount, luggageCount, pricingRules]);
+  }, [effectiveOrigin, effectiveDestination, originCity, destinationCity, passengersCount, luggageCount, pricingRules]);
 
   const handleSwapDirection = () => {
     setOrigin(destination);
@@ -88,6 +92,8 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
     onStartBooking({
       origin: effectiveOrigin || 'الإسكندرية',
       destination: effectiveDestination || 'مطار برج العرب الدولي',
+      originCity,
+      destinationCity,
       travelDate,
       passengersCount,
       luggageCount,

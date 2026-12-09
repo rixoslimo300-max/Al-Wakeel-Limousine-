@@ -84,6 +84,8 @@ interface BookingModalProps {
   preselectedDailyPackageId?: DailyRentalPackageId | null;
   preselectedOrigin?: string | null;
   preselectedDestination?: string | null;
+  preselectedOriginCity?: string | null;
+  preselectedDestinationCity?: string | null;
   preselectedDate?: string | null;
   preselectedTime?: string | null;
   preselectedPassengers?: number | null;
@@ -239,6 +241,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   preselectedDailyPackageId,
   preselectedOrigin,
   preselectedDestination,
+  preselectedOriginCity,
+  preselectedDestinationCity,
   preselectedDate,
   preselectedTime,
   preselectedPassengers,
@@ -396,8 +400,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         tripType: nextTripType,
         pickupLocation: nextOrigin,
         dropoffLocation: nextDest,
-        pickupCity: preselectedOrigin ? getQuickLocationCity(nextOrigin) : (prev.pickupCity || ''),
-        dropoffCity: preselectedDestination ? getQuickLocationCity(nextDest) : (prev.dropoffCity || ''),
+        pickupCity: preselectedOrigin ? (preselectedOriginCity || getQuickLocationCity(nextOrigin)) : (prev.pickupCity || ''),
+        dropoffCity: preselectedDestination ? (preselectedDestinationCity || getQuickLocationCity(nextDest)) : (prev.dropoffCity || ''),
         tripDate: preselectedDate || prev.tripDate,
         tripTime: preselectedTime || prev.tripTime,
         passengersCount: nextPaxStr,
@@ -421,6 +425,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     preselectedDailyPackageId,
     preselectedOrigin,
     preselectedDestination,
+    preselectedOriginCity,
+    preselectedDestinationCity,
     preselectedDate,
     preselectedTime,
     preselectedPassengers,
