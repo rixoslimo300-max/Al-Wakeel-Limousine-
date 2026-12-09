@@ -283,6 +283,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     return submissionBookingIdRef.current;
   };
+
+  const resetSubmissionBookingId = () => {
+    if (submissionLockRef.current) return;
+    submissionBookingIdRef.current = null;
+    try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch { /* ignore */ }
+  };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -1274,7 +1280,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <button
                       key={pkg.id}
                       type="button"
-                      onClick={() => setDailyPackageId(pkg.id)}
+                      onClick={() => { resetSubmissionBookingId(); setDailyPackageId(pkg.id); }}
                       className={`text-right rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between gap-3 ${
                         isSelected
                           ? 'bg-[#101010] border-[#C9A96B] ring-1 ring-[#C9A96B]/60'
@@ -1429,7 +1435,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   type="text"
                   placeholder="مثال: سموحة / سان ستيفانو..."
                   value={dailyNotes}
-                  onChange={(e) => setDailyNotes(e.target.value)}
+                  onChange={(e) => { resetSubmissionBookingId(); setDailyNotes(e.target.value); }}
                   className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                 />
               </div>
