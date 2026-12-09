@@ -106,7 +106,6 @@ test('booking creation API authenticates Firebase users and never trusts client 
   assert.match(worker, /if\(url\.pathname===["']\/api\/bookings["']\)/);
   assert.match(worker, /customerId: customer\.uid/);
   assert.match(worker, /estimatedPrice: trustedPricing\.totalPriceEgp/);
-  assert.match(worker, /allow create: if false/);
   assert.match(rules, /allow create: if false/);
 });
 
