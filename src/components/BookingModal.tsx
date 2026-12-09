@@ -272,24 +272,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
-  const getStableSubmissionBookingId = () => {
-    if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
-    const storageKey = DRAFT_STORAGE_KEY+'_submission_id';
-    try {
-      const saved = window.sessionStorage.getItem(storageKey);
-      if (saved) {
-        submissionBookingIdRef.current = saved;
-        return saved;
-      }
-    } catch {}
-    const generated = doc(collection(db, 'bookings')).id;
-    submissionBookingIdRef.current = generated;
-    try { window.sessionStorage.setItem(storageKey, generated); } catch {}
-    return generated;
-  };
+  const getStableSubmissionBookingId = () => submissionBookingIdRef.current ||= (() => {
+    const key = DRAFT_STORAGE_KEY + '_submission_id';
+    try { const saved = window.sessionStorage.getItem(key); if (saved) return saved; } catch {}
+    const id = doc(collection(db, 'bookings')).id;
+    try { window.sessionStorage.setItem(key, id); } catch {}
+    return id;
+  })();
   const clearStableSubmissionBookingId = () => {
     submissionBookingIdRef.current = null;
-    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY+'_submission_id'); } catch {}
+    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY + '_submission_id'); } catch {}
   };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
