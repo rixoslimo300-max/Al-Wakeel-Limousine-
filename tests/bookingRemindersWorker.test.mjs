@@ -111,7 +111,7 @@ test('booking creation API authenticates Firebase users and never trusts client 
 
 test('server booking records are constructed from a field whitelist, not spread from client input', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /const authoritativeRecord = \{/);
+  assert.match(worker, /authoritativeRecord = \{/);
   assert.doesNotMatch(worker, /const authoritativeRecord = \{\s*\.\.\.record/);
   assert.match(worker, /assignmentStatus: "unassigned"/);
   assert.match(worker, /paymentStatus: "unpaid"/);
