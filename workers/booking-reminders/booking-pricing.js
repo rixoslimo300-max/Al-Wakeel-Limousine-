@@ -77,7 +77,7 @@ function quoteLeg({ origin, destination, passengersCount, luggageCount, category
   const rawPrice = reverse[field];
   const configuredPrice = typeof rawPrice === "number" && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
   if (additionalStops.some((stop) => String(stop ?? "").trim())) return { price: null, quoteRequired: true, reason: "additional_stops", category: resolvedCategory, matchedRuleId: reverse.id };
-  if (configuredPrice === null) return { price: null, quoteRequired: true, reason: "category_unconfigured", category: resolvedCategory, matchedRuleId: reverse.id };
+  if (configuredPrice === null) {\n    const reason = resolvedCategory === "mini_van_premium" ? "minivan_premium_unconfigured" : resolvedCategory === "mini_van" ? "minivan_unconfigured" : resolvedCategory === "van" ? "van_unconfigured" : "unlisted_route";\n    return { price: null, quoteRequired: true, reason, category: resolvedCategory, matchedRuleId: reverse.id };\n  }
   return { price: configuredPrice, quoteRequired: false, reason: null, category: resolvedCategory, matchedRuleId: reverse.id };
 }
 
@@ -92,17 +92,17 @@ export function calculateServerTransferPricing(input, pricingRules) {
   const outbound = quoteLeg({
     origin: input.resolvedPickupCity || input.pickupLocation,
     destination: input.resolvedDropoffCity || input.dropoffLocation,
-    passengersCount, luggageCount, category: outboundAllocation.effectiveCategory,
+    passengersCount, luggageCount, category: input.serviceCategory || null,
     pricingRules, additionalStops: Array.isArray(input.additionalStops) ? input.additionalStops : [],
   });
   let returning = null;
   let returnAllocation = null;
   if (input.hasReturnTrip === true) {
-    returnAllocation = allocateServerVehicle(passengersCount, luggageCount, input.returnUseDifferentCategory ? (input.returnServiceCategory || null) : outboundAllocation.effectiveCategory);
+    const requestedReturnCategory = input.returnUseDifferentCategory ? (input.returnServiceCategory || null) : outboundAllocation.effectiveCategory;\n    returnAllocation = allocateServerVehicle(passengersCount, luggageCount, requestedReturnCategory);
     returning = quoteLeg({
       origin: input.resolvedReturnPickupCity || input.returnPickupLocation,
       destination: input.resolvedReturnDropoffCity || input.returnDropoffLocation,
-      passengersCount, luggageCount, category: returnAllocation.effectiveCategory,
+      passengersCount, luggageCount, category: requestedReturnCategory,
       pricingRules, additionalStops: [],
     });
   }
