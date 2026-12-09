@@ -884,30 +884,47 @@ export function normalizeGeocodedCity(properties) {
 
   return city || adminArea;
 }
-async function resolveTrustedBookingLocation(location, coordinates) {
+const VERIFIED_AIRPORTS = [
+  { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
+  { key: "cairo-airport", endpoint: "مطار القاهرة الدولي", city: "القاهرة", names: ["Cairo International Airport", "Cairo Airport", "مطار القاهرة الدولي", "مطار القاهرة"] },
+  { key: "sphinx-airport", endpoint: "مطار سفنكس الدولي", city: "الجيزة", names: ["Sphinx International Airport", "Sphinx Airport", "مطار سفنكس الدولي", "مطار سفنكس"] },
+];
+function normalizeLocationEvidence(value) {
+  return String(value || "").normalize("NFKC").toLowerCase()
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[\u064B-\u065F\u0670]/g, "").replace(/ـ/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+}
+function verifiedAirportFromReverseFeature(properties) {
+  const osmKey = normalizeLocationEvidence(properties?.osm_key);
+  const osmValue = normalizeLocationEvidence(properties?.osm_value);
+  const category = normalizeLocationEvidence(properties?.category);
+  const airportFeature = (osmKey === "aeroway" && ["aerodrome", "airport"].includes(osmValue)) ||
+    category === "airport" || category.endsWith(" airport");
+  if (!airportFeature) return null;
+  const returnedNames = [properties?.name, properties?.["name:en"], properties?.["name:ar"]]
+    .map(normalizeLocationEvidence).filter(Boolean);
+  return VERIFIED_AIRPORTS.find(airport =>
+    airport.names.some(name => returnedNames.includes(normalizeLocationEvidence(name)))
+  ) || null;
+}
+function unresolvedBookingLocation(label, reason = "unresolved") {
+  return { label, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "", resolutionStatus: reason };
+}
+export async function resolveTrustedBookingLocation(location, coordinates, fetchImpl = fetch) {
   const clean = String(location || "").trim();
   if (!clean || clean.length > 250) throw new Error("invalid_booking_location");
-  const canonical = normalizeServerLocation(clean);
-  const canonicalCities = {
-    alexandria: "الإسكندرية",
-    "borg-el-arab-airport": "برج العرب",
-    "cairo-airport": "القاهرة",
-    "sphinx-airport": "الجيزة",
-    "el-alamein-airport": "العلمين",
-  };
-  const expectedCity = canonicalCities[canonical];
-  const hasCoordinateInput = coordinates && (
-    coordinates.latitude !== undefined || coordinates.longitude !== undefined
-  );
-  if (!hasCoordinateInput && expectedCity) {
-    return { label: clean, city: expectedCity, placeType: canonical.endsWith("-airport") ? "airport" : "city", pricingEndpoint: clean, pricingLocation: clean };
+  if (!coordinates || coordinates.latitude === undefined || coordinates.longitude === undefined) {
+    return unresolvedBookingLocation(clean, "coordinates_required");
   }
-  const latitude = Number(coordinates?.latitude);
-  const longitude = Number(coordinates?.longitude);
+  const latitude = Number(coordinates.latitude), longitude = Number(coordinates.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
       latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
-    return { label: clean, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
+    return unresolvedBookingLocation(clean, "invalid_or_outside_egypt_coordinates");
   }
+  const canonical = normalizeServerLocation(clean);
+  const expectedAirport = VERIFIED_AIRPORTS.find(airport => airport.key === canonical) || null;
+  const labelLooksLikeAirport = /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX)\b)/i.test(clean) || Boolean(expectedAirport);
   const url = new URL("https://photon.komoot.io/reverse");
   url.searchParams.set("lat", String(latitude));
   url.searchParams.set("lon", String(longitude));
@@ -915,35 +932,33 @@ async function resolveTrustedBookingLocation(location, coordinates) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
   try {
-    const response = await fetch(url, {
-      headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/1.0" },
+    const response = await fetchImpl(url, {
+      headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/2.0" },
       signal: controller.signal,
     });
-    if (!response.ok) return { label: clean, city: "", pricingLocation: "" };
+    if (!response.ok) return unresolvedBookingLocation(clean, "reverse_geocoder_unavailable");
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
-    const city = normalizeGeocodedCity(feature?.properties);
-    if (!city) return { label: clean, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
-    // A selected airport POI may reverse-geocode to New Borg El Arab rather than
-    // the airport name. Canonicalize only when both selected label and verified
-    // reverse-geocoded city independently support Borg El Arab airport.
-    const airportLabel = /(?:مطار|\bairport\b|\bHBE\b)/i.test(clean) &&
-      /(?:برج\s*العرب|borg\s*el\s*arab)/i.test(clean);
-    const borgElArabCity = /^(?:برج العرب|borg el arab|new borg el arab|برج العرب الجديدة)$/i.test(city);
-    if (airportLabel && borgElArabCity) {
-      return { label: clean, city: "برج العرب", placeType: "airport", pricingEndpoint: "مطار برج العرب الدولي", pricingLocation: "مطار برج العرب الدولي" };
-    }
-    if (expectedCity) {
-      // When a canonical airport/city label is paired with coordinates,
-      // the server verifies the coordinates resolve to that same Egyptian city.
-      if (normalizeServerLocation(city) !== normalizeServerLocation(expectedCity)) {
-        return { label: clean, city, placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
+    const properties = feature?.properties || {};
+    const airport = verifiedAirportFromReverseFeature(properties);
+    if (labelLooksLikeAirport) {
+      if (!expectedAirport || !airport || airport.key !== expectedAirport.key) {
+        return unresolvedBookingLocation(clean, "airport_identity_not_verified");
       }
-      return { label: clean, city, placeType: canonical.endsWith("-airport") ? "airport" : "city", pricingEndpoint: clean, pricingLocation: clean };
+      return { label: clean, city: airport.city, placeType: "airport", pricingEndpoint: airport.endpoint,
+        pricingLocation: airport.endpoint, resolutionStatus: "verified_airport_poi" };
     }
-    return { label: clean, city, placeType: "city", pricingEndpoint: city, pricingLocation: city };
+    if (airport) return unresolvedBookingLocation(clean, "label_coordinate_identity_conflict");
+    const city = normalizeGeocodedCity(properties);
+    if (!city) return unresolvedBookingLocation(clean, "egyptian_city_not_verified");
+    const expectedCity = canonical === "alexandria" ? "الإسكندرية" : "";
+    if (expectedCity && normalizeServerLocation(city) !== normalizeServerLocation(expectedCity)) {
+      return { ...unresolvedBookingLocation(clean, "label_coordinate_city_conflict"), city };
+    }
+    return { label: clean, city, placeType: "city", pricingEndpoint: city,
+      pricingLocation: city, resolutionStatus: "verified_reverse_geocode" };
   } catch {
-    return { label: clean, city: "", pricingLocation: "" };
+    return unresolvedBookingLocation(clean, "reverse_geocoder_failed");
   } finally {
     clearTimeout(timeout);
   }
@@ -1056,16 +1071,17 @@ async function submitServerAuthoritativeBooking(request, env) {
       trustedPricing = calculateServerTransferPricing({
         pickupLocation: record.pickupLocation,
         dropoffLocation: record.dropoffLocation,
-        resolvedPickupEndpoint: pickup.pricingEndpoint || pickup.pricingLocation,
-        resolvedDropoffEndpoint: dropoff.pricingEndpoint || dropoff.pricingLocation,
+        resolvedPickupEndpoint: pickup.pricingEndpoint || "",
+        resolvedDropoffEndpoint: dropoff.pricingEndpoint || "",
+        requireResolvedEndpoints: true,
         passengersCount: Number(record.passengersCount),
         luggageCount: Number(record.luggageCount),
         serviceCategory: record.serviceCategory || null,
         hasReturnTrip: record.hasReturnTrip === true,
         returnPickupLocation: record.returnPickupLocation,
         returnDropoffLocation: record.returnDropoffLocation,
-        resolvedReturnPickupEndpoint: returnPickup?.pricingEndpoint || returnPickup?.pricingLocation || "",
-        resolvedReturnDropoffEndpoint: returnDropoff?.pricingEndpoint || returnDropoff?.pricingLocation || "",
+        resolvedReturnPickupEndpoint: returnPickup?.pricingEndpoint || "",
+        resolvedReturnDropoffEndpoint: returnDropoff?.pricingEndpoint || "",
         returnUseDifferentCategory: record.returnServiceCategory && record.returnServiceCategory !== record.serviceCategory,
         returnServiceCategory: record.returnServiceCategory || null,
         additionalStops: Array.isArray(payload.additionalStops) ? payload.additionalStops : [],
