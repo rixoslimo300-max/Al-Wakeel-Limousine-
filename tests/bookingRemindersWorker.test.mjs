@@ -75,7 +75,7 @@ test('configured production Worker and maintained Worker source process customer
   assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
   assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
   assert.match(deployedWorker, /booking-cancelled/);
-  assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
+  assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
   assert.match(legacyWorker, /async function processCustomerBookingCancellations/);
 });
@@ -124,4 +124,6 @@ test('production Worker removes only definitive UNREGISTERED tokens and requires
   assert.match(worker, /isPushDeliveryComplete\(result\)/);
   assert.match(worker, /isPushDeliveryComplete\(delivery\)/);
   assert.match(worker, /isPushDeliveryComplete\(pushResult\)/);
+  assert.match(worker, /response.status === 404 && isUnregisteredFcmTokenError\(responseBody\)/);
+  assert.match(worker, /removeUnregisteredFcmToken\(env, token, target, uid\)/);
 });
