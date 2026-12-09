@@ -867,7 +867,10 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
           request.resource.data.status == 'cancelled' &&
           request.resource.data.customerId == resource.data.customerId &&
-          request.resource.data.createdAt == resource.data.createdAt
+          request.resource.data.createdAt == resource.data.createdAt &&
+          existsAfter(/databases/$(database)/documents/bookingCancellationEvents/customer-cancel-$(bookingId)) &&
+          getAfter(/databases/$(database)/documents/bookingCancellationEvents/customer-cancel-$(bookingId)).data.bookingId == bookingId &&
+          getAfter(/databases/$(database)/documents/bookingCancellationEvents/customer-cancel-$(bookingId)).data.customerId == request.auth.uid
         )
       );
       // Preserve booking history and prevent orphaning linked driver/vehicle assignments.
