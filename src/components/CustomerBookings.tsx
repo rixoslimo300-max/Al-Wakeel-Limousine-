@@ -7,6 +7,7 @@ import {
   query,
   where,
   updateDoc,
+  writeBatch,
   doc,
   onSnapshot,
   OperationType,
@@ -198,9 +199,21 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
 
     setCancellingId(booking.id);
     try {
-      await updateDoc(doc(db, 'bookings', booking.id), {
-        status: 'cancelled',
+      const cancelledAt = new Date().toISOString();
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'bookings', booking.id), { status: 'cancelled' });
+      batch.set(doc(db, 'bookingCancellationEvents', booking.id), {
+        bookingId: booking.id,
+        customerId: booking.customerId,
+        customerName: booking.customerName || 'عميل الوكيل',
+        customerPhone: booking.customerPhone || '',
+        pickupLocation: booking.pickupLocation || '',
+        dropoffLocation: booking.dropoffLocation || '',
+        pickupDateTime: booking.pickupDateTime || '',
+        createdAt: cancelledAt,
+        status: 'pending',
       });
+      await batch.commit();
       setConfirmCancelId(null);
       showNotice('success', 'تم إلغاء طلب الحجز بنجاح.');
     } catch (error) {
