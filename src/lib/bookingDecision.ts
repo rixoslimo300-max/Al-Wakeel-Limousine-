@@ -4,6 +4,7 @@ import {
   calculateTripQuote,
   evaluateVehicleCapacity,
   hasAdditionalJourneyStops,
+  isAirportLocation,
 } from './bookingEngine';
 
 /**
@@ -33,6 +34,34 @@ export interface BookingLegDecision {
   pricingSource: BookingPricingSource;
   requiresPriceReview: boolean;
   requiresVehicleReview: boolean;
+}
+
+
+/** Canonicalize selected place labels to geocoder-confirmed cities for route tariffs. */
+export function resolveBookingPricingLocations(data: {
+  pickupLocation: string;
+  dropoffLocation: string;
+  pickupCity?: string;
+  dropoffCity?: string;
+  returnPickupLocation: string;
+  returnDropoffLocation: string;
+  returnPickupCity?: string;
+  returnDropoffCity?: string;
+}) {
+  return {
+    outboundOrigin: isAirportLocation(data.pickupLocation)
+      ? data.pickupLocation
+      : data.pickupCity?.trim() || data.pickupLocation,
+    outboundDestination: isAirportLocation(data.dropoffLocation)
+      ? data.dropoffLocation
+      : data.dropoffCity?.trim() || data.dropoffLocation,
+    returnOrigin: isAirportLocation(data.returnPickupLocation)
+      ? data.returnPickupLocation
+      : data.returnPickupCity?.trim() || data.returnPickupLocation,
+    returnDestination: isAirportLocation(data.returnDropoffLocation)
+      ? data.returnDropoffLocation
+      : data.returnDropoffCity?.trim() || data.returnDropoffLocation,
+  };
 }
 
 /**
