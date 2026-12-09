@@ -855,7 +855,6 @@ export function normalizeGeocodedCity(properties) {
     .map(value => String(value || "").trim()).filter(Boolean).join(" ");
   const normalizedAdmin = normalize(adminArea);
   const normalizedCity = normalize(city);
-  const allStructured = normalize(structured.join(" "));
 
   // Preserve Borg El Arab as a distinct operational area before governorate grouping.
   if (/\bborg el arab\b/.test(normalizedCity) || normalizedCity.includes("برج العرب")) return "برج العرب";
