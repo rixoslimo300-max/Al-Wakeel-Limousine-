@@ -61,6 +61,7 @@ import {
   validateSectionA,
   validateSectionB,
   validateSectionC,
+  isValidPhoneInput,
   validateWhatsAppBookingForm,
   buildStructuredWhatsAppBookingMessage,
   buildWhatsAppClickToChatUrl,
