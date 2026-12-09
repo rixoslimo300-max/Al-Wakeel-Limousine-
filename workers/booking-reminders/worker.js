@@ -813,6 +813,26 @@ function jsonResponse(body, status, headers = {}) {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
   });
 }
+
+export async function checkBookingRateLimit(request, env, customerUid = "") {
+  const limiter = customerUid ? env.BOOKING_USER_LIMITER : env.BOOKING_IP_LIMITER;
+  if (!limiter || typeof limiter.limit !== "function") {
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+  }
+  const clientIp = request.headers.get("CF-Connecting-IP") || "";
+  if (!customerUid && (!clientIp || clientIp.length > 64)) {
+    return { allowed: false, response: jsonResponse({ error: "client_identity_unavailable" }, 503) };
+  }
+  const key = customerUid ? "uid:" + customerUid : "ip:" + clientIp;
+  try {
+    const result = await limiter.limit({ key });
+    if (result?.success === true) return { allowed: true, response: null };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limited" }, 429, { "retry-after": "60" }) };
+  } catch (error) {
+    console.error("Booking rate limiter unavailable", String(error).slice(0, 180));
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+  }
+}
 async function verifyFirebaseCustomerToken(idToken, env) {
   if (!env.FIREBASE_WEB_API_KEY) throw new Error("booking_auth_not_configured");
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
@@ -1031,6 +1051,8 @@ async function submitServerAuthoritativeBooking(request, env) {
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 24000) return jsonResponse({ error: "request_too_large" }, 413, cors);
+  const ipLimit = await checkBookingRateLimit(request, env);
+  if (!ipLimit.allowed) return ipLimit.response;
   const authHeader = request.headers.get("Authorization") || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!idToken || idToken.length > 10000) return jsonResponse({ error: "authentication_required" }, 401, cors);
@@ -1064,6 +1086,8 @@ async function submitServerAuthoritativeBooking(request, env) {
   let customer;
   try { customer = await verifyFirebaseCustomerToken(idToken, env); }
   catch { return jsonResponse({ error: "authentication_failed" }, 401, cors); }
+  const userLimit = await checkBookingRateLimit(request, env, customer.uid);
+  if (!userLimit.allowed) return userLimit.response;
   if (record.customerId && record.customerId !== customer.uid) return jsonResponse({ error: "booking_owner_mismatch" }, 403, cors);
   const submissionFingerprint = await fingerprintBookingSubmission(payload, customer.uid);
 
