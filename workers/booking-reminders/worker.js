@@ -850,13 +850,13 @@ export function normalizeGeocodedCity(properties) {
 
   // Reverse geocoders often return a district (e.g. Bab Sharq) as "city" and
   // Alexandria Governorate as "state". The verified governorate must win.
-  if (/alexandria(?:\\s+governorate)?/i.test(adminArea) || /محافظة\\s*(?:الإسكندرية|الاسكندرية)/.test(adminArea)) return "الإسكندرية";
-  if (/cairo(?:\\s+governorate)?/i.test(adminArea) || /محافظة\\s*القاهرة/.test(adminArea)) return "القاهرة";
-  if (/giza(?:\\s+governorate)?/i.test(adminArea) || /محافظة\\s*الجيزة/.test(adminArea)) return "الجيزة";
+  if (/alexandria(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*(?:الإسكندرية|الاسكندرية)/.test(adminArea)) return "الإسكندرية";
+  if (/cairo(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*القاهرة/.test(adminArea)) return "القاهرة";
+  if (/giza(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*الجيزة/.test(adminArea)) return "الجيزة";
 
   let resolved = city || adminArea;
   if (!resolved) return "";
-  resolved = resolved.replace(/\\s+(governorate|governorate of)$/i, "").trim();
+  resolved = resolved.replace(/\s+(governorate|governorate of)$/i, "").trim();
   if (/^alexandria$/i.test(resolved) || /^(الإسكندرية|الاسكندرية)$/.test(resolved)) return "الإسكندرية";
   if (/^cairo$/i.test(resolved) || resolved === "القاهرة") return "القاهرة";
   if (/^giza$/i.test(resolved) || resolved === "الجيزة") return "الجيزة";
