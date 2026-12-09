@@ -1086,6 +1086,8 @@ async function submitServerAuthoritativeBooking(request, env) {
   let customer;
   try { customer = await verifyFirebaseCustomerToken(idToken, env); }
   catch { return jsonResponse({ error: "authentication_failed" }, 401, cors); }
+  const userLimit = await checkBookingRateLimit(request, env, customer.uid);
+  if (!userLimit.allowed) return userLimit.response;
   if (record.customerId && record.customerId !== customer.uid) return jsonResponse({ error: "booking_owner_mismatch" }, 403, cors);
   const submissionFingerprint = await fingerprintBookingSubmission(payload, customer.uid);
 
