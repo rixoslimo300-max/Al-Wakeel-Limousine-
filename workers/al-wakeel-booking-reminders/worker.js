@@ -628,6 +628,89 @@ async function processScheduledNotificationCampaigns(env,token) {
   }
   if(processed) console.log("Scheduled notification campaigns processed",{processed,delivered,failed});
 }
+async function claimCustomerCancellationEvent(env, token, doc, documentPath) {
+  const status = val(doc, "status");
+  const processingAt = Date.parse(String(val(doc, "processingAt") || ""));
+  const staleProcessing = status === "processing" && Number.isFinite(processingAt) &&
+    Date.now() - processingAt > 10 * 60 * 1000;
+  if (status !== "pending" && !staleProcessing) return false;
+  if (!doc.updateTime) {
+    console.error("Customer cancellation event has no updateTime; refusing an unsafe claim");
+    return false;
+  }
+  const fields = {
+    status: strField("processing"),
+    processingAt: strField(new Date().toISOString())
+  };
+  const mask = Object.keys(fields).map(key => "updateMask.fieldPaths=" + encodeURIComponent(key)).join("&");
+  const precondition = "currentDocument.updateTime=" + encodeURIComponent(doc.updateTime);
+  const result = await firestore(env, token, documentPath + "?" + mask + "&" + precondition, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  return result.status === 200;
+}
+
+async function processCustomerBookingCancellations(env, token, recipients) {
+  const docs = await listDocuments(env, token, "bookingCancellationEvents");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  for (const event of docs) {
+    const bookingId = String(val(event, "bookingId") || "");
+    const eventId = String(event.name || "").split("/").pop();
+    if (!bookingId || !eventId) continue;
+    const eventPath = "/projects/" + project + "/databases/" + db +
+      "/documents/bookingCancellationEvents/" + encodeURIComponent(eventId);
+    if (!(await claimCustomerCancellationEvent(env, token, event, eventPath))) continue;
+
+    const customer = String(val(event, "customerName") || "عميل الوكيل");
+    const phone = String(val(event, "customerPhone") || "");
+    const from = String(val(event, "pickupLocation") || "");
+    const to = String(val(event, "dropoffLocation") || "");
+    const tripAt = String(val(event, "pickupDateTime") || "");
+    const title = "إلغاء طلب حجز";
+    const body = "ألغى العميل " + customer + (phone ? " (" + phone + ")" : "") +
+      " طلب الحجز رقم " + bookingId + "\\n" + from + " ← " + to +
+      (tripAt ? "\\nموعد الرحلة: " + tripAt : "");
+    let allPushesDelivered = recipients.length > 0;
+    try {
+      for (const uid of recipients) {
+        const delivery = await createAlert(env, token, uid, bookingId, "booking-cancelled", title, body);
+        if (!delivery.pushSent) allPushesDelivered = false;
+      }
+      if (allPushesDelivered) {
+        await patchDocument(env, token, eventPath, {
+          status: strField("processed"),
+          processedAt: strField(new Date().toISOString()),
+          processingAt: { nullValue: null }
+        });
+      } else {
+        await patchDocument(env, token, eventPath, {
+          status: strField("pending"),
+          nextAttemptAt: strField(new Date(Date.now() + 60 * 1000).toISOString()),
+          processingAt: { nullValue: null }
+        });
+      }
+    } catch (error) {
+      try {
+        await patchDocument(env, token, eventPath, {
+          status: strField("pending"),
+          nextAttemptAt: strField(new Date(Date.now() + 60 * 1000).toISOString()),
+          processingAt: { nullValue: null },
+          lastError: strField(String(error).slice(0, 240))
+        });
+      } catch (releaseError) {
+        console.error("Could not release customer cancellation event", {
+          eventId, error: String(releaseError).slice(0, 180)
+        });
+      }
+      console.error("Customer cancellation notification failed", {
+        bookingId, error: String(error).slice(0, 240)
+      });
+    }
+  }
+}
+
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
     console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
@@ -640,6 +723,7 @@ async function run(env) {
   const recipients=[...new Set(admins.filter(Boolean))];
   await processAdminPushTestRequests(env,token);
   await processScheduledNotificationCampaigns(env,token);
+  await processCustomerBookingCancellations(env,token,recipients);
   const recoveryNow=Date.now();
   for(const bookingDoc of bookingDocs) {
     try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
