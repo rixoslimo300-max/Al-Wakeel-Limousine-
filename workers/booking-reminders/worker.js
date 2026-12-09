@@ -788,7 +788,7 @@ function toFirestoreFields(record) {
 function normalizeGeocodedCity(properties) {
   const country = String(properties?.country || "").toLowerCase();
   if (!["egypt", "مصر", "egypt arab republic"].includes(country)) return "";
-  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.suburb || "").trim();
+  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.suburb || properties?.locality || properties?.state || "").trim();
   if (!city) return "";
   city = city.replace(/\s+(governorate|governorate of)$/i, "").trim();
   if (/^alexandria$/i.test(city) || /^(الإسكندرية|الاسكندرية)$/.test(city)) return "الإسكندرية";
@@ -1038,7 +1038,7 @@ async function submitServerAuthoritativeBooking(request, env) {
     }
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
   }
-  if (created.status !== 200 || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
+  if (![200, 201].includes(created.status) || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
   const savedRecord = decodeFirestoreDocument(created.data);
   return jsonResponse({ ok: true, bookingId, record: savedRecord, pricing: trustedPricing }, 201, cors);
 }
