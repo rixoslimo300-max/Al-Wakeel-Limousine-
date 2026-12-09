@@ -561,7 +561,7 @@ test('does not misrepresent outbound-only amount as aggregate estimate when retu
   const record = buildTransferBookingRecord(form, summary, 'customer-uid', '', '2026-11-28T12:00:00.000Z');
   assert.equal(record.outboundPrice, 500);
   assert.equal(record.outboundPricingType, 'fixed');
-  assert.equal(record.estimatedPrice, 0);
+  assert.equal(record.estimatedPrice, null);
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.returnPricingType, 'quote_required');
 });
@@ -964,7 +964,7 @@ test('computed trip decision and persisted transfer record share the same quote-
   assert.equal(decision.totalPriceEgp, null);
   assert.equal(record.outboundPrice, decision.outbound.priceEgp);
   assert.equal(record.returnPrice, decision.returning.priceEgp);
-  assert.equal(record.estimatedPrice, 0);
+  assert.equal(record.estimatedPrice, null);
   assert.equal(record.pricingType, 'quote_required');
   assert.equal(record.outboundPricingType, 'fixed');
   assert.equal(record.returnPricingType, 'quote_required');

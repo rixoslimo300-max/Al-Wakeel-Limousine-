@@ -98,6 +98,24 @@ test('an airport name without matching locality remains a detailed quote destina
   );
 });
 
+test('does not repeat a place name already present at the start of the geocoder address', () => {
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'club:1',
+      name: 'نادي سبورتنج',
+      address: 'نادي سبورتنج، شارع بورسعيد، الإسكندرية، مصر',
+      city: 'الإسكندرية',
+      state: 'الإسكندرية',
+      country: 'مصر',
+      latitude: 31.22,
+      longitude: 29.95,
+      category: 'club',
+    },
+    pricingRules
+  );
+  assert.equal(label, 'نادي سبورتنج — شارع بورسعيد, الإسكندرية, مصر');
+});
+
 test('an unpriced hotel selection keeps its address and cannot match a fixed route', () => {
   const label = formatPlaceSelectionLabel(
     {
