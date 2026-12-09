@@ -836,6 +836,30 @@ async function resolveTrustedBookingLocation(location, coordinates) {
     clearTimeout(timeout);
   }
 }
+async function fingerprintBookingSubmission(payload, customerUid) {
+  const record = payload.record || {};
+  const fingerprintInput = {
+    customerUid,
+    mode: payload.mode,
+    packageId: payload.packageId || "",
+    pickupLocation: String(record.pickupLocation || "").trim(),
+    dropoffLocation: String(record.dropoffLocation || "").trim(),
+    pickupDateTime: String(record.pickupDateTime || ""),
+    passengersCount: Number(record.passengersCount || 0),
+    luggageCount: Number(record.luggageCount || 0),
+    serviceCategory: String(record.serviceCategory || ""),
+    hasReturnTrip: record.hasReturnTrip === true,
+    returnPickupLocation: String(record.returnPickupLocation || "").trim(),
+    returnDropoffLocation: String(record.returnDropoffLocation || "").trim(),
+    returnPickupDateTime: String(record.returnPickupDateTime || ""),
+    returnServiceCategory: String(record.returnServiceCategory || ""),
+    additionalStops: Array.isArray(payload.additionalStops) ? payload.additionalStops : [],
+    places: payload.places && typeof payload.places === "object" ? payload.places : {},
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(fingerprintInput));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+}
 async function submitServerAuthoritativeBooking(request, env) {
   const origin = request.headers.get("Origin") || "";
   const cors = bookingCors(origin);
@@ -1035,7 +1059,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       if (record.returnActualArrivalTime) authoritativeRecord.returnActualArrivalTime = String(record.returnActualArrivalTime).slice(0, 10);
     }
   }
-  const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
+  authoritativeRecord.submissionFingerprint = submissionFingerprint;\n  const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
   const created = await firestore(env, token, createPath, {
     method: "POST",
     body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
@@ -1043,7 +1067,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   if (created.status === 409) {
     const retry = await firestore(env, token, documentPath);
     const saved = decodeFirestoreDocument(retry.data);
-    if (retry.status === 200 && saved.customerId === customer.uid) {
+    if (retry.status === 200 && saved.customerId === customer.uid && saved.submissionFingerprint === submissionFingerprint) {
       return jsonResponse({ ok: true, bookingId, record: saved, idempotent: true }, 200, cors);
     }
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
