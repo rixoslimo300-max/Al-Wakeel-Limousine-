@@ -2,8 +2,8 @@
 
 ## Current production configuration
 
-- Cloudflare Pages project: `wakeel-limousine`
-- Stable production origin: `https://wakeel-limousine.pages.dev`
+- Cloudflare Pages project: `al-wakeel-limousine`
+- Stable production origin: `https://al-wakeel-limousine.pages.dev`
 - Firebase project: `gen-lang-client-0549936851`
 - Firebase Auth domain in app config: `gen-lang-client-0549936851.firebaseapp.com`
 - Client flow: Firebase `signInWithPopup` / `linkWithPopup` using the canonical Firebase authDomain (not a same-origin redirect proxy).
@@ -12,13 +12,13 @@
 
 Firebase Console → Authentication → Settings → Authorized domains must include the exact app hostname:
 
-- `wakeel-limousine.pages.dev`
+- `al-wakeel-limousine.pages.dev`
 
 Keep the project's default Firebase auth domain as well:
 
 - `gen-lang-client-0549936851.firebaseapp.com`
 
-The earlier hostname `al-wakeel-limousine.pages.dev` in legacy notes is not the current Pages project hostname and must not be relied on as the production domain. If that older hostname is still used as a separate live site, authorize it only if intended.
+The production Pages project is `al-wakeel-limousine`; do not substitute `wakeel-limousine.pages.dev` as the canonical origin.
 
 Google provider must be enabled in Firebase Authentication → Sign-in method. Its configured OAuth web client must be the one managed/selected by Firebase for this project and retain the Firebase callback:
 
@@ -28,6 +28,7 @@ Do not add Pages callback URIs for the current popup/canonical-authDomain flow u
 
 ## Account and booking behavior
 
+- Firebase persisted auth state is awaited with `auth.authStateReady()` before choosing between guest linking and a fresh Google sign-in. This prevents startup timing from misclassifying a restored anonymous session.
 - Anonymous users are linked to Google with `linkWithPopup`, preserving the same Firebase UID and booking ownership.
 - If the Google credential already belongs to another Firebase account, linking can fail with a credential-in-use error; do not silently migrate bookings.
 - Preview/local hosts may require their own authorized-domain entry if Firebase rejects them.
