@@ -101,7 +101,8 @@ export function calculateServerTransferPricing(input, pricingRules) {
   let returning = null;
   let returnAllocation = null;
   if (input.hasReturnTrip === true) {
-    const requestedReturnCategory = input.returnUseDifferentCategory ? (input.returnServiceCategory || null) : outboundAllocation.effectiveCategory;\n    returnAllocation = allocateServerVehicle(passengersCount, luggageCount, requestedReturnCategory);
+    const requestedReturnCategory = input.returnUseDifferentCategory ? (input.returnServiceCategory || null) : outboundAllocation.effectiveCategory;
+    returnAllocation = allocateServerVehicle(passengersCount, luggageCount, requestedReturnCategory);
     returning = quoteLeg({
       origin: input.resolvedReturnPickupCity || input.returnPickupLocation,
       destination: input.resolvedReturnDropoffCity || input.returnDropoffLocation,
