@@ -451,19 +451,13 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
+              // Always fetch the document shell from the current deployment.
+              // Replaying an older cached index.html after a deploy can reference
+              // deleted Vite chunks, leaving the prerendered SEO fallback on screen
+              // and breaking the /book route. Static assets remain precached/cached
+              // independently; offline navigation is intentionally not promised here.
               urlPattern: ({ request }) => request.mode === 'navigate',
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'al-wakeel-html-pages-v2',
-                networkTimeoutSeconds: 3,
-                expiration: {
-                  maxEntries: 12,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
+              handler: 'NetworkOnly',
             },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
