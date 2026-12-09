@@ -11,6 +11,29 @@ const localDateAfterDays = (days) => {
   return `${year}-${month}-${day}`;
 };
 
+async function mockServerBookingApi(page) {
+  await page.route('https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings', async (route) => {
+    const submission = route.request().postDataJSON();
+    const record = submission.mode === 'daily_rental'
+      ? { ...submission.record, estimatedPrice: submission.packageId === 'daily-rental-12h' ? 3600 : 2800, pricingType: 'fixed' }
+      : {
+          ...submission.record,
+          outboundPrice: 850,
+          outboundPricingType: 'fixed',
+          returnPrice: submission.record.hasReturnTrip ? 850 : null,
+          returnPricingType: submission.record.hasReturnTrip ? 'fixed' : null,
+          estimatedPrice: submission.record.hasReturnTrip ? 1700 : 850,
+          pricingType: 'fixed',
+          requiresPriceReview: false,
+        };
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, bookingId: submission.bookingId, record }),
+    });
+  });
+}
+
 test.use({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -21,6 +44,7 @@ test.use({
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
+  await mockServerBookingApi(page);
   await page.route(blockProductionGoogleApis, (route) => route.abort());
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
