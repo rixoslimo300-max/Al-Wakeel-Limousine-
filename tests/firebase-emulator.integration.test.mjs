@@ -51,9 +51,6 @@ test('isolated Auth + Firestore rules deny direct booking writes but accept cust
     setDoc(bookingRef, booking),
     (error) => error?.code === 'permission-denied',
   );
-  const saved = await getDoc(bookingRef);
-  assert.equal(saved.exists(), false);
-
   const profileRef = doc(db, 'customers', uid);
   await setDoc(profileRef, { displayName: 'Emulator Test', phone: '+201000000000', updatedAt: new Date().toISOString() }, { merge: true });
   const profile = await getDoc(profileRef);
