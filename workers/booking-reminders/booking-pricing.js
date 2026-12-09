@@ -22,7 +22,7 @@ export function normalizeServerLocation(value) {
   }
   // Mirror the client rule: only trust Alexandria when it is an explicit
   // delimited component of the selected geocoded address.
-  if (/(?:^|[,،—–-]\\s*)(?:الإسكندرية|الاسكندرية|اسكندرية|إسكندرية|alexandria|alex)(?:\\s*[,،—–-]|$)/i.test(cleaned)) {
+  if (/(?:^|[,،—–-]\s*)(?:الإسكندرية|الاسكندرية|اسكندرية|إسكندرية|alexandria|alex)(?:\s*[,،—–-]|$)/i.test(cleaned)) {
     return "alexandria";
   }
   return cleaned;
