@@ -964,7 +964,20 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
       ["new alamein", "العلمين"], ["العلمين", "العلمين"],
       ["borg el arab", "برج العرب"], ["برج العرب", "برج العرب"],
     ]);
-    const expectedCity = exactCityLabels.get(normalizeLocationEvidence(clean)) || "";
+    const normalizedLabel = ` ${normalizeLocationEvidence(clean)} `;
+    const alexandriaLocalityAliases = [
+      "alexandria", "الإسكندرية", "sporting", "سبورتنج", "smouha", "سموحة",
+      "sidi gaber", "سيدي جابر", "shatby", "الشاطبي", "bab sharq", "باب شرق",
+      "san stefano", "سان ستيفانو", "gleem", "جليم", "loran", "لوران",
+      "miami", "ميامي", "mandara", "المندرة", "montaza", "المنتزه",
+      "agami", "العجمي", "kafr abdo", "كفر عبده", "fleming", "فلمنج",
+      "ras el tin", "راس التين"
+    ];
+    const labelIdentifiesAlexandria = alexandriaLocalityAliases.some(alias =>
+      normalizedLabel.includes(` ${normalizeLocationEvidence(alias)} `)
+    );
+    const expectedCity = exactCityLabels.get(normalizeLocationEvidence(clean)) ||
+      (labelIdentifiesAlexandria ? "الإسكندرية" : "");
     if (expectedCity && normalizeLocationEvidence(city) !== normalizeLocationEvidence(expectedCity)) {
       return { ...unresolvedBookingLocation(clean, "label_coordinate_city_conflict"), city };
     }
