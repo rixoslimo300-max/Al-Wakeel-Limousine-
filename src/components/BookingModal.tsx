@@ -278,7 +278,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const storageKey = DRAFT_STORAGE_KEY+'_submission_id';
     try {
       const saved = window.sessionStorage.getItem(storageKey);
-      if (saved && /^[A-Za-z0-9_-]{1,128}$/.test(saved)) {
+      if (saved) {
         submissionBookingIdRef.current = saved;
         return saved;
       }
