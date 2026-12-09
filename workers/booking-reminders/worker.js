@@ -848,15 +848,17 @@ async function submitServerAuthoritativeBooking(request, env) {
   if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
   const pickupDateTime = String(record.pickupDateTime || "");
   const returnDateTime = String(record.returnPickupDateTime || "");
-  const dateTimePattern = /^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const dateTimePattern = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const pickupAt = dateTimePattern.test(pickupDateTime) ? parseCairoLocal(pickupDateTime) : null;
+  const returnAt = dateTimePattern.test(returnDateTime) ? parseCairoLocal(returnDateTime) : null;
   if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
-      !/^\\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
+      !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
       !String(record.pickupLocation || "").trim() || String(record.pickupLocation).length > 250 ||
       !String(record.dropoffLocation || "").trim() || String(record.dropoffLocation).length > 250 ||
-      !dateTimePattern.test(pickupDateTime) ||
+      !pickupAt || pickupAt < Date.now() - 60 * 1000 ||
       String(record.notes || "").length > 2000 ||
       (record.hasReturnTrip === true && (!String(record.returnPickupLocation || "").trim() ||
-        !String(record.returnDropoffLocation || "").trim() || !returnAt || returnAt < pickupAt)))) {
+        !String(record.returnDropoffLocation || "").trim() || !returnAt || returnAt < pickupAt))) {
     return jsonResponse({ error: "invalid_customer_or_trip_details" }, 400, cors);
   }
   if (mode === "transfer" && !["استقبال من المطار", "توصيل إلى المطار", "انتقال داخلي", "رحلة خاصة أو سياحية"].includes(String(record.tripType || ""))) {
