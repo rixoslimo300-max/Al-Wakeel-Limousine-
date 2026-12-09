@@ -117,3 +117,12 @@ test('server booking records are constructed from a field whitelist, not spread 
   assert.match(worker, /assignmentStatus: "unassigned"/);
   assert.match(worker, /paymentStatus: "unpaid"/);
 });
+
+
+test('server geocoding does not trust a canonical city or airport label when coordinates are supplied', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const hasCoordinateInput = coordinates &&/);
+  assert.match(worker, /normalizeServerLocation\(city\) !== normalizeServerLocation\(expectedCity\)/);
+  assert.match(worker, /return \{ label: clean, city, pricingLocation: "" \}/);
+  assert.match(worker, /const expectedCity = canonicalCities\[canonical\]/);
+});
