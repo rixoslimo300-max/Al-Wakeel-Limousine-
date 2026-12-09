@@ -46,6 +46,7 @@ import {
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
+import { createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -384,6 +385,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       return {
         ...prev,
+        ...(preselectedOrigin ? { pickupLatitude: undefined, pickupLongitude: undefined } : {}),
+        ...(preselectedDestination ? { dropoffLatitude: undefined, dropoffLongitude: undefined } : {}),
         tripType: nextTripType,
         pickupLocation: nextOrigin,
         dropoffLocation: nextDest,
@@ -578,6 +581,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
+      const coordinateFieldsByLocation: Partial<Record<keyof WhatsAppBookingFormData, (keyof WhatsAppBookingFormData)[]>> = {
+        pickupLocation: ['pickupLatitude', 'pickupLongitude'],
+        dropoffLocation: ['dropoffLatitude', 'dropoffLongitude'],
+        returnPickupLocation: ['returnPickupLatitude', 'returnPickupLongitude'],
+        returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
+      };
+      coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
+
       if (field === 'tripType' && value !== 'استقبال من المطار') {
         next.airline = '';
         next.flightNumber = '';
@@ -588,10 +599,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         if (!next.returnPickupLocation.trim() && next.dropoffLocation.trim()) {
           next.returnPickupLocation = next.dropoffLocation.trim();
           next.returnPickupCity = next.dropoffCity || '';
+          next.returnPickupLatitude = next.dropoffLatitude;
+          next.returnPickupLongitude = next.dropoffLongitude;
         }
         if (!next.returnDropoffLocation.trim() && next.pickupLocation.trim()) {
           next.returnDropoffLocation = next.pickupLocation.trim();
           next.returnDropoffCity = next.pickupCity || '';
+          next.returnDropoffLatitude = next.pickupLatitude;
+          next.returnDropoffLongitude = next.pickupLongitude;
         }
       }
 
@@ -677,6 +692,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       dropoffLocation: prev.pickupLocation,
       pickupCity: prev.dropoffCity || '',
       dropoffCity: prev.pickupCity || '',
+      pickupLatitude: prev.dropoffLatitude,
+      pickupLongitude: prev.dropoffLongitude,
+      dropoffLatitude: prev.pickupLatitude,
+      dropoffLongitude: prev.pickupLongitude,
       tripType: inferTripTypeFromRoute(prev.dropoffLocation, prev.pickupLocation),
     }));
     setErrors((prev) => {
@@ -695,6 +714,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       returnDropoffLocation: prev.pickupLocation,
       returnPickupCity: prev.dropoffCity || '',
       returnDropoffCity: prev.pickupCity || '',
+      returnPickupLatitude: prev.dropoffLatitude,
+      returnPickupLongitude: prev.dropoffLongitude,
+      returnDropoffLatitude: prev.pickupLatitude,
+      returnDropoffLongitude: prev.pickupLongitude,
     }));
     setErrors((prev) => {
       const next = { ...prev };
