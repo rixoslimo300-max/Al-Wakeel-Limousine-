@@ -942,6 +942,10 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
     const properties = feature?.properties || {};
+    const country = normalizeLocationEvidence(properties.country);
+    if (!["egypt", "مصر", "egypt arab republic", "جمهوريه مصر العربيه"].includes(country)) {
+      return unresolvedBookingLocation(clean, "country_not_verified_as_egypt");
+    }
     const airport = verifiedAirportFromReverseFeature(properties);
     if (labelLooksLikeAirport) {
       if (!expectedAirport || !airport || airport.key !== expectedAirport.key) {
