@@ -194,3 +194,42 @@ test('verified Borg El Arab airport normalization requires both an airport POI l
   assert.match(worker, /borgElArabCity/);
   assert.match(worker, /pricingLocation: "مطار برج العرب الدولي"/);
 });
+
+
+test('trusted booking resolver refuses a city or airport label without selected coordinates', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const city = await resolveTrustedBookingLocation('الإسكندرية', undefined, async () => { throw Error('unexpected geocoder call'); });
+ const airport = await resolveTrustedBookingLocation('مطار برج العرب الدولي', undefined, async () => { throw Error('unexpected geocoder call'); });
+ assert.equal(city.pricingEndpoint, ''); assert.equal(city.resolutionStatus, 'coordinates_required');
+ assert.equal(airport.pricingEndpoint, ''); assert.equal(airport.resolutionStatus, 'coordinates_required');
+});
+test('trusted resolver maps Sporting coordinates to Alexandria after reverse geocoding', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation('نادي سبورتنج — شارع بورسعيد', { latitude: 31.215, longitude: 29.94 }, async () => ({
+  ok: true, json: async () => ({ features: [{ properties: { country: 'Egypt', city: 'Bab Sharq', state: 'Alexandria Governorate', name: 'Sporting Club' } }] }),
+ }));
+ assert.equal(resolved.city, 'الإسكندرية'); assert.equal(resolved.pricingEndpoint, 'الإسكندرية');
+ assert.equal(resolved.resolutionStatus, 'verified_reverse_geocode');
+});
+test('airport label cannot claim airport fare from city-level coordinates alone', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation('مطار برج العرب الدولي', { latitude: 31.2, longitude: 29.9 }, async () => ({
+  ok: true, json: async () => ({ features: [{ properties: { country: 'Egypt', city: 'Alexandria', state: 'Alexandria Governorate', name: 'Residential Area', osm_key: 'place', osm_value: 'suburb' } }] }),
+ }));
+ assert.equal(resolved.pricingEndpoint, ''); assert.equal(resolved.resolutionStatus, 'airport_identity_not_verified');
+});
+test('exact Borg El Arab airport POI and aeroway class resolve the airport endpoint', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation('مطار برج العرب الدولي', { latitude: 30.9, longitude: 29.7 }, async () => ({
+  ok: true, json: async () => ({ features: [{ properties: { country: 'Egypt', city: 'New Borg El Arab', name: 'Borg El Arab International Airport', osm_key: 'aeroway', osm_value: 'aerodrome' } }] }),
+ }));
+ assert.equal(resolved.pricingEndpoint, 'مطار برج العرب الدولي'); assert.equal(resolved.placeType, 'airport');
+ assert.equal(resolved.resolutionStatus, 'verified_airport_poi');
+});
+test('airport label and different reverse-geocoded airport identity produce no pricing endpoint', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation('مطار برج العرب الدولي', { latitude: 30.9, longitude: 29.7 }, async () => ({
+  ok: true, json: async () => ({ features: [{ properties: { country: 'Egypt', city: 'Cairo', name: 'Cairo International Airport', osm_key: 'aeroway', osm_value: 'aerodrome' } }] }),
+ }));
+ assert.equal(resolved.pricingEndpoint, ''); assert.equal(resolved.resolutionStatus, 'airport_identity_not_verified');
+});
