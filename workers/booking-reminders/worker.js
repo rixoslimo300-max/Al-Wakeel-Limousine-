@@ -846,10 +846,25 @@ async function submitServerAuthoritativeBooking(request, env) {
   const mode = payload?.mode === "daily_rental" ? "daily_rental" : payload?.mode === "transfer" ? "transfer" : "";
   const record = payload?.record && typeof payload.record === "object" && !Array.isArray(payload.record) ? payload.record : null;
   if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
+  const pickupDateTime = String(record.pickupDateTime || "");
+  const returnDateTime = String(record.returnPickupDateTime || "");
+  const dateTimePattern = /^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d$/;
   if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
-      !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
-      !String(record.pickupLocation || "").trim() || !String(record.dropoffLocation || "").trim()) {
+      !/^\\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
+      !String(record.pickupLocation || "").trim() || String(record.pickupLocation).length > 250 ||
+      !String(record.dropoffLocation || "").trim() || String(record.dropoffLocation).length > 250 ||
+      !dateTimePattern.test(pickupDateTime) ||
+      String(record.notes || "").length > 2000 ||
+      (record.hasReturnTrip === true && (!String(record.returnPickupLocation || "").trim() ||
+        !String(record.returnDropoffLocation || "").trim() || !dateTimePattern.test(returnDateTime)))) {
     return jsonResponse({ error: "invalid_customer_or_trip_details" }, 400, cors);
+  }
+  if (mode === "transfer" && !["استقبال من المطار", "توصيل إلى المطار", "انتقال داخلي", "رحلة خاصة أو سياحية"].includes(String(record.tripType || ""))) {
+    return jsonResponse({ error: "invalid_trip_type" }, 400, cors);
+  }
+  if (mode === "transfer" && Array.isArray(payload.additionalStops) &&
+      (payload.additionalStops.length > 3 || payload.additionalStops.some(stop => typeof stop !== "string" || stop.length > 250))) {
+    return jsonResponse({ error: "invalid_additional_stops" }, 400, cors);
   }
   let customer;
   try { customer = await verifyFirebaseCustomerToken(idToken, env); }
@@ -914,48 +929,101 @@ async function submitServerAuthoritativeBooking(request, env) {
     mini_van_premium: { label: "Premium Mini Van — ميني فان فخمة", legacy: "premium-minivan" },
     van: { label: "Van — فان", legacy: "hiace-van" },
   };
-  const category = categoryMeta[trustedPricing.serviceCategory || record.serviceCategory] || categoryMeta.sedan_comfort;
-  const authoritativeRecord = {
-    ...record,
-    customerId: customer.uid,
-    customerEmail: customer.email,
-    customerName: String(record.customerName).trim().slice(0, 120),
-    customerPhone: String(record.customerPhone).trim().slice(0, 35),
-    notes: String(record.notes || "").slice(0, 2000),
-    status: "pending_review",
-    paymentStatus: "unpaid",
-    assignmentStatus: "unassigned",
-    createdAt: new Date().toISOString(),
-    vehicleCategoryId: category.legacy,
-    serviceCategory: trustedPricing.serviceCategory || record.serviceCategory || "sedan_comfort",
-    serviceCategoryLabel: category.label,
-    estimatedPrice: mode === "daily_rental" ? trustedPricing.estimatedPrice : trustedPricing.totalPriceEgp,
-    pricingType: mode === "daily_rental" || trustedPricing.totalPriceEgp !== null ? "fixed" : "quote_required",
+  const dailyPackages = {
+    "daily-rental-8h": { title: "8 ساعات تجمع مشاوير يومك", price: 2800 },
+    "daily-rental-12h": { title: "12 ساعة ليوم طويل من الالتزامات", price: 3600 },
   };
-  if (mode === "transfer") {
-    authoritativeRecord.outboundPrice = trustedPricing.outboundPriceEgp;
-    authoritativeRecord.outboundPricingType = trustedPricing.outboundPricingType;
-    authoritativeRecord.returnPrice = trustedPricing.returnPriceEgp;
-    authoritativeRecord.returnPricingType = trustedPricing.returnPricingType;
-    authoritativeRecord.returnServiceCategory = trustedPricing.returnServiceCategory || undefined;
-    authoritativeRecord.requiresCapacityReview = trustedPricing.requiresCapacityReview;
-    authoritativeRecord.requiresPriceReview = trustedPricing.requiresPriceReview;
-    authoritativeRecord.outboundQuoteReason = trustedPricing.outboundQuoteReason;
-    authoritativeRecord.returnQuoteReason = trustedPricing.returnQuoteReason;
-    for (const [field, resolved] of [["pickupCity", trustedLocations.pickup], ["dropoffCity", trustedLocations.dropoff], ["returnPickupCity", trustedLocations.returnPickup], ["returnDropoffCity", trustedLocations.returnDropoff]]) {
-      if (resolved?.city) authoritativeRecord[field] = resolved.city;
-      else delete authoritativeRecord[field];
+  const customerName = String(record.customerName).trim().slice(0, 120);
+  const customerPhone = String(record.customerPhone).trim().slice(0, 35);
+  const notes = String(record.notes || "").trim().slice(0, 2000);
+  const createdAt = new Date().toISOString();
+  let authoritativeRecord;
+  if (mode === "daily_rental") {
+    const pkg = dailyPackages[payload.packageId];
+    if (!pkg || pkg.price !== trustedPricing.estimatedPrice) {
+      return jsonResponse({ error: "daily_package_authority_mismatch" }, 422, cors);
     }
-    const returnMeta = categoryMeta[trustedPricing.returnServiceCategory];
-    if (returnMeta) authoritativeRecord.returnServiceCategoryLabel = returnMeta.label;
-    else {
-      delete authoritativeRecord.returnServiceCategory;
-      delete authoritativeRecord.returnServiceCategoryLabel;
-    }
+    authoritativeRecord = {
+      customerId: customer.uid,
+      customerName,
+      customerPhone,
+      customerEmail: customer.email,
+      serviceId: "daily-rental",
+      serviceName: "تأجير يومي - " + pkg.title,
+      vehicleCategoryId: "sedan-luxury",
+      pickupLocation: "الإسكندرية",
+      dropoffLocation: pkg.title,
+      pickupDateTime,
+      passengersCount: 4,
+      luggageCount: 0,
+      notes,
+      status: "pending_review",
+      estimatedPrice: trustedPricing.estimatedPrice,
+      paymentStatus: "unpaid",
+      createdAt,
+      serviceCategory: "sedan_comfort",
+      serviceCategoryLabel: pkg.title,
+      pricingType: "fixed",
+      assignmentStatus: "unassigned",
+    };
   } else {
-    authoritativeRecord.serviceId = "daily-rental";
-    authoritativeRecord.estimatedPrice = trustedPricing.estimatedPrice;
-    authoritativeRecord.pricingType = "fixed";
+    const categoryKey = trustedPricing.serviceCategory || "sedan_comfort";
+    const category = categoryMeta[categoryKey];
+    if (!category) return jsonResponse({ error: "invalid_server_category" }, 422, cors);
+    const tripType = String(record.tripType);
+    authoritativeRecord = {
+      customerId: customer.uid,
+      customerName,
+      customerPhone,
+      customerEmail: customer.email,
+      serviceId: "transfer-booking",
+      serviceName: tripType + ": " + String(record.pickupLocation).trim() + " إلى " + String(record.dropoffLocation).trim(),
+      vehicleCategoryId: category.legacy,
+      pickupLocation: String(record.pickupLocation).trim(),
+      dropoffLocation: String(record.dropoffLocation).trim(),
+      pickupDateTime,
+      passengersCount: Number(record.passengersCount),
+      luggageCount: Number(record.luggageCount),
+      notes,
+      status: "pending_review",
+      estimatedPrice: trustedPricing.totalPriceEgp,
+      outboundPrice: trustedPricing.outboundPriceEgp,
+      outboundPricingType: trustedPricing.outboundPricingType,
+      paymentStatus: "unpaid",
+      createdAt,
+      tripType,
+      serviceCategory: categoryKey,
+      serviceCategoryLabel: category.label,
+      pricingType: trustedPricing.totalPriceEgp !== null ? "fixed" : "quote_required",
+      assignmentStatus: "unassigned",
+      hasReturnTrip: record.hasReturnTrip === true,
+      requiresCapacityReview: trustedPricing.requiresCapacityReview,
+      requiresPriceReview: trustedPricing.requiresPriceReview,
+      outboundQuoteReason: trustedPricing.outboundQuoteReason,
+      ...(record.airline ? { airline: String(record.airline).slice(0, 120) } : {}),
+      ...(record.flightNumber ? { flightNumber: String(record.flightNumber).slice(0, 40) } : {}),
+      ...(record.actualArrivalTime ? { actualArrivalTime: String(record.actualArrivalTime).slice(0, 10) } : {}),
+    };
+    if (trustedLocations.pickup?.city) authoritativeRecord.pickupCity = trustedLocations.pickup.city;
+    if (trustedLocations.dropoff?.city) authoritativeRecord.dropoffCity = trustedLocations.dropoff.city;
+    if (record.hasReturnTrip === true) {
+      const returnCategory = categoryMeta[trustedPricing.returnServiceCategory];
+      authoritativeRecord.returnPickupLocation = String(record.returnPickupLocation).trim();
+      authoritativeRecord.returnDropoffLocation = String(record.returnDropoffLocation).trim();
+      authoritativeRecord.returnPickupDateTime = returnDateTime;
+      authoritativeRecord.returnPrice = trustedPricing.returnPriceEgp;
+      authoritativeRecord.returnPricingType = trustedPricing.returnPricingType;
+      authoritativeRecord.returnQuoteReason = trustedPricing.returnQuoteReason;
+      if (returnCategory) {
+        authoritativeRecord.returnServiceCategory = trustedPricing.returnServiceCategory;
+        authoritativeRecord.returnServiceCategoryLabel = returnCategory.label;
+      }
+      if (trustedLocations.returnPickup?.city) authoritativeRecord.returnPickupCity = trustedLocations.returnPickup.city;
+      if (trustedLocations.returnDropoff?.city) authoritativeRecord.returnDropoffCity = trustedLocations.returnDropoff.city;
+      if (record.returnAirline) authoritativeRecord.returnAirline = String(record.returnAirline).slice(0, 120);
+      if (record.returnFlightNumber) authoritativeRecord.returnFlightNumber = String(record.returnFlightNumber).slice(0, 40);
+      if (record.returnActualArrivalTime) authoritativeRecord.returnActualArrivalTime = String(record.returnActualArrivalTime).slice(0, 10);
+    }
   }
   const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
   const created = await firestore(env, token, createPath, {
