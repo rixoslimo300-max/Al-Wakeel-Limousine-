@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, getFcmTokenDocumentPath, isPushDeliveryComplete, isUnregisteredFcmTokenError } from '../workers/al-wakeel-booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -70,14 +70,14 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 
 
 test('configured production Worker and maintained Worker source process customer cancellation events', () => {
-  const deployedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const deployedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const legacyWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
   assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
   assert.match(deployedWorker, /booking-cancelled/);
   assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
-  assert.match(maintainedWorker, /async function processCustomerBookingCancellations/);
+  assert.match(legacyWorker, /async function processCustomerBookingCancellations/);
 });
 
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
@@ -92,4 +92,36 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
   assert.match(worker, /nextAttemptAt/);
   assert.match(worker, /processScheduledNotificationCampaigns\(env,token\)/);
   assert.match(worker, /processPushQueue\(env,token\)/);
+});
+
+test('production Worker accepts only a complete delivery across all still-valid device tokens', () => {
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 3 }), true);
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 2 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
+});
+
+test('production Worker resolves only the matching fcmTokens Firestore document for cleanup', () => {
+  const env = { FIREBASE_PROJECT_ID: 'project-a', FIRESTORE_DATABASE_ID: 'database-a' };
+  assert.equal(
+    getFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/fcmTokens/user_token_123' }),
+    '/projects/project-a/databases/database-a/documents/fcmTokens/user_token_123'
+  );
+  assert.equal(
+    getFcmTokenDocumentPath(env, { name: 'projects/project-b/databases/database-a/documents/fcmTokens/user_token_123' }),
+    null
+  );
+  assert.equal(
+    getFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/bookings/booking_123' }),
+    null
+  );
+});
+
+test('production Worker removes only definitive UNREGISTERED tokens and requires complete delivery before marking sent', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /response\.status === 404 && isUnregisteredFcmTokenError\(errorPayload\)/);
+  assert.match(worker, /removeUnregisteredFcmToken\(env, accessToken, target, uid\)/);
+  assert.match(worker, /validTargetCount: validTargets/);
+  assert.match(worker, /isPushDeliveryComplete\(result\)/);
+  assert.match(worker, /isPushDeliveryComplete\(delivery\)/);
+  assert.match(worker, /isPushDeliveryComplete\(pushResult\)/);
 });
