@@ -855,7 +855,7 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow create: if isValidId(bookingId) && isValidBookingPayload();
+      // Customer booking creation is restricted to the authenticated server Worker.\n      // Admin SDK writes bypass rules; client-supplied fares and city metadata are never authoritative.\n      allow create: if false;
       allow get: if isValidId(bookingId) && (canReadBookings() || isBookingOwner(resource.data));
       allow list: if canReadBookings() || isBookingOwner(resource.data);
       allow update: if isValidId(bookingId) && (
