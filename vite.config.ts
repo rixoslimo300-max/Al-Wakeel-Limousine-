@@ -33,7 +33,14 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   if (!rootPattern.test(baseHtml)) {
     throw new Error('SEO prerender could not find the #root mount point in index.html');
   }
-  return baseHtml.replace(rootPattern, '<div id="root">' + content + '</div>');
+
+  // React owns #root and createRoot() must never receive prerendered SEO markup
+  // as if it were application state. Keep the no-JS fallback outside that root
+  // so it cannot flash over, conflict with, or be mistaken for the live booking UI.
+  return baseHtml.replace(
+    rootPattern,
+    '<div id="root"></div><noscript><div class="aw-static-seo-content">' + content + '</div></noscript>'
+  );
 }
 
 function injectHomeSeoHtml(baseHtml: string, siteOrigin: string): string {
