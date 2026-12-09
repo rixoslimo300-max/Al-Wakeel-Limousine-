@@ -659,6 +659,8 @@ async function processCustomerBookingCancellations(env, token, recipients) {
     const bookingId = String(val(event, "bookingId") || "");
     const eventId = String(event.name || "").split("/").pop();
     if (!bookingId || !eventId) continue;
+    const nextAttemptAt = Date.parse(String(val(event, "nextAttemptAt") || ""));
+    if (Number.isFinite(nextAttemptAt) && nextAttemptAt > Date.now()) continue;
     const eventPath = "/projects/" + project + "/databases/" + db +
       "/documents/bookingCancellationEvents/" + encodeURIComponent(eventId);
     if (!(await claimCustomerCancellationEvent(env, token, event, eventPath))) continue;
