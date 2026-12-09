@@ -62,11 +62,65 @@ function hash(value) {
     return (h>>>0).toString(16).padStart(8,"0");
   }).join("");
 }
+export function buildFcmTokenIndex(documents) {
+  const index = new Map();
+  for (const document of documents) {
+    const uid = document?.fields?.uid?.stringValue;
+    const token = document?.fields?.token?.stringValue;
+    if (typeof uid !== "string" || !uid || typeof token !== "string" || !token) continue;
+    if (!index.has(uid)) index.set(uid, []);
+    index.get(uid).push(document);
+  }
+  return index;
+}
 function strField(value){return {stringValue:String(value??"")};}
+
+export function isUnregisteredFcmTokenError(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  const details = Array.isArray(payload.error?.details) ? payload.error.details : [];
+  return details.some(detail =>
+    detail?.["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError" &&
+    detail?.errorCode === "UNREGISTERED"
+  );
+}
+
+export function getFcmTokenDocumentPath(env, target) {
+  const database = env.FIRESTORE_DATABASE_ID || "(default)";
+  const prefix = "projects/" + env.FIREBASE_PROJECT_ID + "/databases/" + database + "/documents/fcmTokens/";
+  const resourceName = String(target?.name || "");
+  if (!resourceName.startsWith(prefix)) return null;
+  const documentId = resourceName.slice(prefix.length);
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(documentId)) return null;
+  return "/" + resourceName;
+}
+
+export async function removeUnregisteredFcmToken(env, accessToken, target, uid) {
+  const documentPath = getFcmTokenDocumentPath(env, target);
+  if (!documentPath) {
+    console.error("Unregistered FCM token has no valid Firestore document path", { uid });
+    return false;
+  }
+  try {
+    const result = await firestore(env, accessToken, documentPath, { method: "DELETE" });
+    if (result.status === 200 || result.status === 404) {
+      console.log("Removed unregistered FCM device token", { uid });
+      return true;
+    }
+  } catch (error) {
+    console.error("Could not remove unregistered FCM token", { uid, error: String(error).slice(0, 180) });
+  }
+  return false;
+}
+
+export function isPushDeliveryComplete(result) {
+  return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
+}
+
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
   const tokens = await listDocuments(env, accessToken, "fcmTokens");
   const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
   let sent = 0;
+  let removedUnregistered = 0;
   for (const target of targets) {
     const fcmToken = val(target, "token");
     const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
@@ -88,14 +142,30 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
         }
       })
     });
-    if (response.ok) sent++;
-    else {
+    if (response.ok) {
+      sent++;
+    } else {
       const errorText = await response.text();
+      let errorPayload = null;
+      try { errorPayload = JSON.parse(errorText); } catch {}
+      if (response.status === 404 && isUnregisteredFcmTokenError(errorPayload) &&
+          await removeUnregisteredFcmToken(env, accessToken, target, uid)) {
+        removedUnregistered++;
+      }
       console.error("FCM delivery failed", { uid, status: response.status, error: errorText.slice(0, 300) });
     }
   }
-  console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
-  return { targets: targets.length, sent };
+  // A token removed after a definitive UNREGISTERED response is no longer a
+  // valid delivery target. Other failures remain outstanding and keep the
+  // durable notification pending for retry.
+  const validTargets = targets.length - removedUnregistered;
+  console.log("FCM delivery result", {
+    targetCount: targets.length,
+    removedUnregistered,
+    validTargetCount: validTargets,
+    sentCount: sent
+  });
+  return { targets: validTargets, sent };
 }
 async function claimPushQueueItem(env, token, doc, queuePath) {
   const status = val(doc, "status");
@@ -209,7 +279,7 @@ async function processPushQueue(env, accessToken) {
           eventId: id
         }
       );
-      if (result.sent > 0) {
+      if (isPushDeliveryComplete(result)) {
         // Record customer booking-receipt acceptance before deleting the queue.
         // If deletion later fails, the durable booking marker prevents a resend.
         if(isBookingReceipt && bookingId) {
@@ -290,7 +360,7 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   }
   try {
     const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id});
-    if(delivery.sent>0) {
+    if(isPushDeliveryComplete(delivery)) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
         pushStatus:strField("sent"),
@@ -442,7 +512,13 @@ async function processAdminPushTestRequests(env, token) {
         });
         console.log("Admin push test accepted by FCM", { uid, status: response.status });
       } else {
-        const detail = responseBody?.error?.message || "FCM request failed";
+        let detail = responseBody?.error?.message || "FCM request failed";
+        if (response.status === 404 && isUnregisteredFcmTokenError(responseBody)) {
+          const removed = await removeUnregisteredFcmToken(env, token, target, uid);
+          detail = removed
+            ? "تم إلغاء تسجيل هذا الجهاز لدى Firebase. أعد تفعيل إشعارات الهاتف لتسجيله من جديد."
+            : "رمز هذا الجهاز غير مسجل لدى Firebase وتعذر تنظيف تسجيله تلقائيًا.";
+        }
         await fail(detail, response.status);
         console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
       }
@@ -582,7 +658,7 @@ async function processScheduledNotificationCampaigns(env,token) {
             eventId:campaignId
           });
           const previousAttempts=Number(decodeFirestoreValue(existingFields.pushAttempts))||0;
-          if(pushResult.sent>0) {
+          if(isPushDeliveryComplete(pushResult)) {
             await patchDocument(env,token,deliveryPath,{
               pushStatus:{stringValue:"sent"},
               pushSentAt:{stringValue:new Date().toISOString()},
