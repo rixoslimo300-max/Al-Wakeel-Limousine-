@@ -1584,6 +1584,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           excludeAirports={isAirportLocation(formData.dropoffLocation)}
                           onChange={(value) => { handleEndpointChange('pickupLocation', value); updateField('pickupCity', ''); }}
                           onCityChange={(city) => updateField('pickupCity', city)}
+                          onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           onBlur={() => advanceToNextRequiredField('pickupLocation')}
                           pricingRules={pricingRules}
@@ -1629,6 +1630,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           excludeAirports={isAirportLocation(formData.pickupLocation)}
                           onChange={(value) => { handleEndpointChange('dropoffLocation', value); updateField('dropoffCity', ''); }}
                           onCityChange={(city) => updateField('dropoffCity', city)}
+                          onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           onBlur={() => advanceToNextRequiredField('dropoffLocation')}
                           pricingRules={pricingRules}
@@ -1994,6 +1996,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
                                 onChange={(value) => { handleEndpointChange('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
                                 onCityChange={(city) => updateField('returnPickupCity', city)}
+                                onPlaceSelected={(place) => { updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
                                 pricingRules={pricingRules}
@@ -2020,6 +2023,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 excludeAirports={isAirportLocation(formData.returnPickupLocation)}
                                 onChange={(value) => { handleEndpointChange('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
                                 onCityChange={(city) => updateField('returnDropoffCity', city)}
+                                onPlaceSelected={(place) => { updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
                                 pricingRules={pricingRules}
