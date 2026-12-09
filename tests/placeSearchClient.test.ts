@@ -148,6 +148,18 @@ test('repeated exact queries use the short-lived client cache', async () => {
   }
 });
 
+test('infers Alexandria for Sporting Club when Egypt country evidence is present', () => {
+  assert.equal(
+    inferEgyptianCityLabel({
+      city: 'Sporting Club',
+      state: '',
+      address: 'Sporting Club, Alexandria, Egypt',
+      country: 'Egypt',
+    }),
+    'الإسكندرية'
+  );
+});
+
 test('infers Alexandria for curated district aliases when country evidence is Egypt', () => {
   assert.equal(
     inferEgyptianCityLabel({ city: 'Smouha', state: '', address: 'Smouha, Egypt', country: 'Egypt' }),

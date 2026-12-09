@@ -1,5 +1,5 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
-import { evaluateBookingTrip } from './bookingDecision';
+import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import {
@@ -220,12 +220,15 @@ export function computeBookingPricingSummary(
     };
   }
 
+  // Route tariffs are city-to-airport products, not POI-name products.
+  const pricingLocations = resolveBookingPricingLocations(data);
+
   const tripDecision = evaluateBookingTrip({
     hasReturnTrip: data.hasReturnTrip,
     returnCategoryFollowsOutbound: !data.returnUseDifferentCategory,
     outbound: {
-      origin: data.pickupLocation,
-      destination: data.dropoffLocation,
+      origin: pricingLocations.outboundOrigin,
+      destination: pricingLocations.outboundDestination,
       passengersCount,
       luggageCount,
       preferredCategory: data.serviceCategory,
@@ -233,8 +236,8 @@ export function computeBookingPricingSummary(
       additionalStops: data.additionalStops,
     },
     returning: {
-      origin: data.returnPickupLocation,
-      destination: data.returnDropoffLocation,
+      origin: pricingLocations.returnOrigin,
+      destination: pricingLocations.returnDestination,
       passengersCount,
       luggageCount,
       preferredCategory: data.returnServiceCategory,
