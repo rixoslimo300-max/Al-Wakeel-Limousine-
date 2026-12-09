@@ -1044,8 +1044,10 @@ async function submitServerAuthoritativeBooking(request, env) {
   const pickupDateTime = String(record.pickupDateTime || "");
   const returnDateTime = String(record.returnPickupDateTime || "");
   const scheduleValidation = validateServerBookingSchedule(record, Date.now());
-  if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
+  const customerPhoneDigits = String(record.customerPhone || "").replace(/\D/g, "").length;
+  if (!String(record.customerName || "").trim() || String(record.customerName).trim().length > 120 ||
       !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
+      customerPhoneDigits < 7 || customerPhoneDigits > 16 ||
       !String(record.pickupLocation || "").trim() || String(record.pickupLocation).length > 250 ||
       !String(record.dropoffLocation || "").trim() || String(record.dropoffLocation).length > 250 ||
       !scheduleValidation.valid ||
