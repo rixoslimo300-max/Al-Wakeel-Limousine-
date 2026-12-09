@@ -331,3 +331,10 @@ test("server authoritative mode uses only independently resolved endpoints on bo
   assert.equal(outboundOnly.totalPriceEgp, null);
   assert.equal(outboundOnly.returnPricingType, "quote_required");
 });
+
+
+test("Borg El Arab city is not normalized as Borg El Arab International Airport", () => {
+  assert.equal(normalizeServerLocation("برج العرب"), "برج العرب");
+  assert.notEqual(normalizeServerLocation("برج العرب"), "borg-el-arab-airport");
+  assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
+});
