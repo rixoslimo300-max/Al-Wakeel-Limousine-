@@ -53,11 +53,26 @@ test("server pricing normalizes the approved Egyptian city and airport aliases",
   assert.equal(normalizeServerLocation("  الإسكندرية   "), "alexandria");
 });
 
-test("server resolves the full geocoded Alexandria address and prices the Sphinx Premium trip", () => {
+test("server does not trust an Alexandria label typed into an unverified address", () => {
   const address = "باب شرق و وابور المياه — Bab Sharq And Wabour Al Meyah, الإسكندرية, مصر";
-  assert.equal(normalizeServerLocation(address), "alexandria");
+  assert.notEqual(normalizeServerLocation(address), "alexandria");
   const result = calculateServerTransferPricing({
     pickupLocation: address,
+    dropoffLocation: "مطار سفنكس الدولي",
+    passengersCount: 2,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.outboundPricingType, "quote_required");
+});
+
+test("server applies the published Sphinx Premium fare when the verified geocoder city is supplied", () => {
+  const address = "باب شرق و وابور المياه — Bab Sharq And Wabour Al Meyah, الإسكندرية, مصر";
+  const result = calculateServerTransferPricing({
+    pickupLocation: address,
+    resolvedPickupCity: "الإسكندرية",
     dropoffLocation: "مطار سفنكس الدولي",
     passengersCount: 2,
     luggageCount: 4,
