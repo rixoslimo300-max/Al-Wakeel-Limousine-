@@ -8,7 +8,21 @@ import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 
+import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../src/lib/bookingDraft.ts';
+
 import { OFFICIAL_ROUTE_PRICING } from '../src/lib/bookingEngine.ts';
+
+test('booking draft expiry accepts only finite future deadlines within the six-hour retention window', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(isBookingDraftExpiryValid(now + BOOKING_DRAFT_TTL_MS, now), true);
+  assert.equal(isBookingDraftExpiryValid(now + 1, now), true);
+  assert.equal(isBookingDraftExpiryValid(now, now), false);
+  assert.equal(isBookingDraftExpiryValid(now - 1, now), false);
+  assert.equal(isBookingDraftExpiryValid(now + BOOKING_DRAFT_TTL_MS + 1, now), false);
+  assert.equal(isBookingDraftExpiryValid(undefined, now), false);
+  assert.equal(isBookingDraftExpiryValid('1800000001000', now), false);
+  assert.equal(isBookingDraftExpiryValid(Number.NaN, now), false);
+});
 
 
 
