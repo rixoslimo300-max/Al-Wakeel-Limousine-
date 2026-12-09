@@ -278,6 +278,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
+  const pendingSubmissionIdResetRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
   const getStableSubmissionBookingId = () => {
     if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
@@ -290,9 +291,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const resetSubmissionBookingId = () => {
-    if (submissionLockRef.current) return;
+    if (submissionLockRef.current) {
+      pendingSubmissionIdResetRef.current = true;
+      return;
+    }
     submissionBookingIdRef.current = null;
     try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch { /* ignore */ }
+  };
+
+  const releaseSubmissionLock = () => {
+    submissionLockRef.current = false;
+    if (pendingSubmissionIdResetRef.current) {
+      pendingSubmissionIdResetRef.current = false;
+      submissionBookingIdRef.current = null;
+      try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch { /* ignore */ }
+    }
+    setIsSubmitting(false);
   };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
@@ -1050,7 +1064,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
-    } finally { submissionLockRef.current = false; setIsSubmitting(false); }
+    } finally { releaseSubmissionLock(); }
   };
 
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
@@ -1105,7 +1119,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
-    } finally { submissionLockRef.current = false; setIsSubmitting(false); }
+    } finally { releaseSubmissionLock(); }
   };
 
   const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
