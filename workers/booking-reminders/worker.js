@@ -1051,6 +1051,8 @@ async function submitServerAuthoritativeBooking(request, env) {
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 24000) return jsonResponse({ error: "request_too_large" }, 413, cors);
+  const ipLimit = await checkBookingRateLimit(request, env);
+  if (!ipLimit.allowed) return ipLimit.response;
   const authHeader = request.headers.get("Authorization") || "";
   const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   if (!idToken || idToken.length > 10000) return jsonResponse({ error: "authentication_required" }, 401, cors);
