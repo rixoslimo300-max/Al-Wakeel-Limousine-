@@ -45,9 +45,11 @@ export async function createServerAuthoritativeBooking(
   if (!response.ok || payload?.ok !== true || !payload?.record) {
     const message = typeof payload?.message === "string"
       ? payload.message
-      : response.status === 401
-        ? "انتهت جلسة الحجز الآمنة. أعد المحاولة."
-        : "تعذر اعتماد سعر الحجز وتسجيله من الخادم. لم يتم إرسال الطلب.";
+      : payload?.error === "booking_id_conflict"
+        ? "بيانات الطلب تغيّرت بعد محاولة إرسال سابقة. عدّل أحد الحقول ثم أعد الإرسال."
+        : response.status === 401
+          ? "انتهت جلسة الحجز الآمنة. أعد المحاولة."
+          : "تعذر اعتماد سعر الحجز وتسجيله من الخادم. لم يتم إرسال الطلب.";
     throw new Error(message);
   }
   return payload as ServerBookingResponse;
