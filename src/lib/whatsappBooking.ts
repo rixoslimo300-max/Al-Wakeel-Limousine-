@@ -480,10 +480,6 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
   return errors;
 }
 
-export function validateSectionD(_data: WhatsAppBookingFormData): BookingValidationErrors {
-  return {};
-}
-
 export function validateWhatsAppBookingForm(data: WhatsAppBookingFormData): {
   isValid: boolean;
   errors: BookingValidationErrors;
