@@ -424,7 +424,7 @@ export function normalizeLocationKey(raw: string): string {
   // Geocoded place labels may contain the city after the neighborhood/street.
   // Accept Alexandria only as an explicit comma/dash-delimited address component;
   // do not infer a city from an arbitrary manually typed street name.
-  if (/(?:^|[,،—–-]\\s*)(?:الإسكندرية|الاسكندرية|اسكندرية|إسكندرية|alexandria|alex)(?:\\s*[,،—–-]|$)/i.test(cleaned)) {
+  if (/(?:^|[,،—–-]\s*)(?:الإسكندرية|الاسكندرية|اسكندرية|إسكندرية|alexandria|alex)(?:\s*[,،—–-]|$)/i.test(cleaned)) {
     return 'alexandria';
   }
 
