@@ -166,6 +166,31 @@ test('repeated exact queries use the short-lived client cache', async () => {
   }
 });
 
+test('sends route city context to the worker and partitions cache by context', async () => {
+  clearPlaceSearchCacheForTests();
+  const originalFetch = globalThis.fetch;
+  const requests: Array<{ query: string; city: string }> = [];
+  globalThis.fetch = (async (_input, init) => {
+    const body = JSON.parse(String(init?.body ?? '{}')) as { query?: string; city?: string };
+    requests.push({ query: String(body.query ?? ''), city: String(body.city ?? '') });
+    return new Response(JSON.stringify({ features: [], attribution: 'test', providerCalls: 1 }), {
+      status: 200, headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    await searchPlaces('Cleopatra', { city: 'الإسكندرية' });
+    await searchPlaces('Cleopatra', { city: 'القاهرة' });
+    await searchPlaces('Cleopatra', { city: 'الإسكندرية' });
+    assert.deepEqual(requests, [
+      { query: 'Cleopatra', city: 'الإسكندرية' },
+      { query: 'Cleopatra', city: 'القاهرة' },
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearPlaceSearchCacheForTests();
+  }
+});
+
 test('infers Alexandria for Bab Sharq and Wabour El Meyah from verified Egypt geocoder evidence', () => {
   assert.equal(
     inferEgyptianCityLabel({

@@ -1626,6 +1626,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           autoFocus={!formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
                           resolvedCity={formData.pickupCity}
+                          searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
                           excludeAirports={isAirportLocation(formData.dropoffLocation)}
                           onChange={(value) => { handleEndpointChange('pickupLocation', value); updateField('pickupCity', ''); }}
                           onCityChange={(city) => updateField('pickupCity', city)}
@@ -1672,6 +1673,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
                           resolvedCity={formData.dropoffCity}
+                          searchContextCity={formData.pickupCity}
                           excludeAirports={isAirportLocation(formData.pickupLocation)}
                           onChange={(value) => { handleEndpointChange('dropoffLocation', value); updateField('dropoffCity', ''); }}
                           onCityChange={(city) => updateField('dropoffCity', city)}
@@ -1731,6 +1733,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <PlaceAutocomplete
                             id={`bk-stop-${index}`}
                             value={stop}
+                            searchContextCity={formData.pickupCity}
                             onChange={(value) => {
                               const nextStops = [...formData.additionalStops];
                               nextStops[index] = value;
@@ -2038,6 +2041,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 id="bk-return-pickup"
                                 value={formData.returnPickupLocation}
                                 resolvedCity={formData.returnPickupCity}
+                                searchContextCity={!isAirportLocation(formData.returnDropoffLocation) ? formData.returnDropoffCity : ''}
                                 excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
                                 onChange={(value) => { handleEndpointChange('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
                                 onCityChange={(city) => updateField('returnPickupCity', city)}
@@ -2065,6 +2069,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 id="bk-return-dropoff"
                                 value={formData.returnDropoffLocation}
                                 resolvedCity={formData.returnDropoffCity}
+                                searchContextCity={formData.returnPickupCity}
                                 excludeAirports={isAirportLocation(formData.returnPickupLocation)}
                                 onChange={(value) => { handleEndpointChange('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
                                 onCityChange={(city) => updateField('returnDropoffCity', city)}

@@ -184,6 +184,16 @@ const CITY_ALIASES = [
   { canonical: 'luxor', aliases: ['الاقصر', 'الأقصر', 'luxor'] },
   { canonical: 'aswan', aliases: ['اسوان', 'أسوان', 'aswan'] },
   { canonical: 'faiyum', aliases: ['الفيوم', 'faiyum', 'fayoum'] },
+  { canonical: 'marsa matruh', aliases: ['مرسى مطروح', 'مطروح', 'marsa matruh', 'matrouh'] },
+  { canonical: 'el arish', aliases: ['العريش', 'el arish', 'arish'] },
+  { canonical: 'dahab', aliases: ['دهب', 'dahab'] },
+  { canonical: 'nuweiba', aliases: ['نويبع', 'nuweiba'] },
+  { canonical: 'safaga', aliases: ['سفاجا', 'safaga'] },
+  { canonical: 'marsa alam', aliases: ['مرسى علم', 'marsa alam'] },
+  { canonical: 'ras sudr', aliases: ['رأس سدر', 'راس سدر', 'ras sudr'] },
+  { canonical: 'el tor', aliases: ['الطور', 'el tor', 'at tur'] },
+  { canonical: 'kharga', aliases: ['الخارجة', 'الخارجه', 'kharga'] },
+  { canonical: 'dakhla', aliases: ['الداخلة', 'الداخله', 'dakhla'] },
 ];
 
 
@@ -245,6 +255,8 @@ function getCandidateCityPriority(feature) {
   // an arbitrary street-name occurrence in the free-form address.
   const locality = normalizeForTypoSearch(feature.city);
   const adminArea = normalizeForTypoSearch(feature.state);
+  // Borg El Arab is operationally distinct from Alexandria city, despite sharing its governorate.
+  if (['borg el arab', 'برج العرب'].some((term) => locality.includes(normalizeForTypoSearch(term)))) return 2;
   const alexandria = ['alexandria', 'الاسكندريه', 'محافظه الاسكندريه'];
   const cairo = ['cairo', 'القاهره', 'محافظه القاهره'];
   if ([locality, adminArea].some((value) => alexandria.some((term) => value.includes(normalizeForTypoSearch(term))))) return 0;
@@ -403,8 +415,10 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
           : /\bsharm el sheikh\b/.test(expandedPlace.canonicalQuery) ? 'sharm el sheikh'
             : /\balamein\b/.test(expandedPlace.canonicalQuery) ? 'alamein'
               : /\bnorth coast\b/.test(expandedPlace.canonicalQuery) ? 'north coast' : '';
-  const canonicalCity = canonicalizeCity(city) || extracted.city || inferredCityFromAlias;
-  const queryWithoutCity = city ? extracted.query : normalizedQuery;
+  // An explicitly typed city or a curated locality's canonical city outranks the
+  // counterpart-endpoint context supplied by the booking form.
+  const canonicalCity = extracted.city || inferredCityFromAlias || canonicalizeCity(city);
+  const queryWithoutCity = extracted.city && extracted.query ? extracted.query : normalizedQuery;
   const canonicalQuery = canonicalizePlaceAlias(queryWithoutCity);
   const safeLang = lang === 'en' ? 'en' : 'ar';
 

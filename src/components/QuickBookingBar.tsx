@@ -7,6 +7,7 @@ import {
   calculateTripQuote,
   evaluateVehicleCapacity,
   getLocalDateInputValue,
+  isAirportLocation,
   SERVICE_CATEGORIES,
 } from '../lib/bookingEngine';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
@@ -41,6 +42,8 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   const isPricingSyncBusy = isPricingRefreshing || isPricingLoading;
   const [origin, setOrigin] = useState<string>('الإسكندرية');
   const [destination, setDestination] = useState<string>('مطار برج العرب الدولي');
+  const [originCity, setOriginCity] = useState<string>('الإسكندرية');
+  const [destinationCity, setDestinationCity] = useState<string>('برج العرب');
   const [travelDate, setTravelDate] = useState<string>('');
   const [passengersCount, setPassengersCount] = useState<number>(2);
   const [luggageCount, setLuggageCount] = useState<number>(0);
@@ -76,6 +79,8 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
   const handleSwapDirection = () => {
     setOrigin(destination);
     setDestination(origin);
+    setOriginCity(destinationCity);
+    setDestinationCity(originCity);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -109,7 +114,9 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                 <PlaceAutocomplete
                   id="qb-origin"
                   value={origin}
-                  onChange={setOrigin}
+                  onChange={(value) => { setOrigin(value); setOriginCity(''); }}
+                  onCityChange={setOriginCity}
+                  searchContextCity={!isAirportLocation(destination) ? destinationCity : ''}
                   pricingRules={pricingRules}
                   placeholder="اكتب مدينة أو منطقة أو عنوان الانطلاق..."
                   className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
@@ -138,7 +145,9 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
                 <PlaceAutocomplete
                   id="qb-destination"
                   value={destination}
-                  onChange={setDestination}
+                  onChange={(value) => { setDestination(value); setDestinationCity(''); }}
+                  onCityChange={setDestinationCity}
+                  searchContextCity={originCity}
                   pricingRules={pricingRules}
                   placeholder="اكتب مدينة أو منطقة أو وجهة الوصول..."
                   className="w-full min-h-[46px] bg-[#171717] border border-[#C9A96B]/25 focus:border-[#C9A96B] rounded-xl pr-10 pl-3.5 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/70 focus:outline-none"
