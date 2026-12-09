@@ -92,7 +92,6 @@ interface BookingModalProps {
   preselectedPassengers?: number | null;
   preselectedLuggage?: number | null;
   preselectedCategory?: ServiceCategoryKey | null;
-  preselectedService?: Service | null;
   openedFromQuickBar?: boolean;
   openTriggerNonce?: number;
   returnToStepAfterEdit?: WizardStep | null;
