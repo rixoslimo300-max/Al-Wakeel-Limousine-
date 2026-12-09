@@ -264,9 +264,10 @@ export function formatPlaceSelectionLabel(
     });
   let fallbackDetail = distinctAddressParts.join(', ');
   if (!fallbackDetail && address && normalizedName) {
-    const leadingNamePattern = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\  const fallbackDetail = address || city || 'موقع محدد';
-  const normalizedName = normalizePlaceText(name);') + '[\\s،,|—–-]*', 'i');
-    fallbackDetail = address.replace(leadingNamePattern, '').trim();
+    const leadingName = address.slice(0, name.length);
+    if (normalizePlaceText(leadingName) === normalizedName) {
+      fallbackDetail = address.slice(name.length).replace(/^[\\s،,|—–-]+/, '').trim();
+    }
   }
   if (!fallbackDetail && city && normalizePlaceText(city) !== normalizedName) {
     fallbackDetail = city;
