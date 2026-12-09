@@ -162,6 +162,6 @@ test('return-trip booking preserves the validated return datetime for the author
   const submitStart = worker.indexOf('async function submitServerAuthoritativeBooking');
   const submitEnd = worker.indexOf('async function ', submitStart + 10);
   const submit = worker.slice(submitStart, submitEnd > submitStart ? submitEnd : undefined);
-  assert.match(submit, /const returnDateTime = String\\(record\\.returnPickupDateTime \\|\\| ["']["']\\);/);
-  assert.match(submit, /authoritativeRecord\\.returnPickupDateTime = returnDateTime;/);
+  assert.ok(submit.includes('const returnDateTime = String(record.returnPickupDateTime || "");'));
+  assert.ok(submit.includes('authoritativeRecord.returnPickupDateTime = returnDateTime;'));
 });
