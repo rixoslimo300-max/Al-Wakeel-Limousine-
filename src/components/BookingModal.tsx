@@ -1371,6 +1371,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       type="time"
                       value={dailyStartTime}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyStartTime(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyStartTime: '' }));
                       }}
