@@ -997,14 +997,27 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
-    const waUrl = buildWhatsAppClickToChatUrl(message);
-    const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     // Reserve the tab during the user's click so the browser does not block
-    // WhatsApp navigation after the asynchronous Firestore write completes.
+    // WhatsApp navigation after the server-authoritative booking write completes.
     const whatsappTab = window.open('about:blank', '_blank');
     try {
-      await persistBookingBeforeWhatsApp(bookingId, 'transfer');
+      const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'transfer');
+      const authoritativeSummary = {
+        ...pricingSummary,
+        outboundPriceEgp: typeof savedRecord.outboundPrice === 'number' ? savedRecord.outboundPrice : null,
+        returnPriceEgp: typeof savedRecord.returnPrice === 'number' ? savedRecord.returnPrice : null,
+        totalPriceEgp: typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : null,
+        requiresPriceReview: savedRecord.requiresPriceReview === true,
+        outboundAllocation: pricingSummary.outboundAllocation && typeof savedRecord.serviceCategory === 'string'
+          ? { ...pricingSummary.outboundAllocation, effectiveCategory: savedRecord.serviceCategory as ServiceCategoryKey }
+          : pricingSummary.outboundAllocation,
+        returnAllocation: pricingSummary.returnAllocation && typeof savedRecord.returnServiceCategory === 'string'
+          ? { ...pricingSummary.returnAllocation, effectiveCategory: savedRecord.returnServiceCategory as ServiceCategoryKey }
+          : pricingSummary.returnAllocation,
+      };
+      const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary);
+      const waUrl = buildWhatsAppClickToChatUrl(message);
+      const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       let openedProgrammatically = false;
       if (whatsappTab && !whatsappTab.closed) {
         whatsappTab.opener = null;
@@ -1041,20 +1054,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const message = buildDailyRentalWhatsAppMessage({
-      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
-      startTime: dailyStartTime, notes: dailyNotes,
-    });
-    const waUrl = buildDailyRentalWhatsAppUrl({
-      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
-      startTime: dailyStartTime, notes: dailyNotes,
-    });
-    const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     const whatsappTab = window.open('about:blank', '_blank');
     try {
-      await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
+      const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
+      const authoritativePackage = {
+        ...getDailyRentalPackage(dailyPackageId),
+        priceEgp: typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : 0,
+      };
+      const message = buildDailyRentalWhatsAppMessage({
+        customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+        pkg: authoritativePackage, usageDate: dailyUsageDate,
+        startTime: dailyStartTime, notes: dailyNotes,
+      });
+      const waUrl = buildDailyRentalWhatsAppUrl({
+        customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+        pkg: authoritativePackage, usageDate: dailyUsageDate,
+        startTime: dailyStartTime, notes: dailyNotes,
+      });
+      const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       let openedProgrammatically = false;
       if (whatsappTab && !whatsappTab.closed) {
         whatsappTab.opener = null;
