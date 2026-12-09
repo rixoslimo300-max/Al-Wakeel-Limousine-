@@ -163,6 +163,8 @@ export default function App() {
 
   const [preselectedOrigin, setPreselectedOrigin] = useState<string | null>(null);
   const [preselectedDestination, setPreselectedDestination] = useState<string | null>(null);
+  const [preselectedOriginCity, setPreselectedOriginCity] = useState<string | null>(null);
+  const [preselectedDestinationCity, setPreselectedDestinationCity] = useState<string | null>(null);
   const [preselectedDate, setPreselectedDate] = useState<string | null>(null);
   const [preselectedTime, setPreselectedTime] = useState<string | null>(null);
   const [preselectedPassengers, setPreselectedPassengers] = useState<number | null>(null);
@@ -513,6 +515,8 @@ export default function App() {
     setPreselectedDailyPackageId(null);
     setPreselectedOrigin(null);
     setPreselectedDestination(null);
+    setPreselectedOriginCity(null);
+    setPreselectedDestinationCity(null);
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
@@ -530,6 +534,8 @@ export default function App() {
     setPreselectedDailyPackageId(null);
     setPreselectedOrigin(selection.origin);
     setPreselectedDestination(selection.destination);
+    setPreselectedOriginCity(null);
+    setPreselectedDestinationCity(null);
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
@@ -558,6 +564,8 @@ export default function App() {
     setPreselectedDailyPackageId(null);
     setPreselectedOrigin(origin);
     setPreselectedDestination(destination);
+    setPreselectedOriginCity(null);
+    setPreselectedDestinationCity(null);
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
@@ -593,6 +601,8 @@ export default function App() {
     setPreselectedDailyPackageId(null);
     setPreselectedOrigin(preset.origin || 'الإسكندرية');
     setPreselectedDestination(preset.destination || 'مطار برج العرب الدولي');
+    setPreselectedOriginCity(preset.originCity || null);
+    setPreselectedDestinationCity(preset.destinationCity || null);
     setPreselectedDate(preset.travelDate || null);
     setPreselectedTime(preset.travelTime || null);
     setPreselectedPassengers(preset.passengersCount || 2);
@@ -847,6 +857,8 @@ export default function App() {
         preselectedDailyPackageId={preselectedDailyPackageId}
         preselectedOrigin={preselectedOrigin}
         preselectedDestination={preselectedDestination}
+        preselectedOriginCity={preselectedOriginCity}
+        preselectedDestinationCity={preselectedDestinationCity}
         preselectedDate={preselectedDate}
         preselectedTime={preselectedTime}
         preselectedPassengers={preselectedPassengers}
