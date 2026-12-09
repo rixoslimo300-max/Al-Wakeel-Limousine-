@@ -1,5 +1,5 @@
 import test from "node:test";
-import { normalizeGeocodedCity } from "../workers/booking-reminders/worker.js";
+import { normalizeGeocodedCity, resolveTrustedBookingLocation } from "../workers/booking-reminders/worker.js";
 import assert from "node:assert/strict";
 import {
   allocateServerVehicle,
