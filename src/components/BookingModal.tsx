@@ -45,6 +45,7 @@ import {
   isAirportLocation,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
+import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import { createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
@@ -173,8 +174,12 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
     const parsed = JSON.parse(raw) as {
       formData?: Partial<WhatsAppBookingFormData>;
       step?: number;
+      expiresAt?: number;
     };
-    if (!parsed || !parsed.formData) return null;
+    if (!parsed || !parsed.formData || !isBookingDraftExpiryValid(parsed.expiresAt)) {
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      return null;
+    }
 
     const merged: WhatsAppBookingFormData = {
       ...DEFAULT_FORM_DATA,
@@ -321,7 +326,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step }));
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
     } catch {
       // Ignore storage quota errors
     }
