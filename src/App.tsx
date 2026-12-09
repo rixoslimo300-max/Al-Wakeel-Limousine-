@@ -850,7 +850,6 @@ export default function App() {
           setIsBookingOpen(false);
           if (isStandaloneBookingPage) window.location.assign('/');
         }}
-        services={services}
         pricingRules={customerPricingRules}
         initialBookingMode={bookingMode}
         preselectedDailyPackageId={preselectedDailyPackageId}
