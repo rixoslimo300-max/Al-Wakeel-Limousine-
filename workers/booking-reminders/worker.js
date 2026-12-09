@@ -896,6 +896,8 @@ function normalizeLocationEvidence(value) {
     .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 }
 function verifiedAirportFromReverseFeature(properties) {
+  const country = normalizeLocationEvidence(properties?.country);
+  if (!["egypt", "مصر", "egypt arab republic", "جمهوريه مصر العربيه"].includes(country)) return null;
   const osmKey = normalizeLocationEvidence(properties?.osm_key);
   const osmValue = normalizeLocationEvidence(properties?.osm_value);
   const category = normalizeLocationEvidence(properties?.category);
@@ -951,8 +953,15 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     if (airport) return unresolvedBookingLocation(clean, "label_coordinate_identity_conflict");
     const city = normalizeGeocodedCity(properties);
     if (!city) return unresolvedBookingLocation(clean, "egyptian_city_not_verified");
-    const expectedCity = canonical === "alexandria" ? "الإسكندرية" : "";
-    if (expectedCity && normalizeServerLocation(city) !== normalizeServerLocation(expectedCity)) {
+    const exactCityLabels = new Map([
+      ["alexandria", "الإسكندرية"], ["الاسكندريه", "الإسكندرية"],
+      ["cairo", "القاهرة"], ["القاهره", "القاهرة"],
+      ["giza", "الجيزة"], ["الجيزه", "الجيزة"],
+      ["new alamein", "العلمين"], ["العلمين", "العلمين"],
+      ["borg el arab", "برج العرب"], ["برج العرب", "برج العرب"],
+    ]);
+    const expectedCity = exactCityLabels.get(normalizeLocationEvidence(clean)) || "";
+    if (expectedCity && normalizeLocationEvidence(city) !== normalizeLocationEvidence(expectedCity)) {
       return { ...unresolvedBookingLocation(clean, "label_coordinate_city_conflict"), city };
     }
     return { label: clean, city, placeType: "city", pricingEndpoint: city,
