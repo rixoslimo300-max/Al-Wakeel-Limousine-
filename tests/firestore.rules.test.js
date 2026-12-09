@@ -344,47 +344,61 @@ describe("Firestore booking rules", () => {
     await assertFails(getDoc(doc(otherDb(), "bookings/booking-read")));
   });
 
-  it("allows the owner to cancel only the status field in cancellable states", async () => {
+  it("requires an atomic owner cancellation event alongside each customer cancellation", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-cancel"), validBooking());
       await setDoc(doc(context.firestore(), "bookings/booking-quote"), {
-        ...validBooking(),
-        status: "quote_provided",
+        ...validBooking(), status: "quote_provided",
       });
       await setDoc(doc(context.firestore(), "bookings/booking-approval"), {
-        ...validBooking(),
-        status: "pending_customer_approval",
+        ...validBooking(), status: "pending_customer_approval",
       });
       await setDoc(doc(context.firestore(), "bookings/booking-assigned"), {
-        ...validBooking(),
-        status: "quote_provided",
-        assignmentStatus: "assigned",
+        ...validBooking(), status: "quote_provided", assignmentStatus: "assigned",
       });
       await setDoc(doc(context.firestore(), "bookings/booking-partial"), {
-        ...validBooking(),
-        status: "pending_customer_approval",
-        assignmentStatus: "partial",
+        ...validBooking(), status: "pending_customer_approval", assignmentStatus: "partial",
       });
     });
 
-    await assertSucceeds(
-      updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { status: "cancelled" }),
-    );
-    await assertSucceeds(
-      updateDoc(doc(ownerDb(), "bookings/booking-quote"), { status: "cancelled" }),
-    );
-    await assertSucceeds(
-      updateDoc(doc(ownerDb(), "bookings/booking-approval"), { status: "cancelled" }),
-    );
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { estimatedPrice: 1 }),
-    );
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-assigned"), { status: "cancelled" }),
-    );
-    await assertFails(
-      updateDoc(doc(ownerDb(), "bookings/booking-partial"), { status: "cancelled" }),
-    );
+    const cancelWithEvent = async (bookingId) => {
+      const db = ownerDb();
+      const batch = writeBatch(db);
+      batch.update(doc(db, "bookings", bookingId), { status: "cancelled" });
+      batch.set(doc(db, "bookingCancellationEvents", bookingId), {
+        bookingId,
+        customerId: OWNER_UID,
+        customerName: "Test Customer",
+        customerPhone: "+201000000000",
+        pickupLocation: "الإسكندرية",
+        dropoffLocation: "مطار برج العرب الدولي",
+        pickupDateTime: "2026-12-01T10:00",
+        createdAt: "2026-12-01T09:00:00.000Z",
+        status: "pending",
+      });
+      return batch.commit();
+    };
+
+    await assertFails(updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { status: "cancelled" }));
+    await assertSucceeds(cancelWithEvent("booking-cancel"));
+    await assertSucceeds(cancelWithEvent("booking-quote"));
+    await assertSucceeds(cancelWithEvent("booking-approval"));
+    await assertFails(updateDoc(doc(ownerDb(), "bookings/booking-cancel"), { estimatedPrice: 1 }));
+    await assertFails(cancelWithEvent("booking-assigned"));
+    await assertFails(cancelWithEvent("booking-partial"));
+
+    await assertFails(setDoc(doc(ownerDb(), "bookingCancellationEvents/forged-event"), {
+      bookingId: "booking-cancel",
+      customerId: OWNER_UID,
+      customerName: "Test Customer",
+      customerPhone: "+201000000000",
+      pickupLocation: "الإسكندرية",
+      dropoffLocation: "مطار برج العرب الدولي",
+      pickupDateTime: "2026-12-01T10:00",
+      createdAt: "2026-12-01T09:00:00.000Z",
+      status: "pending",
+    }));
+    await assertFails(getDoc(doc(ownerDb(), "bookingCancellationEvents/booking-cancel")));
   });
 
   it("blocks the owner from cancelling confirmed, in_progress, or completed bookings", async () => {
