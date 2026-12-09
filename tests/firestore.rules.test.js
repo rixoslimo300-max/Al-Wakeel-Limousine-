@@ -365,7 +365,7 @@ describe("Firestore booking rules", () => {
       const db = ownerDb();
       const batch = writeBatch(db);
       batch.update(doc(db, "bookings", bookingId), { status: "cancelled" });
-      batch.set(doc(db, "bookingCancellationEvents", "customer-cancel-" + bookingId), {
+      batch.set(doc(db, "bookingCancellationEvents", bookingId), {
         bookingId,
         customerId: OWNER_UID,
         customerName: "Test Customer",
@@ -398,7 +398,7 @@ describe("Firestore booking rules", () => {
       createdAt: "2026-12-01T09:00:00.000Z",
       status: "pending",
     }));
-    await assertFails(getDoc(doc(ownerDb(), "bookingCancellationEvents/customer-cancel-booking-cancel")));
+    await assertFails(getDoc(doc(ownerDb(), "bookingCancellationEvents/booking-cancel")));
   });
 
   it("blocks the owner from cancelling confirmed, in_progress, or completed bookings", async () => {

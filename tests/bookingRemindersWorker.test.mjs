@@ -69,6 +69,17 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 });
 
 
+test('configured production Worker and maintained Worker source process customer cancellation events', () => {
+  const deployedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
+  assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
+  assert.match(deployedWorker, /booking-cancelled/);
+  assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
+  assert.match(deployedWorker, /nextAttemptAt/);
+  assert.match(maintainedWorker, /async function processCustomerBookingCancellations/);
+});
+
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
 
