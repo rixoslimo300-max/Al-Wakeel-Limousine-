@@ -674,13 +674,11 @@ async function processCustomerBookingCancellations(env, token, recipients) {
     const body = "ألغى العميل " + customer + (phone ? " (" + phone + ")" : "") +
       " طلب الحجز رقم " + bookingId + "\\n" + from + " ← " + to +
       (tripAt ? "\\nموعد الرحلة: " + tripAt : "");
-    let allPushesDelivered = recipients.length > 0;
     try {
       for (const uid of recipients) {
-        const delivery = await createAlert(env, token, uid, bookingId, "booking-cancelled", title, body);
-        if (!delivery.pushSent) allPushesDelivered = false;
+        await createAlert(env, token, uid, bookingId, "booking-cancelled", title, body);
       }
-      if (allPushesDelivered) {
+      {
         await patchDocument(env, token, eventPath, {
           status: strField("processed"),
           processedAt: strField(new Date().toISOString()),
