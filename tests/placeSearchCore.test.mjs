@@ -146,3 +146,24 @@ test('ranks the closest misspelled locality above unrelated candidates', () => {
   ],'smouhha');
   assert.equal(ranked[0].id,'right');
 });
+
+
+test('prioritizes Alexandria, then Cairo, then other matching localities by distance from Alexandria', () => {
+  const candidates = [
+    { id: 'arish', name: 'Cleopatra', city: 'El Arish', state: 'North Sinai', latitude: 31.13, longitude: 33.8 },
+    { id: 'matruh', name: 'Cleopatra', city: 'Marsa Matruh', state: 'Matrouh Governorate', latitude: 31.35, longitude: 27.24 },
+    { id: 'suez', name: 'Cleopatra', city: 'Suez', state: 'Suez Governorate', latitude: 29.97, longitude: 32.55 },
+    { id: 'cairo', name: 'Cleopatra', city: 'Cairo', state: 'Cairo Governorate', latitude: 30.04, longitude: 31.24 },
+    { id: 'alex', name: 'Cleopatra', city: 'Alexandria', state: 'Alexandria Governorate', latitude: 31.2, longitude: 29.92 },
+  ];
+  const ranked = rankPlaceCandidates(candidates, 'Cleopatra');
+  assert.deepEqual(ranked.map((candidate) => candidate.id), ['alex', 'cairo', 'suez', 'matruh', 'arish']);
+});
+
+test('uses governorate evidence to keep Alexandria first even when the locality is a district', () => {
+  const ranked = rankPlaceCandidates([
+    { id: 'cairo', name: 'Cleopatra', city: 'Cleopatra', state: 'Cairo Governorate', latitude: 30.04, longitude: 31.24 },
+    { id: 'alex', name: 'Cleopatra', city: 'Cleopatra', state: 'Alexandria Governorate', latitude: 31.2, longitude: 29.92 },
+  ], 'Cleopatra');
+  assert.equal(ranked[0].id, 'alex');
+});

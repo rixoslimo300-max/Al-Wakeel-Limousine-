@@ -238,6 +238,34 @@ export function typoAwareTokenScore(queryToken, candidateToken) {
   }
   return 0;
 }
+const ALEXANDRIA_SEARCH_ORIGIN = { latitude: 31.2001, longitude: 29.9187 };
+
+function getCandidateCityPriority(feature) {
+  // Prefer structured locality/admin-area evidence. Never infer a city from
+  // an arbitrary street-name occurrence in the free-form address.
+  const locality = normalizeForTypoSearch(feature.city);
+  const adminArea = normalizeForTypoSearch(feature.state);
+  const alexandria = ['alexandria', 'الاسكندريه', 'محافظه الاسكندريه'];
+  const cairo = ['cairo', 'القاهره', 'محافظه القاهره'];
+  if ([locality, adminArea].some((value) => alexandria.some((term) => value.includes(normalizeForTypoSearch(term))))) return 0;
+  if ([locality, adminArea].some((value) => cairo.some((term) => value.includes(normalizeForTypoSearch(term))))) return 1;
+  return 2;
+}
+
+function distanceFromAlexandriaKm(feature) {
+  const latitude = Number(feature.latitude);
+  const longitude = Number(feature.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return Number.POSITIVE_INFINITY;
+  const radians = (degrees) => degrees * Math.PI / 180;
+  const dLat = radians(latitude - ALEXANDRIA_SEARCH_ORIGIN.latitude);
+  const dLon = radians(longitude - ALEXANDRIA_SEARCH_ORIGIN.longitude);
+  const lat1 = radians(ALEXANDRIA_SEARCH_ORIGIN.latitude);
+  const lat2 = radians(latitude);
+  const haversine = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
 export function rankPlaceCandidates(features, query) {
   const normalized=normalizeForTypoSearch(query);
   const qTokens=[...new Set(normalized.split(' ').filter(t=>t.length>1))];
@@ -246,15 +274,30 @@ export function rankPlaceCandidates(features, query) {
     const locality=normalizeForTypoSearch(`${feature.city} ${feature.state}`);
     const fields=[name,address,locality].map(v=>v.split(' ').filter(Boolean));
     let weighted=0,covered=0;
-    for(const token of qTokens){let best=0,fieldWeight=0;
-      fields.forEach((words,i)=>{const score=Math.max(0,...words.map(word=>typoAwareTokenScore(token,word)));const weight=[3.8,1.5,1.2][i];if(score*weight>best){best=score*weight;fieldWeight=weight;}});
+    for(const token of qTokens){let best=0;
+      fields.forEach((words,i)=>{const score=Math.max(0,...words.map(word=>typoAwareTokenScore(token,word)));const weight=[3.8,1.5,1.2][i];if(score*weight>best)best=score*weight;});
       weighted+=best; if(best>0)covered++;
     }
     const phrase=name===normalized?9:name.startsWith(normalized)?6:name.includes(normalized)?3:0;
     const coverage=qTokens.length?covered/qTokens.length:0;
-    return {feature,index,score:phrase+weighted+coverage*2,coverage};
+    return {
+      feature,
+      index,
+      score:phrase+weighted+coverage*2,
+      coverage,
+      cityPriority:getCandidateCityPriority(feature),
+      distanceKm:distanceFromAlexandriaKm(feature),
+    };
   }).filter(x=>!qTokens.length||x.coverage>=Math.min(.5,1/qTokens.length))
-    .sort((a,b)=>b.score-a.score||b.coverage-a.coverage||a.index-b.index)
+    .sort((a,b)=>
+      a.cityPriority-b.cityPriority
+      // Alexandria and Cairo are fixed first/second tiers. Remaining Egyptian
+      // locations are ordered by actual straight-line distance from Alexandria.
+      || (a.cityPriority === 2 ? a.distanceKm-b.distanceKm : b.score-a.score)
+      || b.score-a.score
+      || b.coverage-a.coverage
+      || a.index-b.index
+    )
     .map(x=>x.feature);
 }
 
