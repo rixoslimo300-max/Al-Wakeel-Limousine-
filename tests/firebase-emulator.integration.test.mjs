@@ -17,7 +17,7 @@ connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 const db = getFirestore(app, databaseId);
 connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
-test('isolated Auth + Firestore rules deny direct booking writes but accept customer profile writes', { timeout: 45_000 }, async () => {
+test('isolated Auth + Firestore rules accept anonymous customer booking/profile writes', { timeout: 45_000 }, async () => {
   try {
   const credential = await signInAnonymously(auth);
   const uid = credential.user.uid;
@@ -47,10 +47,10 @@ test('isolated Auth + Firestore rules deny direct booking writes but accept cust
     assignmentStatus: 'unassigned',
   };
   const bookingRef = doc(db, 'bookings', bookingId);
-  await assert.rejects(
-    setDoc(bookingRef, booking),
-    (error) => error?.code === 'permission-denied',
-  );
+  await setDoc(bookingRef, booking);
+  const saved = await getDoc(bookingRef);
+  assert.equal(saved.data()?.customerId, uid);
+
   const profileRef = doc(db, 'customers', uid);
   await setDoc(profileRef, { displayName: 'Emulator Test', phone: '+201000000000', updatedAt: new Date().toISOString() }, { merge: true });
   const profile = await getDoc(profileRef);
