@@ -584,6 +584,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     field: K,
     value: WhatsAppBookingFormData[K]
   ) => {
+    resetSubmissionBookingId();
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
