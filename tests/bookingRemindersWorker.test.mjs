@@ -101,7 +101,7 @@ test('booking creation API authenticates Firebase users and never trusts client 
   assert.match(worker, /accounts:lookup/);
   assert.match(worker, /async function submitServerAuthoritativeBooking/);
   assert.match(worker, /calculateServerTransferPricing/);
-  assert.match(worker, /calculateServerDailyRentalPricing/);
+  assert.match(worker, /calculateServerDailyRentalPricing/);\n  assert.match(worker, /fingerprintBookingSubmission/);\n  assert.match(worker, /saved\.submissionFingerprint !== submissionFingerprint/);\n  assert.match(worker, /authoritativeRecord\.submissionFingerprint = submissionFingerprint/);
   assert.match(worker, /if\(url\.pathname===["']\/api\/bookings["']\)/);
   assert.match(worker, /customerId: customer\.uid/);
   assert.match(worker, /estimatedPrice: trustedPricing\.totalPriceEgp/);
