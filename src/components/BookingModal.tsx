@@ -359,15 +359,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setPreparedSubmission(null);
     setIsSubmitting(false);
 
-    const hasExplicitRoute = Boolean(preselectedOrigin || preselectedDestination);
-    const hasExplicitPresets =
-      hasExplicitRoute ||
-      Boolean(preselectedDate) ||
-      Boolean(preselectedTime) ||
-      Boolean(preselectedPassengers) ||
-      preselectedLuggage !== null && preselectedLuggage !== undefined ||
-      Boolean(preselectedCategory);
-
     if (openedFromQuickBar && returnToStepAfterEdit) {
       const nextStep: WizardStep =
         returnToStepAfterEdit === 3 &&
