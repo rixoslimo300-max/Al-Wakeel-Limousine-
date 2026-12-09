@@ -1,4 +1,10 @@
-import { getRedirectResult, linkWithPopup, signInWithPopup } from 'firebase/auth';
+import {
+  getRedirectResult,
+  linkWithPopup,
+  signInWithCredential,
+  signInWithPopup,
+  GoogleAuthProvider,
+} from 'firebase/auth';
 import { auth, googleProvider } from './firebaseAuth';
 
 // Use Firebase's canonical authDomain (firebaseapp.com) and popup OAuth.
@@ -14,21 +20,45 @@ export const authRedirectResult = getRedirectResult(auth).then(
   (error: unknown) => ({ result: null, error })
 );
 
+/**
+ * Anonymous-to-Google upgrade can fail when that Google credential already belongs
+ * to a permanent Firebase user. In that case, authenticate the existing account
+ * with the credential returned by Firebase instead of surfacing
+ * auth/credential-already-in-use to the customer.
+ *
+ * This authenticates the existing UID; it intentionally does not attempt an
+ * unsafe client-side merge of Firestore records owned by the anonymous UID.
+ */
+async function linkAnonymousGoogleAccount(): Promise<void> {
+  const anonymousUser = auth.currentUser;
+  if (!anonymousUser?.isAnonymous) {
+    throw new Error('An active anonymous session is required to link Google.');
+  }
+
+  try {
+    await linkWithPopup(anonymousUser, googleProvider);
+  } catch (error) {
+    const authError = error as { code?: string };
+    if (authError?.code !== 'auth/credential-already-in-use') throw error;
+
+    const credential = GoogleAuthProvider.credentialFromError(error);
+    if (!credential) throw error;
+
+    await signInWithCredential(auth, credential);
+  }
+}
+
 export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
   const currentUser = auth.currentUser;
   if (linkAnonymous && currentUser?.isAnonymous) {
-    await linkWithPopup(currentUser, googleProvider);
+    await linkAnonymousGoogleAccount();
   } else {
     await signInWithPopup(auth, googleProvider);
   }
 }
 
 export async function startGoogleAccountLink(): Promise<void> {
-  const user = auth.currentUser;
-  if (!user || !user.isAnonymous) {
-    throw new Error('An active anonymous session is required to link Google.');
-  }
-  await linkWithPopup(user, googleProvider);
+  await linkAnonymousGoogleAccount();
 }
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
