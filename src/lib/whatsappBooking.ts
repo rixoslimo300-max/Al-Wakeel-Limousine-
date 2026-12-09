@@ -130,7 +130,7 @@ export function normalizeTripType(raw: string | undefined | null): TripTypeOptio
 
 export function isValidPhoneInput(rawPhone: string): boolean {
   const trimmed = sanitizeText(rawPhone);
-  if (!trimmed) return false;
+  if (!trimmed || !/^\+?[0-9 ()-]{7,35}$/.test(trimmed)) return false;
   const digitsOnly = trimmed.replace(/\D/g, '');
   return digitsOnly.length >= 7 && digitsOnly.length <= 16;
 }
