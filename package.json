@@ -17,6 +17,7 @@
     "deploy:firestore": "firebase deploy --only firestore:ai-studio-b275346b-7a44-492c-932b-7c87a20b5557 --project gen-lang-client-0549936851",
     "test:booking": "tsx --test tests/bookingEngine.test.ts",
     "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
+    "test:catalog-authority": "tsx --test tests/catalogAuthority.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs",
