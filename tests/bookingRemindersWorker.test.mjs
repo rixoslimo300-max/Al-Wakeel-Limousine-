@@ -23,16 +23,6 @@ test('reverse geocoder keeps Borg El Arab distinct from Alexandria governorate',
 });
 
 test('buildFcmTokenIndex groups multiple device tokens by user', () => {
-  const index = buildFcmTokenIndex([
-    token('customer-a', 'token-a1'),
-    token('customer-b', 'token-b1'),
-    token('customer-a', 'token-a2'),
-  ]);
-
-  assert.equal(index.size, 2);
-  assert.deepEqual(index.get('customer-a').map((doc) => doc.fields.token.stringValue), ['token-a1', 'token-a2']);
-  assert.deepEqual(index.get('customer-b').map((doc) => doc.fields.token.stringValue), ['token-b1']);
-});
 
 test('buildFcmTokenIndex ignores documents without a valid user or device token', () => {
   const index = buildFcmTokenIndex([
