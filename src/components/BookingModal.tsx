@@ -45,6 +45,7 @@ import {
   isAirportLocation,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
+import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import { createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
