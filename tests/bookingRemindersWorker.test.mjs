@@ -260,3 +260,17 @@ test('canonical city text that conflicts with reverse-geocoded coordinates canno
  assert.equal(resolved.pricingEndpoint, '');
  assert.equal(resolved.resolutionStatus, 'label_coordinate_city_conflict');
 });
+
+
+test('ordinary city endpoint is not trusted without explicit Egypt country evidence', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ for (const country of [undefined, 'Libya', 'Sudan']) {
+  const resolved = await resolveTrustedBookingLocation('الإسكندرية', { latitude: 31.2, longitude: 29.9 }, async () => ({
+   ok: true, json: async () => ({ features: [{ properties: {
+    ...(country ? { country } : {}), city: 'Alexandria', state: 'Alexandria Governorate',
+   } }] }),
+  }));
+  assert.equal(resolved.pricingEndpoint, '');
+  assert.equal(resolved.resolutionStatus, 'country_not_verified_as_egypt');
+ }
+});
