@@ -92,7 +92,7 @@ test('geocoded Alexandria neighborhood address resolves to the published Sphinx 
     },
     returning: {
       origin: locations.returnOrigin,
-      destination: locations.returnDropoff,
+      destination: locations.returnDestination,
       passengersCount: 2,
       luggageCount: 4,
       preferredCategory: 'suv_premium',
