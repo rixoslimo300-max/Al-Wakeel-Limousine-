@@ -170,7 +170,6 @@ export default function App() {
   const [preselectedPassengers, setPreselectedPassengers] = useState<number | null>(null);
   const [preselectedLuggage, setPreselectedLuggage] = useState<number | null>(null);
   const [preselectedCategory, setPreselectedCategory] = useState<ServiceCategoryKey | null>(null);
-  const [preselectedService, setPreselectedService] = useState<Service | null>(null);
   const [bookingOpenedFromQuickBar, setBookingOpenedFromQuickBar] = useState<boolean>(false);
   const [bookingOpenNonce, setBookingOpenNonce] = useState<number>(0);
   const [pendingEditReturnStep, setPendingEditReturnStep] = useState<1 | 2 | 3 | null>(null);
