@@ -843,10 +843,12 @@ export function normalizeGeocodedCity(properties) {
   if (!["egypt", "مصر", "egypt arab republic"].includes(country)) return "";
 
   const city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.locality || "").trim();
+  // Treat geocoder labels for the airport-side urban area as Borg El Arab;
+  // the trusted selected-place label is separately required to identify the airport.
   const adminArea = String(properties?.state || properties?.county || "").trim();
   // Borg El Arab is a distinct operational origin; preserve it before applying
   // the wider Alexandria Governorate fallback.
-  if (/^borg el arab$/i.test(city) || /^(برج العرب)$/.test(city)) return "برج العرب";
+  if (/^(?:new )?borg el arab$/i.test(city) || /^(?:برج العرب|برج العرب الجديدة)$/.test(city)) return "برج العرب";
 
   // Reverse geocoders often return a district (e.g. Bab Sharq) as "city" and
   // Alexandria Governorate as "state". The verified governorate must win.
@@ -903,6 +905,15 @@ async function resolveTrustedBookingLocation(location, coordinates) {
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
     const city = normalizeGeocodedCity(feature?.properties);
     if (!city) return { label: clean, city: "", pricingLocation: "" };
+    // A selected airport POI may reverse-geocode to New Borg El Arab rather than
+    // the airport name. Canonicalize only when both selected label and verified
+    // reverse-geocoded city independently support Borg El Arab airport.
+    const airportLabel = /(?:مطار|\bairport\b|\bHBE\b)/i.test(clean) &&
+      /(?:برج\s*العرب|borg\s*el\s*arab)/i.test(clean);
+    const borgElArabCity = /^(?:برج العرب|borg el arab|new borg el arab|برج العرب الجديدة)$/i.test(city);
+    if (airportLabel && borgElArabCity) {
+      return { label: clean, city: "برج العرب", pricingLocation: "مطار برج العرب الدولي" };
+    }
     if (expectedCity) {
       // When a canonical airport/city label is paired with coordinates,
       // the server verifies the coordinates resolve to that same Egyptian city.
