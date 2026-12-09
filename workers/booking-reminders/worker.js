@@ -1,3 +1,5 @@
+import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument } from "./booking-pricing.js";
+
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
 
@@ -734,6 +736,245 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
   }
 }
 
+
+const BOOKING_CORS_ORIGINS = new Set([
+  "https://al-wakeel-limousine.pages.dev",
+  "https://ai-development.al-wakeel-limousine.pages.dev",
+  "http://localhost:3000"
+]);
+function bookingOriginAllowed(origin) {
+  return !origin || BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
+}
+function bookingCors(origin) {
+  return origin && bookingOriginAllowed(origin) ? {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "authorization, content-type",
+    "access-control-max-age": "86400",
+    "vary": "Origin"
+  } : {};
+}
+function jsonResponse(body, status, headers = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
+  });
+}
+async function verifyFirebaseCustomerToken(idToken, env) {
+  if (!env.FIREBASE_WEB_API_KEY) throw new Error("booking_auth_not_configured");
+  const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ idToken })
+  });
+  if (!response.ok) throw new Error("invalid_customer_token");
+  const payload = await response.json();
+  const user = Array.isArray(payload.users) ? payload.users[0] : null;
+  if (!user?.localId || user.disabled === true) throw new Error("invalid_customer_token");
+  return { uid: user.localId, email: user.emailVerified === true ? String(user.email || "") : "" };
+}
+function toFirestoreValue(value) {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (typeof value === "string") return { stringValue: value };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "number") return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(toFirestoreValue) } };
+  if (typeof value === "object") return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, child]) => [key, toFirestoreValue(child)])) } };
+  throw new Error("unsupported_booking_field");
+}
+function toFirestoreFields(record) {
+  return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => [key, toFirestoreValue(value)]));
+}
+function normalizeGeocodedCity(properties) {
+  const country = String(properties?.country || "").toLowerCase();
+  if (!["egypt", "مصر", "egypt arab republic"].includes(country)) return "";
+  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.suburb || "").trim();
+  if (!city) return "";
+  city = city.replace(/\s+(governorate|governorate of)$/i, "").trim();
+  if (/^alexandria$/i.test(city) || /^(الإسكندرية|الاسكندرية)$/.test(city)) return "الإسكندرية";
+  if (/^cairo$/i.test(city) || city === "القاهرة") return "القاهرة";
+  if (/^giza$/i.test(city) || city === "الجيزة") return "الجيزة";
+  if (/^borg el arab$/i.test(city) || city === "برج العرب") return "برج العرب";
+  return city;
+}
+async function resolveTrustedBookingLocation(location, coordinates) {
+  const clean = String(location || "").trim();
+  if (!clean || clean.length > 250) throw new Error("invalid_booking_location");
+  // Exact city/airport selections are canonical products. Arbitrary POI/address
+  // labels must be geocoded again by the server; client city labels are ignored.
+  const canonical = normalizeServerLocation(clean);
+  const canonicalKeys = new Set(["alexandria", "borg-el-arab-airport", "cairo-airport", "sphinx-airport", "el-alamein-airport"]);
+  if (canonicalKeys.has(canonical)) return { label: clean, city: canonical === "alexandria" ? "الإسكندرية" : canonical === "borg-el-arab-airport" ? "برج العرب" : canonical === "cairo-airport" ? "القاهرة" : canonical === "sphinx-airport" ? "الجيزة" : "العلمين" };
+  const latitude = Number(coordinates?.latitude);
+  const longitude = Number(coordinates?.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
+    return { label: clean, city: "" };
+  }
+  const url = new URL("https://photon.komoot.io/reverse");
+  url.searchParams.set("lat", String(latitude));
+  url.searchParams.set("lon", String(longitude));
+  url.searchParams.set("lang", "en");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+  try {
+    const response = await fetch(url, { headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/1.0" }, signal: controller.signal });
+    if (!response.ok) return { label: clean, city: "" };
+    const result = await response.json();
+    const feature = Array.isArray(result?.features) ? result.features[0] : null;
+    return { label: clean, city: normalizeGeocodedCity(feature?.properties) };
+  } catch {
+    return { label: clean, city: "" };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+async function submitServerAuthoritativeBooking(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = bookingCors(origin);
+  if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > 24000) return jsonResponse({ error: "request_too_large" }, 413, cors);
+  const authHeader = request.headers.get("Authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken || idToken.length > 10000) return jsonResponse({ error: "authentication_required" }, 401, cors);
+  let payload;
+  try { payload = await request.json(); } catch { return jsonResponse({ error: "invalid_json" }, 400, cors); }
+  const bookingId = String(payload?.bookingId || "");
+  if (!/^[A-Za-z0-9_-]{16,100}$/.test(bookingId)) return jsonResponse({ error: "invalid_booking_id" }, 400, cors);
+  const mode = payload?.mode === "daily_rental" ? "daily_rental" : payload?.mode === "transfer" ? "transfer" : "";
+  const record = payload?.record && typeof payload.record === "object" && !Array.isArray(payload.record) ? payload.record : null;
+  if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
+  if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
+      !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||
+      !String(record.pickupLocation || "").trim() || !String(record.dropoffLocation || "").trim()) {
+    return jsonResponse({ error: "invalid_customer_or_trip_details" }, 400, cors);
+  }
+  let customer;
+  try { customer = await verifyFirebaseCustomerToken(idToken, env); }
+  catch { return jsonResponse({ error: "authentication_failed" }, 401, cors); }
+  if (record.customerId && record.customerId !== customer.uid) return jsonResponse({ error: "booking_owner_mismatch" }, 403, cors);
+
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const documentPath = "/projects/" + project + "/databases/" + database + "/documents/bookings/" + encodeURIComponent(bookingId);
+  const token = await accessToken(env);
+  // Idempotent retries return the existing booking only to its authenticated owner.
+  const existing = await firestore(env, token, documentPath);
+  if (existing.status === 200 && existing.data?.fields) {
+    const saved = decodeFirestoreDocument(existing.data);
+    if (saved.customerId !== customer.uid) return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
+    return jsonResponse({ ok: true, bookingId, record: saved, idempotent: true }, 200, cors);
+  }
+
+  let trustedPricing;
+  let trustedLocations = {};
+  if (mode === "daily_rental") {
+    try { trustedPricing = calculateServerDailyRentalPricing(payload.packageId); }
+    catch (error) { return jsonResponse({ error: "invalid_daily_package", message: String(error.message || error) }, 422, cors); }
+  } else {
+    const places = payload.places && typeof payload.places === "object" ? payload.places : {};
+    const [pickup, dropoff, returnPickup, returnDropoff] = await Promise.all([
+      resolveTrustedBookingLocation(record.pickupLocation, places.pickup),
+      resolveTrustedBookingLocation(record.dropoffLocation, places.dropoff),
+      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnPickupLocation, places.returnPickup) : Promise.resolve(null),
+      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnDropoffLocation, places.returnDropoff) : Promise.resolve(null),
+    ]);
+    trustedLocations = { pickup, dropoff, returnPickup, returnDropoff };
+    try {
+      const pricingDocs = await listDocuments(env, token, "pricingRules");
+      const pricingRules = pricingDocs.map(decodeFirestoreDocument);
+      trustedPricing = calculateServerTransferPricing({
+        pickupLocation: record.pickupLocation,
+        dropoffLocation: record.dropoffLocation,
+        resolvedPickupCity: pickup.city,
+        resolvedDropoffCity: dropoff.city,
+        passengersCount: Number(record.passengersCount),
+        luggageCount: Number(record.luggageCount),
+        serviceCategory: record.serviceCategory || null,
+        hasReturnTrip: record.hasReturnTrip === true,
+        returnPickupLocation: record.returnPickupLocation,
+        returnDropoffLocation: record.returnDropoffLocation,
+        resolvedReturnPickupCity: returnPickup?.city || "",
+        resolvedReturnDropoffCity: returnDropoff?.city || "",
+        returnUseDifferentCategory: record.returnServiceCategory && record.returnServiceCategory !== record.serviceCategory,
+        returnServiceCategory: record.returnServiceCategory || null,
+        additionalStops: Array.isArray(payload.additionalStops) ? payload.additionalStops : [],
+      }, pricingRules);
+    } catch (error) {
+      return jsonResponse({ error: "pricing_validation_failed", message: String(error.message || error) }, 422, cors);
+    }
+  }
+
+  const categoryMeta = {
+    sedan_comfort: { label: "Comfort Sedan — سيدان مريحة", legacy: "sedan-luxury" },
+    suv_premium: { label: "Premium — بريميوم", legacy: "vip-suv" },
+    mini_van: { label: "MINI VAN — ميني فان", legacy: "family-van" },
+    mini_van_premium: { label: "Premium Mini Van — ميني فان فخمة", legacy: "premium-minivan" },
+    van: { label: "Van — فان", legacy: "hiace-van" },
+  };
+  const category = categoryMeta[trustedPricing.serviceCategory || record.serviceCategory] || categoryMeta.sedan_comfort;
+  const authoritativeRecord = {
+    ...record,
+    customerId: customer.uid,
+    customerEmail: customer.email,
+    customerName: String(record.customerName).trim().slice(0, 120),
+    customerPhone: String(record.customerPhone).trim().slice(0, 35),
+    notes: String(record.notes || "").slice(0, 2000),
+    status: "pending_review",
+    paymentStatus: "unpaid",
+    assignmentStatus: "unassigned",
+    createdAt: new Date().toISOString(),
+    vehicleCategoryId: category.legacy,
+    serviceCategory: trustedPricing.serviceCategory || record.serviceCategory || "sedan_comfort",
+    serviceCategoryLabel: category.label,
+    estimatedPrice: mode === "daily_rental" ? trustedPricing.estimatedPrice : trustedPricing.totalPriceEgp,
+    pricingType: mode === "daily_rental" || trustedPricing.totalPriceEgp !== null ? "fixed" : "quote_required",
+  };
+  if (mode === "transfer") {
+    authoritativeRecord.outboundPrice = trustedPricing.outboundPriceEgp;
+    authoritativeRecord.outboundPricingType = trustedPricing.outboundPricingType;
+    authoritativeRecord.returnPrice = trustedPricing.returnPriceEgp;
+    authoritativeRecord.returnPricingType = trustedPricing.returnPricingType;
+    authoritativeRecord.returnServiceCategory = trustedPricing.returnServiceCategory || undefined;
+    authoritativeRecord.requiresCapacityReview = trustedPricing.requiresCapacityReview;
+    authoritativeRecord.requiresPriceReview = trustedPricing.requiresPriceReview;
+    authoritativeRecord.outboundQuoteReason = trustedPricing.outboundQuoteReason;
+    authoritativeRecord.returnQuoteReason = trustedPricing.returnQuoteReason;
+    for (const [field, resolved] of [["pickupCity", trustedLocations.pickup], ["dropoffCity", trustedLocations.dropoff], ["returnPickupCity", trustedLocations.returnPickup], ["returnDropoffCity", trustedLocations.returnDropoff]]) {
+      if (resolved?.city) authoritativeRecord[field] = resolved.city;
+      else delete authoritativeRecord[field];
+    }
+    const returnMeta = categoryMeta[trustedPricing.returnServiceCategory];
+    if (returnMeta) authoritativeRecord.returnServiceCategoryLabel = returnMeta.label;
+    else {
+      delete authoritativeRecord.returnServiceCategory;
+      delete authoritativeRecord.returnServiceCategoryLabel;
+    }
+  } else {
+    authoritativeRecord.serviceId = "daily-rental";
+    authoritativeRecord.estimatedPrice = trustedPricing.estimatedPrice;
+    authoritativeRecord.pricingType = "fixed";
+  }
+  const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
+  const created = await firestore(env, token, createPath, {
+    method: "POST",
+    body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
+  });
+  if (created.status === 409) {
+    const retry = await firestore(env, token, documentPath);
+    const saved = decodeFirestoreDocument(retry.data);
+    if (retry.status === 200 && saved.customerId === customer.uid) {
+      return jsonResponse({ ok: true, bookingId, record: saved, idempotent: true }, 200, cors);
+    }
+    return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
+  }
+  if (created.status !== 200 || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
+  const savedRecord = decodeFirestoreDocument(created.data);
+  return jsonResponse({ ok: true, bookingId, record: savedRecord, pricing: trustedPricing }, 201, cors);
+}
+
 async function run(env) {
   if(!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID || !env.SUPER_ADMIN_UID) {
     console.log("Booking reminders inactive: configure Firebase service account and super-admin UID secrets.");
@@ -808,5 +1049,5 @@ async function run(env) {
 }
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
-  async fetch() { return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return jsonResponse({ok:true,service:"al-wakeel-booking-reminders"},200); return new Response("Al Wakeel booking reminders worker"); }
 };
