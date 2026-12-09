@@ -1,3 +1,4 @@
+import { FirebaseError } from 'firebase/app';
 import {
   getRedirectResult,
   linkWithPopup,
@@ -38,8 +39,12 @@ async function linkAnonymousGoogleAccount(): Promise<void> {
   try {
     await linkWithPopup(anonymousUser, googleProvider);
   } catch (error) {
-    const authError = error as { code?: string };
-    if (authError?.code !== 'auth/credential-already-in-use') throw error;
+    if (
+      !(error instanceof FirebaseError) ||
+      error.code !== 'auth/credential-already-in-use'
+    ) {
+      throw error;
+    }
 
     const credential = GoogleAuthProvider.credentialFromError(error);
     if (!credential) throw error;
