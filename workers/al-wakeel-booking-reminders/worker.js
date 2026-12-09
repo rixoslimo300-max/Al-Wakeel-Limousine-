@@ -678,19 +678,11 @@ async function processCustomerBookingCancellations(env, token, recipients) {
       for (const uid of recipients) {
         await createAlert(env, token, uid, bookingId, "booking-cancelled", title, body);
       }
-      {
-        await patchDocument(env, token, eventPath, {
-          status: strField("processed"),
-          processedAt: strField(new Date().toISOString()),
-          processingAt: { nullValue: null }
-        });
-      } else {
-        await patchDocument(env, token, eventPath, {
-          status: strField("pending"),
-          nextAttemptAt: strField(new Date(Date.now() + 60 * 1000).toISOString()),
-          processingAt: { nullValue: null }
-        });
-      }
+      await patchDocument(env, token, eventPath, {
+        status: strField("processed"),
+        processedAt: strField(new Date().toISOString()),
+        processingAt: { nullValue: null }
+      });
     } catch (error) {
       try {
         await patchDocument(env, token, eventPath, {
