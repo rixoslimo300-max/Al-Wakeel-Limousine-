@@ -449,7 +449,7 @@ export async function dispatchAdminNotificationCampaign(params: {
       newlyDelivered.push(recipient.id);
     } else {
       failedIds.push(recipient.id);
-      if (!params.campaignId) {
+      {
         try {
           await setDoc(doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id), {
             campaignId,
