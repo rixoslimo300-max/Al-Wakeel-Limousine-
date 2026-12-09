@@ -693,6 +693,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleSwapRoute = () => {
+    resetSubmissionBookingId();
     setFormData((prev) => ({
       ...prev,
       pickupLocation: prev.dropoffLocation,
@@ -715,6 +716,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleAutoFillReturnFromOutbound = () => {
+    resetSubmissionBookingId();
     setFormData((prev) => ({
       ...prev,
       returnPickupLocation: prev.dropoffLocation,
