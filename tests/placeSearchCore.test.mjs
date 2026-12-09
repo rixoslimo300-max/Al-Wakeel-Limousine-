@@ -179,9 +179,12 @@ test('keeps Borg El Arab outside the Alexandria-city priority tier when only its
 });
 
 
-test('detects an explicitly typed Egyptian city so route context cannot override it', async () => {
-  const { hasExplicitEgyptianCity } = await import('../workers/place-search/core.js');
-  assert.equal(hasExplicitEgyptianCity('Cleopatra Cairo'), true);
-  assert.equal(hasExplicitEgyptianCity('مرسى مطروح'), true);
-  assert.equal(hasExplicitEgyptianCity('Cleopatra'), false);
+test('explicit city typed by the customer takes precedence over the opposite endpoint context', () => {
+  const explicit = buildPlaceSearchIdentity({ query: 'Cleopatra Suez', city: 'Alexandria' });
+  assert.equal(explicit.canonicalCity, 'suez');
+  assert.equal(explicit.canonicalQuery, 'cleopatra');
+
+  const contextOnly = buildPlaceSearchIdentity({ query: 'Cleopatra', city: 'Alexandria' });
+  assert.equal(contextOnly.canonicalCity, 'alexandria');
+  assert.equal(contextOnly.canonicalQuery, 'cleopatra');
 });

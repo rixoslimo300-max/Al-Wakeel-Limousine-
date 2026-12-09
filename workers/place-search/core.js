@@ -197,15 +197,6 @@ const CITY_ALIASES = [
 ];
 
 
-export function hasExplicitEgyptianCity(value) {
-  const normalized = normalizeSearchText(value);
-  if (!normalized) return false;
-  return CITY_ALIASES.some(({ aliases }) => aliases.some((alias) => {
-    const candidate = normalizeSearchText(alias);
-    return candidate.length >= 3 && normalized.includes(candidate);
-  }));
-}
-
 const ARABIC_PREFIXES = ['وال','بال','كال','فال','لل','ال'];
 const ARABIC_SUFFIXES = ['ها','هم','هن','كم','كن','نا','ية','يات','ين','ون','ات'];
 const LATIN_ARABIC_CONFUSIONS = [
@@ -424,8 +415,10 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
           : /\bsharm el sheikh\b/.test(expandedPlace.canonicalQuery) ? 'sharm el sheikh'
             : /\balamein\b/.test(expandedPlace.canonicalQuery) ? 'alamein'
               : /\bnorth coast\b/.test(expandedPlace.canonicalQuery) ? 'north coast' : '';
-  const canonicalCity = canonicalizeCity(city) || extracted.city || inferredCityFromAlias;
-  const queryWithoutCity = city ? extracted.query : normalizedQuery;
+  // An explicitly typed city or a curated locality's canonical city outranks the
+  // counterpart-endpoint context supplied by the booking form.
+  const canonicalCity = extracted.city || inferredCityFromAlias || canonicalizeCity(city);
+  const queryWithoutCity = extracted.city && extracted.query ? extracted.query : normalizedQuery;
   const canonicalQuery = canonicalizePlaceAlias(queryWithoutCity);
   const safeLang = lang === 'en' ? 'en' : 'ar';
 

@@ -245,7 +245,7 @@ test('uses the selected route city as geocoder context without dropping the type
     assert.equal(response.status, 200);
     assert.equal(queries.length, 1);
     assert.match(queries[0], /Cleopatra/);
-    assert.match(queries[0], /الإسكندرية/);
+    assert.match(queries[0], /Alexandria/i);
   } finally {
     globalThis.fetch = originalFetch;
   }
