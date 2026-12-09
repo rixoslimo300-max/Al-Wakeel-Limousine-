@@ -326,7 +326,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step }));
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
     } catch {
       // Ignore storage quota errors
     }
