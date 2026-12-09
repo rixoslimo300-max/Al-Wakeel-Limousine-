@@ -254,8 +254,24 @@ export function formatPlaceSelectionLabel(
   const name = String(feature.name ?? '').trim();
   const address = String(feature.address ?? '').trim();
   const city = String(feature.city ?? '').trim();
-  const fallbackDetail = address || city || 'موقع محدد';
   const normalizedName = normalizePlaceText(name);
+  const distinctAddressParts = address
+    .split(/[،,|]/)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const normalizedPart = normalizePlaceText(part);
+      return normalizedPart && normalizedPart !== normalizedName;
+    });
+  let fallbackDetail = distinctAddressParts.join(', ');
+  if (!fallbackDetail && address && normalizedName) {
+    const leadingNamePattern = new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\  const fallbackDetail = address || city || 'موقع محدد';
+  const normalizedName = normalizePlaceText(name);') + '[\\s،,|—–-]*', 'i');
+    fallbackDetail = address.replace(leadingNamePattern, '').trim();
+  }
+  if (!fallbackDetail && city && normalizePlaceText(city) !== normalizedName) {
+    fallbackDetail = city;
+  }
+  fallbackDetail ||= 'موقع محدد';
 
   const activeEndpoints = new Set(
     pricingRules
