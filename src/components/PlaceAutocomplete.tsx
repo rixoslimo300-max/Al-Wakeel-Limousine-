@@ -276,8 +276,17 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
                 className={`aw-place-suggestion-option block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors focus:bg-white/5 focus:outline-none ${index === activeIndex ? 'bg-white/5' : 'hover:bg-white/5'}`}
               >
                 <span className="block text-sm font-semibold text-white">{feature.name}</span>
+                {[feature.city, feature.state].filter((part, partIndex, all) =>
+                  Boolean(part) && (partIndex === 0 || part.trim().toLowerCase() !== all[0]?.trim().toLowerCase())
+                ).join('، ') && (
+                  <span className="mt-1 block text-[11px] font-medium text-[#D7BD8A]">
+                    {[feature.city, feature.state].filter((part, partIndex, all) =>
+                      Boolean(part) && (partIndex === 0 || part.trim().toLowerCase() !== all[0]?.trim().toLowerCase())
+                    ).join('، ')}
+                  </span>
+                )}
                 {feature.address && (
-                  <span className="mt-1 block text-[11px] leading-5 text-[#B7B7B7]">
+                  <span className="mt-0.5 block text-[10px] leading-5 text-[#B7B7B7]">
                     {feature.address}
                   </span>
                 )}
