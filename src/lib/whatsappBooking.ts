@@ -143,8 +143,6 @@ export function parseStrictInt(raw: string): number | null {
   return Number.isInteger(num) ? num : null;
 }
 
-export const parsePositiveInt = parseStrictInt;
-
 /**
  * Return trip question is ONLY revealed after core outbound details are complete & valid.
  */
