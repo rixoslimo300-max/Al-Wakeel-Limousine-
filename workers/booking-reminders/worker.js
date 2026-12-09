@@ -1,4 +1,4 @@
-import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument } from "./booking-pricing.js";
+import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument, normalizeServerLocation } from "./booking-pricing.js";
 
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
@@ -804,7 +804,7 @@ async function resolveTrustedBookingLocation(location, coordinates) {
   // labels must be geocoded again by the server; client city labels are ignored.
   const canonical = normalizeServerLocation(clean);
   const canonicalKeys = new Set(["alexandria", "borg-el-arab-airport", "cairo-airport", "sphinx-airport", "el-alamein-airport"]);
-  if (canonicalKeys.has(canonical)) return { label: clean, city: canonical === "alexandria" ? "الإسكندرية" : canonical === "borg-el-arab-airport" ? "برج العرب" : canonical === "cairo-airport" ? "القاهرة" : canonical === "sphinx-airport" ? "الجيزة" : "العلمين" };
+  if (canonicalKeys.has(canonical)) return { label: clean, city: canonical === "alexandria" ? "الإسكندرية" : canonical.endsWith("-airport") ? clean : "العلمين" };
   const latitude = Number(coordinates?.latitude);
   const longitude = Number(coordinates?.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
