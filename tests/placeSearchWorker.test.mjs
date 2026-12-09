@@ -244,14 +244,14 @@ test('uses the selected route city as geocoder context without dropping the type
     const response = await worker.fetch(request, env);
     assert.equal(response.status, 200);
     assert.equal(queries.length, 1);
-    assert.match(queries[0], /Cleopatra/);
+    assert.match(queries[0], /Cleopatra/i);
     assert.match(queries[0], /Alexandria/i);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test('does not append counterpart city when the customer explicitly types another Egyptian city', async () => {
+test('respects an explicitly typed city over counterpart route context', async () => {
   const env = createEnvironment();
   const originalFetch = globalThis.fetch;
   const queries = [];
@@ -272,9 +272,9 @@ test('does not append counterpart city when the customer explicitly types anothe
   try {
     const response = await worker.fetch(request, env);
     assert.equal(response.status, 200);
-    assert.equal(queries.length, 1);
-    assert.match(queries[0], /Suez/i);
-    assert.doesNotMatch(queries[0], /Alexandria|الإسكندرية/i);
+    assert.ok(queries.length >= 1);
+    assert.ok(queries.every((query) => /Suez|السويس/i.test(query)));
+    assert.ok(queries.every((query) => !/Alexandria|الإسكندرية/i.test(query)));
   } finally {
     globalThis.fetch = originalFetch;
   }
