@@ -269,7 +269,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
 
-  // Submission State (never clears customer data or fakes confirmation)
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
@@ -314,8 +313,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    // A successfully recorded booking must not leak its customer/route details
-    // into the next booking when this modal stays mounted between openings.
     if (preparedSubmission?.confirmed) {
       clearStableSubmissionBookingId();
       setFormData(DEFAULT_FORM_DATA);
