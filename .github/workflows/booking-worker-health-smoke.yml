@@ -5,10 +5,12 @@ on:
   pull_request:
     paths:
       - ".github/workflows/booking-worker-health-smoke.yml"
+      - "workers/booking-reminders/**"
   push:
     branches: [main]
     paths:
       - ".github/workflows/booking-worker-health-smoke.yml"
+      - "workers/booking-reminders/**"
 
 permissions:
   contents: read
@@ -72,7 +74,7 @@ jobs:
               --header 'Content-Type: application/json' --data "$(jq -n --arg token "$id_token" '{idToken:$token}')" >/dev/null || true
           }
           trap cleanup EXIT
-          pickup_time="$(TZ=Africa/Cairo date -d '+2 hours' '+%Y-%m-%dT%H:%M')"
+          pickup_time="$(TZ=Africa/Cairo date -d '+5 hours' '+%Y-%m-%dT%H:%M')"
           booking_id="smoke_test_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
           payload="$(jq -n --arg id "$booking_id" --arg uid "$uid" --arg time "$pickup_time" '{
             bookingId:$id,
