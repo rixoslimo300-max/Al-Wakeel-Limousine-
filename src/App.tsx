@@ -521,7 +521,6 @@ export default function App() {
     setPreselectedPassengers(null);
     setPreselectedLuggage(null);
     setPreselectedCategory(null);
-    setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
     setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
@@ -539,7 +538,6 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(selection.category);
-    setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
     setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
@@ -551,7 +549,6 @@ export default function App() {
     setPreselectedDailyPackageId(packageId);
     setPreselectedDate(null);
     setPreselectedTime(null);
-    setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
     setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
@@ -569,7 +566,6 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(null);
-    setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
     setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
@@ -588,7 +584,6 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(category);
-    setPreselectedService(null);
     setBookingOpenedFromQuickBar(false);
     setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
@@ -607,7 +602,6 @@ export default function App() {
     setPreselectedPassengers(preset.passengersCount || 2);
     setPreselectedLuggage(preset.luggageCount ?? 0);
     setPreselectedCategory(preset.serviceCategory || null);
-    setPreselectedService(preset.service || null);
     setBookingOpenedFromQuickBar(true);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
