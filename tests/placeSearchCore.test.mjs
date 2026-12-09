@@ -157,7 +157,7 @@ test('prioritizes Alexandria, then Cairo, then other matching localities by dist
     { id: 'alex', name: 'Cleopatra', city: 'Alexandria', state: 'Alexandria Governorate', latitude: 31.2, longitude: 29.92 },
   ];
   const ranked = rankPlaceCandidates(candidates, 'Cleopatra');
-  assert.deepEqual(ranked.map((candidate) => candidate.id), ['alex', 'cairo', 'suez', 'matruh', 'arish']);
+  assert.deepEqual(ranked.map((candidate) => candidate.id), ['alex', 'cairo', 'matruh', 'suez', 'arish']);
 });
 
 test('uses governorate evidence to keep Alexandria first even when the locality is a district', () => {
