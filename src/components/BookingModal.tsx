@@ -1399,6 +1399,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       placeholder="الاسم الكامل"
                       value={dailyName}
                       onChange={(e) => {
+                        resetSubmissionBookingId();
                         setDailyName(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyName: '' }));
                       }}
