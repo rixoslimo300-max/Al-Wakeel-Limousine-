@@ -838,18 +838,30 @@ function toFirestoreValue(value) {
 function toFirestoreFields(record) {
   return Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined).map(([key, value]) => [key, toFirestoreValue(value)]));
 }
-function normalizeGeocodedCity(properties) {
+export function normalizeGeocodedCity(properties) {
   const country = String(properties?.country || "").toLowerCase();
   if (!["egypt", "مصر", "egypt arab republic"].includes(country)) return "";
-  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.locality || properties?.state || "").trim();
-  if (!city) return "";
-  city = city.replace(/\s+(governorate|governorate of)$/i, "").trim();
-  if (/^alexandria$/i.test(city) || /^(الإسكندرية|الاسكندرية)$/.test(city)) return "الإسكندرية";
-  if (/^cairo$/i.test(city) || city === "القاهرة") return "القاهرة";
-  if (/^giza$/i.test(city) || city === "الجيزة") return "الجيزة";
-  if (/^borg el arab$/i.test(city) || city === "برج العرب") return "برج العرب";
-  if (/^(el )?al[- ]?alamein$/i.test(city) || city === "العلمين") return "العلمين";
-  return city;
+
+  const city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.locality || "").trim();
+  const adminArea = String(properties?.state || properties?.county || "").trim();
+  // Borg El Arab is a distinct operational origin; preserve it before applying
+  // the wider Alexandria Governorate fallback.
+  if (/^borg el arab$/i.test(city) || /^(برج العرب)$/.test(city)) return "برج العرب";
+
+  // Reverse geocoders often return a district (e.g. Bab Sharq) as "city" and
+  // Alexandria Governorate as "state". The verified governorate must win.
+  if (/alexandria(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*(?:الإسكندرية|الاسكندرية)/.test(adminArea)) return "الإسكندرية";
+  if (/cairo(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*القاهرة/.test(adminArea)) return "القاهرة";
+  if (/giza(?:\s+governorate)?/i.test(adminArea) || /محافظة\s*الجيزة/.test(adminArea)) return "الجيزة";
+
+  let resolved = city || adminArea;
+  if (!resolved) return "";
+  resolved = resolved.replace(/\s+(governorate|governorate of)$/i, "").trim();
+  if (/^alexandria$/i.test(resolved) || /^(الإسكندرية|الاسكندرية)$/.test(resolved)) return "الإسكندرية";
+  if (/^cairo$/i.test(resolved) || resolved === "القاهرة") return "القاهرة";
+  if (/^giza$/i.test(resolved) || resolved === "الجيزة") return "الجيزة";
+  if (/^(el )?al[- ]?alamein$/i.test(resolved) || resolved === "العلمين") return "العلمين";
+  return resolved;
 }
 async function resolveTrustedBookingLocation(location, coordinates) {
   const clean = String(location || "").trim();

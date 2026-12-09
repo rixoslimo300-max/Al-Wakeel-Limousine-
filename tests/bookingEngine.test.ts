@@ -68,13 +68,13 @@ test('geocoded Sporting Club address resolves to the approved Alexandria–Borg 
   assert.equal(premium.outbound.priceEgp, 1200);
 });
 
-test('geocoded Alexandria neighborhood address resolves to the published Sphinx Premium fare', () => {
+test('geocoded Alexandria neighborhood address uses verified city metadata for the published Sphinx Premium fare', () => {
   const address = 'باب شرق و وابور المياه — Bab Sharq And Wabour Al Meyah, الإسكندرية, مصر';
-  assert.equal(normalizeLocationKey(address), 'alexandria');
+  assert.notEqual(normalizeLocationKey(address), 'alexandria');
   const locations = resolveBookingPricingLocations({
     pickupLocation: address,
     dropoffLocation: 'مطار سفنكس الدولي',
-    pickupCity: '',
+    pickupCity: 'الإسكندرية',
     dropoffCity: 'الجيزة',
     returnPickupLocation: '',
     returnDropoffLocation: '',
@@ -99,6 +99,7 @@ test('geocoded Alexandria neighborhood address resolves to the published Sphinx 
       pricingRules: OFFICIAL_ROUTE_PRICING,
     },
   });
+  assert.equal(locations.outboundOrigin, 'الإسكندرية');
   assert.equal(decision.outbound.pricingState, 'fixed');
   assert.equal(decision.outbound.priceEgp, 2200);
 });

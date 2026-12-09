@@ -2,9 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+test('reverse geocoder resolves Alexandria governorate when the locality is Bab Sharq', () => {
+  assert.equal(normalizeGeocodedCity({
+    country: 'Egypt',
+    city: 'Bab Sharq And Wabour Al Meyah',
+    state: 'Alexandria Governorate',
+  }), 'الإسكندرية');
+});
+
+test('reverse geocoder keeps Borg El Arab distinct from Alexandria governorate', () => {
+  assert.equal(normalizeGeocodedCity({
+    country: 'Egypt',
+    city: 'Borg El Arab',
+    state: 'Alexandria Governorate',
+  }), 'برج العرب');
+});
+
 
 test('buildFcmTokenIndex groups multiple device tokens by user', () => {
   const index = buildFcmTokenIndex([

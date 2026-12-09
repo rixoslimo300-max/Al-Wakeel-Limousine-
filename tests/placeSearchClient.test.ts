@@ -166,6 +166,18 @@ test('repeated exact queries use the short-lived client cache', async () => {
   }
 });
 
+test('infers Alexandria for Bab Sharq and Wabour El Meyah from verified Egypt geocoder evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({
+      city: 'Bab Sharq And Wabour Al Meyah',
+      state: '',
+      address: 'Bab Sharq And Wabour Al Meyah, Alexandria, Egypt',
+      country: 'Egypt',
+    }),
+    'الإسكندرية'
+  );
+});
+
 test('infers Alexandria for Sporting Club when Egypt country evidence is present', () => {
   assert.equal(
     inferEgyptianCityLabel({
