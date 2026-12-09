@@ -1,6 +1,7 @@
 name: Booking Worker production smoke test
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - ".github/workflows/booking-worker-health-smoke.yml"
@@ -15,6 +16,7 @@ permissions:
 jobs:
   production-endpoint:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
       - name: Verify public Worker health endpoint
         shell: bash
