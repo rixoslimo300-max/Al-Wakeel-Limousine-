@@ -570,12 +570,13 @@ export function buildStructuredWhatsAppBookingMessage(
     formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime),
     '',
     '**SERVICE**',
+    sanitizeText(data.tripType),
     finalOutboundCategoryMeta.fullLabelAr,
     paxCount + (paxCount === 1 ? ' راكب' : ' ركاب') + ' · ' + bagsCount + ' حقائب',
   ];
 
   const company = data.isCompanyBooking ? sanitizeText(data.companyName) : '';
-  if (company) lines.splice(6, 0, '**COMPANY** · ' + company);
+  if (company) lines.splice(8, 0, '**COMPANY** · ' + company);
 
   const additionalStops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
   if (additionalStops.length) lines.push('', '**STOPS** · ' + additionalStops.join(' ← '));
