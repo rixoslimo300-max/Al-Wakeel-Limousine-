@@ -80,7 +80,7 @@ export interface Booking {
   luggageCount: number;
   notes: string;
   status: BookingStatus;
-  estimatedPrice: number;
+  estimatedPrice: number | null;
   finalAgreedPrice?: number;
   priceNotes?: string;
   paymentStatus: PaymentStatus;
