@@ -804,11 +804,14 @@ async function resolveTrustedBookingLocation(location, coordinates) {
   // labels must be geocoded again by the server; client city labels are ignored.
   const canonical = normalizeServerLocation(clean);
   const canonicalKeys = new Set(["alexandria", "borg-el-arab-airport", "cairo-airport", "sphinx-airport", "el-alamein-airport"]);
-  if (canonicalKeys.has(canonical)) {\n    const city = canonical === "alexandria" ? "الإسكندرية" : canonical === "borg-el-arab-airport" ? "برج العرب" : canonical === "cairo-airport" ? "القاهرة" : canonical === "sphinx-airport" ? "الجيزة" : "العلمين";\n    return { label: clean, city, pricingLocation: clean };\n  }
+  if (canonicalKeys.has(canonical)) {
+    const city = canonical === "alexandria" ? "الإسكندرية" : canonical === "borg-el-arab-airport" ? "برج العرب" : canonical === "cairo-airport" ? "القاهرة" : canonical === "sphinx-airport" ? "الجيزة" : "العلمين";
+    return { label: clean, city, pricingLocation: clean };
+  }
   const latitude = Number(coordinates?.latitude);
   const longitude = Number(coordinates?.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
-    return { label: clean, city: "" };
+    return { label: clean, city: "", pricingLocation: "" };
   }
   const url = new URL("https://photon.komoot.io/reverse");
   url.searchParams.set("lat", String(latitude));
@@ -821,7 +824,8 @@ async function resolveTrustedBookingLocation(location, coordinates) {
     if (!response.ok) return { label: clean, city: "" };
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
-    const city = normalizeGeocodedCity(feature?.properties);\n    return { label: clean, city, pricingLocation: city };
+    const city = normalizeGeocodedCity(feature?.properties);
+    return { label: clean, city, pricingLocation: city };
   } catch {
     return { label: clean, city: "" };
   } finally {
