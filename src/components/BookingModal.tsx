@@ -874,7 +874,52 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const notificationId = `booking_received_${bookingId}`;
     const notificationBody = mode === 'daily_rental'
       ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
-      : `تم استلام طلب رحلتك من ${formData.pickupLocation} إلى ${formData.dropoffLocation}. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`;
+      : (() => {
+          const categoryKey = pricingSummary.outboundAllocation?.effectiveCategory ?? formData.serviceCategory;
+          const categoryLabel = categoryKey ? SERVICE_CATEGORIES[categoryKey]?.fullLabelAr : null;
+          const totalPrice = pricingSummary.totalPriceEgp;
+          const priceLabel = totalPrice !== null && Number.isFinite(totalPrice) && totalPrice > 0
+            ? `${totalPrice.toLocaleString('en-US')} جنيه مصري`
+            : 'عرض سعر بعد مراجعة تفاصيل المسار';
+          const lines = [
+            `السيد/ة ${formData.fullName}،`,
+            '',
+            'نشكر لكم اختيار الوكيل لخدمات الليموزين، ونقدّر ثقتكم بنا.',
+            '',
+            `نؤكد استلام طلب الحجز رقم ${bookingId.slice(0, 8)} بنجاح، وقد تم تسجيل تفاصيل رحلتكم لمراجعتها واستكمال إجراءات التأكيد.`,
+            '',
+            'تفاصيل طلبكم:',
+            `▪️ تاريخ الرحلة: ${formatReadableDate(formData.tripDate)}`,
+            `▪️ موعد التحرك: ${formatReadableTime(formData.tripTime)}`,
+            `▪️ نقطة الانطلاق: ${formData.pickupLocation}`,
+            `▪️ الوجهة: ${formData.dropoffLocation}`,
+            ...(categoryLabel ? [`▪️ فئة الخدمة: ${categoryLabel}`] : []),
+            `▪️ القيمة التقديرية: ${priceLabel}`,
+          ];
+          if (formData.hasReturnTrip) {
+            lines.push(
+              '',
+              'تفاصيل رحلة العودة:',
+              `▪️ التاريخ: ${formatReadableDate(formData.returnDate)}`,
+              `▪️ موعد التحرك: ${formatReadableTime(formData.returnTime)}`,
+              `▪️ نقطة الانطلاق: ${formData.returnPickupLocation}`,
+              `▪️ الوجهة: ${formData.returnDropoffLocation}`,
+              `▪️ القيمة: ${pricingSummary.returnPriceEgp !== null && pricingSummary.returnPriceEgp > 0
+                ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                : 'ضمن عرض السعر بعد مراجعة المسار'}`,
+            );
+          }
+          lines.push(
+            '',
+            'سيقوم فريقنا بمراجعة تفاصيل الطلب والتواصل معكم لاستكمال تأكيد الحجز.',
+            '',
+            'نقدّر ثقتكم، ونتطلع إلى تقديم تجربة تنقل راقية، باهتمام مهني يليق بكم وبوجهتكم.',
+            '',
+            'AL WAKEEL™ LIMOUSINE',
+            'رحلة تليق بوجهتك.',
+          );
+          return lines.join('\\n');
+        })();
     try {
       const inboxRef = doc(db, 'customers', customerId, 'inbox', notificationId);
       await setDoc(inboxRef, {
@@ -1112,7 +1157,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </h3>
                   <p className="font-body text-[#F6F5F1] leading-relaxed">
                     {preparedSubmission.confirmed
-                      ? 'تم تسجيل طلبك في النظام الإداري، وسيظهر لفريق التشغيل للمراجعة. لا تحتاج إلى الرجوع للتطبيق بعد إرسال رسالة واتساب.'
+                      ? 'تم تسجيل طلبكم مبدئيًا لدى فريق التشغيل. يرجى استكمال إرسال تفاصيل الطلب عبر واتساب، وسيقوم فريقنا بمراجعتها والتواصل معكم لاستكمال تأكيد الحجز.'
                       : preparedSubmission.persistenceWarning || (preparedSubmission.openedProgrammatically
                         ? BOOKING_PREPARED_INSTRUCTION_AR
                         : BOOKING_OPEN_FAILED_INSTRUCTION_AR)}
