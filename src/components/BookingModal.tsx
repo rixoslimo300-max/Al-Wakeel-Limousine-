@@ -98,6 +98,7 @@ interface BookingModalProps {
 }
 
 const DRAFT_STORAGE_KEY = 'alwakeel_booking_draft_v4';
+const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id';
 
 const QUICK_LOCATIONS = [
   'الإسكندرية',
@@ -273,15 +274,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const submissionLockRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
   const getStableSubmissionBookingId = () => submissionBookingIdRef.current ||= (() => {
-    const key = DRAFT_STORAGE_KEY + '_submission_id';
-    try { const saved = window.sessionStorage.getItem(key); if (saved) return saved; } catch {}
+    try { const saved = window.sessionStorage.getItem(SUBMISSION_STORAGE_KEY); if (saved) return saved; } catch {}
     const id = doc(collection(db, 'bookings')).id;
-    try { window.sessionStorage.setItem(key, id); } catch {}
+    try { window.sessionStorage.setItem(SUBMISSION_STORAGE_KEY, id); } catch {}
     return id;
   })();
   const clearStableSubmissionBookingId = () => {
     submissionBookingIdRef.current = null;
-    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY + '_submission_id'); } catch {}
+    try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch {}
   };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
