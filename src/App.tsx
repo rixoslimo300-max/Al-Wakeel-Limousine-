@@ -862,7 +862,6 @@ export default function App() {
         preselectedPassengers={preselectedPassengers}
         preselectedLuggage={preselectedLuggage}
         preselectedCategory={preselectedCategory}
-        preselectedService={preselectedService}
         openedFromQuickBar={bookingOpenedFromQuickBar}
         openTriggerNonce={bookingOpenNonce}
         returnToStepAfterEdit={pendingEditReturnStep}
