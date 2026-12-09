@@ -346,6 +346,25 @@ export default defineConfig(({ mode }) => {
   const siteOrigin = resolveSiteOrigin(env.VITE_SITE_URL);
 
   return {
+    build: {
+      rollupOptions: {
+        output: {
+          // Keep booking domain rules out of the large modal UI chunk.
+          // These modules form one dependency cluster and are loaded only with booking flows.
+          manualChunks(id) {
+            if (
+              id.includes('/src/lib/bookingEngine.') ||
+              id.includes('/src/lib/bookingDecision.') ||
+              id.includes('/src/lib/whatsappBooking.') ||
+              id.includes('/src/lib/bookingRecord.') ||
+              id.includes('/src/data/verifiedFleet.')
+            ) {
+              return 'booking-domain';
+            }
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
