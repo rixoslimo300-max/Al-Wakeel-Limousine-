@@ -792,7 +792,7 @@ function toFirestoreFields(record) {
 function normalizeGeocodedCity(properties) {
   const country = String(properties?.country || "").toLowerCase();
   if (!["egypt", "مصر", "egypt arab republic"].includes(country)) return "";
-  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.suburb || properties?.locality || properties?.state || "").trim();
+  let city = String(properties?.city || properties?.town || properties?.village || properties?.municipality || properties?.locality || properties?.state || "").trim();
   if (!city) return "";
   city = city.replace(/\s+(governorate|governorate of)$/i, "").trim();
   if (/^alexandria$/i.test(city) || /^(الإسكندرية|الاسكندرية)$/.test(city)) return "الإسكندرية";
