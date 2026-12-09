@@ -8,7 +8,7 @@ const OFFICIAL_ROUTE_PRICING = [
 
 const LOCATION_ALIASES = [
   { key: "alexandria", values: ["الإسكندرية", "الاسكندرية", "اسكندرية", "إسكندرية", "alexandria", "alex"] },
-  { key: "borg-el-arab-airport", values: ["مطار برج العرب الدولي", "مطار برج العرب", "برج العرب", "borg el arab airport", "borg el arab international airport", "hbe"] },
+  { key: "borg-el-arab-airport", values: ["مطار برج العرب الدولي", "مطار برج العرب", "borg el arab airport", "borg el arab international airport", "hbe"] },
   { key: "cairo-airport", values: ["مطار القاهرة الدولي", "مطار القاهرة", "cairo international airport", "cairo airport", "cai"] },
   { key: "sphinx-airport", values: ["مطار سفنكس الدولي", "مطار سفنكس", "سفنكس", "sphinx international airport", "sphinx airport", "spx"] },
   { key: "el-alamein-airport", values: ["مطار العلمين الدولي", "مطار العلمين", "العلمين الدولي", "مطار العلمين الدولي (dbb)", "العلمين الدولي dbb", "alamein dbb", "el alamein international airport", "al alamein international airport", "el alamein airport", "alamein airport", "dbb", "heal"] },
