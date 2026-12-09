@@ -202,7 +202,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       const cancelledAt = new Date().toISOString();
       const batch = writeBatch(db);
       batch.update(doc(db, 'bookings', booking.id), { status: 'cancelled' });
-      batch.set(doc(db, 'bookingCancellationEvents', 'customer-cancel-' + booking.id), {
+      batch.set(doc(db, 'bookingCancellationEvents', booking.id), {
         bookingId: booking.id,
         customerId: booking.customerId,
         customerName: booking.customerName || 'عميل الوكيل',
