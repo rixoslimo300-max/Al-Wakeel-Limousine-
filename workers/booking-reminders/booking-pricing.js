@@ -77,7 +77,10 @@ function quoteLeg({ origin, destination, passengersCount, luggageCount, category
   const rawPrice = reverse[field];
   const configuredPrice = typeof rawPrice === "number" && Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : null;
   if (additionalStops.some((stop) => String(stop ?? "").trim())) return { price: null, quoteRequired: true, reason: "additional_stops", category: resolvedCategory, matchedRuleId: reverse.id };
-  if (configuredPrice === null) {\n    const reason = resolvedCategory === "mini_van_premium" ? "minivan_premium_unconfigured" : resolvedCategory === "mini_van" ? "minivan_unconfigured" : resolvedCategory === "van" ? "van_unconfigured" : "unlisted_route";\n    return { price: null, quoteRequired: true, reason, category: resolvedCategory, matchedRuleId: reverse.id };\n  }
+  if (configuredPrice === null) {
+    const reason = resolvedCategory === "mini_van_premium" ? "minivan_premium_unconfigured" : resolvedCategory === "mini_van" ? "minivan_unconfigured" : resolvedCategory === "van" ? "van_unconfigured" : "unlisted_route";
+    return { price: null, quoteRequired: true, reason, category: resolvedCategory, matchedRuleId: reverse.id };
+  }
   return { price: configuredPrice, quoteRequired: false, reason: null, category: resolvedCategory, matchedRuleId: reverse.id };
 }
 
