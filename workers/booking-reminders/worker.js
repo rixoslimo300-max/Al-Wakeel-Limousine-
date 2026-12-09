@@ -848,7 +848,7 @@ export function normalizeGeocodedCity(properties) {
   const adminArea = String(properties?.state || properties?.county || "").trim();
   // Borg El Arab is a distinct operational origin; preserve it before applying
   // the wider Alexandria Governorate fallback.
-  if (/^borg el arab$/i.test(city) || /^(برج العرب)$/.test(city)) return "برج العرب";
+  if (/^(?:new )?borg el arab$/i.test(city) || /^(?:برج العرب|برج العرب الجديدة)$/.test(city)) return "برج العرب";
 
   // Reverse geocoders often return a district (e.g. Bab Sharq) as "city" and
   // Alexandria Governorate as "state". The verified governorate must win.
