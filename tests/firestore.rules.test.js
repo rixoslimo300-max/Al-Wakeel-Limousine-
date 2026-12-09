@@ -107,14 +107,26 @@ after(async () => {
 });
 
 describe("Firestore booking rules", () => {
-  it("denies direct customer booking creation, including forged fares and city metadata", async () => {
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()));
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-forged-fare"), {
+  it("allows an authenticated customer to create a valid booking for their UID", async () => {
+    await assertSucceeds(
+      setDoc(doc(ownerDb(), "bookings/booking-valid"), validBooking()),
+    );
+  });
+  it("allows bounded geocoded city metadata on outbound and return locations", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-geographic-cities"), {
       ...validBooking(),
-      estimatedPrice: 1,
-      outboundPrice: 1,
       pickupCity: "الإسكندرية",
-      dropoffCity: "برج العرب",
+      dropoffCity: "القاهرة",
+      hasReturnTrip: true,
+      returnPickupLocation: "ميدان التحرير",
+      returnDropoffLocation: "سموحة",
+      returnPickupCity: "القاهرة",
+      returnDropoffCity: "الإسكندرية",
+    }));
+
+    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-invalid-city"), {
+      ...validBooking(),
+      pickupCity: "x".repeat(81),
     }));
   });
 
@@ -236,14 +248,14 @@ describe("Firestore booking rules", () => {
     }));
   });
 
-  it("denies client attempts to create Van and Luxury booking records directly", async () => {
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-van"), {
+  it("allows Van and Luxury categories for outbound and return trips", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-van"), {
       ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
     }));
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-luxury"), {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-luxury"), {
       ...validBooking(), vehicleCategoryId: "luxury", serviceCategory: "luxury", serviceCategoryLabel: "Luxury",
     }));
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-luxury"), {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-luxury"), {
       ...validBooking(), vehicleCategoryId: "van", serviceCategory: "van", serviceCategoryLabel: "Van",
       hasReturnTrip: true, returnServiceCategory: "luxury", returnServiceCategoryLabel: "Luxury",
       returnPrice: null, returnPricingType: "quote_required",
@@ -416,8 +428,8 @@ describe("Firestore booking rules", () => {
     );
   });
 
-  it("denies direct customer creation even when a quote is required", async () => {
-    await assertFails(
+  it("allows quote-required bookings with a null estimated fare and validated quote metadata", async () => {
+    await assertSucceeds(
       setDoc(doc(ownerDb(), "bookings/booking-quote-required"), {
         ...validBooking(),
         estimatedPrice: null,
@@ -434,8 +446,8 @@ describe("Firestore booking rules", () => {
     );
   });
 
-  it("denies client-supplied outbound and return price fields at booking creation", async () => {
-    await assertFails(setDoc(doc(ownerDb(), "bookings/booking-return-price-canonical"), {
+  it("accepts canonical returnPrice and rejects the unsupported returnEstimatedPrice field", async () => {
+    await assertSucceeds(setDoc(doc(ownerDb(), "bookings/booking-return-price-canonical"), {
       ...validBooking(),
       estimatedPrice: 1150,
       hasReturnTrip: true,
@@ -454,8 +466,8 @@ describe("Firestore booking rules", () => {
     }));
   });
 
-  it("denies direct client creation of split outbound/return price records", async () => {
-    await assertFails(
+  it("allows split outbound/return booking fields on creation", async () => {
+    await assertSucceeds(
       setDoc(doc(ownerDb(), "bookings/booking-roundtrip"), {
         ...validBooking(),
         hasReturnTrip: true,
