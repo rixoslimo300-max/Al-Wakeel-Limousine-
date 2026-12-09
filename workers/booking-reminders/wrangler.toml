@@ -6,7 +6,6 @@ workers_dev = true
 [triggers]
 crons = ["* * * * *"]
 
-[vars]
-FIREBASE_PROJECT_ID = "gen-lang-client-0549936851"
-FIRESTORE_DATABASE_ID = "ai-studio-b275346b-7a44-492c-932b-7c87a20b5557"
-FIREBASE_WEB_API_KEY = "AIzaSyCLczZPJOHi40JRJMq9QWlisWWlrn6uZmg"
+# Runtime Firebase configuration and secret bindings are managed in the
+# production Worker environment. Deployment uses Wrangler --keep-vars so
+# dashboard-managed values are not replaced by stale repository literals.
