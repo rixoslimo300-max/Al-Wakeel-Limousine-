@@ -93,6 +93,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
 });
 
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
+  await mockServerBookingApi(page);
   await page.route(blockProductionGoogleApis, (route) => route.abort());
   await page.context().route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
   await page.context().route('https://web.whatsapp.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Mock handoff</title>' }));
