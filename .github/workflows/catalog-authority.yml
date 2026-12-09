@@ -15,10 +15,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.12.0'
-      - name: Install dependencies (repository uses bun.lock, no npm lockfile)
-        run: npm install --no-audit --no-fund
+      - uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
       - name: Verify stale and cached fares cannot become customer-authoritative
-        run: npm run test:catalog-authority
+        run: bun run test:catalog-authority
