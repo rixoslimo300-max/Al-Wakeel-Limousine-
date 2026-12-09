@@ -38,6 +38,7 @@ const rules = [
 test("server pricing normalizes the approved Egyptian city and airport aliases", () => {
   assert.equal(normalizeServerLocation("الاسكندرية"), "alexandria");
   assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
+  assert.equal(normalizeServerLocation("  الإسكندرية   "), "alexandria");
 });
 
 test("server capacity allocation preserves the approved passenger and luggage matrix", () => {
@@ -73,18 +74,15 @@ test("server computes the approved Alexandria to Borg El Arab sedan and premium 
   assert.equal(premium.outboundPriceEgp, 1200);
 });
 
-test("server normalizes a stale or ineligible category using the approved capacity matrix", () => {
-  const result = calculateServerTransferPricing({
+test("server rejects a customer-selected category that violates the approved capacity matrix", () => {
+  assert.throws(() => calculateServerTransferPricing({
     pickupLocation: "الإسكندرية",
     dropoffLocation: "مطار برج العرب الدولي",
     passengersCount: 4,
     luggageCount: 4,
     serviceCategory: "suv_premium",
     hasReturnTrip: false,
-  }, rules);
-  assert.equal(result.serviceCategory, "van");
-  assert.equal(result.outboundPriceEgp, null);
-  assert.equal(result.outboundPricingType, "quote_required");
+  }), /فئة الخدمة لا تتوافق/);
 });
 
 test("server preserves van escalation for four passengers with four bags", () => {
