@@ -69,6 +69,15 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 });
 
 
+test('production booking Worker processes customer cancellation events with retryable admin alerts', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function claimCustomerCancellationEvent/);
+  assert.match(worker, /async function processCustomerBookingCancellations/);
+  assert.match(worker, /booking-cancelled/);
+  assert.match(worker, /processCustomerBookingCancellations\(env,token,recipients\)/);
+  assert.match(worker, /nextAttemptAt/);
+});
+
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
 
