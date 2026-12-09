@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - uses: actions/checkout@v4
       - name: Verify public Worker health endpoint
         shell: bash
         run: |
@@ -53,3 +54,49 @@ jobs:
             --data '{}')"
           test "$status" = "401"
           jq -e '.error == "authentication_required"' /tmp/unauthorized-body
+
+
+      - name: Verify authenticated server validation without creating a booking
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
+          api_key="$(jq -r '.apiKey' firebase-applet-config.json)"
+          auth_json="$(curl --fail --silent --show-error --request POST "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${api_key}" \
+            --header 'Content-Type: application/json' --data '{"returnSecureToken":true}')"
+          id_token="$(echo "$auth_json" | jq -r '.idToken')"
+          uid="$(echo "$auth_json" | jq -r '.localId')"
+          test -n "$id_token"
+          cleanup() {
+            curl --silent --show-error --request POST "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${api_key}" \
+              --header 'Content-Type: application/json' --data "$(jq -n --arg token "$id_token" '{idToken:$token}')" >/dev/null || true
+          }
+          trap cleanup EXIT
+          pickup_time="$(TZ=Africa/Cairo date -d '+2 hours' '+%Y-%m-%dT%H:%M')"
+          booking_id="smoke_test_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          payload="$(jq -n --arg id "$booking_id" --arg uid "$uid" --arg time "$pickup_time" '{
+            bookingId:$id,
+            mode:"transfer",
+            record:{
+              customerId:$uid,
+              customerName:"Worker Smoke Test",
+              customerPhone:"+201000000000",
+              pickupLocation:"الإسكندرية",
+              dropoffLocation:"مطار برج العرب الدولي",
+              pickupDateTime:$time,
+              passengersCount:0,
+              luggageCount:1,
+              serviceCategory:"sedan_comfort",
+              hasReturnTrip:false,
+              tripType:"توصيل إلى المطار",
+              notes:""
+            }
+          }')"
+          status="$(curl --silent --show-error --output /tmp/authenticated-body --write-out '%{http_code}' \
+            --request POST "$base/api/bookings" \
+            --header "Authorization: Bearer $id_token" \
+            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header 'Content-Type: application/json' \
+            --data "$payload")"
+          test "$status" = "422"
+          jq -e '.error == "pricing_validation_failed"' /tmp/authenticated-body
