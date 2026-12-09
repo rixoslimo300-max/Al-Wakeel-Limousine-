@@ -6,8 +6,79 @@ import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignme
 import { evaluateBookingLeg, evaluateBookingTrip } from '../src/lib/bookingDecision.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
+import { computeBookingPricingSummary } from '../src/lib/whatsappBooking.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
+import { OFFICIAL_ROUTE_PRICING } from '../src/lib/bookingEngine.ts';
 
+
+
+function geocodedSportingBooking(overrides: Partial<WhatsAppBookingFormData> = {}): WhatsAppBookingFormData {
+  return {
+    tripType: 'توصيل إلى المطار',
+    pickupLocation: 'نادي سبورتنج — شارع بورسعيد، الإسكندرية',
+    dropoffLocation: 'مطار برج العرب الدولي',
+    pickupCity: 'الإسكندرية',
+    dropoffCity: 'برج العرب',
+    additionalStops: [],
+    tripDate: '2026-12-20',
+    tripTime: '10:00',
+    isSpecialOccasionBooking: false,
+    occasionType: '',
+    occasionDetails: '',
+    airline: '',
+    flightNumber: '',
+    actualArrivalTime: '',
+    hasReturnTrip: false,
+    returnDate: '',
+    returnTime: '',
+    returnPickupLocation: '',
+    returnDropoffLocation: '',
+    returnAirline: '',
+    returnFlightNumber: '',
+    returnActualArrivalTime: '',
+    returnUseDifferentCategory: false,
+    returnServiceCategory: null,
+    passengersCount: '2',
+    passengersFromQuickBar: false,
+    luggageCount: '1',
+    serviceCategory: 'sedan_comfort',
+    fullName: '',
+    phone: '',
+    isCompanyBooking: false,
+    companyName: '',
+    ...overrides,
+  };
+}
+
+test('geocoded Sporting Club address resolves to the approved Alexandria–Borg El Arab fare', () => {
+  const sedan = computeBookingPricingSummary(
+    geocodedSportingBooking(),
+    OFFICIAL_ROUTE_PRICING
+  );
+  assert.equal(sedan.outboundPricingState, 'fixed');
+  assert.equal(sedan.outboundPriceEgp, 850);
+  assert.equal(sedan.totalPriceEgp, 850);
+
+  const premium = computeBookingPricingSummary(
+    geocodedSportingBooking({
+      passengersCount: '4',
+      luggageCount: '2',
+      serviceCategory: 'suv_premium',
+    }),
+    OFFICIAL_ROUTE_PRICING
+  );
+  assert.equal(premium.outboundPricingState, 'fixed');
+  assert.equal(premium.outboundPriceEgp, 1200);
+});
+
+test('manual unverified address does not inherit the city fare without geocoder city metadata', () => {
+  const summary = computeBookingPricingSummary(
+    geocodedSportingBooking({ pickupCity: '' }),
+    OFFICIAL_ROUTE_PRICING
+  );
+  assert.equal(summary.outboundPricingState, 'quote_required');
+  assert.equal(summary.outboundPriceEgp, null);
+});
 
 test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specific booking rules', () => {
   assert.equal(normalizeLocationKey('مطار العلمين الدولي (DBB)'), 'el-alamein-airport');
