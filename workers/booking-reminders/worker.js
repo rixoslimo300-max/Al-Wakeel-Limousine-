@@ -856,7 +856,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       !dateTimePattern.test(pickupDateTime) ||
       String(record.notes || "").length > 2000 ||
       (record.hasReturnTrip === true && (!String(record.returnPickupLocation || "").trim() ||
-        !String(record.returnDropoffLocation || "").trim() || !dateTimePattern.test(returnDateTime)))) {
+        !String(record.returnDropoffLocation || "").trim() || !returnAt || returnAt < pickupAt)))) {
     return jsonResponse({ error: "invalid_customer_or_trip_details" }, 400, cors);
   }
   if (mode === "transfer" && !["استقبال من المطار", "توصيل إلى المطار", "انتقال داخلي", "رحلة خاصة أو سياحية"].includes(String(record.tripType || ""))) {
@@ -977,7 +977,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       customerPhone,
       customerEmail: customer.email,
       serviceId: "transfer-booking",
-      serviceName: tripType + ": " + String(record.pickupLocation).trim() + " إلى " + String(record.dropoffLocation).trim(),
+      serviceName: (tripType + ": " + String(record.pickupLocation).trim() + " إلى " + String(record.dropoffLocation).trim()).slice(0, 250),
       vehicleCategoryId: category.legacy,
       pickupLocation: String(record.pickupLocation).trim(),
       dropoffLocation: String(record.dropoffLocation).trim(),
