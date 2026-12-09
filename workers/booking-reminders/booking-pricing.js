@@ -96,8 +96,8 @@ export function calculateServerTransferPricing(input, pricingRules) {
     throw new Error("فئة الخدمة لا تتوافق مع عدد الركاب والحقائب.");
   }
   const outbound = quoteLeg({
-    origin: input.resolvedPickupCity || input.pickupLocation,
-    destination: input.resolvedDropoffCity || input.dropoffLocation,
+    origin: input.resolvedPickupEndpoint || input.resolvedPickupCity || input.pickupLocation,
+    destination: input.resolvedDropoffEndpoint || input.resolvedDropoffCity || input.dropoffLocation,
     passengersCount, luggageCount, category: outboundAllocation.effectiveCategory,
     pricingRules, additionalStops: Array.isArray(input.additionalStops) ? input.additionalStops : [],
   });
@@ -110,8 +110,8 @@ export function calculateServerTransferPricing(input, pricingRules) {
       throw new Error("فئة خدمة العودة لا تتوافق مع عدد الركاب والحقائب.");
     }
     returning = quoteLeg({
-      origin: input.resolvedReturnPickupCity || input.returnPickupLocation,
-      destination: input.resolvedReturnDropoffCity || input.returnDropoffLocation,
+      origin: input.resolvedReturnPickupEndpoint || input.resolvedReturnPickupCity || input.returnPickupLocation,
+      destination: input.resolvedReturnDropoffEndpoint || input.resolvedReturnDropoffCity || input.returnDropoffLocation,
       passengersCount, luggageCount, category: returnAllocation.effectiveCategory,
       pricingRules, additionalStops: [],
     });

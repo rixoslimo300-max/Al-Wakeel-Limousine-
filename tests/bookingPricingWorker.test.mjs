@@ -1,4 +1,5 @@
 import test from "node:test";
+import { normalizeGeocodedCity } from "../workers/booking-reminders/worker.js";
 import assert from "node:assert/strict";
 import {
   allocateServerVehicle,
@@ -223,4 +224,70 @@ test("Firestore REST documents decode into typed pricing-rule fields", () => {
     isActive: true,
     miniVanPrice: null,
   });
+});
+
+test("trusted reverse geocoder maps Alexandrian districts to the operational city", () => {
+  for (const district of ["Shatby", "Bab Sharq", "Smouha", "Sporting", "Sidi Gaber", "الشاطبي", "باب شرق", "سموحة", "سبورتنج"]) {
+    assert.equal(normalizeGeocodedCity({ country: "Egypt", city: district }), "الإسكندرية", district);
+  }
+  assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "Bab Sharq", state: "Alexandria Governorate" }), "الإسكندرية");
+});
+
+test("trusted geocoder preserves Borg El Arab as an operationally distinct area", () => {
+  assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "New Borg El Arab" }), "برج العرب");
+  assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "برج العرب الجديدة" }), "برج العرب");
+  assert.equal(normalizeGeocodedCity({ country: "United States", city: "Shatby", state: "Alexandria" }), "");
+});
+
+test("operational city plus canonical airport endpoint resolves the published Premium fare", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الشاطبي — الإسكندرية",
+    resolvedPickupCity: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffCity: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 1200);
+  assert.equal(result.totalPriceEgp, 1200);
+  assert.equal(result.outboundPricingType, "fixed");
+});
+
+
+test("canonical pricing endpoint is independent from the stored human city and address label", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "نادي سبورتنج — شارع بورسعيد — الإسكندرية",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.totalPriceEgp, 850);
+  assert.equal(result.outboundPricingType, "fixed");
+});
+
+test("canonical endpoint fields are honored for return legs as well", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "عنوان تفصيلي غير قياسي",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: true,
+    returnPickupLocation: "مطار برج العرب الدولي",
+    resolvedReturnPickupEndpoint: "مطار برج العرب الدولي",
+    returnDropoffLocation: "عنوان تفصيلي آخر",
+    resolvedReturnDropoffEndpoint: "الإسكندرية",
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.returnPriceEgp, 850);
+  assert.equal(result.totalPriceEgp, 1700);
 });
