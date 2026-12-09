@@ -904,6 +904,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   try { customer = await verifyFirebaseCustomerToken(idToken, env); }
   catch { return jsonResponse({ error: "authentication_failed" }, 401, cors); }
   if (record.customerId && record.customerId !== customer.uid) return jsonResponse({ error: "booking_owner_mismatch" }, 403, cors);
+  const submissionFingerprint = await fingerprintBookingSubmission(payload, customer.uid);
 
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -913,7 +914,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   const existing = await firestore(env, token, documentPath);
   if (existing.status === 200 && existing.data?.fields) {
     const saved = decodeFirestoreDocument(existing.data);
-    if (saved.customerId !== customer.uid) return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
+    if (saved.customerId !== customer.uid || saved.submissionFingerprint !== submissionFingerprint) return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
     return jsonResponse({ ok: true, bookingId, record: saved, idempotent: true }, 200, cors);
   }
 
@@ -1059,7 +1060,8 @@ async function submitServerAuthoritativeBooking(request, env) {
       if (record.returnActualArrivalTime) authoritativeRecord.returnActualArrivalTime = String(record.returnActualArrivalTime).slice(0, 10);
     }
   }
-  authoritativeRecord.submissionFingerprint = submissionFingerprint;\n  const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
+  authoritativeRecord.submissionFingerprint = submissionFingerprint;
+  const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
   const created = await firestore(env, token, createPath, {
     method: "POST",
     body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
