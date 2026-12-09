@@ -50,6 +50,9 @@ jobs:
       - name: Run booking reminder Worker unit tests
         run: npm run test:worker
 
+      - name: Run server-authoritative booking pricing tests
+        run: npm run test:booking-pricing
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 

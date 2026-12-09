@@ -15,7 +15,7 @@ const LOCATION_ALIASES = [
 ];
 
 export function normalizeServerLocation(value) {
-  const cleaned = String(value ?? "").trim().toLowerCase().replace(/\\s+/g, " ");
+  const cleaned = String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!cleaned) return "";
   for (const entry of LOCATION_ALIASES) {
     if (entry.values.some((candidate) => candidate.toLowerCase() === cleaned)) return entry.key;
@@ -55,7 +55,7 @@ export function allocateServerVehicle(passengersCount, luggageCount, preferredCa
 }
 
 function isAirportLocation(value) {
-  return normalizeServerLocation(value).endsWith("-airport") || /(?:مطار|\\bairport\\b|\\b(?:HBE|CAI|SPX|DBB|HEAL)\\b)/i.test(String(value ?? ""));
+  return normalizeServerLocation(value).endsWith("-airport") || /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(String(value ?? ""));
 }
 
 function quoteLeg({ origin, destination, passengersCount, luggageCount, category, pricingRules, additionalStops = [] }) {
@@ -92,6 +92,9 @@ export function calculateServerTransferPricing(input, pricingRules) {
     throw new Error("عدد الركاب أو الحقائب غير صحيح.");
   }
   const outboundAllocation = allocateServerVehicle(passengersCount, luggageCount, input.serviceCategory || null);
+  if (input.serviceCategory && !outboundAllocation.selectedCategoryEligible) {
+    throw new Error("فئة الخدمة لا تتوافق مع عدد الركاب والحقائب.");
+  }
   const outbound = quoteLeg({
     origin: input.resolvedPickupCity || input.pickupLocation,
     destination: input.resolvedDropoffCity || input.dropoffLocation,
@@ -103,6 +106,9 @@ export function calculateServerTransferPricing(input, pricingRules) {
   if (input.hasReturnTrip === true) {
     const requestedReturnCategory = input.returnUseDifferentCategory ? (input.returnServiceCategory || null) : outboundAllocation.effectiveCategory;
     returnAllocation = allocateServerVehicle(passengersCount, luggageCount, requestedReturnCategory);
+    if (requestedReturnCategory && !returnAllocation.selectedCategoryEligible) {
+      throw new Error("فئة خدمة العودة لا تتوافق مع عدد الركاب والحقائب.");
+    }
     returning = quoteLeg({
       origin: input.resolvedReturnPickupCity || input.returnPickupLocation,
       destination: input.resolvedReturnDropoffCity || input.returnDropoffLocation,
