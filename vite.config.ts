@@ -33,7 +33,14 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   if (!rootPattern.test(baseHtml)) {
     throw new Error('SEO prerender could not find the #root mount point in index.html');
   }
-  return baseHtml.replace(rootPattern, '<div id="root">' + content + '</div>');
+
+  // React owns #root and createRoot() must never receive prerendered SEO markup
+  // as if it were application state. Keep the no-JS fallback outside that root
+  // so it cannot flash over, conflict with, or be mistaken for the live booking UI.
+  return baseHtml.replace(
+    rootPattern,
+    '<div id="root"></div><noscript><div class="aw-static-seo-content">' + content + '</div></noscript>'
+  );
 }
 
 function injectHomeSeoHtml(baseHtml: string, siteOrigin: string): string {
@@ -444,19 +451,13 @@ export default defineConfig(({ mode }) => {
               },
             },
             {
+              // Always fetch the document shell from the current deployment.
+              // Replaying an older cached index.html after a deploy can reference
+              // deleted Vite chunks, leaving the prerendered SEO fallback on screen
+              // and breaking the /book route. Static assets remain precached/cached
+              // independently; offline navigation is intentionally not promised here.
               urlPattern: ({ request }) => request.mode === 'navigate',
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'al-wakeel-html-pages-v2',
-                networkTimeoutSeconds: 3,
-                expiration: {
-                  maxEntries: 12,
-                  maxAgeSeconds: 60 * 60 * 24 * 7,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
+              handler: 'NetworkOnly',
             },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
