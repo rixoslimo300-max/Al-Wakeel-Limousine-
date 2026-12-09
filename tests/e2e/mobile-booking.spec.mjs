@@ -13,6 +13,16 @@ const localDateAfterDays = (days) => {
 
 async function mockServerBookingApi(page) {
   await page.route('https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings', async (route) => {
+    const origin = route.request().headers().origin || 'http://localhost:4173';
+    const corsHeaders = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'authorization, content-type',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: corsHeaders });
+      return;
+    }
     const submission = route.request().postDataJSON();
     const record = submission.mode === 'daily_rental'
       ? { ...submission.record, estimatedPrice: submission.packageId === 'daily-rental-12h' ? 3600 : 2800, pricingType: 'fixed' }
