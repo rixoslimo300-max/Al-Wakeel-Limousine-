@@ -959,6 +959,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   const record = payload?.record && typeof payload.record === "object" && !Array.isArray(payload.record) ? payload.record : null;
   if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
   const pickupDateTime = String(record.pickupDateTime || "");
+  const returnDateTime = String(record.returnPickupDateTime || "");
   const scheduleValidation = validateServerBookingSchedule(record, Date.now());
   if (!String(record.customerName || "").trim() || String(record.customerName).length > 120 ||
       !/^\+?[0-9 ()-]{7,35}$/.test(String(record.customerPhone || "")) ||

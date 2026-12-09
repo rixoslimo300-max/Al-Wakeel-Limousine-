@@ -156,3 +156,12 @@ test('server booking schedule enforces the 2-hour return gap and return-leg noti
   assert.deepEqual(validateServerBookingSchedule(record, now), { valid: true, reason: null });
   assert.equal(validateServerBookingSchedule({ ...record, returnPickupDateTime: '2026-12-20T11:59' }, now).reason, 'return_departure_gap_too_short');
 });
+
+test('return-trip booking preserves the validated return datetime for the authoritative Firestore record', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const submitStart = worker.indexOf('async function submitServerAuthoritativeBooking');
+  const submitEnd = worker.indexOf('async function ', submitStart + 10);
+  const submit = worker.slice(submitStart, submitEnd > submitStart ? submitEnd : undefined);
+  assert.ok(submit.includes('const returnDateTime = String(record.returnPickupDateTime || "");'));
+  assert.ok(submit.includes('authoritativeRecord.returnPickupDateTime = returnDateTime;'));
+});
