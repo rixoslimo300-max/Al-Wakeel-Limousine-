@@ -271,6 +271,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   // Submission State (never clears customer data or fakes confirmation)
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Stable Firestore document id makes retries idempotent after ambiguous network failures.
+  const submissionLockRef = useRef(false);
+  const submissionBookingIdRef = useRef<string | null>(null);
+  const getStableSubmissionBookingId = () => {
+    if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
+    const storageKey = DRAFT_STORAGE_KEY + '_submission_id';
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      if (saved && /^[A-Za-z0-9_-]{1,128}$/.test(saved)) {
+        submissionBookingIdRef.current = saved;
+        return saved;
+      }
+    } catch { /* session storage may be unavailable */ }
+    const generated = doc(collection(db, 'bookings')).id;
+    submissionBookingIdRef.current = generated;
+    try { window.sessionStorage.setItem(storageKey, generated); } catch { /* in-memory retry remains stable */ }
+    return generated;
+  };
+  const clearStableSubmissionBookingId = () => {
+    submissionBookingIdRef.current = null;
+    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY + '_submission_id'); } catch { /* ignore */ }
+  };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -296,6 +318,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     // A successfully recorded booking must not leak its customer/route details
     // into the next booking when this modal stays mounted between openings.
     if (preparedSubmission?.confirmed) {
+      clearStableSubmissionBookingId();
       setFormData(DEFAULT_FORM_DATA);
       setStep(1);
       setDailyPackageId('daily-rental-8h');
@@ -886,7 +909,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || submissionLockRef.current) return;
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
@@ -899,8 +922,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       return;
     }
     setConsentError(null);
+    submissionLockRef.current = true;
     setIsSubmitting(true);
-    const bookingId = doc(collection(db, 'bookings')).id;
+    const bookingId = getStableSubmissionBookingId();
     const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
     const waUrl = buildWhatsAppClickToChatUrl(message);
     const waWebUrl = buildWhatsAppWebFallbackUrl(message);
@@ -922,12 +946,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
-    } finally { setIsSubmitting(false); }
+    } finally { submissionLockRef.current = false; setIsSubmitting(false); }
   };
 
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || submissionLockRef.current) return;
     if (!consentAccepted) {
       setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
       return;
@@ -942,8 +966,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
     if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
     setDailyErrors({});
+    submissionLockRef.current = true;
     setIsSubmitting(true);
-    const bookingId = doc(collection(db, 'bookings')).id;
+    const bookingId = getStableSubmissionBookingId();
     const message = buildDailyRentalWhatsAppMessage({
       customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
       pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
@@ -971,7 +996,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
-    } finally { setIsSubmitting(false); }
+    } finally { submissionLockRef.current = false; setIsSubmitting(false); }
   };
 
   const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
