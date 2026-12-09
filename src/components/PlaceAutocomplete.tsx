@@ -13,6 +13,7 @@ export interface PlaceAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
   onCityChange?: (city: string) => void;
+  onPlaceSelected?: (place: PlaceSearchFeature) => void;
   resolvedCity?: string;
   pricingRules: PricingRule[];
   placeholder: string;
@@ -29,6 +30,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   value,
   onChange,
   onCityChange,
+  onPlaceSelected,
   resolvedCity = '',
   pricingRules,
   placeholder,
@@ -114,6 +116,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     lastInputValue.current = label;
     onChange(label);
     onCityChange?.(inferEgyptianCityLabel(feature));
+    onPlaceSelected?.(feature);
     setManualConfirmed(false);
     setQuery('');
     setFeatures([]);

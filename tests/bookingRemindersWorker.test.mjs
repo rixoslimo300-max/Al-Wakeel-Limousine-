@@ -93,3 +93,27 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
   assert.match(worker, /processScheduledNotificationCampaigns\(env,token\)/);
   assert.match(worker, /processPushQueue\(env,token\)/);
 });
+
+
+test('booking creation API authenticates Firebase users and never trusts client price fields', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function verifyFirebaseCustomerToken/);
+  assert.match(worker, /accounts:lookup/);
+  assert.match(worker, /async function submitServerAuthoritativeBooking/);
+  assert.match(worker, /calculateServerTransferPricing/);
+  assert.match(worker, /calculateServerDailyRentalPricing/);
+  assert.match(worker, /fingerprintBookingSubmission/);
+  assert.match(worker, /saved\.submissionFingerprint !== submissionFingerprint/);
+  assert.match(worker, /authoritativeRecord\.submissionFingerprint = submissionFingerprint/);
+  assert.match(worker, /if\(url\.pathname===["']\/api\/bookings["']\)/);
+  assert.match(worker, /customerId: customer\.uid/);
+  assert.match(worker, /estimatedPrice: trustedPricing\.totalPriceEgp/);
+});
+
+test('server booking records are constructed from a field whitelist, not spread from client input', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /authoritativeRecord = \{/);
+  assert.doesNotMatch(worker, /const authoritativeRecord = \{\s*\.\.\.record/);
+  assert.match(worker, /assignmentStatus: "unassigned"/);
+  assert.match(worker, /paymentStatus: "unpaid"/);
+});

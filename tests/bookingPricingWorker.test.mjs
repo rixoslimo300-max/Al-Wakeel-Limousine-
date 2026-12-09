@@ -1,0 +1,185 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  allocateServerVehicle,
+  calculateServerDailyRentalPricing,
+  calculateServerTransferPricing,
+  decodeFirestoreDocument,
+  normalizeServerLocation,
+} from "../workers/booking-reminders/booking-pricing.js";
+
+const rules = [
+  {
+    id: "alex-borg-live",
+    origin: "الإسكندرية",
+    destination: "مطار برج العرب الدولي",
+    sedanPrice: 850,
+    suvPrice: 1200,
+    miniVanPrice: null,
+    miniVanPremiumPrice: null,
+    vanPrice: null,
+    isActive: true,
+    bidirectional: true,
+  },
+  {
+    id: "alex-cairo-live",
+    origin: "الإسكندرية",
+    destination: "مطار القاهرة الدولي",
+    sedanPrice: 1850,
+    suvPrice: 2200,
+    miniVanPrice: null,
+    miniVanPremiumPrice: null,
+    vanPrice: null,
+    isActive: true,
+    bidirectional: true,
+  },
+];
+
+test("server pricing normalizes the approved Egyptian city and airport aliases", () => {
+  assert.equal(normalizeServerLocation("الاسكندرية"), "alexandria");
+  assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
+});
+
+test("server capacity allocation preserves the approved passenger and luggage matrix", () => {
+  assert.equal(allocateServerVehicle(3, 4).effectiveCategory, "suv_premium");
+  assert.equal(allocateServerVehicle(4, 2).effectiveCategory, "suv_premium");
+  assert.equal(allocateServerVehicle(3, 5).effectiveCategory, "mini_van");
+  assert.equal(allocateServerVehicle(4, 2, "mini_van_premium").effectiveCategory, "van");
+  assert.equal(allocateServerVehicle(11, 1).exceedsStandardVehicles, true);
+});
+
+test("server computes the approved Alexandria to Borg El Arab sedan and premium fares", () => {
+  const sedan = calculateServerTransferPricing({
+    pickupLocation: "نادي سبورتنج - شارع بورسعيد",
+    resolvedPickupCity: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(sedan.outboundPriceEgp, 850);
+  assert.equal(sedan.totalPriceEgp, 850);
+  assert.equal(sedan.serviceCategory, "sedan_comfort");
+
+  const premium = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 4,
+    luggageCount: 2,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(premium.outboundPriceEgp, 1200);
+});
+
+test("server normalizes a stale or ineligible category using the approved capacity matrix", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 4,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.serviceCategory, "van");
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.outboundPricingType, "quote_required");
+});
+
+test("server preserves van escalation for four passengers with four bags", () => {
+  assert.equal(allocateServerVehicle(4, 4).effectiveCategory, "van");
+  assert.equal(allocateServerVehicle(6, 1).effectiveCategory, "van");
+});
+
+test("server uses explicit direct route before a bidirectional reverse route", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "مطار برج العرب الدولي",
+    dropoffLocation: "الإسكندرية",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.matchedOutboundRuleId, "alex-borg-live");
+});
+
+test("server calculates both legs and never reports a partial total as a fixed total", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: true,
+    returnPickupLocation: "مطار برج العرب الدولي",
+    returnDropoffLocation: "الإسكندرية",
+    returnUseDifferentCategory: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.returnPriceEgp, 850);
+  assert.equal(result.totalPriceEgp, 1700);
+});
+
+test("manual unverified address cannot inherit a customer-supplied city or a fixed fare", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "نادي سبورتنج - شارع بورسعيد",
+    pickupCity: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.pricingType, "quote_required");
+});
+
+test("additional stops and unconfigured categories require an operator quote", () => {
+  const stops = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    additionalStops: ["سموحة"],
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(stops.outboundPriceEgp, null);
+  assert.equal(stops.outboundQuoteReason, "additional_stops");
+
+  const van = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 6,
+    luggageCount: 4,
+    serviceCategory: "van",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(van.outboundPriceEgp, null);
+  assert.equal(van.outboundPricingType, "quote_required");
+});
+
+test("daily rental price is derived only from a recognized package identifier", () => {
+  assert.equal(calculateServerDailyRentalPricing("daily-rental-8h").estimatedPrice, 2800);
+  assert.equal(calculateServerDailyRentalPricing("daily-rental-12h").estimatedPrice, 3600);
+  assert.throws(() => calculateServerDailyRentalPricing("daily-rental-unknown"));
+});
+
+test("Firestore REST documents decode into typed pricing-rule fields", () => {
+  const result = decodeFirestoreDocument({
+    fields: {
+      origin: { stringValue: "الإسكندرية" },
+      sedanPrice: { integerValue: "850" },
+      isActive: { booleanValue: true },
+      miniVanPrice: { nullValue: null },
+    },
+  });
+  assert.deepEqual(result, {
+    origin: "الإسكندرية",
+    sedanPrice: 850,
+    isActive: true,
+    miniVanPrice: null,
+  });
+});

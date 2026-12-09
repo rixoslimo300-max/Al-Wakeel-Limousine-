@@ -46,6 +46,7 @@ import {
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
+import { createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -282,6 +283,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     return submissionBookingIdRef.current;
   };
+
+  const resetSubmissionBookingId = () => {
+    if (submissionLockRef.current) return;
+    submissionBookingIdRef.current = null;
+    try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch { /* ignore */ }
+  };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -384,6 +391,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       return {
         ...prev,
+        ...(preselectedOrigin ? { pickupLatitude: undefined, pickupLongitude: undefined } : {}),
+        ...(preselectedDestination ? { dropoffLatitude: undefined, dropoffLongitude: undefined } : {}),
         tripType: nextTripType,
         pickupLocation: nextOrigin,
         dropoffLocation: nextDest,
@@ -575,8 +584,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     field: K,
     value: WhatsAppBookingFormData[K]
   ) => {
+    resetSubmissionBookingId();
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
+
+      const coordinateFieldsByLocation: Partial<Record<keyof WhatsAppBookingFormData, (keyof WhatsAppBookingFormData)[]>> = {
+        pickupLocation: ['pickupLatitude', 'pickupLongitude'],
+        dropoffLocation: ['dropoffLatitude', 'dropoffLongitude'],
+        returnPickupLocation: ['returnPickupLatitude', 'returnPickupLongitude'],
+        returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
+      };
+      coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
 
       if (field === 'tripType' && value !== 'استقبال من المطار') {
         next.airline = '';
@@ -588,10 +606,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         if (!next.returnPickupLocation.trim() && next.dropoffLocation.trim()) {
           next.returnPickupLocation = next.dropoffLocation.trim();
           next.returnPickupCity = next.dropoffCity || '';
+          next.returnPickupLatitude = next.dropoffLatitude;
+          next.returnPickupLongitude = next.dropoffLongitude;
         }
         if (!next.returnDropoffLocation.trim() && next.pickupLocation.trim()) {
           next.returnDropoffLocation = next.pickupLocation.trim();
           next.returnDropoffCity = next.pickupCity || '';
+          next.returnDropoffLatitude = next.pickupLatitude;
+          next.returnDropoffLongitude = next.pickupLongitude;
         }
       }
 
@@ -671,12 +693,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleSwapRoute = () => {
+    resetSubmissionBookingId();
     setFormData((prev) => ({
       ...prev,
       pickupLocation: prev.dropoffLocation,
       dropoffLocation: prev.pickupLocation,
       pickupCity: prev.dropoffCity || '',
       dropoffCity: prev.pickupCity || '',
+      pickupLatitude: prev.dropoffLatitude,
+      pickupLongitude: prev.dropoffLongitude,
+      dropoffLatitude: prev.pickupLatitude,
+      dropoffLongitude: prev.pickupLongitude,
       tripType: inferTripTypeFromRoute(prev.dropoffLocation, prev.pickupLocation),
     }));
     setErrors((prev) => {
@@ -689,12 +716,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const handleAutoFillReturnFromOutbound = () => {
+    resetSubmissionBookingId();
     setFormData((prev) => ({
       ...prev,
       returnPickupLocation: prev.dropoffLocation,
       returnDropoffLocation: prev.pickupLocation,
       returnPickupCity: prev.dropoffCity || '',
       returnDropoffCity: prev.pickupCity || '',
+      returnPickupLatitude: prev.dropoffLatitude,
+      returnPickupLongitude: prev.dropoffLongitude,
+      returnDropoffLatitude: prev.pickupLatitude,
+      returnDropoffLongitude: prev.pickupLongitude,
     }));
     setErrors((prev) => {
       const next = { ...prev };
@@ -852,9 +884,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         createdAt,
       });
     }
-    // bookingId is generated once per submission and is unique. Create directly:
-    // customer rules intentionally do not allow reading arbitrary booking documents.
-    await setDoc(doc(db, 'bookings', bookingId), bookingRecord);
+    const serverSubmission = await createServerAuthoritativeBooking({
+      bookingId,
+      mode,
+      record: bookingRecord,
+      ...(mode === 'daily_rental' ? { packageId: dailyPackageId } : {
+        additionalStops: formData.additionalStops,
+        places: {
+          pickup: formData.pickupLatitude !== undefined && formData.pickupLongitude !== undefined
+            ? { latitude: formData.pickupLatitude, longitude: formData.pickupLongitude } : undefined,
+          dropoff: formData.dropoffLatitude !== undefined && formData.dropoffLongitude !== undefined
+            ? { latitude: formData.dropoffLatitude, longitude: formData.dropoffLongitude } : undefined,
+          returnPickup: formData.returnPickupLatitude !== undefined && formData.returnPickupLongitude !== undefined
+            ? { latitude: formData.returnPickupLatitude, longitude: formData.returnPickupLongitude } : undefined,
+          returnDropoff: formData.returnDropoffLatitude !== undefined && formData.returnDropoffLongitude !== undefined
+            ? { latitude: formData.returnDropoffLatitude, longitude: formData.returnDropoffLongitude } : undefined,
+        },
+      }),
+    });
+    const savedRecord = serverSubmission.record;
 
     // Ensure every customer who completes a booking has a directory profile,
     // including anonymous Auth sessions. This is best-effort so a profile
@@ -875,9 +923,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const notificationBody = mode === 'daily_rental'
       ? `تم استلام طلب التأجير اليومي الخاص بك. رقم الطلب: ${bookingId.slice(0, 8)}. يمكنك متابعة حالته من حسابك.`
       : (() => {
-          const categoryKey = pricingSummary.outboundAllocation?.effectiveCategory ?? formData.serviceCategory;
-          const categoryLabel = categoryKey ? SERVICE_CATEGORIES[categoryKey]?.fullLabelAr : null;
-          const totalPrice = pricingSummary.totalPriceEgp;
+          const categoryLabel = typeof savedRecord.serviceCategoryLabel === 'string' ? savedRecord.serviceCategoryLabel : null;
+          const totalPrice = typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : null;
           const priceLabel = totalPrice !== null && Number.isFinite(totalPrice) && totalPrice > 0
             ? `${totalPrice.toLocaleString('en-US')} جنيه مصري`
             : 'عرض سعر بعد مراجعة تفاصيل المسار';
@@ -904,8 +951,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               `▪️ موعد التحرك: ${formatReadableTime(formData.returnTime)}`,
               `▪️ نقطة الانطلاق: ${formData.returnPickupLocation}`,
               `▪️ الوجهة: ${formData.returnDropoffLocation}`,
-              `▪️ القيمة: ${pricingSummary.returnPriceEgp !== null && pricingSummary.returnPriceEgp > 0
-                ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
+              `▪️ القيمة: ${typeof savedRecord.returnPrice === 'number' && savedRecord.returnPrice > 0
+                ? `${savedRecord.returnPrice.toLocaleString('en-US')} جنيه مصري`
                 : 'ضمن عرض السعر بعد مراجعة المسار'}`,
             );
           }
@@ -938,6 +985,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) { console.warn('Booking saved, but push queue failed:', error); }
     try { onBookingSubmitted?.(); } catch (error) { console.warn('Post-booking callback failed:', error); }
     try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* ignore */ }
+    return savedRecord;
   };
 
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
@@ -958,14 +1006,27 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const message = buildStructuredWhatsAppBookingMessage(formData, pricingSummary);
-    const waUrl = buildWhatsAppClickToChatUrl(message);
-    const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     // Reserve the tab during the user's click so the browser does not block
-    // WhatsApp navigation after the asynchronous Firestore write completes.
+    // WhatsApp navigation after the server-authoritative booking write completes.
     const whatsappTab = window.open('about:blank', '_blank');
     try {
-      await persistBookingBeforeWhatsApp(bookingId, 'transfer');
+      const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'transfer');
+      const authoritativeSummary = {
+        ...pricingSummary,
+        outboundPriceEgp: typeof savedRecord.outboundPrice === 'number' ? savedRecord.outboundPrice : null,
+        returnPriceEgp: typeof savedRecord.returnPrice === 'number' ? savedRecord.returnPrice : null,
+        totalPriceEgp: typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : null,
+        requiresPriceReview: savedRecord.requiresPriceReview === true,
+        outboundAllocation: pricingSummary.outboundAllocation && typeof savedRecord.serviceCategory === 'string'
+          ? { ...pricingSummary.outboundAllocation, effectiveCategory: savedRecord.serviceCategory as ServiceCategoryKey }
+          : pricingSummary.outboundAllocation,
+        returnAllocation: pricingSummary.returnAllocation && typeof savedRecord.returnServiceCategory === 'string'
+          ? { ...pricingSummary.returnAllocation, effectiveCategory: savedRecord.returnServiceCategory as ServiceCategoryKey }
+          : pricingSummary.returnAllocation,
+      };
+      const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary);
+      const waUrl = buildWhatsAppClickToChatUrl(message);
+      const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       let openedProgrammatically = false;
       if (whatsappTab && !whatsappTab.closed) {
         whatsappTab.opener = null;
@@ -1002,20 +1063,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const message = buildDailyRentalWhatsAppMessage({
-      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
-      startTime: dailyStartTime, notes: dailyNotes,
-    });
-    const waUrl = buildDailyRentalWhatsAppUrl({
-      customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
-      pkg: getDailyRentalPackage(dailyPackageId), usageDate: dailyUsageDate,
-      startTime: dailyStartTime, notes: dailyNotes,
-    });
-    const waWebUrl = buildWhatsAppWebFallbackUrl(message);
     const whatsappTab = window.open('about:blank', '_blank');
     try {
-      await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
+      const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
+      const authoritativePackage = {
+        ...getDailyRentalPackage(dailyPackageId),
+        priceEgp: typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : 0,
+      };
+      const message = buildDailyRentalWhatsAppMessage({
+        customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+        pkg: authoritativePackage, usageDate: dailyUsageDate,
+        startTime: dailyStartTime, notes: dailyNotes,
+      });
+      const waUrl = buildDailyRentalWhatsAppUrl({
+        customerName: dailyName.trim(), customerPhone: dailyPhone.trim(),
+        pkg: authoritativePackage, usageDate: dailyUsageDate,
+        startTime: dailyStartTime, notes: dailyNotes,
+      });
+      const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       let openedProgrammatically = false;
       if (whatsappTab && !whatsappTab.closed) {
         whatsappTab.opener = null;
@@ -1218,7 +1283,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <button
                       key={pkg.id}
                       type="button"
-                      onClick={() => setDailyPackageId(pkg.id)}
+                      onClick={() => { resetSubmissionBookingId(); setDailyPackageId(pkg.id); }}
                       className={`text-right rounded-2xl p-4 sm:p-5 border transition-all flex flex-col justify-between gap-3 ${
                         isSelected
                           ? 'bg-[#101010] border-[#C9A96B] ring-1 ring-[#C9A96B]/60'
@@ -1373,7 +1438,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   type="text"
                   placeholder="مثال: سموحة / سان ستيفانو..."
                   value={dailyNotes}
-                  onChange={(e) => setDailyNotes(e.target.value)}
+                  onChange={(e) => { resetSubmissionBookingId(); setDailyNotes(e.target.value); }}
                   className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                 />
               </div>
@@ -1561,6 +1626,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           excludeAirports={isAirportLocation(formData.dropoffLocation)}
                           onChange={(value) => { handleEndpointChange('pickupLocation', value); updateField('pickupCity', ''); }}
                           onCityChange={(city) => updateField('pickupCity', city)}
+                          onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           onBlur={() => advanceToNextRequiredField('pickupLocation')}
                           pricingRules={pricingRules}
@@ -1606,6 +1672,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           excludeAirports={isAirportLocation(formData.pickupLocation)}
                           onChange={(value) => { handleEndpointChange('dropoffLocation', value); updateField('dropoffCity', ''); }}
                           onCityChange={(city) => updateField('dropoffCity', city)}
+                          onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           onBlur={() => advanceToNextRequiredField('dropoffLocation')}
                           pricingRules={pricingRules}
@@ -1971,6 +2038,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
                                 onChange={(value) => { handleEndpointChange('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
                                 onCityChange={(city) => updateField('returnPickupCity', city)}
+                                onPlaceSelected={(place) => { updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
                                 pricingRules={pricingRules}
@@ -1997,6 +2065,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 excludeAirports={isAirportLocation(formData.returnPickupLocation)}
                                 onChange={(value) => { handleEndpointChange('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
                                 onCityChange={(city) => updateField('returnDropoffCity', city)}
+                                onPlaceSelected={(place) => { updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
                                 pricingRules={pricingRules}
