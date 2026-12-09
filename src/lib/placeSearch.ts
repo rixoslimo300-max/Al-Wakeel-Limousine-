@@ -266,7 +266,7 @@ export function formatPlaceSelectionLabel(
   if (!fallbackDetail && address && normalizedName) {
     const leadingName = address.slice(0, name.length);
     if (normalizePlaceText(leadingName) === normalizedName) {
-      fallbackDetail = address.slice(name.length).replace(/^[\\s،,|—–-]+/, '').trim();
+      fallbackDetail = address.slice(name.length).replace(/^[\s،,|—–-]+/, '').trim();
     }
   }
   if (!fallbackDetail && city && normalizePlaceText(city) !== normalizedName) {
