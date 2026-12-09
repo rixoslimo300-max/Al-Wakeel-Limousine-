@@ -39,6 +39,7 @@ async function mockServerBookingApi(page) {
     await route.fulfill({
       status: 201,
       contentType: 'application/json',
+      headers: corsHeaders,
       body: JSON.stringify({ ok: true, bookingId: submission.bookingId, record }),
     });
   });
