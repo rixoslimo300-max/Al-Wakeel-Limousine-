@@ -235,3 +235,28 @@ test('airport label and different reverse-geocoded airport identity produce no p
  }));
  assert.equal(resolved.pricingEndpoint, ''); assert.equal(resolved.resolutionStatus, 'airport_identity_not_verified');
 });
+
+
+test('airport identity is not accepted when reverse geocoder country evidence is missing or non-Egyptian', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ for (const country of [undefined, 'Libya']) {
+  const resolved = await resolveTrustedBookingLocation('مطار برج العرب الدولي', { latitude: 30.9, longitude: 29.7 }, async () => ({
+   ok: true, json: async () => ({ features: [{ properties: {
+    ...(country ? { country } : {}), name: 'Borg El Arab International Airport',
+    osm_key: 'aeroway', osm_value: 'aerodrome',
+   } }] }),
+  }));
+  assert.equal(resolved.pricingEndpoint, '');
+ }
+});
+
+test('canonical city text that conflicts with reverse-geocoded coordinates cannot receive a fixed endpoint', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation('الإسكندرية', { latitude: 30.0, longitude: 31.2 }, async () => ({
+  ok: true, json: async () => ({ features: [{ properties: {
+   country: 'Egypt', city: 'Cairo', state: 'Cairo Governorate',
+  } }] }),
+ }));
+ assert.equal(resolved.pricingEndpoint, '');
+ assert.equal(resolved.resolutionStatus, 'label_coordinate_city_conflict');
+});
