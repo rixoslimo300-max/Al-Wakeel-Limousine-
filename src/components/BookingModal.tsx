@@ -174,8 +174,12 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
     const parsed = JSON.parse(raw) as {
       formData?: Partial<WhatsAppBookingFormData>;
       step?: number;
+      expiresAt?: number;
     };
-    if (!parsed || !parsed.formData) return null;
+    if (!parsed || !parsed.formData || !isBookingDraftExpiryValid(parsed.expiresAt)) {
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+      return null;
+    }
 
     const merged: WhatsAppBookingFormData = {
       ...DEFAULT_FORM_DATA,
