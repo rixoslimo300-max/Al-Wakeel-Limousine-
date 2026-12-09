@@ -1,6 +1,7 @@
 import {
   buildPlaceSearchIdentity,
   getEgyptianPlaceSearchVariants,
+  hasExplicitEgyptianCity,
   normalizeSearchText,
   rankPlaceCandidates,
   sanitizePhotonFeatures,
@@ -201,7 +202,9 @@ export class SearchCoordinator {
 
     const normalizedQuery = normalizeSearchText(query);
     const normalizedCity = normalizeSearchText(city);
-    const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
+    const searchText = city && !normalizedQuery.includes(normalizedCity) && !hasExplicitEgyptianCity(query)
+      ? `${query} ${city}`
+      : query;
     const variants = getEgyptianPlaceSearchVariants(searchText);
     const merged = new Map();
     let providerCalls = 0;

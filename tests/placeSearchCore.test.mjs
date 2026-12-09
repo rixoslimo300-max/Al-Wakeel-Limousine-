@@ -177,3 +177,11 @@ test('keeps Borg El Arab outside the Alexandria-city priority tier when only its
   ], 'Cleopatra');
   assert.deepEqual(ranked.map((candidate) => candidate.id), ['alex', 'cairo', 'borg']);
 });
+
+
+test('detects an explicitly typed Egyptian city so route context cannot override it', async () => {
+  const { hasExplicitEgyptianCity } = await import('../workers/place-search/core.js');
+  assert.equal(hasExplicitEgyptianCity('Cleopatra Cairo'), true);
+  assert.equal(hasExplicitEgyptianCity('مرسى مطروح'), true);
+  assert.equal(hasExplicitEgyptianCity('Cleopatra'), false);
+});

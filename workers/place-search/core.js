@@ -184,8 +184,27 @@ const CITY_ALIASES = [
   { canonical: 'luxor', aliases: ['الاقصر', 'الأقصر', 'luxor'] },
   { canonical: 'aswan', aliases: ['اسوان', 'أسوان', 'aswan'] },
   { canonical: 'faiyum', aliases: ['الفيوم', 'faiyum', 'fayoum'] },
+  { canonical: 'marsa matruh', aliases: ['مرسى مطروح', 'مطروح', 'marsa matruh', 'matrouh'] },
+  { canonical: 'el arish', aliases: ['العريش', 'el arish', 'arish'] },
+  { canonical: 'dahab', aliases: ['دهب', 'dahab'] },
+  { canonical: 'nuweiba', aliases: ['نويبع', 'nuweiba'] },
+  { canonical: 'safaga', aliases: ['سفاجا', 'safaga'] },
+  { canonical: 'marsa alam', aliases: ['مرسى علم', 'marsa alam'] },
+  { canonical: 'ras sudr', aliases: ['رأس سدر', 'راس سدر', 'ras sudr'] },
+  { canonical: 'el tor', aliases: ['الطور', 'el tor', 'at tur'] },
+  { canonical: 'kharga', aliases: ['الخارجة', 'الخارجه', 'kharga'] },
+  { canonical: 'dakhla', aliases: ['الداخلة', 'الداخله', 'dakhla'] },
 ];
 
+
+export function hasExplicitEgyptianCity(value) {
+  const normalized = normalizeSearchText(value);
+  if (!normalized) return false;
+  return CITY_ALIASES.some(({ aliases }) => aliases.some((alias) => {
+    const candidate = normalizeSearchText(alias);
+    return candidate.length >= 3 && normalized.includes(candidate);
+  }));
+}
 
 const ARABIC_PREFIXES = ['وال','بال','كال','فال','لل','ال'];
 const ARABIC_SUFFIXES = ['ها','هم','هن','كم','كن','نا','ية','يات','ين','ون','ات'];
