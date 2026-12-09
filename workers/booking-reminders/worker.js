@@ -804,17 +804,25 @@ function normalizeGeocodedCity(properties) {
 async function resolveTrustedBookingLocation(location, coordinates) {
   const clean = String(location || "").trim();
   if (!clean || clean.length > 250) throw new Error("invalid_booking_location");
-  // Exact city/airport selections are canonical products. Arbitrary POI/address
-  // labels must be geocoded again by the server; client city labels are ignored.
   const canonical = normalizeServerLocation(clean);
-  const canonicalKeys = new Set(["alexandria", "borg-el-arab-airport", "cairo-airport", "sphinx-airport", "el-alamein-airport"]);
-  if (canonicalKeys.has(canonical)) {
-    const city = canonical === "alexandria" ? "الإسكندرية" : canonical === "borg-el-arab-airport" ? "برج العرب" : canonical === "cairo-airport" ? "القاهرة" : canonical === "sphinx-airport" ? "الجيزة" : "العلمين";
-    return { label: clean, city, pricingLocation: clean };
+  const canonicalCities = {
+    alexandria: "الإسكندرية",
+    "borg-el-arab-airport": "برج العرب",
+    "cairo-airport": "القاهرة",
+    "sphinx-airport": "الجيزة",
+    "el-alamein-airport": "العلمين",
+  };
+  const expectedCity = canonicalCities[canonical];
+  const hasCoordinateInput = coordinates && (
+    coordinates.latitude !== undefined || coordinates.longitude !== undefined
+  );
+  if (!hasCoordinateInput && expectedCity) {
+    return { label: clean, city: expectedCity, pricingLocation: clean };
   }
   const latitude = Number(coordinates?.latitude);
   const longitude = Number(coordinates?.longitude);
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
     return { label: clean, city: "", pricingLocation: "" };
   }
   const url = new URL("https://photon.komoot.io/reverse");
@@ -824,14 +832,26 @@ async function resolveTrustedBookingLocation(location, coordinates) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
   try {
-    const response = await fetch(url, { headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/1.0" }, signal: controller.signal });
-    if (!response.ok) return { label: clean, city: "" };
+    const response = await fetch(url, {
+      headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/1.0" },
+      signal: controller.signal,
+    });
+    if (!response.ok) return { label: clean, city: "", pricingLocation: "" };
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
     const city = normalizeGeocodedCity(feature?.properties);
+    if (!city) return { label: clean, city: "", pricingLocation: "" };
+    if (expectedCity) {
+      // When a canonical airport/city label is paired with coordinates,
+      // the server verifies the coordinates resolve to that same Egyptian city.
+      if (normalizeServerLocation(city) !== normalizeServerLocation(expectedCity)) {
+        return { label: clean, city, pricingLocation: "" };
+      }
+      return { label: clean, city, pricingLocation: clean };
+    }
     return { label: clean, city, pricingLocation: city };
   } catch {
-    return { label: clean, city: "" };
+    return { label: clean, city: "", pricingLocation: "" };
   } finally {
     clearTimeout(timeout);
   }
