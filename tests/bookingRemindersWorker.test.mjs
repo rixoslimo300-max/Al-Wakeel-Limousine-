@@ -181,3 +181,16 @@ test('return-trip booking preserves the validated return datetime for the author
   assert.ok(submit.includes('const returnDateTime = String(record.returnPickupDateTime || "");'));
   assert.ok(submit.includes('authoritativeRecord.returnPickupDateTime = returnDateTime;'));
 });
+
+
+test('reverse geocoder recognizes New Borg El Arab as the operational Borg El Arab area before governorate fallback', () => {
+  assert.equal(normalizeGeocodedCity({ country: 'Egypt', city: 'New Borg El Arab', state: 'Alexandria Governorate' }), 'برج العرب');
+  assert.equal(normalizeGeocodedCity({ country: 'Egypt', city: 'برج العرب الجديدة', state: 'محافظة الإسكندرية' }), 'برج العرب');
+});
+
+test('verified Borg El Arab airport normalization requires both an airport POI label and geocoded Borg El Arab city', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const airportLabel = \/\(\?:مطار\|\\\\bairport\\\\b\|\\\\bHBE\\\\b\)\/i/);
+  assert.match(worker, /const borgElArabCity = \/\^\(\?:برج العرب\|borg el arab\|new borg el arab\|برج العرب الجديدة\)\$\/i/);
+  assert.match(worker, /pricingLocation: "مطار برج العرب الدولي"/);
+});
