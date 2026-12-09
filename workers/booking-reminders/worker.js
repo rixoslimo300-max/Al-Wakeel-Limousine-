@@ -840,8 +840,8 @@ function toFirestoreFields(record) {
 }
 export function normalizeGeocodedCity(properties) {
   const normalize = (value) => String(value || "").normalize("NFKC").toLowerCase()
-    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[\\u064B-\\u065F\\u0670]/g, "")
-    .replace(/ـ/g, "").replace(/[^\\p{L}\\p{N}\\s]/gu, " ").replace(/\\s+/g, " ").trim();
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْٰ]/g, "")
+    .replace(/ـ/g, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
   const country = normalize(properties?.country);
   if (!["egypt", "مصر", "egypt arab republic", "جمهورية مصر العربية"].includes(country)) return "";
 
@@ -857,29 +857,28 @@ export function normalizeGeocodedCity(properties) {
   const normalizedCity = normalize(city);
   const allStructured = normalize(structured.join(" "));
 
-  // Keep the operational city distinct from Alexandria city proper.
-  if (/\\bborg el arab\\b/.test(normalizedCity) || normalizedCity === "برج العرب" ||
-      normalizedCity.includes("برج العرب الجديدة")) return "برج العرب";
+  // Preserve Borg El Arab as a distinct operational area before governorate grouping.
+  if (/\bborg el arab\b/.test(normalizedCity) || normalizedCity.includes("برج العرب")) return "برج العرب";
 
-  // Reliable structured governorate evidence wins over a district-level city/locality.
+  // Verified governorate/admin-area evidence takes precedence over district-level locality.
   if (/alexandria(?: governorate)?/.test(normalizedAdmin) || normalizedAdmin.includes("محافظه الاسكندريه") || normalizedAdmin.includes("الاسكندريه")) return "الإسكندرية";
   if (/cairo(?: governorate)?/.test(normalizedAdmin) || normalizedAdmin.includes("محافظه القاهره") || normalizedAdmin.includes("القاهره")) return "القاهرة";
   if (/giza(?: governorate)?/.test(normalizedAdmin) || normalizedAdmin.includes("محافظه الجيزه") || normalizedAdmin.includes("الجيزه")) return "الجيزة";
 
-  if (/^alexandria$/.test(normalizedCity) || normalizedCity === "الاسكندريه") return "الإسكندرية";
-  if (/^cairo$/.test(normalizedCity) || normalizedCity === "القاهره") return "القاهرة";
-  if (/^giza$/.test(normalizedCity) || normalizedCity === "الجيزه") return "الجيزة";
+  if (/^alexandria(?: city)?$/.test(normalizedCity) || normalizedCity === "الاسكندريه") return "الإسكندرية";
+  if (/^cairo(?: city)?$/.test(normalizedCity) || normalizedCity === "القاهره") return "القاهرة";
+  if (/^giza(?: city)?$/.test(normalizedCity) || normalizedCity === "الجيزه") return "الجيزة";
   if (/^(el )?al[- ]?alamein$/.test(normalizedCity) || normalizedCity.includes("العلمين")) return "العلمين";
 
-  // Curated aliases apply only to structured geocoder locality fields, never free-form customer text.
+  // Curated aliases are considered only from structured geocoder locality fields, never free-form customer input.
   const alexandriaDistricts = [
-    "shatby", "الشاطبي", "bab sharq", "bab sharaq", "باب شرق", "باب شرقي",
+    "shatby", "الشاطبي", "bab sharq", "bab sharaq", "باب شرق", "باب شرقي", "باب شرقى",
     "sporting", "سبورتنج", "smouha", "سموحة", "sidi gaber", "سيدي جابر",
     "san stefano", "سان ستيفانو", "gleem", "جليم", "loran", "لوران",
     "miami", "ميامي", "mandara", "المندرة", "montaza", "المنتزه",
     "maamoura", "المعمورة", "agami", "العجمي", "kafr abdo", "كفر عبده",
     "fleming", "فلمنج", "ras el tin", "راس التين", "wabour el meyah",
-    "wabour al meyah", "وابور المياه", "وابور المياة"
+    "wabour al meyah", "وابور المياه", "وابور المياة", "وابور المياة"
   ].map(normalize);
   if (alexandriaDistricts.some(alias => allStructured.includes(alias))) return "الإسكندرية";
 
