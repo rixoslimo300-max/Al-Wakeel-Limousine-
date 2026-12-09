@@ -449,21 +449,19 @@ export async function dispatchAdminNotificationCampaign(params: {
       newlyDelivered.push(recipient.id);
     } else {
       failedIds.push(recipient.id);
-      {
-        try {
-          await setDoc(doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id), {
-            campaignId,
-            recipientUid: recipient.id,
-            recipientName: (recipient.displayName || 'عميل الوكيل').slice(0, 120),
-            status: 'failed',
-            sentAt: now,
-            isRead: false,
-            openedAt: null,
-            readAt: null,
-          });
-        } catch {
-          // Best-effort failure trace
-        }
+      try {
+        await setDoc(doc(db, 'notificationCampaigns', campaignId, 'deliveries', recipient.id), {
+          campaignId,
+          recipientUid: recipient.id,
+          recipientName: (recipient.displayName || 'عميل الوكيل').slice(0, 120),
+          status: 'failed',
+          sentAt: now,
+          isRead: false,
+          openedAt: null,
+          readAt: null,
+        });
+      } catch {
+        // Best-effort failure trace
       }
     }
   }
