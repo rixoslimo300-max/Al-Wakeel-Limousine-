@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
 import { evaluateBookingLeg, evaluateBookingTrip, resolveBookingPricingLocations } from '../src/lib/bookingDecision.ts';
+import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 
