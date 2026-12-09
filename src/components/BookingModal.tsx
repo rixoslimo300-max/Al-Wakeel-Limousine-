@@ -282,10 +282,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     return submissionBookingIdRef.current;
   };
-  const clearStableSubmissionBookingId = () => {
-    submissionBookingIdRef.current = null;
-    try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch {}
-  };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -309,7 +305,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!isOpen) return;
 
     if (preparedSubmission?.confirmed) {
-      clearStableSubmissionBookingId();
+      submissionBookingIdRef.current = null;
+      try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch {}
       setFormData(DEFAULT_FORM_DATA);
       setStep(1);
       setDailyPackageId('daily-rental-8h');
