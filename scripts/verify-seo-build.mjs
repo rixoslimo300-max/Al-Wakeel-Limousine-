@@ -75,7 +75,8 @@ for (const route of publicRoutes) {
   const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) || [];
   assert.equal(h1s.length, 1, route.path + ': exactly one prerendered H1 is required');
   assert.ok(h1s[0].replace(/<[^>]+>/g, '').trim(), route.path + ': H1 must not be empty');
-  assert.match(html, /class=["'][^"']*aw-static-seo-content/i, route.path + ': crawlable static content wrapper is required');
+  assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
+  assert.match(html, /<noscript><div class=["'][^"']*aw-static-seo-content/i, route.path + ': crawlable static fallback must live outside the React root');
 
   const schema = getJsonLd(html, 'al-wakeel-schema-ld');
   const nodes = graphNodes(schema);
