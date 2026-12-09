@@ -77,7 +77,7 @@ async function loadFcmTokenIndex(env, accessToken) {
     return new Map();
   }
 }
-function parseCairoLocal(value) {
+export function parseCairoLocal(value) {
   if(!value || typeof value!=="string") return null;
   const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   if(!match) return null;
@@ -95,7 +95,7 @@ const RETURN_DEPARTURE_GAP_MINUTES = 120;
 
 function isValidCairoDateTime(value) {
   if (typeof value !== "string") return false;
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T([01]\\d|2[0-3]):([0-5]\\d)$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
   if (!match) return false;
   const [, yearText, monthText, dayText] = match;
   const year = Number(yearText), month = Number(monthText), day = Number(dayText);
@@ -106,7 +106,7 @@ function isValidCairoDateTime(value) {
 function isAirportBookingLocation(value) {
   const normalized = normalizeServerLocation(value);
   return normalized.endsWith("-airport") ||
-    /(?:مطار|\\bairport\\b|\\b(?:HBE|CAI|SPX|DBB|HEAL)\\b)/i.test(String(value ?? ""));
+    /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(String(value ?? ""));
 }
 
 export function validateServerBookingSchedule(record, now = Date.now()) {
