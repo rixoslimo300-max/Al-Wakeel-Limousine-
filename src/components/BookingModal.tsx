@@ -271,27 +271,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   // Submission State (never clears customer data or fakes confirmation)
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Stable Firestore document id makes retries idempotent after ambiguous network failures.
   const submissionLockRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
   const getStableSubmissionBookingId = () => {
     if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
-    const storageKey = DRAFT_STORAGE_KEY + '_submission_id';
+    const storageKey = DRAFT_STORAGE_KEY+'_submission_id';
     try {
       const saved = window.sessionStorage.getItem(storageKey);
       if (saved && /^[A-Za-z0-9_-]{1,128}$/.test(saved)) {
         submissionBookingIdRef.current = saved;
         return saved;
       }
-    } catch { /* session storage may be unavailable */ }
+    } catch {}
     const generated = doc(collection(db, 'bookings')).id;
     submissionBookingIdRef.current = generated;
-    try { window.sessionStorage.setItem(storageKey, generated); } catch { /* in-memory retry remains stable */ }
+    try { window.sessionStorage.setItem(storageKey, generated); } catch {}
     return generated;
   };
   const clearStableSubmissionBookingId = () => {
     submissionBookingIdRef.current = null;
-    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY + '_submission_id'); } catch { /* ignore */ }
+    try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY+'_submission_id'); } catch {}
   };
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
