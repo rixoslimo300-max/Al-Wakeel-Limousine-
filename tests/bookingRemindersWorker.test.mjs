@@ -126,3 +126,33 @@ test('server geocoding does not trust a canonical city or airport label when coo
   assert.match(worker, /return \{ label: clean, city, pricingLocation: "" \}/);
   assert.match(worker, /const expectedCity = canonicalCities\[canonical\]/);
 });
+
+test('server booking schedule enforces the 2-hour standard notice at the exact boundary', async () => {
+  const { parseCairoLocal, validateServerBookingSchedule } = await import('../workers/booking-reminders/worker.js');
+  const now = parseCairoLocal('2026-12-20T08:00');
+  const record = { pickupLocation: 'سموحة', dropoffLocation: 'سيدي جابر', pickupDateTime: '2026-12-20T10:00' };
+  assert.deepEqual(validateServerBookingSchedule(record, now), { valid: true, reason: null });
+  assert.equal(validateServerBookingSchedule({ ...record, pickupDateTime: '2026-12-20T09:59' }, now).reason, 'booking_notice_too_short');
+});
+
+test('server booking schedule enforces 4-hour airport notice and rejects invalid calendar dates', async () => {
+  const { parseCairoLocal, validateServerBookingSchedule } = await import('../workers/booking-reminders/worker.js');
+  const now = parseCairoLocal('2026-12-20T08:00');
+  const record = { pickupLocation: 'سموحة', dropoffLocation: 'مطار برج العرب الدولي', pickupDateTime: '2026-12-20T12:00' };
+  assert.deepEqual(validateServerBookingSchedule(record, now), { valid: true, reason: null });
+  assert.equal(validateServerBookingSchedule({ ...record, pickupDateTime: '2026-12-20T11:59' }, now).reason, 'airport_booking_notice_too_short');
+  assert.equal(validateServerBookingSchedule({ ...record, pickupDateTime: '2026-02-31T12:00' }, now).reason, 'invalid_pickup_datetime');
+});
+
+test('server booking schedule enforces the 2-hour return gap and return-leg notice', async () => {
+  const { parseCairoLocal, validateServerBookingSchedule } = await import('../workers/booking-reminders/worker.js');
+  const now = parseCairoLocal('2026-12-20T06:00');
+  const record = {
+    pickupLocation: 'سموحة', dropoffLocation: 'مطار برج العرب الدولي',
+    pickupDateTime: '2026-12-20T10:00', hasReturnTrip: true,
+    returnPickupLocation: 'مطار برج العرب الدولي', returnDropoffLocation: 'سموحة',
+    returnPickupDateTime: '2026-12-20T12:00',
+  };
+  assert.deepEqual(validateServerBookingSchedule(record, now), { valid: true, reason: null });
+  assert.equal(validateServerBookingSchedule({ ...record, returnPickupDateTime: '2026-12-20T11:59' }, now).reason, 'return_departure_gap_too_short');
+});
