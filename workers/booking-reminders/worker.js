@@ -880,7 +880,8 @@ export function normalizeGeocodedCity(properties) {
     "fleming", "فلمنج", "ras el tin", "راس التين", "wabour el meyah",
     "wabour al meyah", "وابور المياه", "وابور المياة", "وابور المياة"
   ].map(normalize);
-  if (alexandriaDistricts.some(alias => allStructured.includes(alias))) return "الإسكندرية";
+  const normalizedLocalities = structured.map(normalize);
+  if (alexandriaDistricts.some(alias => normalizedLocalities.includes(alias))) return "الإسكندرية";
 
   return city || adminArea;
 }
@@ -900,13 +901,13 @@ async function resolveTrustedBookingLocation(location, coordinates) {
     coordinates.latitude !== undefined || coordinates.longitude !== undefined
   );
   if (!hasCoordinateInput && expectedCity) {
-    return { label: clean, city: expectedCity, pricingLocation: clean };
+    return { label: clean, city: expectedCity, placeType: canonical.endsWith("-airport") ? "airport" : "city", pricingEndpoint: clean, pricingLocation: clean };
   }
   const latitude = Number(coordinates?.latitude);
   const longitude = Number(coordinates?.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
       latitude < 21.5 || latitude > 31.9 || longitude < 24.5 || longitude > 37.5) {
-    return { label: clean, city: "", pricingLocation: "" };
+    return { label: clean, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
   }
   const url = new URL("https://photon.komoot.io/reverse");
   url.searchParams.set("lat", String(latitude));
@@ -923,7 +924,7 @@ async function resolveTrustedBookingLocation(location, coordinates) {
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
     const city = normalizeGeocodedCity(feature?.properties);
-    if (!city) return { label: clean, city: "", pricingLocation: "" };
+    if (!city) return { label: clean, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
     // A selected airport POI may reverse-geocode to New Borg El Arab rather than
     // the airport name. Canonicalize only when both selected label and verified
     // reverse-geocoded city independently support Borg El Arab airport.
@@ -931,17 +932,17 @@ async function resolveTrustedBookingLocation(location, coordinates) {
       /(?:برج\s*العرب|borg\s*el\s*arab)/i.test(clean);
     const borgElArabCity = /^(?:برج العرب|borg el arab|new borg el arab|برج العرب الجديدة)$/i.test(city);
     if (airportLabel && borgElArabCity) {
-      return { label: clean, city: "برج العرب", pricingLocation: "مطار برج العرب الدولي" };
+      return { label: clean, city: "برج العرب", placeType: "airport", pricingEndpoint: "مطار برج العرب الدولي", pricingLocation: "مطار برج العرب الدولي" };
     }
     if (expectedCity) {
       // When a canonical airport/city label is paired with coordinates,
       // the server verifies the coordinates resolve to that same Egyptian city.
       if (normalizeServerLocation(city) !== normalizeServerLocation(expectedCity)) {
-        return { label: clean, city, pricingLocation: "" };
+        return { label: clean, city, placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" };
       }
-      return { label: clean, city, pricingLocation: clean };
+      return { label: clean, city, placeType: canonical.endsWith("-airport") ? "airport" : "city", pricingEndpoint: clean, pricingLocation: clean };
     }
-    return { label: clean, city, pricingLocation: city };
+    return { label: clean, city, placeType: "city", pricingEndpoint: city, pricingLocation: city };
   } catch {
     return { label: clean, city: "", pricingLocation: "" };
   } finally {
@@ -1056,16 +1057,16 @@ async function submitServerAuthoritativeBooking(request, env) {
       trustedPricing = calculateServerTransferPricing({
         pickupLocation: record.pickupLocation,
         dropoffLocation: record.dropoffLocation,
-        resolvedPickupCity: pickup.pricingLocation,
-        resolvedDropoffCity: dropoff.pricingLocation,
+        resolvedPickupEndpoint: pickup.pricingEndpoint || pickup.pricingLocation,
+        resolvedDropoffEndpoint: dropoff.pricingEndpoint || dropoff.pricingLocation,
         passengersCount: Number(record.passengersCount),
         luggageCount: Number(record.luggageCount),
         serviceCategory: record.serviceCategory || null,
         hasReturnTrip: record.hasReturnTrip === true,
         returnPickupLocation: record.returnPickupLocation,
         returnDropoffLocation: record.returnDropoffLocation,
-        resolvedReturnPickupCity: returnPickup?.pricingLocation || "",
-        resolvedReturnDropoffCity: returnDropoff?.pricingLocation || "",
+        resolvedReturnPickupEndpoint: returnPickup?.pricingEndpoint || returnPickup?.pricingLocation || "",
+        resolvedReturnDropoffEndpoint: returnDropoff?.pricingEndpoint || returnDropoff?.pricingLocation || "",
         returnUseDifferentCategory: record.returnServiceCategory && record.returnServiceCategory !== record.serviceCategory,
         returnServiceCategory: record.returnServiceCategory || null,
         additionalStops: Array.isArray(payload.additionalStops) ? payload.additionalStops : [],
@@ -1158,7 +1159,11 @@ async function submitServerAuthoritativeBooking(request, env) {
       ...(record.actualArrivalTime ? { actualArrivalTime: String(record.actualArrivalTime).slice(0, 10) } : {}),
     };
     if (trustedLocations.pickup?.city) authoritativeRecord.pickupCity = trustedLocations.pickup.city;
+    if (trustedLocations.pickup?.placeType) authoritativeRecord.pickupPlaceType = trustedLocations.pickup.placeType;
+    if (trustedLocations.pickup?.pricingEndpoint) authoritativeRecord.pickupPricingEndpoint = trustedLocations.pickup.pricingEndpoint;
     if (trustedLocations.dropoff?.city) authoritativeRecord.dropoffCity = trustedLocations.dropoff.city;
+    if (trustedLocations.dropoff?.placeType) authoritativeRecord.dropoffPlaceType = trustedLocations.dropoff.placeType;
+    if (trustedLocations.dropoff?.pricingEndpoint) authoritativeRecord.dropoffPricingEndpoint = trustedLocations.dropoff.pricingEndpoint;
     if (record.hasReturnTrip === true) {
       const returnCategory = categoryMeta[trustedPricing.returnServiceCategory];
       authoritativeRecord.returnPickupLocation = String(record.returnPickupLocation).trim();
@@ -1172,7 +1177,11 @@ async function submitServerAuthoritativeBooking(request, env) {
         authoritativeRecord.returnServiceCategoryLabel = returnCategory.label;
       }
       if (trustedLocations.returnPickup?.city) authoritativeRecord.returnPickupCity = trustedLocations.returnPickup.city;
+      if (trustedLocations.returnPickup?.placeType) authoritativeRecord.returnPickupPlaceType = trustedLocations.returnPickup.placeType;
+      if (trustedLocations.returnPickup?.pricingEndpoint) authoritativeRecord.returnPickupPricingEndpoint = trustedLocations.returnPickup.pricingEndpoint;
       if (trustedLocations.returnDropoff?.city) authoritativeRecord.returnDropoffCity = trustedLocations.returnDropoff.city;
+      if (trustedLocations.returnDropoff?.placeType) authoritativeRecord.returnDropoffPlaceType = trustedLocations.returnDropoff.placeType;
+      if (trustedLocations.returnDropoff?.pricingEndpoint) authoritativeRecord.returnDropoffPricingEndpoint = trustedLocations.returnDropoff.pricingEndpoint;
       if (record.returnAirline) authoritativeRecord.returnAirline = String(record.returnAirline).slice(0, 120);
       if (record.returnFlightNumber) authoritativeRecord.returnFlightNumber = String(record.returnFlightNumber).slice(0, 40);
       if (record.returnActualArrivalTime) authoritativeRecord.returnActualArrivalTime = String(record.returnActualArrivalTime).slice(0, 10);
