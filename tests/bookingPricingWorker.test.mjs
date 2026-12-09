@@ -33,12 +33,40 @@ const rules = [
     isActive: true,
     bidirectional: true,
   },
+  {
+    id: "alex-sphinx-live",
+    origin: "الإسكندرية",
+    destination: "مطار سفنكس الدولي",
+    sedanPrice: 1850,
+    suvPrice: 2200,
+    miniVanPrice: null,
+    miniVanPremiumPrice: null,
+    vanPrice: null,
+    isActive: true,
+    bidirectional: true,
+  },
 ];
 
 test("server pricing normalizes the approved Egyptian city and airport aliases", () => {
   assert.equal(normalizeServerLocation("الاسكندرية"), "alexandria");
   assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
   assert.equal(normalizeServerLocation("  الإسكندرية   "), "alexandria");
+});
+
+test("server resolves the full geocoded Alexandria address and prices the Sphinx Premium trip", () => {
+  const address = "باب شرق و وابور المياه — Bab Sharq And Wabour Al Meyah, الإسكندرية, مصر";
+  assert.equal(normalizeServerLocation(address), "alexandria");
+  const result = calculateServerTransferPricing({
+    pickupLocation: address,
+    dropoffLocation: "مطار سفنكس الدولي",
+    passengersCount: 2,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPriceEgp, 2200);
+  assert.equal(result.totalPriceEgp, 2200);
+  assert.equal(result.outboundPricingType, "fixed");
 });
 
 test("server capacity allocation preserves the approved passenger and luggage matrix", () => {

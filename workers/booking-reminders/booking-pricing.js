@@ -20,6 +20,11 @@ export function normalizeServerLocation(value) {
   for (const entry of LOCATION_ALIASES) {
     if (entry.values.some((candidate) => candidate.toLowerCase() === cleaned)) return entry.key;
   }
+  // Mirror the client rule: only trust Alexandria when it is an explicit
+  // delimited component of the selected geocoded address.
+  if (/(?:^|[,،—–-]\s*)(?:الإسكندرية|الاسكندرية|اسكندرية|إسكندرية|alexandria|alex)(?:\s*[,،—–-]|$)/i.test(cleaned)) {
+    return "alexandria";
+  }
   return cleaned;
 }
 
