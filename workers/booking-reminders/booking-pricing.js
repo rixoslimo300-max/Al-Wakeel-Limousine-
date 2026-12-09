@@ -8,7 +8,7 @@ const OFFICIAL_ROUTE_PRICING = [
 
 const LOCATION_ALIASES = [
   { key: "alexandria", values: ["الإسكندرية", "الاسكندرية", "اسكندرية", "إسكندرية", "alexandria", "alex"] },
-  { key: "borg-el-arab-airport", values: ["مطار برج العرب الدولي", "مطار برج العرب", "برج العرب", "borg el arab airport", "borg el arab international airport", "hbe"] },
+  { key: "borg-el-arab-airport", values: ["مطار برج العرب الدولي", "مطار برج العرب", "borg el arab airport", "borg el arab international airport", "hbe"] },
   { key: "cairo-airport", values: ["مطار القاهرة الدولي", "مطار القاهرة", "cairo international airport", "cairo airport", "cai"] },
   { key: "sphinx-airport", values: ["مطار سفنكس الدولي", "مطار سفنكس", "سفنكس", "sphinx international airport", "sphinx airport", "spx"] },
   { key: "el-alamein-airport", values: ["مطار العلمين الدولي", "مطار العلمين", "العلمين الدولي", "مطار العلمين الدولي (dbb)", "العلمين الدولي dbb", "alamein dbb", "el alamein international airport", "al alamein international airport", "el alamein airport", "alamein airport", "dbb", "heal"] },
@@ -96,8 +96,8 @@ export function calculateServerTransferPricing(input, pricingRules) {
     throw new Error("فئة الخدمة لا تتوافق مع عدد الركاب والحقائب.");
   }
   const outbound = quoteLeg({
-    origin: input.resolvedPickupEndpoint || input.resolvedPickupCity || input.pickupLocation,
-    destination: input.resolvedDropoffEndpoint || input.resolvedDropoffCity || input.dropoffLocation,
+    origin: input.requireResolvedEndpoints ? (input.resolvedPickupEndpoint || "") : (input.resolvedPickupEndpoint || input.resolvedPickupCity || input.pickupLocation),
+    destination: input.requireResolvedEndpoints ? (input.resolvedDropoffEndpoint || "") : (input.resolvedDropoffEndpoint || input.resolvedDropoffCity || input.dropoffLocation),
     passengersCount, luggageCount, category: outboundAllocation.effectiveCategory,
     pricingRules, additionalStops: Array.isArray(input.additionalStops) ? input.additionalStops : [],
   });
@@ -110,8 +110,8 @@ export function calculateServerTransferPricing(input, pricingRules) {
       throw new Error("فئة خدمة العودة لا تتوافق مع عدد الركاب والحقائب.");
     }
     returning = quoteLeg({
-      origin: input.resolvedReturnPickupEndpoint || input.resolvedReturnPickupCity || input.returnPickupLocation,
-      destination: input.resolvedReturnDropoffEndpoint || input.resolvedReturnDropoffCity || input.returnDropoffLocation,
+      origin: input.requireResolvedEndpoints ? (input.resolvedReturnPickupEndpoint || "") : (input.resolvedReturnPickupEndpoint || input.resolvedReturnPickupCity || input.returnPickupLocation),
+      destination: input.requireResolvedEndpoints ? (input.resolvedReturnDropoffEndpoint || "") : (input.resolvedReturnDropoffEndpoint || input.resolvedReturnDropoffCity || input.returnDropoffLocation),
       passengersCount, luggageCount, category: returnAllocation.effectiveCategory,
       pricingRules, additionalStops: [],
     });

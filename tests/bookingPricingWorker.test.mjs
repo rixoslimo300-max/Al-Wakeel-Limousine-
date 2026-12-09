@@ -291,3 +291,50 @@ test("canonical endpoint fields are honored for return legs as well", () => {
   assert.equal(result.returnPriceEgp, 850);
   assert.equal(result.totalPriceEgp, 1700);
 });
+
+
+test("server authoritative mode never falls back to raw canonical text for a missing verified endpoint", () => {
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    resolvedPickupEndpoint: "",
+    resolvedDropoffEndpoint: "",
+  }, rules);
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.totalPriceEgp, null);
+  assert.equal(result.outboundQuoteReason, "missing_route");
+  assert.equal(result.pricingType, "quote_required");
+});
+
+test("server authoritative mode uses only independently resolved endpoints on both trip legs", () => {
+  const outboundOnly = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    passengersCount: 2,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    resolvedPickupEndpoint: "الإسكندرية",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    hasReturnTrip: true,
+    returnPickupLocation: "مطار برج العرب الدولي",
+    returnDropoffLocation: "الإسكندرية",
+    resolvedReturnPickupEndpoint: "",
+    resolvedReturnDropoffEndpoint: "",
+  }, rules);
+  assert.equal(outboundOnly.outboundPriceEgp, 850);
+  assert.equal(outboundOnly.returnPriceEgp, null);
+  assert.equal(outboundOnly.totalPriceEgp, null);
+  assert.equal(outboundOnly.returnPricingType, "quote_required");
+});
+
+
+test("Borg El Arab city is not normalized as Borg El Arab International Airport", () => {
+  assert.equal(normalizeServerLocation("برج العرب"), "برج العرب");
+  assert.notEqual(normalizeServerLocation("برج العرب"), "borg-el-arab-airport");
+  assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
+});
