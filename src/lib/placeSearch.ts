@@ -132,7 +132,12 @@ export async function searchPlaces(
 
   const lang = options.lang === 'en' ? 'en' : 'ar';
   const city = String(options.city ?? '').trim();
-  const cacheKey = `${lang}:${normalizePlaceText(city)}:${normalizePlaceText(cleanQuery)}`;
+  const normalizedCity = normalizePlaceText(city);
+  // Preserve the pre-context cache key for ordinary searches so the rollout
+  // continues to reuse existing IndexedDB entries instead of cold-starting them.
+  const cacheKey = normalizedCity
+    ? `${lang}:${normalizedCity}:${normalizePlaceText(cleanQuery)}`
+    : `${lang}:${normalizePlaceText(cleanQuery)}`;
   const cached = resultCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     // Refresh insertion order so the bounded Map behaves as an LRU.
