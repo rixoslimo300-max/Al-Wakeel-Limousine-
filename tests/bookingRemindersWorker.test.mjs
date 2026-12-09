@@ -2,9 +2,52 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, checkBookingRateLimit, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test('booking rate limiter keys unauthenticated traffic by Cloudflare client IP and fails closed without a binding', async () => {
+  let received;
+  const request = new Request('https://worker.example/api/bookings', { headers: { 'CF-Connecting-IP': '203.0.113.10' } });
+  const allowed = await checkBookingRateLimit(request, {
+    BOOKING_IP_LIMITER: { limit: async (input) => { received = input; return { success: true }; } },
+  });
+  assert.equal(allowed.allowed, true);
+  assert.deepEqual(received, { key: 'ip:203.0.113.10' });
+
+  const unavailable = await checkBookingRateLimit(request, {});
+  assert.equal(unavailable.allowed, false);
+  assert.equal(unavailable.response.status, 503);
+});
+
+test('booking rate limiter returns 429 with retry guidance when a bucket is exhausted', async () => {
+  const request = new Request('https://worker.example/api/bookings', { headers: { 'CF-Connecting-IP': '203.0.113.11' } });
+  const blocked = await checkBookingRateLimit(request, {
+    BOOKING_IP_LIMITER: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.response.status, 429);
+  assert.equal(blocked.response.headers.get('retry-after'), '60');
+});
+
+test('authenticated booking rate limiter keys by verified UID rather than shared IP', async () => {
+  let received;
+  const request = new Request('https://worker.example/api/bookings', { headers: { 'CF-Connecting-IP': '203.0.113.12' } });
+  const allowed = await checkBookingRateLimit(request, {
+    BOOKING_USER_LIMITER: { limit: async (input) => { received = input; return { success: true }; } },
+  }, 'verified-user-123');
+  assert.equal(allowed.allowed, true);
+  assert.deepEqual(received, { key: 'uid:verified-user-123' });
+});
+
+test('booking rate limiter fails closed when Cloudflare client IP is absent', async () => {
+  const request = new Request('https://worker.example/api/bookings');
+  const result = await checkBookingRateLimit(request, {
+    BOOKING_IP_LIMITER: { limit: async () => ({ success: true }) },
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.response.status, 503);
+});
 test('reverse geocoder resolves Alexandria governorate when the locality is Bab Sharq', () => {
   assert.equal(normalizeGeocodedCity({
     country: 'Egypt',
