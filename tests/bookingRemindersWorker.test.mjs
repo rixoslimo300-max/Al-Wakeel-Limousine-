@@ -135,12 +135,13 @@ test('server booking records are constructed from a field whitelist, not spread 
 });
 
 
-test('server geocoding does not trust a canonical city or airport label when coordinates are supplied', () => {
+test('server geocoding requires coordinates and exact reverse-geocoded airport POI identity', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /const hasCoordinateInput = coordinates &&/);
-  assert.match(worker, /normalizeServerLocation\(city\) !== normalizeServerLocation\(expectedCity\)/);
-  assert.match(worker, /return \{ label: clean, city, placeType: "unresolved", pricingEndpoint: "", pricingLocation: "" \}/);
-  assert.match(worker, /const expectedCity = canonicalCities\[canonical\]/);
+  assert.match(worker, /coordinates_required/);
+  assert.match(worker, /verifiedAirportFromReverseFeature/);
+  assert.match(worker, /osm_key/);
+  assert.match(worker, /airport_identity_not_verified/);
+  assert.match(worker, /requireResolvedEndpoints: true/);
 });
 
 test('server booking schedule enforces the 2-hour standard notice at the exact boundary', async () => {
@@ -188,11 +189,12 @@ test('reverse geocoder recognizes New Borg El Arab as the operational Borg El Ar
   assert.equal(normalizeGeocodedCity({ country: 'Egypt', city: 'برج العرب الجديدة', state: 'محافظة الإسكندرية' }), 'برج العرب');
 });
 
-test('verified Borg El Arab airport normalization requires both an airport POI label and geocoded Borg El Arab city', () => {
+test('verified airport endpoint requires an exact known airport name and aeroway classification', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /airportLabel/);
-  assert.match(worker, /borgElArabCity/);
-  assert.match(worker, /pricingLocation: "مطار برج العرب الدولي"/);
+  assert.match(worker, /Borg El Arab International Airport/);
+  assert.match(worker, /osmKey === "aeroway"/);
+  assert.match(worker, /verified_airport_poi/);
+  assert.match(worker, /label_coordinate_identity_conflict/);
 });
 
 
