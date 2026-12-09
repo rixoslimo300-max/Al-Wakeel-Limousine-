@@ -1067,7 +1067,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     else if (dailyUsageDate.trim() < today) nextErr.dailyUsageDate = 'تاريخ الاستخدام لا يمكن أن يكون في الماضي.';
     if (!dailyStartTime.trim()) nextErr.dailyStartTime = 'حدد وقت البدء.';
     if (!dailyName.trim()) nextErr.dailyName = 'أدخل الاسم بالكامل.';
-    if (!dailyPhone.trim() || dailyPhone.replace(/\D/g, '').length < 7) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
+    else if (dailyName.trim().length > 120) nextErr.dailyName = 'الاسم يجب ألا يتجاوز 120 حرفًا.';
+    if (!isValidPhoneInput(dailyPhone)) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
     if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
     setDailyErrors({});
     submissionLockRef.current = true;
