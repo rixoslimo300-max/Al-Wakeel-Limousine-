@@ -6,6 +6,21 @@ workers_dev = true
 [triggers]
 crons = ["* * * * *"]
 
+# Account-unique namespaces: per-IP burst guard and per-authenticated-user booking guard.
+[[ratelimits]]
+name = "BOOKING_IP_LIMITER"
+namespace_id = "9182736401"
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[[ratelimits]]
+name = "BOOKING_USER_LIMITER"
+namespace_id = "9182736402"
+  [ratelimits.simple]
+  limit = 8
+  period = 60
+
 # Runtime Firebase configuration and secret bindings are managed in the
 # production Worker environment. Deployment uses Wrangler --keep-vars so
 # dashboard-managed values are not replaced by stale repository literals.
