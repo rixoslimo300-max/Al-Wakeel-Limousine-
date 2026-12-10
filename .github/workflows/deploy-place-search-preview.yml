@@ -64,7 +64,21 @@ jobs:
           else
             echo "No optional provider secrets supplied; public Photon fallback remains available."
           fi
-      - name: Verify preview Worker health
+      - name: Verify Pages Preview reaches the isolated Worker through Service Binding
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error https://al-wakeel-place-search-preview.rixos-limo300.workers.dev/health
+          endpoint="https://infra-pages-place-search-ser.al-wakeel-limousine.pages.dev/api/places/search"
+          for attempt in $(seq 1 18); do
+            status=$(curl --silent --show-error --output /tmp/place-search-preview-response.json --write-out "%{http_code}" \
+              --request POST "$endpoint" \
+              --header "content-type: application/json" \
+              --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}' || true)
+            if [ "$status" = "200" ] && jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array")' /tmp/place-search-preview-response.json >/dev/null; then
+              cat /tmp/place-search-preview-response.json
+              exit 0
+            fi
+            echo "Preview attempt $attempt returned HTTP $status"
+            cat /tmp/place-search-preview-response.json || true
+            sleep 10
+          done
+          exit 1
