@@ -31,6 +31,18 @@ test('resolves Alexandria districts from governorate evidence, including Smouha'
   );
 });
 
+test('resolves Kafr Abdo Roushdy as Alexandria from Egyptian geocoder evidence', () => {
+  assert.equal(
+    inferEgyptianCityLabel({
+      city: 'Roushdy',
+      state: '',
+      address: 'كفر عبده رشدي، الإسكندرية، مصر',
+      country: 'Egypt',
+    }),
+    'الإسكندرية'
+  );
+});
+
 test('resolves Tahrir Square from Cairo geocoder locality evidence', () => {
   assert.equal(
     inferEgyptianCityLabel({ city: 'Cairo', state: 'Cairo Governorate', address: 'Tahrir Square, Cairo, Egypt' }),

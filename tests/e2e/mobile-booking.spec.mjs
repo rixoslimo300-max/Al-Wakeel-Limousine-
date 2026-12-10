@@ -52,6 +52,45 @@ test.use({
   hasTouch: true,
 });
 
+
+test('selecting airport pickup immediately changes the default route to airport -> customer', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const pickup = page.locator('#bk-pickup');
+  const dropoff = page.locator('#bk-dropoff');
+  await expect(pickup).toHaveValue('الإسكندرية');
+  await expect(dropoff).toHaveValue('مطار برج العرب الدولي');
+
+  await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
+
+  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
+  await expect(dropoff).toHaveValue('الإسكندرية');
+});
+
+test('restored airport-pickup draft normalizes the route to airport -> customer', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem('alwakeel_booking_draft_v4', JSON.stringify({
+      formData: {
+        tripType: 'استقبال من المطار',
+        pickupLocation: 'الإسكندرية',
+        dropoffLocation: 'مطار برج العرب الدولي',
+        pickupCity: 'الإسكندرية',
+        dropoffCity: 'برج العرب',
+      },
+      step: 1,
+      expiresAt: Date.now() + 60 * 60 * 1000,
+    }));
+  });
+
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#bk-pickup')).toHaveValue('مطار برج العرب الدولي');
+  await expect(page.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
+});
+
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
