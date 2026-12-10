@@ -414,3 +414,35 @@ test("airport coordinate fallback refuses points outside the configured airport 
   assert.equal(resolved.resolutionStatus, "airport_identity_not_verified");
   assert.equal(resolved.pricingEndpoint, "");
 });
+
+
+test("official airport fare remains available when Firestore contains only partial custom route rules", () => {
+  const partialRules = [{
+    id: "custom-route-only", origin: "الإسكندرية", destination: "الساحل الشمالي",
+    sedanPrice: 2400, isActive: true, bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية", resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي", resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 1, luggageCount: 1, serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true, hasReturnTrip: false,
+  }, partialRules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.totalPriceEgp, 850);
+  assert.equal(result.requiresPriceReview, false);
+});
+
+test("explicitly configured inactive route suppresses its built-in fallback", () => {
+  const inactiveOverride = [{
+    id: "disabled-alex-borg", origin: "الإسكندرية", destination: "مطار برج العرب الدولي",
+    sedanPrice: 850, isActive: false, bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية", resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي", resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 1, luggageCount: 1, serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true, hasReturnTrip: false,
+  }, inactiveOverride);
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.outboundQuoteReason, "unlisted_route");
+});
