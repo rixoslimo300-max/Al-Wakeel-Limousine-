@@ -340,3 +340,21 @@ test('ordinary city endpoint is not trusted without explicit Egypt country evide
   assert.equal(resolved.resolutionStatus, 'country_not_verified_as_egypt');
  }
 });
+
+
+test('booking API rejects absent, null, and untrusted browser origins before rate limiting', async () => {
+  const { checkBookingRateLimit } = await import('../workers/booking-reminders/worker.js');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /return BOOKING_CORS_ORIGINS\.has\(origin\)/);
+  assert.doesNotMatch(worker, /return !origin \|\| BOOKING_CORS_ORIGINS/);
+  const request = new Request('https://worker.example/api/bookings', { headers: { 'CF-Connecting-IP': '203.0.113.9' } });
+  const unavailable = await checkBookingRateLimit(request, {});
+  assert.equal(unavailable.allowed, false);
+  assert.equal(unavailable.response.status, 503);
+});
+
+test('booking API preflight is checked against explicit trusted origins', async () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /if \(request\.method === "OPTIONS"\) \{\s*if \(!bookingOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
+  assert.match(worker, /if \(!bookingOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
+});
