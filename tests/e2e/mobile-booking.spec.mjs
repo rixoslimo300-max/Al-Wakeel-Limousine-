@@ -52,6 +52,21 @@ test.use({
   hasTouch: true,
 });
 
+test('booking dialog stays mounted while the customer types an address', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  const pickup = page.locator('#bk-pickup');
+
+  await expect(dialog).toBeVisible();
+  await pickup.fill('كفر عبده رشدي');
+  await expect(pickup).toHaveValue('كفر عبده رشدي');
+  await page.waitForTimeout(700);
+
+  await expect(dialog).toBeVisible();
+  await expect(pickup).toHaveValue('كفر عبده رشدي');
+  await expect(page).toHaveURL(/\/book\/?$/);
+});
+
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
