@@ -3,7 +3,7 @@ import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDel
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -352,6 +352,12 @@ test('booking API rejects absent, null, and untrusted browser origins before rat
   const unavailable = await checkBookingRateLimit(request, {});
   assert.equal(unavailable.allowed, false);
   assert.equal(unavailable.response.status, 503);
+});
+
+test('booking API explicitly trusts the current production Pages origin and rejects unrelated origins', () => {
+  assert.equal(bookingOriginAllowed('https://wakeel-limousine.pages.dev'), true);
+  assert.equal(bookingOriginAllowed('https://preview.al-wakeel-limousine.pages.dev'), true);
+  assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
 });
 
 test('booking API preflight is checked against explicit trusted origins', async () => {
