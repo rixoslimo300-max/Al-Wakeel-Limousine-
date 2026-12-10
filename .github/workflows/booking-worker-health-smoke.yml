@@ -81,6 +81,8 @@ jobs:
             mode:"transfer",
             record:{
               customerId:$uid,
+              privacyConsentAccepted:true,
+              privacyConsentVersion:"booking-consent-v1",
               customerName:"Worker Smoke Test",
               customerPhone:"+201000000000",
               pickupLocation:"الإسكندرية",
