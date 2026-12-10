@@ -368,3 +368,49 @@ test("Borg El Arab city is not normalized as Borg El Arab International Airport"
   assert.notEqual(normalizeServerLocation("برج العرب"), "borg-el-arab-airport");
   assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
 });
+
+
+test("trusted airport resolver accepts HBE coordinates when reverse geocoder returns a nearby Egyptian locality", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "مطار برج العرب الدولي",
+    { latitude: 30.9179, longitude: 29.6962 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Borg El Arab", state: "Alexandria Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "verified_airport_coordinates");
+  assert.equal(resolved.pricingEndpoint, "مطار برج العرب الدولي");
+
+  const pricing = calculateServerTransferPricing({
+    pickupLocation: "الهلال الأحمر المصري - فرع الإسكندرية - باكوس، شارع عبد الرحمن الرافعى",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: resolved.pricingEndpoint,
+    passengersCount: 1,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(pricing.outboundPriceEgp, 850);
+  assert.equal(pricing.totalPriceEgp, 850);
+  assert.equal(pricing.requiresPriceReview, false);
+});
+
+test("airport coordinate fallback refuses points outside the configured airport radius", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "مطار برج العرب الدولي",
+    { latitude: 30.95, longitude: 29.8 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Borg El Arab", state: "Alexandria Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "airport_identity_not_verified");
+  assert.equal(resolved.pricingEndpoint, "");
+});

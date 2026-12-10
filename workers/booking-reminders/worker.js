@@ -914,10 +914,20 @@ export function normalizeGeocodedCity(properties) {
   return city || adminArea;
 }
 const VERIFIED_AIRPORTS = [
-  { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
+  // Airport reference coordinates are a bounded identity check when reverse geocoding
+  // returns a nearby locality instead of the airport POI.
+  { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", latitude: 30.91806, longitude: 29.69583, identityRadiusMeters: 3000, names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
   { key: "cairo-airport", endpoint: "مطار القاهرة الدولي", city: "القاهرة", names: ["Cairo International Airport", "Cairo Airport", "مطار القاهرة الدولي", "مطار القاهرة"] },
   { key: "sphinx-airport", endpoint: "مطار سفنكس الدولي", city: "الجيزة", names: ["Sphinx International Airport", "Sphinx Airport", "مطار سفنكس الدولي", "مطار سفنكس"] },
 ];
+
+function distanceMetersBetweenCoordinates(lat1, lon1, lat2, lon2) {
+  const radians = value => value * Math.PI / 180;
+  const dLat = radians(lat2 - lat1), dLon = radians(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 function normalizeLocationEvidence(value) {
   return String(value || "").normalize("NFKC").toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
@@ -977,11 +987,21 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     }
     const airport = verifiedAirportFromReverseFeature(properties);
     if (labelLooksLikeAirport) {
-      if (!expectedAirport || !airport || airport.key !== expectedAirport.key) {
+      if (!expectedAirport) return unresolvedBookingLocation(clean, "airport_identity_not_verified");
+      const exactAirportPoi = Boolean(airport && airport.key === expectedAirport.key);
+      const conflictingKnownAirport = Boolean(airport && airport.key !== expectedAirport.key);
+      const withinTrustedAirportRadius = Number.isFinite(expectedAirport.latitude) &&
+        Number.isFinite(expectedAirport.longitude) &&
+        Number.isFinite(expectedAirport.identityRadiusMeters) &&
+        distanceMetersBetweenCoordinates(latitude, longitude, expectedAirport.latitude, expectedAirport.longitude) <= expectedAirport.identityRadiusMeters;
+      // A valid terminal/parking pin can reverse-geocode to a nearby Egyptian locality,
+      // not an aeroway POI. Coordinate fallback is permitted only without a conflicting
+      // positively identified airport; explicit contradictory POI evidence always wins.
+      if (!exactAirportPoi && (conflictingKnownAirport || !withinTrustedAirportRadius)) {
         return unresolvedBookingLocation(clean, "airport_identity_not_verified");
       }
-      return { label: clean, city: airport.city, placeType: "airport", pricingEndpoint: airport.endpoint,
-        pricingLocation: airport.endpoint, resolutionStatus: "verified_airport_poi" };
+      return { label: clean, city: expectedAirport.city, placeType: "airport", pricingEndpoint: expectedAirport.endpoint,
+        pricingLocation: expectedAirport.endpoint, resolutionStatus: exactAirportPoi ? "verified_airport_poi" : "verified_airport_coordinates" };
     }
     if (airport) return unresolvedBookingLocation(clean, "label_coordinate_identity_conflict");
     const city = normalizeGeocodedCity(properties);
