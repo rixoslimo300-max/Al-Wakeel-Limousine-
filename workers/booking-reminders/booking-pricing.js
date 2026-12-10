@@ -78,8 +78,7 @@ function quoteLeg({ origin, destination, passengersCount, luggageCount, category
     const fallbackOrigin = normalizeServerLocation(fallback.origin);
     const fallbackDestination = normalizeServerLocation(fallback.destination);
     return (configuredOrigin === fallbackOrigin && configuredDestination === fallbackDestination) ||
-      (fallback.bidirectional === true && rule.bidirectional === true &&
-        configuredOrigin === fallbackDestination && configuredDestination === fallbackOrigin);
+      (configuredOrigin === fallbackDestination && configuredDestination === fallbackOrigin);
   });
   const effectiveRules = [...structured, ...OFFICIAL_ROUTE_PRICING.filter((rule) => !hasConfiguredRoute(rule))];
   const activeRules = effectiveRules.filter((rule) => rule.isActive !== false);
