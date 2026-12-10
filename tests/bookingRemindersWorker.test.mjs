@@ -124,6 +124,9 @@ test('production Worker removes only definitive UNREGISTERED tokens and requires
   assert.match(worker, /isPushDeliveryComplete\(result\)/);
   assert.match(worker, /isPushDeliveryComplete\(delivery\)/);
   assert.match(worker, /isPushDeliveryComplete\(pushResult\)/);
+  assert.match(worker, /pushNextAttemptAt/);
+  assert.match(worker, /nextPushAttemptAt>Date\.now\(\)/);
+  assert.match(worker, /Math\.min\(60,Math\.pow\(2,Math\.min\(attempts-1,6\)\)\)/);
   assert.match(worker, /response.status === 404 && isUnregisteredFcmTokenError\(responseBody\)/);
   assert.match(worker, /removeUnregisteredFcmToken\(env, token, target, uid\)/);
 });
