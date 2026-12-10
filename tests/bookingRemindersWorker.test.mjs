@@ -162,6 +162,15 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
 });
 
 
+test('booking Worker requires and persists versioned privacy consent evidence', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /if \(!hasValidBookingConsent\(record\)\) return jsonResponse\(\{ error: "booking_consent_required" \}/);
+  assert.match(worker, /privacyConsentAccepted: true/);
+  assert.match(worker, /privacyConsentVersion: BOOKING_CONSENT_VERSION/);
+  assert.match(worker, /privacyConsentRecordedAt: createdAt/);
+  assert.match(worker, /privacyConsentVersion: String\(record\.privacyConsentVersion \|\| ""\)/);
+});
+
 test('booking creation API authenticates Firebase users and never trusts client price fields', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /async function verifyFirebaseCustomerToken/);
