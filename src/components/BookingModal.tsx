@@ -2894,51 +2894,52 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Privacy & Booking Data Consent */}
-                  <div className="pt-1">
-                    <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
-                      <input
-                        id="bk-booking-consent"
-                        type="checkbox"
-                        checked={consentAccepted}
-                        onChange={(e) => {
-                          setConsentAccepted(e.target.checked);
-                          if (e.target.checked) setConsentError(null);
-                        }}
-                        className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
-                      />
-                      <span>
-                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
-                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
-                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
-                      </span>
-                    </label>
-                    {consentError && (
-                      <p role="alert" className="mt-1.5 text-xs text-red-300">
-                        {consentError}
-                      </p>
-                    )}
-                  </div>
+                  {/* Primary action area: consent stays visible with the submit button on mobile. */}
+                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                    <div className="rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3 py-2.5">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
+                        <input
+                          id="bk-booking-consent"
+                          type="checkbox"
+                          checked={consentAccepted}
+                          onChange={(e) => {
+                            setConsentAccepted(e.target.checked);
+                            if (e.target.checked) setConsentError(null);
+                          }}
+                          className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
+                        />
+                        <span>
+                          أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
+                          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
+                          و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
+                        </span>
+                      </label>
+                      {consentError && (
+                        <p role="alert" className="mt-1.5 text-xs text-red-300">
+                          {consentError}
+                        </p>
+                      )}
+                    </div>
 
-                  {/* Primary Submit CTA */}
-                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
-                    <button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                      <span>السابق</span>
-                    </button>
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setStep(2)}
+                        className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <ArrowRight className="w-4 h-4" />
+                        <span>السابق</span>
+                      </button>
 
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full sm:w-auto min-h-[50px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
-                    >
-                      <Send className="w-4 h-4 shrink-0" />
-                      <span>إرسال الحجز</span>
-                    </button>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full sm:w-auto min-h-[50px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
+                      >
+                        <Send className="w-4 h-4 shrink-0" />
+                        <span>إرسال الحجز</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
