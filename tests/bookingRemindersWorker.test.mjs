@@ -2,9 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, checkBookingRateLimit, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test('booking consent accepts only explicit acknowledgement of the currently versioned consent text', () => {
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: 'booking-consent-v1' }), true);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: false, privacyConsentVersion: 'booking-consent-v1' }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: 'booking-consent-v0' }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentVersion: 'booking-consent-v1' }), false);
+  assert.equal(hasValidBookingConsent(null), false);
+});
 
 test('booking rate limiter keys unauthenticated traffic by Cloudflare client IP and fails closed without a binding', async () => {
   let received;
