@@ -1056,8 +1056,11 @@ async function fingerprintBookingSubmission(payload, customerUid) {
 async function submitServerAuthoritativeBooking(request, env) {
   const origin = request.headers.get("Origin") || "";
   const cors = bookingCors(origin);
-  if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method === "OPTIONS") {
+    if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
+    return new Response(null, { status: 204, headers: cors });
+  }
+  if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 24000) return jsonResponse({ error: "request_too_large" }, 413, cors);
