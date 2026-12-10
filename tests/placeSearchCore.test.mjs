@@ -78,6 +78,14 @@ test('canonicalizes official and colloquial Egyptian district aliases into a sha
   assert.equal(arabic.keyMaterial, latin.keyMaterial);
 });
 
+test('preserves the Roushdy qualifier in Kafr Abdo Arabic and Latin search variants', () => {
+  const variants = getEgyptianPlaceSearchVariants('كفر عبده رشدي');
+  assert.ok(variants.length >= 2);
+  assert.ok(variants.every((variant) => variant.includes('رشدي') || variant.includes('roushdy') || variant.includes('rushdy')));
+  assert.ok(variants.every((variant) => variant.includes('alexandria')));
+  assert.equal(variants[0], 'kafr abdo roushdy alexandria');
+});
+
 test('expands Egyptian neighborhood searches to Arabic and Latin fallback variants', () => {
   const variants = getEgyptianPlaceSearchVariants('tahrir square cairo');
   assert.ok(variants.length >= 2 && variants.length <= 3);
