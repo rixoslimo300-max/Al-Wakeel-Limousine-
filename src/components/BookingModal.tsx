@@ -103,7 +103,7 @@ interface BookingModalProps {
 }
 
 const DRAFT_STORAGE_KEY = 'alwakeel_booking_draft_v4';
-const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id';
+const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id_' + BOOKING_CONSENT_VERSION;
 
 const QUICK_LOCATIONS = [
   'الإسكندرية',
