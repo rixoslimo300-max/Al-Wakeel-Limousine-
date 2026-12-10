@@ -1,5 +1,8 @@
 import { auth } from "./firebaseAuth";
 
+// Increment when the consent wording or linked policy snapshot changes.
+export const BOOKING_CONSENT_VERSION = "booking-consent-v1";
+
 const BOOKING_API_URL =
   (import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_BOOKING_API_URL ||
   "https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings";
@@ -49,7 +52,15 @@ export async function createServerAuthoritativeBooking(
         ? "بيانات الطلب تغيّرت بعد محاولة إرسال سابقة. عدّل أحد الحقول ثم أعد الإرسال."
         : response.status === 401
           ? "انتهت جلسة الحجز الآمنة. أعد المحاولة."
-          : "تعذر اعتماد سعر الحجز وتسجيله من الخادم. لم يتم إرسال الطلب.";
+          : payload?.error === "booking_consent_required"
+            ? "تعذر التحقق من موافقتك الحالية. حدّث الصفحة، وراجع سياسة الخصوصية، ثم أعد إرسال الطلب."
+            : payload?.error === "booking_rate_limited"
+              ? "تم تجاوز عدد محاولات الحجز في وقت قصير. انتظر دقيقة ثم أعد المحاولة."
+              : payload?.error === "booking_rate_limit_unavailable" || payload?.error === "client_identity_unavailable"
+                ? "خدمة الحجز غير متاحة مؤقتًا. حاول بعد قليل."
+                : payload?.error === "invalid_customer_or_trip_details"
+                  ? "راجع الاسم والهاتف والمسار والموعد، ثم أعد المحاولة."
+                  : "تعذر اعتماد سعر الحجز وتسجيله من الخادم. لم يتم إرسال الطلب.";
     throw new Error(message);
   }
   return payload as ServerBookingResponse;

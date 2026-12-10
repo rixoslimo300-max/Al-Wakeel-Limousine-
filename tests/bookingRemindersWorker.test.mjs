@@ -2,9 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildFcmTokenIndex, checkBookingRateLimit, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test('booking consent versions stay synchronized between client and Worker and require explicit acknowledgement', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const api = readFileSync(join(process.cwd(), 'src/lib/bookingApi.ts'), 'utf8');
+  const clientVersion = api.match(/BOOKING_CONSENT_VERSION = "([^"]+)"/)?.[1];
+  const workerVersion = worker.match(/BOOKING_CONSENT_VERSION = "([^"]+)"/)?.[1];
+  assert.ok(clientVersion);
+  assert.equal(workerVersion, clientVersion);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: clientVersion }), true);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: false, privacyConsentVersion: clientVersion }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: "obsolete-version" }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentVersion: clientVersion }), false);
+  assert.equal(hasValidBookingConsent(null), false);
+});
 
 test('booking rate limiter keys unauthenticated traffic by Cloudflare client IP and fails closed without a binding', async () => {
   let received;
@@ -153,6 +167,15 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
   assert.match(worker, /processPushQueue\(env,token\)/);
 });
 
+
+test('booking Worker requires and persists versioned privacy consent evidence', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /if \(!hasValidBookingConsent\(record\)\) return jsonResponse\(\{ error: "booking_consent_required" \}/);
+  assert.match(worker, /privacyConsentAccepted: true/);
+  assert.match(worker, /privacyConsentVersion: BOOKING_CONSENT_VERSION/);
+  assert.match(worker, /privacyConsentRecordedAt: createdAt/);
+  assert.match(worker, /privacyConsentVersion: String\(record\.privacyConsentVersion \|\| ""\)/);
+});
 
 test('booking creation API authenticates Firebase users and never trusts client price fields', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');

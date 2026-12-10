@@ -47,7 +47,7 @@ import {
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
-import { createServerAuthoritativeBooking } from '../lib/bookingApi';
+import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
@@ -101,7 +101,7 @@ interface BookingModalProps {
 }
 
 const DRAFT_STORAGE_KEY = 'alwakeel_booking_draft_v4';
-const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id';
+const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id_' + BOOKING_CONSENT_VERSION;
 
 const QUICK_LOCATIONS = [
   'الإسكندرية',
@@ -904,6 +904,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         createdAt,
       });
     }
+    if (!consentAccepted) throw new Error('booking_consent_required');
+    bookingRecord.privacyConsentAccepted = true;
+    bookingRecord.privacyConsentVersion = BOOKING_CONSENT_VERSION;
+
     const serverSubmission = await createServerAuthoritativeBooking({
       bookingId,
       mode,
@@ -1059,7 +1063,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
-      window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
+      const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+        ? error.message
+        : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
+      window.alert(userMessage);
     } finally { releaseSubmissionLock(); }
   };
 
@@ -1114,7 +1121,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
-      window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
+      const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+        ? error.message
+        : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
+      window.alert(userMessage);
     } finally { releaseSubmissionLock(); }
   };
 
@@ -1481,7 +1491,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
                   />
                   <span>
-                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
+                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
                   </span>
                 </label>
                 {consentError && (
@@ -2896,7 +2908,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
                       />
                       <span>
-                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
+                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
                       </span>
                     </label>
                     {consentError && (

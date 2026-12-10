@@ -2,6 +2,7 @@ import { calculateServerDailyRentalPricing, calculateServerTransferPricing, deco
 
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
+const BOOKING_CONSENT_VERSION = "booking-consent-v1";
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -45,6 +46,11 @@ async function listDocuments(env,token,collectionName) {
   return all;
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
+
+export function hasValidBookingConsent(record) {
+  return record?.privacyConsentAccepted === true &&
+    record?.privacyConsentVersion === BOOKING_CONSENT_VERSION;
+}
 export function isPushDeliveryComplete(result) {
   return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
 }
@@ -1014,6 +1020,8 @@ async function fingerprintBookingSubmission(payload, customerUid) {
   const fingerprintInput = {
     customerUid,
     mode: payload.mode,
+    privacyConsentAccepted: record.privacyConsentAccepted === true,
+    privacyConsentVersion: String(record.privacyConsentVersion || ""),
     packageId: payload.packageId || "",
     customerName: String(record.customerName || "").trim(),
     customerPhone: String(record.customerPhone || "").trim(),
@@ -1063,6 +1071,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   const mode = payload?.mode === "daily_rental" ? "daily_rental" : payload?.mode === "transfer" ? "transfer" : "";
   const record = payload?.record && typeof payload.record === "object" && !Array.isArray(payload.record) ? payload.record : null;
   if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
+  if (!hasValidBookingConsent(record)) return jsonResponse({ error: "booking_consent_required" }, 400, cors);
   const pickupDateTime = String(record.pickupDateTime || "");
   const returnDateTime = String(record.returnPickupDateTime || "");
   const scheduleValidation = validateServerBookingSchedule(record, Date.now());
@@ -1169,6 +1178,9 @@ async function submitServerAuthoritativeBooking(request, env) {
       customerName,
       customerPhone,
       customerEmail: customer.email,
+      privacyConsentAccepted: true,
+      privacyConsentVersion: BOOKING_CONSENT_VERSION,
+      privacyConsentRecordedAt: createdAt,
       serviceId: "daily-rental",
       serviceName: "تأجير يومي - " + pkg.title,
       vehicleCategoryId: "sedan_comfort",
@@ -1197,6 +1209,9 @@ async function submitServerAuthoritativeBooking(request, env) {
       customerName,
       customerPhone,
       customerEmail: customer.email,
+      privacyConsentAccepted: true,
+      privacyConsentVersion: BOOKING_CONSENT_VERSION,
+      privacyConsentRecordedAt: createdAt,
       serviceId: "transfer-booking",
       serviceName: (tripType + ": " + String(record.pickupLocation).trim() + " إلى " + String(record.dropoffLocation).trim()).slice(0, 250),
       vehicleCategoryId: category.legacy,
