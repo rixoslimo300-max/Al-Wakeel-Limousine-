@@ -69,7 +69,19 @@ function quoteLeg({ origin, destination, passengersCount, luggageCount, category
   const resolvedCategory = category ?? allocation.effectiveCategory;
   if (!allocation.allowedCategories.includes(resolvedCategory)) throw new Error("فئة الخدمة لا تتوافق مع عدد الركاب والحقائب.");
   const structured = pricingRules.filter((rule) => String(rule.origin ?? "").trim() && String(rule.destination ?? "").trim());
-  const activeRules = (structured.length ? structured : OFFICIAL_ROUTE_PRICING).filter((rule) => rule.isActive !== false);
+  // Firestore may contain custom routes without containing every official route.
+  // Preserve explicit configured overrides (including inactive ones), and append
+  // built-in defaults only for route pairs absent from the collection.
+  const hasConfiguredRoute = (fallback) => structured.some((rule) => {
+    const configuredOrigin = normalizeServerLocation(rule.origin);
+    const configuredDestination = normalizeServerLocation(rule.destination);
+    const fallbackOrigin = normalizeServerLocation(fallback.origin);
+    const fallbackDestination = normalizeServerLocation(fallback.destination);
+    return (configuredOrigin === fallbackOrigin && configuredDestination === fallbackDestination) ||
+      (configuredOrigin === fallbackDestination && configuredDestination === fallbackOrigin);
+  });
+  const effectiveRules = [...structured, ...OFFICIAL_ROUTE_PRICING.filter((rule) => !hasConfiguredRoute(rule))];
+  const activeRules = effectiveRules.filter((rule) => rule.isActive !== false);
   const direct = activeRules.find((rule) => normalizeServerLocation(rule.origin) === originKey && normalizeServerLocation(rule.destination) === destinationKey);
   const reverse = direct || activeRules.find((rule) => rule.bidirectional === true && normalizeServerLocation(rule.origin) === destinationKey && normalizeServerLocation(rule.destination) === originKey);
   if (!reverse) return { price: null, quoteRequired: true, reason: "unlisted_route", category: resolvedCategory, matchedRuleId: null };
