@@ -1,5 +1,6 @@
 const PLACE_SEARCH_URL =
   'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';
+const PLACE_SEARCH_BINDING_URL = 'https://place-search.internal/places/search';
 const MAX_QUERY_LENGTH = 160;
 const MAX_CITY_LENGTH = 100;
 
@@ -42,21 +43,32 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
-  // Address autocomplete is a deterministic geospatial lookup. The Worker
-  // owns Egyptian alias expansion, ranking, caching and geocoder fallbacks.
-  // Deliberately do not invoke a language model on empty results: a model
-  // cannot verify coordinates and would add latency to the customer's flow.
-  const upstreamUrl = env?.PLACE_SEARCH_URL || PLACE_SEARCH_URL;
+  // Prefer Cloudflare's internal Service Binding when configured. The
+  // HTTP fallback keeps existing deployments operational until both
+  // Pages environments have their matching service binding configured.
+  const payloadBody = JSON.stringify({ query, city, lang });
   let response;
   try {
-    response = await fetch(upstreamUrl, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json',
-      },
-      body: JSON.stringify({ query, city, lang }),
-    });
+    if (env?.PLACE_SEARCH && typeof env.PLACE_SEARCH.fetch === 'function') {
+      response = await env.PLACE_SEARCH.fetch(new Request(PLACE_SEARCH_BINDING_URL, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: payloadBody,
+      }));
+    } else {
+      const upstreamUrl = env?.PLACE_SEARCH_URL || PLACE_SEARCH_URL;
+      response = await fetch(upstreamUrl, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+        },
+        body: payloadBody,
+      });
+    }
   } catch {
     return json({ error: 'place_search_unavailable' }, 503);
   }

@@ -1,0 +1,116 @@
+name: Deploy isolated place-search preview Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - infra/pages-place-search-service-binding
+    paths:
+      - "workers/place-search/**"
+      - ".github/workflows/deploy-place-search-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: place-search-preview-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Validate isolated preview configuration
+        run: |
+          test -f workers/place-search/worker.js
+          test -f workers/place-search/core.js
+          test -f workers/place-search/googleMaps.js
+          wrangler deploy --dry-run --config workers/place-search/wrangler.preview.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+      - name: Deploy isolated preview Worker
+        run: wrangler deploy --config workers/place-search/wrangler.preview.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+      - name: Add optional preview-only provider secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+          GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const values = {};
+          for (const key of ['GEOAPIFY_API_KEY', 'GOOGLE_MAPS_API_KEY']) {
+            if (process.env[key]) values[key] = process.env[key];
+          }
+          if (Object.keys(values).length) {
+            fs.writeFileSync('/tmp/place-search-preview-secrets.json', JSON.stringify(values));
+          }
+          NODE
+          if [ -f /tmp/place-search-preview-secrets.json ]; then
+            wrangler secret bulk /tmp/place-search-preview-secrets.json --config workers/place-search/wrangler.preview.toml
+            rm -f /tmp/place-search-preview-secrets.json
+          else
+            echo "No optional provider secrets supplied; public Photon fallback remains available."
+          fi
+      - name: Run Preview API contract and location smoke tests
+        run: |
+          set -euo pipefail
+          endpoint="https://infra-pages-place-search-ser.al-wakeel-limousine.pages.dev/api/places/search"
+
+          # Validation must reject malformed methods and cross-origin calls before provider access.
+          method_status=$(curl --silent --output /dev/null --write-out "%{http_code}" "$endpoint")
+          test "$method_status" = "405"
+
+          origin_status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            --request POST "$endpoint" \
+            --header "Origin: https://untrusted.example" \
+            --header "content-type: application/json" \
+            --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}')
+          test "$origin_status" = "403"
+
+          short_query_status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            --request POST "$endpoint" \
+            --header "content-type: application/json" \
+            --data '{"query":"ab"}')
+          test "$short_query_status" = "400"
+
+          # Check two distinct Egyptian destinations through the Pages Function binding.
+          for query in "سموحة" "مطار برج العرب"; do
+            curl --fail --silent --show-error "$endpoint" \
+              --request POST \
+              --header "content-type: application/json" \
+              --data "$(jq -nc --arg query "$query" '{query:$query,city:"الإسكندرية",lang:"ar"}')" \
+              > /tmp/place-search-smoke.json
+            jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array") and (.attribution | contains("Photon"))' /tmp/place-search-smoke.json >/dev/null
+            echo "Passed isolated Photon preview search: $query"
+          done
+      - name: Verify Pages Preview reaches the isolated Worker through Service Binding
+        run: |
+          set -euo pipefail
+          endpoint="https://infra-pages-place-search-ser.al-wakeel-limousine.pages.dev/api/places/search"
+          for attempt in $(seq 1 18); do
+            status=$(curl --silent --show-error --output /tmp/place-search-preview-response.json --write-out "%{http_code}" \
+              --request POST "$endpoint" \
+              --header "content-type: application/json" \
+              --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}' || true)
+            if [ "$status" = "200" ] && jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array") and (.attribution | contains("Photon"))' /tmp/place-search-preview-response.json >/dev/null; then
+              cat /tmp/place-search-preview-response.json
+              exit 0
+            fi
+            echo "Preview attempt $attempt returned HTTP $status"
+            cat /tmp/place-search-preview-response.json || true
+            sleep 10
+          done
+          exit 1

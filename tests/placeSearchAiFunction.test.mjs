@@ -36,7 +36,46 @@ test('validates method, origin, JSON and query length before geocoder access', a
   }
 });
 
-test('forwards the original Arabic query to the geocoder and returns its suggestions', async () => {
+test('uses the internal Service Binding when it is configured', async () => {
+  const originalFetch = globalThis.fetch;
+  let bindingCalls = 0;
+  let bindingRequest;
+  globalThis.fetch = async () => {
+    throw new Error('Global fetch must not be used when the Service Binding exists');
+  };
+
+  try {
+    const response = await onRequest({
+      request: request({ query: 'سموحة', lang: 'ar', city: 'الإسكندرية' }),
+      env: {
+        PLACE_SEARCH: {
+          async fetch(input) {
+            bindingCalls += 1;
+            bindingRequest = input;
+            return new Response(JSON.stringify({
+              features: [{ id: 'N:123', name: 'سموحة' }],
+              cacheHit: false,
+              providerCalls: 1,
+              searchMode: 'standard',
+            }), { status: 200 });
+          },
+        },
+      },
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(bindingCalls, 1);
+    assert.equal(bindingRequest.url, 'https://place-search.internal/places/search');
+    assert.equal(bindingRequest.method, 'POST');
+    assert.deepEqual(await bindingRequest.json(), { query: 'سموحة', city: 'الإسكندرية', lang: 'ar' });
+    assert.equal(payload.features[0].name, 'سموحة');
+    assert.equal(payload.interpretation, 'geospatial_autocomplete');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('keeps the HTTP fallback for environments not yet bound', async () => {
   const originalFetch = globalThis.fetch;
   let upstreamBody;
   globalThis.fetch = async (url, init) => {
