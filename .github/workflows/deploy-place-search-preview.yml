@@ -64,6 +64,38 @@ jobs:
           else
             echo "No optional provider secrets supplied; public Photon fallback remains available."
           fi
+      - name: Run Preview API contract and location smoke tests
+        run: |
+          set -euo pipefail
+          endpoint="https://infra-pages-place-search-ser.al-wakeel-limousine.pages.dev/api/places/search"
+
+          # Validation must reject malformed methods and cross-origin calls before provider access.
+          method_status=$(curl --silent --output /dev/null --write-out "%{http_code}" "$endpoint")
+          test "$method_status" = "405"
+
+          origin_status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            --request POST "$endpoint" \
+            --header "Origin: https://untrusted.example" \
+            --header "content-type: application/json" \
+            --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}')
+          test "$origin_status" = "403"
+
+          short_query_status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            --request POST "$endpoint" \
+            --header "content-type: application/json" \
+            --data '{"query":"ab"}')
+          test "$short_query_status" = "400"
+
+          # Check two distinct Egyptian destinations through the Pages Function binding.
+          for query in "سموحة" "مطار برج العرب"; do
+            curl --fail --silent --show-error "$endpoint" \
+              --request POST \
+              --header "content-type: application/json" \
+              --data "$(jq -nc --arg query "$query" '{query:$query,city:"الإسكندرية",lang:"ar"}')" \
+              > /tmp/place-search-smoke.json
+            jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array") and (.attribution | contains("Photon"))' /tmp/place-search-smoke.json >/dev/null
+            echo "Passed isolated Photon preview search: $query"
+          done
       - name: Verify Pages Preview reaches the isolated Worker through Service Binding
         run: |
           set -euo pipefail
