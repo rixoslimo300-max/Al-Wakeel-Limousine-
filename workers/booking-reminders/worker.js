@@ -802,7 +802,9 @@ const BOOKING_CORS_ORIGINS = new Set([
   "http://127.0.0.1:4173"
 ]);
 function bookingOriginAllowed(origin) {
-  return !origin || BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
+  // Requests without Origin are server-to-server or non-browser clients; authentication remains mandatory.
+  // Browser callers must present an explicitly trusted production, preview, or local development origin.
+  return BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
 }
 function bookingCors(origin) {
   return origin && bookingOriginAllowed(origin) ? {
