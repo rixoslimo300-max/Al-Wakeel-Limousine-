@@ -300,15 +300,20 @@ export class SearchCoordinator {
     };
 
     try {
-      // The common path is one geocoder request. Only expand when the exact,
-      // context-preserving query produces no usable Egyptian candidates.
+      // The common path is one geocoder request. Judge the candidates against
+      // the full query before deciding that the primary variant was successful:
+      // providers can return unrelated Egyptian places for a broad/ambiguous name.
       const primary = await fetchVariant(variants[0] || searchText);
       providerCalls += primary.providerCalls || 1;
       if (primary.failed) failedCalls += primary.providerCalls || 1;
       for (const feature of primary.features) merged.set(feature.id, feature);
 
-      // Fallback variants are independent and therefore run concurrently.
-      if (merged.size === 0 && variants.length > 1) {
+      const primaryHasRelevantCandidates =
+        rankPlaceCandidates([...merged.values()], searchText).length > 0;
+
+      // Fallback variants are independent and therefore run concurrently when
+      // the primary provider returned no candidates relevant to the full query.
+      if (!primaryHasRelevantCandidates && variants.length > 1) {
         const fallbackResults = await Promise.all(variants.slice(1).map(fetchVariant));
         providerCalls += fallbackResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
         for (const result of fallbackResults) {
