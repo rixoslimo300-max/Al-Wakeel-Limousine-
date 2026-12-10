@@ -989,13 +989,15 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     if (labelLooksLikeAirport) {
       if (!expectedAirport) return unresolvedBookingLocation(clean, "airport_identity_not_verified");
       const exactAirportPoi = Boolean(airport && airport.key === expectedAirport.key);
+      const conflictingKnownAirport = Boolean(airport && airport.key !== expectedAirport.key);
       const withinTrustedAirportRadius = Number.isFinite(expectedAirport.latitude) &&
         Number.isFinite(expectedAirport.longitude) &&
         Number.isFinite(expectedAirport.identityRadiusMeters) &&
         distanceMetersBetweenCoordinates(latitude, longitude, expectedAirport.latitude, expectedAirport.longitude) <= expectedAirport.identityRadiusMeters;
       // A valid terminal/parking pin can reverse-geocode to a nearby Egyptian locality,
-      // not an aeroway POI. Accept only the allowlisted airport label and bounded coordinates.
-      if (!exactAirportPoi && !withinTrustedAirportRadius) {
+      // not an aeroway POI. Coordinate fallback is permitted only without a conflicting
+      // positively identified airport; explicit contradictory POI evidence always wins.
+      if (!exactAirportPoi && (conflictingKnownAirport || !withinTrustedAirportRadius)) {
         return unresolvedBookingLocation(clean, "airport_identity_not_verified");
       }
       return { label: clean, city: expectedAirport.city, placeType: "airport", pricingEndpoint: expectedAirport.endpoint,
