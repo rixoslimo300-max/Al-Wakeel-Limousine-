@@ -1072,7 +1072,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
-      window.alert('تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.');
+      const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+        ? error.message
+        : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
+      window.alert(userMessage);
     } finally { releaseSubmissionLock(); }
   };
 
