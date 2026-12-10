@@ -52,6 +52,22 @@ test.use({
   hasTouch: true,
 });
 
+test('selecting airport pickup reverses the default route without losing the endpoint values', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const pickup = page.locator('#bk-pickup');
+  const dropoff = page.locator('#bk-dropoff');
+  await expect(pickup).toHaveValue('الإسكندرية');
+  await expect(dropoff).toHaveValue('مطار برج العرب الدولي');
+
+  await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
+
+  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
+  await expect(dropoff).toHaveValue('الإسكندرية');
+});
+
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
