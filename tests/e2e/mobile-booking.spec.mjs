@@ -53,6 +53,22 @@ test.use({
 });
 
 
+test('selecting airport pickup immediately changes the default route to airport -> customer', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const pickup = page.locator('#bk-pickup');
+  const dropoff = page.locator('#bk-dropoff');
+  await expect(pickup).toHaveValue('الإسكندرية');
+  await expect(dropoff).toHaveValue('مطار برج العرب الدولي');
+
+  await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
+
+  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
+  await expect(dropoff).toHaveValue('الإسكندرية');
+});
+
 test('restored airport-pickup draft normalizes the route to airport -> customer', async ({ page }) => {
   await page.addInitScript(() => {
     window.sessionStorage.setItem('alwakeel_booking_draft_v4', JSON.stringify({
