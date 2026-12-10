@@ -141,8 +141,8 @@ async function listFcmTokensForUid(env, token, uid) {
     .filter(Boolean);
 }
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
-  const tokens = await listDocuments(env, accessToken, "fcmTokens");
-  const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+  const targets = (await listFcmTokensForUid(env, accessToken, uid))
+    .filter(doc => val(doc, "token"));
   let sent = 0;
   let removedUnregistered = 0;
   for (const target of targets) {
