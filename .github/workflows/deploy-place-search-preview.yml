@@ -1,0 +1,70 @@
+name: Deploy isolated place-search preview Worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - infra/pages-place-search-service-binding
+    paths:
+      - "workers/place-search/**"
+      - ".github/workflows/deploy-place-search-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: place-search-preview-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Validate isolated preview configuration
+        run: |
+          test -f workers/place-search/worker.js
+          test -f workers/place-search/core.js
+          test -f workers/place-search/googleMaps.js
+          wrangler deploy --dry-run --config workers/place-search/wrangler.preview.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+      - name: Deploy isolated preview Worker
+        run: wrangler deploy --config workers/place-search/wrangler.preview.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+      - name: Add optional preview-only provider secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+          GEOAPIFY_API_KEY: ${{ secrets.GEOAPIFY_API_KEY }}
+          GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const values = {};
+          for (const key of ['GEOAPIFY_API_KEY', 'GOOGLE_MAPS_API_KEY']) {
+            if (process.env[key]) values[key] = process.env[key];
+          }
+          if (Object.keys(values).length) {
+            fs.writeFileSync('/tmp/place-search-preview-secrets.json', JSON.stringify(values));
+          }
+          NODE
+          if [ -f /tmp/place-search-preview-secrets.json ]; then
+            wrangler secret bulk /tmp/place-search-preview-secrets.json --config workers/place-search/wrangler.preview.toml
+            rm -f /tmp/place-search-preview-secrets.json
+          else
+            echo "No optional provider secrets supplied; public Photon fallback remains available."
+          fi
+      - name: Verify preview Worker health
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error https://al-wakeel-place-search-preview.rixos-limo300.workers.dev/health
