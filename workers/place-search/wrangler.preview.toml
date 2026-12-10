@@ -1,0 +1,16 @@
+name = "al-wakeel-place-search-preview"
+main = "worker.js"
+compatibility_date = "2026-11-28"
+compatibility_flags = []
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "SEARCH_COORDINATOR"
+class_name = "SearchCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SearchCoordinator"]
