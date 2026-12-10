@@ -46,6 +46,11 @@ async function listDocuments(env,token,collectionName) {
   return all;
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
+
+export function hasValidBookingConsent(record) {
+  return record?.privacyConsentAccepted === true &&
+    record?.privacyConsentVersion === BOOKING_CONSENT_VERSION;
+}
 export function isPushDeliveryComplete(result) {
   return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
 }
