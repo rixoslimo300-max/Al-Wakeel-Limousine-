@@ -73,7 +73,7 @@ jobs:
               --request POST "$endpoint" \
               --header "content-type: application/json" \
               --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}' || true)
-            if [ "$status" = "200" ] && jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array")' /tmp/place-search-preview-response.json >/dev/null; then
+            if [ "$status" = "200" ] && jq -e '.interpretation == "geospatial_autocomplete" and (.features | type == "array") and (.attribution | contains("Photon"))' /tmp/place-search-preview-response.json >/dev/null; then
               cat /tmp/place-search-preview-response.json
               exit 0
             fi
