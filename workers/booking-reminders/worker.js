@@ -1069,6 +1069,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   const mode = payload?.mode === "daily_rental" ? "daily_rental" : payload?.mode === "transfer" ? "transfer" : "";
   const record = payload?.record && typeof payload.record === "object" && !Array.isArray(payload.record) ? payload.record : null;
   if (!mode || !record) return jsonResponse({ error: "invalid_booking_payload" }, 400, cors);
+  if (!hasValidBookingConsent(record)) return jsonResponse({ error: "booking_consent_required" }, 400, cors);
   const pickupDateTime = String(record.pickupDateTime || "");
   const returnDateTime = String(record.returnPickupDateTime || "");
   const scheduleValidation = validateServerBookingSchedule(record, Date.now());
