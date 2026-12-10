@@ -47,7 +47,7 @@ import {
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
-import { createServerAuthoritativeBooking } from '../lib/bookingApi';
+import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
   BOOKING_PREPARED_INSTRUCTION_AR,
