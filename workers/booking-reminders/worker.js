@@ -2,6 +2,7 @@ import { calculateServerDailyRentalPricing, calculateServerTransferPricing, deco
 
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
+const BOOKING_CONSENT_VERSION = "booking-consent-v1";
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
