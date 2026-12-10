@@ -6,11 +6,17 @@ import { buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPu
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
-test('booking consent accepts only explicit acknowledgement of the currently versioned consent text', () => {
-  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: 'booking-consent-v1' }), true);
-  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: false, privacyConsentVersion: 'booking-consent-v1' }), false);
-  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: 'booking-consent-v0' }), false);
-  assert.equal(hasValidBookingConsent({ privacyConsentVersion: 'booking-consent-v1' }), false);
+test('booking consent versions stay synchronized between client and Worker and require explicit acknowledgement', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const api = readFileSync(join(process.cwd(), 'src/lib/bookingApi.ts'), 'utf8');
+  const clientVersion = api.match(/BOOKING_CONSENT_VERSION = "([^"]+)"/)?.[1];
+  const workerVersion = worker.match(/BOOKING_CONSENT_VERSION = "([^"]+)"/)?.[1];
+  assert.ok(clientVersion);
+  assert.equal(workerVersion, clientVersion);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: clientVersion }), true);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: false, privacyConsentVersion: clientVersion }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentAccepted: true, privacyConsentVersion: "obsolete-version" }), false);
+  assert.equal(hasValidBookingConsent({ privacyConsentVersion: clientVersion }), false);
   assert.equal(hasValidBookingConsent(null), false);
 });
 
