@@ -1020,6 +1020,8 @@ async function fingerprintBookingSubmission(payload, customerUid) {
   const fingerprintInput = {
     customerUid,
     mode: payload.mode,
+    privacyConsentAccepted: record.privacyConsentAccepted === true,
+    privacyConsentVersion: String(record.privacyConsentVersion || ""),
     packageId: payload.packageId || "",
     customerName: String(record.customerName || "").trim(),
     customerPhone: String(record.customerPhone || "").trim(),
