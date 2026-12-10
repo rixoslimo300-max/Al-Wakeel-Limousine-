@@ -29,11 +29,11 @@ const PLACE_SEARCH_ENDPOINT =
     : '/api/places/search');
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
-const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v1';
+const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v2';
 const PERSISTENT_CACHE_STORE = 'results';
 const PERSISTENT_CACHE_MAX_ENTRIES = 150;
 const PERSISTENT_POSITIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const PERSISTENT_NEGATIVE_TTL_MS = 6 * 60 * 60 * 1000;
+const PERSISTENT_NEGATIVE_TTL_MS = 10 * 60 * 1000;
 const resultCache = new Map<string, { expiresAt: number; result: PlaceSearchResult }>();
 
 type PersistentCacheEntry = { key: string; storedAt: number; expiresAt: number; result: PlaceSearchResult };
