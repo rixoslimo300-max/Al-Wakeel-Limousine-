@@ -1666,7 +1666,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onCityChange={(city) => updateField('pickupCity', city)}
                           onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
-                          onBlur={() => advanceToNextRequiredField('pickupLocation')}
                           pricingRules={pricingRules}
                           placeholder="ابحث عن نقطة التحرك أو اكتب العنوان"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -1713,7 +1712,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onCityChange={(city) => updateField('dropoffCity', city)}
                           onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
-                          onBlur={() => advanceToNextRequiredField('dropoffLocation')}
                           pricingRules={pricingRules}
                           placeholder="ابحث عن الوجهة أو اكتب العنوان"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
