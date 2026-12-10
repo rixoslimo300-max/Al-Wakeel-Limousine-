@@ -613,10 +613,41 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
 
-      if (field === 'tripType' && value !== 'استقبال من المطار') {
-        next.airline = '';
-        next.flightNumber = '';
-        next.actualArrivalTime = '';
+      if (field === 'tripType') {
+        // Keep the route direction consistent with the selected airport service.
+        // The default route is city -> airport; selecting airport pickup must
+        // reverse both endpoints and their geocoding metadata as one operation.
+        const shouldReverseForAirportPickup =
+          value === 'استقبال من المطار' &&
+          isAirportLocation(next.dropoffLocation) &&
+          !isAirportLocation(next.pickupLocation);
+        const shouldReverseForAirportDropoff =
+          value === 'توصيل إلى المطار' &&
+          isAirportLocation(next.pickupLocation) &&
+          !isAirportLocation(next.dropoffLocation);
+
+        if (shouldReverseForAirportPickup || shouldReverseForAirportDropoff) {
+          const pickupLocation = next.pickupLocation;
+          const pickupCity = next.pickupCity;
+          const pickupLatitude = next.pickupLatitude;
+          const pickupLongitude = next.pickupLongitude;
+
+          next.pickupLocation = next.dropoffLocation;
+          next.pickupCity = next.dropoffCity || '';
+          next.pickupLatitude = next.dropoffLatitude;
+          next.pickupLongitude = next.dropoffLongitude;
+
+          next.dropoffLocation = pickupLocation;
+          next.dropoffCity = pickupCity || '';
+          next.dropoffLatitude = pickupLatitude;
+          next.dropoffLongitude = pickupLongitude;
+        }
+
+        if (value !== 'استقبال من المطار') {
+          next.airline = '';
+          next.flightNumber = '';
+          next.actualArrivalTime = '';
+        }
       }
 
       if (field === 'hasReturnTrip' && value === true) {
