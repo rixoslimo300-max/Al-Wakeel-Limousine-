@@ -164,6 +164,28 @@ function sanitizeIntegerInput(raw: string): string {
   return raw.replace(/[^\d]/g, '');
 }
 
+function normalizeAirportRouteDirection(formData: WhatsAppBookingFormData): WhatsAppBookingFormData {
+  const isPickupAirport = isAirportLocation(formData.pickupLocation);
+  const isDropoffAirport = isAirportLocation(formData.dropoffLocation);
+  const shouldReverse =
+    (formData.tripType === 'استقبال من المطار' && isDropoffAirport && !isPickupAirport) ||
+    (formData.tripType === 'توصيل إلى المطار' && isPickupAirport && !isDropoffAirport);
+
+  if (!shouldReverse) return formData;
+
+  return {
+    ...formData,
+    pickupLocation: formData.dropoffLocation,
+    pickupCity: formData.dropoffCity || '',
+    pickupLatitude: formData.dropoffLatitude,
+    pickupLongitude: formData.dropoffLongitude,
+    dropoffLocation: formData.pickupLocation,
+    dropoffCity: formData.pickupCity || '',
+    dropoffLatitude: formData.pickupLatitude,
+    dropoffLongitude: formData.pickupLongitude,
+  };
+}
+
 function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardStep } | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -210,6 +232,8 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
           ? sanitizeIntegerInput(parsed.formData.luggageCount)
           : '',
     };
+
+    Object.assign(merged, normalizeAirportRouteDirection(merged));
 
     const { confirmed, passengersCount, luggageCount } = hasConfirmedPaxAndLuggage(merged);
     if (confirmed && passengersCount !== null && luggageCount !== null) {
@@ -613,10 +637,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
 
-      if (field === 'tripType' && value !== 'استقبال من المطار') {
-        next.airline = '';
-        next.flightNumber = '';
-        next.actualArrivalTime = '';
+      if (field === 'tripType') {
+        Object.assign(next, normalizeAirportRouteDirection(next));
+        if (value !== 'استقبال من المطار') {
+          next.airline = '';
+          next.flightNumber = '';
+          next.actualArrivalTime = '';
+        }
       }
 
       if (field === 'hasReturnTrip' && value === true) {
