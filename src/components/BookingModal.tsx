@@ -1494,7 +1494,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
                   />
                   <span>
-                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
+                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
                   </span>
                 </label>
                 {consentError && (
@@ -2909,7 +2911,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
                       />
                       <span>
-                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لسياسة الخصوصية والشروط المعتمدة لدى الوكيل ليموزين.
+                        أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
+                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
+                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
                       </span>
                     </label>
                     {consentError && (
