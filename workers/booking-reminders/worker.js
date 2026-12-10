@@ -793,6 +793,7 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
 
 
 const BOOKING_CORS_ORIGINS = new Set([
+  "https://wakeel-limousine.pages.dev",
   "https://al-wakeel-limousine.pages.dev",
   "https://ai-development.al-wakeel-limousine.pages.dev",
   "http://localhost:3000",
@@ -801,7 +802,7 @@ const BOOKING_CORS_ORIGINS = new Set([
   "http://localhost:4173",
   "http://127.0.0.1:4173"
 ]);
-function bookingOriginAllowed(origin) {
+export function bookingOriginAllowed(origin) {
   // Requests without Origin are server-to-server or non-browser clients; authentication remains mandatory.
   // Browser callers must present an explicitly trusted production, preview, or local development origin.
   return BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
