@@ -96,6 +96,16 @@ jobs:
               notes:""
             }
           }')"
+          no_consent_payload="$(echo "$payload" | jq 'del(.record.privacyConsentAccepted, .record.privacyConsentVersion)')"
+          no_consent_status="$(curl --silent --show-error --output /tmp/no-consent-body --write-out '%{http_code}' \
+            --request POST "$base/api/bookings" \
+            --header "Authorization: Bearer $id_token" \
+            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header 'Content-Type: application/json' \
+            --data "$no_consent_payload")"
+          test "$no_consent_status" = "400"
+          jq -e '.error == "booking_consent_required"' /tmp/no-consent-body
+
           status="$(curl --silent --show-error --output /tmp/authenticated-body --write-out '%{http_code}' \
             --request POST "$base/api/bookings" \
             --header "Authorization: Bearer $id_token" \
