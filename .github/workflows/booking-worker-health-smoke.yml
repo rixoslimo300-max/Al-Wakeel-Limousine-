@@ -2,25 +2,24 @@ name: Booking Worker production smoke test
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - ".github/workflows/booking-worker-health-smoke.yml"
-      - "workers/booking-reminders/**"
-  push:
+  workflow_run:
+    workflows: ["Deploy booking Worker to production"]
+    types: [completed]
     branches: [main]
-    paths:
-      - ".github/workflows/booking-worker-health-smoke.yml"
-      - "workers/booking-reminders/**"
 
 permissions:
   contents: read
 
 jobs:
   production-endpoint:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+
       - name: Verify public Worker health endpoint
         shell: bash
         run: |
@@ -29,18 +28,19 @@ jobs:
           health="$(curl --fail --silent --show-error "$base/health")"
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
 
-      - name: Verify production-origin CORS preflight
+      - name: Verify current production-origin CORS preflight
         shell: bash
         run: |
           set -euo pipefail
           base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
+          origin="https://wakeel-limousine.pages.dev"
           status="$(curl --silent --show-error --output /tmp/preflight-body --dump-header /tmp/preflight-headers --write-out '%{http_code}' \
             --request OPTIONS "$base/api/bookings" \
-            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header "Origin: $origin" \
             --header 'Access-Control-Request-Method: POST' \
             --header 'Access-Control-Request-Headers: authorization,content-type')"
           test "$status" = "204"
-          grep -qi '^access-control-allow-origin: https://al-wakeel-limousine.pages.dev' /tmp/preflight-headers
+          grep -qi "^access-control-allow-origin: $origin" /tmp/preflight-headers
           grep -qi '^access-control-allow-methods: .*POST' /tmp/preflight-headers
           grep -qi '^access-control-allow-headers: .*authorization.*content-type\|^access-control-allow-headers: .*content-type.*authorization' /tmp/preflight-headers
 
@@ -49,25 +49,25 @@ jobs:
         run: |
           set -euo pipefail
           base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
+          origin="https://wakeel-limousine.pages.dev"
           status="$(curl --silent --show-error --output /tmp/unauthorized-body --write-out '%{http_code}' \
             --request POST "$base/api/bookings" \
-            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header "Origin: $origin" \
             --header 'Content-Type: application/json' \
             --data '{}')"
           test "$status" = "401"
           jq -e '.error == "authentication_required"' /tmp/unauthorized-body
-
 
       - name: Verify authenticated server validation without creating a booking
         shell: bash
         run: |
           set -euo pipefail
           base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
+          origin="https://wakeel-limousine.pages.dev"
           api_key="$(jq -r '.apiKey' firebase-applet-config.json)"
           auth_json="$(curl --fail --silent --show-error --request POST "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${api_key}" \
             --header 'Content-Type: application/json' --data '{"returnSecureToken":true}')"
           id_token="$(echo "$auth_json" | jq -r '.idToken')"
-          uid="$(echo "$auth_json" | jq -r '.localId')"
           test -n "$id_token"
           cleanup() {
             curl --silent --show-error --request POST "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${api_key}" \
@@ -76,7 +76,7 @@ jobs:
           trap cleanup EXIT
           pickup_time="$(TZ=Africa/Cairo date -d '+5 hours' '+%Y-%m-%dT%H:%M')"
           booking_id="smoke_test_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
-          payload="$(jq -n --arg id "$booking_id" --arg uid "$uid" --arg time "$pickup_time" '{
+          payload="$(jq -n --arg id "$booking_id" --arg uid "$(echo "$auth_json" | jq -r '.localId')" --arg time "$pickup_time" '{
             bookingId:$id,
             mode:"transfer",
             record:{
@@ -100,7 +100,7 @@ jobs:
           no_consent_status="$(curl --silent --show-error --output /tmp/no-consent-body --write-out '%{http_code}' \
             --request POST "$base/api/bookings" \
             --header "Authorization: Bearer $id_token" \
-            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header "Origin: $origin" \
             --header 'Content-Type: application/json' \
             --data "$no_consent_payload")"
           test "$no_consent_status" = "400"
@@ -109,7 +109,7 @@ jobs:
           status="$(curl --silent --show-error --output /tmp/authenticated-body --write-out '%{http_code}' \
             --request POST "$base/api/bookings" \
             --header "Authorization: Bearer $id_token" \
-            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header "Origin: $origin" \
             --header 'Content-Type: application/json' \
             --data "$payload")"
           test "$status" = "422"
