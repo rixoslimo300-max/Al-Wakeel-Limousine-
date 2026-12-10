@@ -355,6 +355,11 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
   // Claim the push independently from inbox creation. The Firestore updateTime
   // precondition ensures only one overlapping cron invocation sends this alert.
   if(val(notificationDoc,"pushSentAt")) return {created:result.status===200,pushSent:true};
+  const pushStatus=val(notificationDoc,"pushStatus");
+  const nextPushAttemptAt=Date.parse(String(val(notificationDoc,"pushNextAttemptAt")||""));
+  if(pushStatus==="pending" && Number.isFinite(nextPushAttemptAt) && nextPushAttemptAt>Date.now()) {
+    return {created:result.status===200,pushSent:false,deferred:true};
+  }
   if(!(await claimAdminNotificationPush(env,token,notificationDoc,documentPath))) {
     return {created:result.status===200,pushSent:false};
   }
@@ -370,18 +375,24 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body) {
       });
       return {created:result.status===200,pushSent:true};
     }
+    const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
+    const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
     await patchDocument(env,token,documentPath,{
       pushStatus:strField("pending"),
-      pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
-      pushLastAttemptAt:strField(new Date().toISOString())
+      pushAttempts:{integerValue:String(attempts)},
+      pushLastAttemptAt:strField(new Date().toISOString()),
+      pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
     });
     return {created:result.status===200,pushSent:false};
   } catch(error) {
     try {
+      const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
+      const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
       await patchDocument(env,token,documentPath,{
         pushStatus:strField("pending"),
-        pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
-        pushLastAttemptAt:strField(new Date().toISOString())
+        pushAttempts:{integerValue:String(attempts)},
+        pushLastAttemptAt:strField(new Date().toISOString()),
+        pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
       });
     } catch(releaseError) {
       console.error("Could not release admin notification push claim",{id,error:String(releaseError).slice(0,180)});
