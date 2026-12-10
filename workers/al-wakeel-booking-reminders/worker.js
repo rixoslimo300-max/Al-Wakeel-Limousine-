@@ -116,6 +116,30 @@ export function isPushDeliveryComplete(result) {
   return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
 }
 
+async function listFcmTokensForUid(env, token, uid) {
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const response = await firestore(env, token,
+    "/projects/" + project + "/databases/" + database + "/documents:runQuery",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "fcmTokens" }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: "uid" },
+              op: "EQUAL",
+              value: { stringValue: uid }
+            }
+          }
+        }
+      })
+    });
+  return (Array.isArray(response.data) ? response.data : [])
+    .map(row => row.document)
+    .filter(Boolean);
+}
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}) {
   const tokens = await listDocuments(env, accessToken, "fcmTokens");
   const targets = tokens.filter(doc => val(doc, "uid") === uid && val(doc, "token"));
