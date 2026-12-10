@@ -6,6 +6,7 @@ import {
   buildPlaceSearchIdentity,
   sanitizePhotonFeatures,
   getEgyptianPlaceSearchVariants,
+  expandEgyptianPlaceQuery,
   normalizeForTypoSearch,
   typoAwareTokenScore,
   rankPlaceCandidates,
