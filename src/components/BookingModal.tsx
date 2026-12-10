@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
-import { Service, PricingRule, ServiceCategoryKey } from '../types';
+import { PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
 import {
@@ -80,7 +80,6 @@ type WizardStep = 1 | 2 | 3;
 interface BookingModalProps {
   isOpen: boolean;
   onClose: () => void;
-  services: Service[];
   pricingRules: PricingRule[];
   initialBookingMode?: BookingFlowMode;
   preselectedDailyPackageId?: DailyRentalPackageId | null;
@@ -93,7 +92,6 @@ interface BookingModalProps {
   preselectedPassengers?: number | null;
   preselectedLuggage?: number | null;
   preselectedCategory?: ServiceCategoryKey | null;
-  preselectedService?: Service | null;
   openedFromQuickBar?: boolean;
   openTriggerNonce?: number;
   returnToStepAfterEdit?: WizardStep | null;
@@ -362,13 +360,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setIsSubmitting(false);
 
     const hasExplicitRoute = Boolean(preselectedOrigin || preselectedDestination);
-    const hasExplicitPresets =
-      hasExplicitRoute ||
-      Boolean(preselectedDate) ||
-      Boolean(preselectedTime) ||
-      Boolean(preselectedPassengers) ||
-      preselectedLuggage !== null && preselectedLuggage !== undefined ||
-      Boolean(preselectedCategory);
 
     if (openedFromQuickBar && returnToStepAfterEdit) {
       const nextStep: WizardStep =

@@ -143,8 +143,6 @@ export function parseStrictInt(raw: string): number | null {
   return Number.isInteger(num) ? num : null;
 }
 
-export const parsePositiveInt = parseStrictInt;
-
 /**
  * Return trip question is ONLY revealed after core outbound details are complete & valid.
  */
@@ -480,10 +478,6 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
   }
 
   return errors;
-}
-
-export function validateSectionD(_data: WhatsAppBookingFormData): BookingValidationErrors {
-  return {};
 }
 
 export function validateWhatsAppBookingForm(data: WhatsAppBookingFormData): {
