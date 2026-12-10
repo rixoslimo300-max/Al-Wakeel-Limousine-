@@ -1,5 +1,8 @@
 import { auth } from "./firebaseAuth";
 
+// Increment when the consent wording or linked policy snapshot changes.
+export const BOOKING_CONSENT_VERSION = "booking-consent-v1";
+
 const BOOKING_API_URL =
   (import.meta as ImportMeta & { env?: ImportMetaEnv }).env?.VITE_BOOKING_API_URL ||
   "https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings";
