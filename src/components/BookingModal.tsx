@@ -913,6 +913,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         createdAt,
       });
     }
+    if (!consentAccepted) throw new Error('booking_consent_required');
+    bookingRecord.privacyConsentAccepted = true;
+    bookingRecord.privacyConsentVersion = BOOKING_CONSENT_VERSION;
+
     const serverSubmission = await createServerAuthoritativeBooking({
       bookingId,
       mode,
