@@ -321,6 +321,9 @@ test('claims admin notification pushes atomically and retries failed FCM deliver
   assert.match(alert, /pushStatus:strField\("sent"\)/);
   assert.match(alert, /pushStatus:strField\("pending"\)/);
   assert.match(alert, /pushAttempts/);
+  assert.match(alert, /pushNextAttemptAt/);
+  assert.match(alert, /nextPushAttemptAt>Date.now\(\)/);
+  assert.match(alert, /Math.min\(60,Math.pow\(2,Math.min\(attempts-1,6\)\)\)/);
 });
 
 
