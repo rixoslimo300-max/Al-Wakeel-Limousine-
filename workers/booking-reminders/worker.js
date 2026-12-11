@@ -391,8 +391,16 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 }
 
 async function processPushQueue(env, accessToken, tokenIndex) {
-  // Only open queue states are eligible. Completed history is never scanned.
-  const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
+  // Only due pending items and abandoned processing claims are eligible.
+  const staleProcessingBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const [pendingDocs, staleProcessingDocs] = await Promise.all([
+    queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending"]),
+    queryDocuments(env, accessToken, "pushQueue", andFilters(
+      stringFieldFilter("status", "EQUAL", "processing"),
+      stringFieldFilter("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore)
+    ))
+  ]);
+  const docs = [...new Map([...pendingDocs, ...staleProcessingDocs].map(doc => [doc.name, doc])).values()];
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -616,8 +624,16 @@ async function claimAdminPushTestRequest(env, token, doc, requestPath) {
 }
 
 async function processAdminPushTestRequests(env, token, tokenIndex) {
-  // Terminal sent/failed test requests are excluded from every scheduled run.
-  const docs = await queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending", "processing"]);
+  // Terminal requests and healthy in-flight requests are excluded.
+  const staleProcessingBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const [pendingDocs, staleProcessingDocs] = await Promise.all([
+    queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending"]),
+    queryDocuments(env, token, "adminPushTestRequests", andFilters(
+      stringFieldFilter("status", "EQUAL", "processing"),
+      stringFieldFilter("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore)
+    ))
+  ]);
+  const docs = [...new Map([...pendingDocs, ...staleProcessingDocs].map(doc => [doc.name, doc])).values()];
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
