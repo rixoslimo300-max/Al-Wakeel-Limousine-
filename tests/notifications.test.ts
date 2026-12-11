@@ -378,6 +378,17 @@ test('creates the initial customer booking push queue item and runs it through t
 });
 
 
+test('keeps booking-session inbox notifications visible and actionable for anonymous customers', () => {
+  const center = readFileSync(join(process.cwd(), 'src/components/NotificationCenter.tsx'), 'utf8');
+  const context = readFileSync(join(process.cwd(), 'src/contexts/NotificationContext.tsx'), 'utf8');
+  assert.match(center, /if \(!user\) \{/);
+  assert.doesNotMatch(center, /if \(!isRegisteredUser\)/);
+  assert.match(context, /if \(!user \|\| notification\.openedAt\) return;/);
+  assert.match(context, /if \(!user \|\| notification\.isRead\) return;/);
+  assert.doesNotMatch(context, /user\.isAnonymous \|\| notification\.(openedAt|isRead)/);
+});
+
+
 test('keeps the admin message-center customer directory live as booking profiles are created', () => {
   const panel = readFileSync(join(process.cwd(), 'src/components/AdminMessagesPanel.tsx'), 'utf8');
   assert.match(panel, /onSnapshot\(\s*collection\(db, 'customers'\)/);
