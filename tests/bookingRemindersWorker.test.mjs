@@ -454,6 +454,6 @@ test('scheduled Worker queries only open operational documents instead of scanni
   assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);
   assert.match(worker, /queryDocuments\(env,token,"adminUsers",booleanFieldFilter\("active","EQUAL",true\)\)/);
   for (const collection of ['pushQueue','adminPushTestRequests','scheduledNotificationCampaigns','bookingCancellationEvents','adminUsers']) {
-    assert.doesNotMatch(worker, new RegExp('listDocuments\\(env,\\s*(?:accessToken|token),\\s*["\\']' + collection + '["\\']\\)'));
+    assert.doesNotMatch(worker, new RegExp(`listDocuments\\(env,\\s*(?:accessToken|token),\\s*["']${collection}["']\\)`));
   }
 });
