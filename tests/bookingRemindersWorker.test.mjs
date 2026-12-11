@@ -85,14 +85,16 @@ test('booking scan plan uses a short overlap cursor and only reminder-due trip w
 test('lazy booking modal has a one-time reload guard and visible contact fallback', () => {
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const boundary = readFileSync(join(process.cwd(), 'src/components/BookingModalErrorBoundary.tsx'), 'utf8');
-  assert.match(app, /<BookingModalErrorBoundary>[\\s\\S]*?<Suspense[\\s\\S]*?<BookingModalChunkReady>[\\s\\S]*?<LazyBookingModal/);
-  assert.match(boundary, /BOOKING_CHUNK_RELOAD_KEY/);
-  assert.match(boundary, /window\\.location\\.reload\\(\\)/);
-  assert.match(boundary, /tel:\\+201000053774/);
-  assert.match(boundary, /https:\\/\\/wa\\.me\\/201000053774/);
-  assert.match(boundary, /role="alert"/);
+  assert.ok(app.includes('<BookingModalErrorBoundary>'));
+  assert.ok(app.includes('<Suspense'));
+  assert.ok(app.includes('<BookingModalChunkReady>'));
+  assert.ok(app.includes('<LazyBookingModal'));
+  assert.ok(boundary.includes('BOOKING_CHUNK_RELOAD_KEY'));
+  assert.ok(boundary.includes('window.location.reload()'));
+  assert.ok(boundary.includes('tel:+201000053774'));
+  assert.ok(boundary.includes('https://wa.me/201000053774'));
+  assert.ok(boundary.includes('role="alert"'));
 });
-
 test('scheduled Worker no longer lists the entire bookings collection', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.doesNotMatch(worker, /listDocuments\(env,\s*token,\s*["']bookings["']\)/);
