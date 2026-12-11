@@ -73,6 +73,25 @@ function stringFieldFilter(fieldPath, op, value) {
   return { fieldFilter: { field: { fieldPath }, op, value: { stringValue: value } } };
 }
 
+function booleanFieldFilter(fieldPath, op, value) {
+  return { fieldFilter: { field: { fieldPath }, op, value: { booleanValue: value } } };
+}
+
+function andFilters(...filters) {
+  return { compositeFilter: { op: "AND", filters } };
+}
+
+async function queryDocumentsByStatuses(env, token, collectionName, statuses, extraFilters = []) {
+  const resultSets = await Promise.all(statuses.map(status => {
+    const statusFilter = stringFieldFilter("status", "EQUAL", status);
+    const where = extraFilters.length ? andFilters(statusFilter, ...extraFilters) : statusFilter;
+    return queryDocuments(env, token, collectionName, where);
+  }));
+  const unique = new Map();
+  for (const document of resultSets.flat()) unique.set(document.name, document);
+  return [...unique.values()];
+}
+
 async function queryDocuments(env, token, collectionName, where) {
   const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -371,7 +390,8 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 }
 
 async function processPushQueue(env, accessToken, tokenIndex) {
-  const docs = await listDocuments(env, accessToken, "pushQueue");
+  // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
+  const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -595,7 +615,8 @@ async function claimAdminPushTestRequest(env, token, doc, requestPath) {
 }
 
 async function processAdminPushTestRequests(env, token, tokenIndex) {
-  const docs = await listDocuments(env, token, "adminPushTestRequests");
+  // Terminal sent/failed test requests are excluded from scheduled runs.
+  const docs = await queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
@@ -693,8 +714,10 @@ async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
 }
 
 async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
-  const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
+  // Only active campaign states are queried; sent/cancelled campaign history is excluded.
+  // The existing scheduledAt/nextAttemptAt checks and atomic claim remain authoritative.
+  const docs=await queryDocumentsByStatuses(env,token,"scheduledNotificationCampaigns",["scheduled","processing"]);
   let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -860,10 +883,11 @@ async function claimCustomerCancellationEvent(env,token,doc,documentPath) {
 }
 
 async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
-  const docs=await listDocuments(env,token,"bookingCancellationEvents");
+  // Only pending and recoverable processing states are read; terminal events are excluded.
+  const candidates=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending","processing"]);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
-  for(const event of docs) {
+  for(const event of candidates) {
     const bookingId=String(val(event,"bookingId")||"");
     const eventId=String(event.name||"").split("/").pop();
     if(!bookingId || !eventId) continue;
@@ -1435,7 +1459,7 @@ async function run(env) {
   const tokenIndex = new Map();
   const now=Date.now();
   const [adminDocs,lastSuccessfulScanAt]=await Promise.all([
-    listDocuments(env,token,"adminUsers"),
+    queryDocuments(env,token,"adminUsers",booleanFieldFilter("active","EQUAL",true)),
     loadBookingScanCursor(env,token,now)
   ]);
   const scanPlan=buildBookingScanPlan(now,lastSuccessfulScanAt);

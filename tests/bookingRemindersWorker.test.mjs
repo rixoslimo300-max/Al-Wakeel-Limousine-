@@ -443,3 +443,17 @@ test('scheduled Worker loads FCM tokens by recipient UID instead of scanning the
   assert.match(worker, /await loadFcmTokensForUid\(env, accessToken, uid, tokenIndex\)/);
   assert.match(worker, /await loadFcmTokensForUid\(env, token, uid, tokenIndex\)/);
 });
+
+test('scheduled Worker queries only open operational documents instead of scanning collection history', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function queryDocumentsByStatuses/);
+  assert.match(worker, /function booleanFieldFilter/);
+  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
+  assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending", "processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"scheduledNotificationCampaigns",\["scheduled","processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);
+  assert.match(worker, /queryDocuments\(env,token,"adminUsers",booleanFieldFilter\("active","EQUAL",true\)\)/);
+  for (const collection of ['pushQueue','adminPushTestRequests','scheduledNotificationCampaigns','bookingCancellationEvents','adminUsers']) {
+    assert.doesNotMatch(worker, new RegExp(`listDocuments\\(env,\\s*(?:accessToken|token),\\s*["']${collection}["']\\)`));
+  }
+});
