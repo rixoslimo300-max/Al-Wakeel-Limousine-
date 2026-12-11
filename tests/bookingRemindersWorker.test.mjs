@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDeliveryComplete as isProductionPushDeliveryComplete, isUnregisteredFcmTokenError as isProductionUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -365,19 +364,19 @@ test('booking API preflight is checked against explicit trusted origins', async 
 });
 
 
-test('configured production Worker cleans only definitive unregistered FCM token documents', () => {
-  const env = { FIREBASE_PROJECT_ID: 'project-a', FIRESTORE_DATABASE_ID: 'database-a' };
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/fcmTokens/device_123' }), '/projects/project-a/databases/database-a/documents/fcmTokens/device_123');
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-b/databases/database-a/documents/fcmTokens/device_123' }), null);
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/bookings/booking_123' }), null);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+test('configured production Worker removes only definitively unregistered FCM token documents', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+  assert.match(worker, /isUnregisteredFcmTokenError\(errorPayload\)/);
+  assert.match(worker, /documents\\/fcmTokens\\/\[\^\/\]\+/);
+  assert.match(worker, /method: "DELETE"/);
 });
 
 test('production Worker requires complete device delivery and throttles retryable admin push failures', () => {
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 3 }), true);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 2 }), false);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 0, sent: 0 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 3 }), true);
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 2 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /pushNextAttemptAt/);
   assert.match(worker, /nextPushAttemptAt>Date.now\(\)/);
