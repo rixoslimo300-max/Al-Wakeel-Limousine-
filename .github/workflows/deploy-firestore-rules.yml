@@ -6,6 +6,7 @@ on:
     paths:
       - "firestore.rules"
       - "firebase.json"
+      - "firestore.indexes.json"
       - ".github/workflows/deploy-firestore-rules.yml"
   workflow_dispatch:
     inputs:
