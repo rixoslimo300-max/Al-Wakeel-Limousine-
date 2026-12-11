@@ -433,3 +433,31 @@ test('booking scan cursor is held when any new-booking customer receipt recovery
   assert.match(worker, /if \(receiptRecoveryComplete\) \{\s*await saveBookingScanCursor/);
   assert.match(worker, /Booking scan cursor held because customer receipt recovery must be retried/);
 });
+
+
+test('booking rate-limit refusals preserve CORS and the retry hint for the production browser origin', async () => {
+  const { default: worker } = await import('../workers/booking-reminders/worker.js');
+  const origin = 'https://wakeel-limousine.pages.dev';
+  const response = await worker.fetch(new Request('https://worker.example/api/bookings', {
+    method: 'POST',
+    headers: {
+      Origin: origin,
+      'CF-Connecting-IP': '203.0.113.40',
+      'content-type': 'application/json',
+    },
+    body: '{}',
+  }), {
+    BOOKING_IP_LIMITER: { limit: async () => ({ success: false }) },
+  });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get('access-control-allow-origin'), origin);
+  assert.equal(response.headers.get('vary'), 'Origin');
+  assert.equal(response.headers.get('retry-after'), '60');
+  assert.equal((await response.json()).error, 'booking_rate_limited');
+});
+
+test('admin booking push retries are bounded by the configured alert start', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const shouldRetryAdminPush=alertAlreadyCreated && !pushAlreadyDelivered && created>=start;/);
+  assert.match(worker, /if \(receiptRecoveryComplete\) \{\s*await saveBookingScanCursor/);
+});
