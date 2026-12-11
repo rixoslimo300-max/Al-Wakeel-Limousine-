@@ -158,12 +158,26 @@ export function buildFcmTokenIndex(documents) {
   }
   return index;
 }
-async function loadFcmTokenIndex(env, accessToken) {
+async function loadFcmTokensForUid(env, accessToken, uid, tokenIndex) {
+  if (!uid) return [];
+  if (tokenIndex?.has(uid)) return tokenIndex.get(uid);
   try {
-    return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+    const documents = await queryDocuments(
+      env,
+      accessToken,
+      "fcmTokens",
+      stringFieldFilter("uid", "EQUAL", uid)
+    );
+    const validDocuments = documents.filter(document => val(document, "token"));
+    tokenIndex?.set(uid, validDocuments);
+    return validDocuments;
   } catch (error) {
-    console.error("Could not load FCM device token index; push delivery will be deferred", String(error).slice(0, 240));
-    return new Map();
+    console.error("Could not load FCM device tokens for recipient; push delivery will be deferred", {
+      uid,
+      error: String(error).slice(0, 220)
+    });
+    tokenIndex?.set(uid, []);
+    return [];
   }
 }
 export function parseCairoLocal(value) {
@@ -236,7 +250,7 @@ function hash(value) {
 }
 function strField(value){return {stringValue:String(value??"")};}
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
-  const targets = tokenIndex ? (tokenIndex.get(uid) || []) : (await listDocuments(env, accessToken, "fcmTokens")).filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+  const targets = await loadFcmTokensForUid(env, accessToken, uid, tokenIndex);
   let sent = 0;
   for (const target of targets) {
     const fcmToken = val(target, "token");
@@ -605,7 +619,7 @@ async function processAdminPushTestRequests(env, token, tokenIndex) {
         await fail("بيانات الجهاز أو إثبات الاستلام غير صالحة");
         continue;
       }
-      const tokens = tokenIndex?.get(uid) || [];
+      const tokens = await loadFcmTokensForUid(env, token, uid, tokenIndex);
       const target = tokens.find(item => item.name.split("/").pop() === tokenId && val(item, "uid") === uid && val(item, "token"));
       if (!target) {
         await fail("لم يتم العثور على تسجيل هذا الجهاز", 404);
@@ -1417,7 +1431,8 @@ async function run(env) {
     return;
   }
   const token=await accessToken(env);
-  const tokenIndex=await loadFcmTokenIndex(env,token);
+  // Resolve device tokens only for recipients that actually need a push this run.
+  const tokenIndex = new Map();
   const now=Date.now();
   const [adminDocs,lastSuccessfulScanAt]=await Promise.all([
     listDocuments(env,token,"adminUsers"),
