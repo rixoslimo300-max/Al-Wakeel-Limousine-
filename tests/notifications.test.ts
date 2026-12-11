@@ -179,7 +179,7 @@ test('sanitizes Firestore document IDs and validates allowed ID patterns', () =>
 test('configures explicit Firebase Cloud Messaging opt-in and background delivery without exposing server credentials', () => {
   const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
-  const bookingWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
 
@@ -199,7 +199,7 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
 
 
 test('claims admin push test requests atomically before sending and distinguishes FCM acceptance from device display', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /currentDocument\.updateTime=/);
   assert.match(worker, /status === "processing"/);
   assert.match(worker, /10 \* 60 \* 1000/);
@@ -212,7 +212,7 @@ test('claims admin push test requests atomically before sending and distinguishe
 
 
 test('uses one data-only notification path and records a nonce-protected display receipt', () => {
-  const pushWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const pushWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
   const rules = readFileSync(join(process.cwd(), 'firestore.rules'), 'utf8');
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
@@ -294,7 +294,7 @@ test('queues customer device pushes atomically for admin status and assignment u
 
 
 test('claims customer push queue items atomically and backs off failed deliveries', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const claim = worker.slice(worker.indexOf('async function claimPushQueueItem'), worker.indexOf('async function processPushQueue'));
   const processor = worker.slice(worker.indexOf('async function processPushQueue'), worker.indexOf('async function createAlert'));
 
@@ -310,7 +310,7 @@ test('claims customer push queue items atomically and backs off failed deliverie
 
 
 test('claims admin notification pushes atomically and retries failed FCM delivery', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const claim = worker.slice(worker.indexOf('async function claimAdminNotificationPush'), worker.indexOf('async function createAlert'));
   const alert = worker.slice(worker.indexOf('async function createAlert'), worker.indexOf('async function markBookingAlertDispatched'));
 
@@ -341,7 +341,7 @@ test('creates the initial customer booking push queue item and runs it through t
     bookingModal.indexOf('const handleSubmitTripBooking')
   );
   const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const dispatcher = worker.slice(
     worker.indexOf('async function processPushQueue'),
     worker.indexOf('async function claimAdminNotificationPush')
@@ -371,7 +371,7 @@ test('creates the initial customer booking push queue item and runs it through t
   assert.match(dispatcher, /sendPushToUid\(/);
   assert.match(dispatcher, /bookingId,/);
   assert.match(dispatcher, /method: "DELETE"/);
-  assert.match(scheduledRun, /await processPushQueue\(env,token\)/);
+  assert.match(scheduledRun, /await processPushQueue\(env,token(?:,tokenIndex)?\)/);
 });
 
 
@@ -396,7 +396,7 @@ test('syncs every authenticated customer profile into the admin message-center d
 
 
 test('claims scheduled notification campaigns atomically and retries only recipients whose push was not accepted', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const claim = worker.slice(worker.indexOf('async function claimScheduledNotificationCampaign'), worker.indexOf('async function processScheduledNotificationCampaigns'));
   const processor = worker.slice(worker.indexOf('async function processScheduledNotificationCampaigns'), worker.indexOf('async function run(env)'));
 
@@ -415,7 +415,7 @@ test('claims scheduled notification campaigns atomically and retries only recipi
 });
 
 test('treats a missing per-recipient delivery receipt as a first delivery, not a worker failure', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /response\.status!==409 && response\.status!==404/);
   assert.match(worker, /const deliveryExists=Boolean\(existing\.data\?\.name\)/);
   assert.match(worker, /if\(!deliveryExists \|\| existingStatus!==\"sent\"\)/);
@@ -423,7 +423,7 @@ test('treats a missing per-recipient delivery receipt as a first delivery, not a
 
 
 test('recovers a missing initial customer booking inbox and push queue from recent durable bookings', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const recovery = worker.slice(worker.indexOf('async function ensureRecentCustomerBookingReceipt'), worker.indexOf('async function processPushQueue'));
   const queue = worker.slice(worker.indexOf('async function processPushQueue'), worker.indexOf('async function claimAdminNotificationPush'));
   const scheduledRun = worker.slice(worker.indexOf('async function run(env)'), worker.indexOf('export default'));
