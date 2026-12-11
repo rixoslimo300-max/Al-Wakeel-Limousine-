@@ -73,6 +73,26 @@ function stringFieldFilter(fieldPath, op, value) {
   return { fieldFilter: { field: { fieldPath }, op, value: { stringValue: value } } };
 }
 
+function booleanFieldFilter(fieldPath, op, value) {
+  return { fieldFilter: { field: { fieldPath }, op, value: { booleanValue: value } } };
+}
+
+function andFilters(...filters) {
+  return { compositeFilter: { op: "AND", filters } };
+}
+
+async function queryDocumentsByStatuses(env, token, collectionName, statuses, extraFilters = []) {
+  const resultSets = await Promise.all(statuses.map(status =>
+    queryDocuments(env, token, collectionName, andFilters(
+      stringFieldFilter("status", "EQUAL", status),
+      ...extraFilters
+    ))
+  ));
+  const unique = new Map();
+  for (const document of resultSets.flat()) unique.set(document.name, document);
+  return [...unique.values()];
+}
+
 async function queryDocuments(env, token, collectionName, where) {
   const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -371,7 +391,8 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 }
 
 async function processPushQueue(env, accessToken, tokenIndex) {
-  const docs = await listDocuments(env, accessToken, "pushQueue");
+  // Only open queue states are eligible. Completed history is never scanned.
+  const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -595,7 +616,8 @@ async function claimAdminPushTestRequest(env, token, doc, requestPath) {
 }
 
 async function processAdminPushTestRequests(env, token, tokenIndex) {
-  const docs = await listDocuments(env, token, "adminPushTestRequests");
+  // Terminal sent/failed test requests are excluded from every scheduled run.
+  const docs = await queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
@@ -693,8 +715,21 @@ async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
 }
 
 async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
-  const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
+  const nowIso=new Date(now).toISOString();
+  const staleProcessingBefore=new Date(now-10*60*1000).toISOString();
+  // Future scheduled campaigns and healthy in-flight campaigns are excluded.
+  const [dueScheduled,staleProcessing]=await Promise.all([
+    queryDocuments(env,token,"scheduledNotificationCampaigns",andFilters(
+      stringFieldFilter("status","EQUAL","scheduled"),
+      stringFieldFilter("scheduledAt","LESS_THAN_OR_EQUAL",nowIso)
+    )),
+    queryDocuments(env,token,"scheduledNotificationCampaigns",andFilters(
+      stringFieldFilter("status","EQUAL","processing"),
+      stringFieldFilter("processingAt","LESS_THAN_OR_EQUAL",staleProcessingBefore)
+    ))
+  ]);
+  const docs=[...new Map([...dueScheduled,...staleProcessing].map(doc=>[doc.name,doc])).values()];
   let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -860,10 +895,17 @@ async function claimCustomerCancellationEvent(env,token,doc,documentPath) {
 }
 
 async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
-  const docs=await listDocuments(env,token,"bookingCancellationEvents");
+  // Process pending events and only processing claims old enough to recover.
+  const staleProcessingBefore=new Date(Date.now()-10*60*1000).toISOString();
+  const docs=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending"],[]);
+  const staleDocs=await queryDocuments(env,token,"bookingCancellationEvents",andFilters(
+    stringFieldFilter("status","EQUAL","processing"),
+    stringFieldFilter("processingAt","LESS_THAN_OR_EQUAL",staleProcessingBefore)
+  ));
+  const candidates=[...new Map([...docs,...staleDocs].map(doc=>[doc.name,doc])).values()];
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
-  for(const event of docs) {
+  for(const event of candidates) {
     const bookingId=String(val(event,"bookingId")||"");
     const eventId=String(event.name||"").split("/").pop();
     if(!bookingId || !eventId) continue;
@@ -1435,7 +1477,7 @@ async function run(env) {
   const tokenIndex = new Map();
   const now=Date.now();
   const [adminDocs,lastSuccessfulScanAt]=await Promise.all([
-    listDocuments(env,token,"adminUsers"),
+    queryDocuments(env,token,"adminUsers",booleanFieldFilter("active","EQUAL",true)),
     loadBookingScanCursor(env,token,now)
   ]);
   const scanPlan=buildBookingScanPlan(now,lastSuccessfulScanAt);
