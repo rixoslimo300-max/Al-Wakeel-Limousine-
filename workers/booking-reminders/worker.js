@@ -1477,7 +1477,9 @@ async function run(env) {
     const alertAlreadyCreated=Boolean(val(doc,"adminAlertDispatchedAt"));
     const pushAlreadyDelivered=Boolean(val(doc,"adminPushDispatchedAt"));
     const shouldCreateAlert=created>=start && !alertAlreadyCreated;
-    const shouldRetryAdminPush=alertAlreadyCreated && !pushAlreadyDelivered;
+    // Keep the in-app alert, but stop retrying pushes for bookings outside the alert window.
+    // This prevents a missing admin device from causing a permanent per-minute retry loop.
+    const shouldRetryAdminPush=alertAlreadyCreated && !pushAlreadyDelivered && created>=start;
     if(shouldCreateAlert || shouldRetryAdminPush) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
