@@ -91,7 +91,7 @@ test('restored airport-pickup draft normalizes the route to airport -> customer'
   await expect(page.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
 });
 
-test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
+test('booking dialog stays mounted while the customer types an address', async ({ page }) => {\n  await page.goto('/book');\n  const dialog = page.getByRole('dialog');\n  const pickup = page.locator('#bk-pickup');\n\n  await expect(dialog).toBeVisible();\n  await pickup.fill('كفر عبده رشدي');\n  await expect(pickup).toHaveValue('كفر عبده رشدي');\n  await page.waitForTimeout(700);\n\n  await expect(dialog).toBeVisible();\n  await expect(pickup).toHaveValue('كفر عبده رشدي');\n  await expect(page).toHaveURL(/\\/book\\/?$/);\n});\n\ntest('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
   // Keep this a deterministic, non-destructive UI test: never write to the live
   // Firebase project and never open the customer's WhatsApp handoff.
   await mockServerBookingApi(page);
