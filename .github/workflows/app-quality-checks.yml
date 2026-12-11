@@ -47,6 +47,9 @@ jobs:
       - name: Run customer recipient directory tests
         run: npm run test:customer-directory
 
+      - name: Run stale-chunk recovery tests
+        run: npm run test:chunk-reload
+
       - name: Run booking reminder Worker unit tests
         run: npm run test:worker
 
