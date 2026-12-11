@@ -103,7 +103,7 @@ test('booking dialog stays mounted while the customer types an address', async (
 
   await expect(dialog).toBeVisible();
   await expect(pickup).toHaveValue('كفر عبده رشدي');
-  await expect(page).toHaveURL(/\\/book\\/?$/);
+  await expect(page).toHaveURL(/\/book\/?$/);
 });
 
 test('mobile customer can submit a transfer booking from the final review on a phone', async ({ page }) => {
