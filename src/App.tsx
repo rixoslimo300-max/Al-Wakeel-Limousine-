@@ -9,6 +9,7 @@ import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
+import { BookingModalErrorBoundary, BookingModalChunkReady } from './components/BookingModalErrorBoundary';
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -825,48 +826,52 @@ export default function App() {
       )}
 
       {hasMountedBooking && (
-        <Suspense
-          fallback={
-            isBookingOpen ? (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 backdrop-blur-md text-[#C9A96B] text-sm"
-                role="status"
-                aria-live="polite"
-              >
-                جاري تجهيز نموذج الحجز...
-              </div>
-            ) : null
-          }
-        >
-          <LazyBookingModal
-        isOpen={isBookingOpen}
-        onClose={() => {
-          setIsBookingOpen(false);
-          if (isStandaloneBookingPage) window.location.assign('/');
-        }}
-        pricingRules={customerPricingRules}
-        initialBookingMode={bookingMode}
-        preselectedDailyPackageId={preselectedDailyPackageId}
-        preselectedOrigin={preselectedOrigin}
-        preselectedDestination={preselectedDestination}
-        preselectedOriginCity={preselectedOriginCity}
-        preselectedDestinationCity={preselectedDestinationCity}
-        preselectedDate={preselectedDate}
-        preselectedTime={preselectedTime}
-        preselectedPassengers={preselectedPassengers}
-        preselectedLuggage={preselectedLuggage}
-        preselectedCategory={preselectedCategory}
-        openedFromQuickBar={bookingOpenedFromQuickBar}
-        openTriggerNonce={bookingOpenNonce}
-        returnToStepAfterEdit={pendingEditReturnStep}
-        onClearReturnStep={() => setPendingEditReturnStep(null)}
-        onEditPassengersAtEntry={handleEditPassengersInQuickBar}
-        onBookingSubmitted={() => {
-          setActiveTab('my-bookings');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-          />
-        </Suspense>
+        <BookingModalErrorBoundary>
+          <Suspense
+            fallback={
+              isBookingOpen ? (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 backdrop-blur-md text-[#C9A96B] text-sm"
+                  role="status"
+                  aria-live="polite"
+                >
+                  جاري تجهيز نموذج الحجز...
+                </div>
+              ) : null
+            }
+          >
+            <BookingModalChunkReady>
+              <LazyBookingModal
+                isOpen={isBookingOpen}
+                onClose={() => {
+                  setIsBookingOpen(false);
+                  if (isStandaloneBookingPage) window.location.assign('/');
+                }}
+                pricingRules={customerPricingRules}
+                initialBookingMode={bookingMode}
+                preselectedDailyPackageId={preselectedDailyPackageId}
+                preselectedOrigin={preselectedOrigin}
+                preselectedDestination={preselectedDestination}
+                preselectedOriginCity={preselectedOriginCity}
+                preselectedDestinationCity={preselectedDestinationCity}
+                preselectedDate={preselectedDate}
+                preselectedTime={preselectedTime}
+                preselectedPassengers={preselectedPassengers}
+                preselectedLuggage={preselectedLuggage}
+                preselectedCategory={preselectedCategory}
+                openedFromQuickBar={bookingOpenedFromQuickBar}
+                openTriggerNonce={bookingOpenNonce}
+                returnToStepAfterEdit={pendingEditReturnStep}
+                onClearReturnStep={() => setPendingEditReturnStep(null)}
+                onEditPassengersAtEntry={handleEditPassengersInQuickBar}
+                onBookingSubmitted={() => {
+                  setActiveTab('my-bookings');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </BookingModalChunkReady>
+          </Suspense>
+        </BookingModalErrorBoundary>
       )}
 
       {!isStandaloneBookingPage && <WhatsAppFab />}

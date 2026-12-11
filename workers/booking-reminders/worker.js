@@ -47,6 +47,89 @@ async function listDocuments(env,token,collectionName) {
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
 
+function cairoLocalMinute(timestamp) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(timestamp));
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return value.year + "-" + value.month + "-" + value.day + "T" + value.hour + ":" + value.minute;
+}
+
+export function buildBookingScanPlan(now = Date.now(), lastSuccessfulScanAt = null) {
+  const storedCursor = Date.parse(String(lastSuccessfulScanAt || ""));
+  const hasStoredCursor = Number.isFinite(storedCursor);
+  const cursor = hasStoredCursor ? storedCursor : now - 24 * HOUR;
+  const createdFrom = new Date(Math.max(0, cursor - (hasStoredCursor ? 2 * 60 * 1000 : 0))).toISOString();
+  const createdTo = new Date(now).toISOString();
+  const dueWindows = [24 * HOUR, 12 * HOUR, 0].map(offset => ({
+    from: cairoLocalMinute(now + offset - 5 * 60 * 1000),
+    to: cairoLocalMinute(now + offset)
+  }));
+  return { createdFrom, createdTo, dueWindows };
+}
+
+function stringFieldFilter(fieldPath, op, value) {
+  return { fieldFilter: { field: { fieldPath }, op, value: { stringValue: value } } };
+}
+
+async function queryDocuments(env, token, collectionName, where) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
+  const result = await firestore(env, token, path, {
+    method: "POST",
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collectionName }], where } })
+  });
+  return (Array.isArray(result.data) ? result.data : [])
+    .map(row => row?.document)
+    .filter(document => document?.name);
+}
+
+function dateWindowOrFilter(fieldPath, windows) {
+  return {
+    compositeFilter: {
+      op: "OR",
+      filters: windows.map(window => ({
+        compositeFilter: {
+          op: "AND",
+          filters: [
+            stringFieldFilter(fieldPath, "GREATER_THAN_OR_EQUAL", window.from),
+            stringFieldFilter(fieldPath, "LESS_THAN_OR_EQUAL", window.to)
+          ]
+        }
+      }))
+    }
+  };
+}
+
+async function loadBookingScanCursor(env, token, now) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
+  const result = await firestore(env, token, documentPath);
+  const value = Date.parse(String(val(result.data, "lastSuccessfulBookingScanAt") || ""));
+  return Number.isFinite(value) ? new Date(value).toISOString() : new Date(now - 24 * HOUR).toISOString();
+}
+
+async function saveBookingScanCursor(env, token, scannedAt) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
+  const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=booking-scan-cursor";
+  const fields = { lastSuccessfulBookingScanAt: strField(scannedAt) };
+  const existing = await firestore(env, token, documentPath);
+  if (existing.status === 404) {
+    const created = await firestore(env, token, collectionPath, { method: "POST", body: JSON.stringify({ fields }) });
+    if (created.status === 409) await patchDocument(env, token, documentPath, fields);
+    else if (![200, 201].includes(created.status)) throw new Error("booking_scan_cursor_create_failed");
+    return;
+  }
+  const currentCursor = Date.parse(String(val(existing.data, "lastSuccessfulBookingScanAt") || ""));
+  if (Number.isFinite(currentCursor) && currentCursor >= Date.parse(scannedAt)) return;
+  await patchDocument(env, token, documentPath, fields);
+}
+
 export function hasValidBookingConsent(record) {
   return record?.privacyConsentAccepted === true &&
     record?.privacyConsentVersion === BOOKING_CONSENT_VERSION;
@@ -837,22 +920,23 @@ function jsonResponse(body, status, headers = {}) {
 }
 
 export async function checkBookingRateLimit(request, env, customerUid = "") {
+  const cors = bookingCors(request.headers.get("Origin") || "");
   const limiter = customerUid ? env.BOOKING_USER_LIMITER : env.BOOKING_IP_LIMITER;
   if (!limiter || typeof limiter.limit !== "function") {
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors) };
   }
   const clientIp = request.headers.get("CF-Connecting-IP") || "";
   if (!customerUid && (!clientIp || clientIp.length > 64)) {
-    return { allowed: false, response: jsonResponse({ error: "client_identity_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "client_identity_unavailable" }, 503, cors) };
   }
   const key = customerUid ? "uid:" + customerUid : "ip:" + clientIp;
   try {
     const result = await limiter.limit({ key });
     if (result?.success === true) return { allowed: true, response: null };
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limited" }, 429, { "retry-after": "60" }) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limited" }, 429, { ...cors, "retry-after": "60" }) };
   } catch (error) {
     console.error("Booking rate limiter unavailable", String(error).slice(0, 180));
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors) };
   }
 }
 async function verifyFirebaseCustomerToken(idToken, env) {
@@ -1334,7 +1418,25 @@ async function run(env) {
   }
   const token=await accessToken(env);
   const tokenIndex=await loadFcmTokenIndex(env,token);
-  const [adminDocs,bookingDocs]=await Promise.all([listDocuments(env,token,"adminUsers"),listDocuments(env,token,"bookings")]);
+  const now=Date.now();
+  const [adminDocs,lastSuccessfulScanAt]=await Promise.all([
+    listDocuments(env,token,"adminUsers"),
+    loadBookingScanCursor(env,token,now)
+  ]);
+  const scanPlan=buildBookingScanPlan(now,lastSuccessfulScanAt);
+  const [newBookingDocs,outboundDueDocs,returnDueDocs]=await Promise.all([
+    queryDocuments(env,token,"bookings",{
+      compositeFilter:{op:"AND",filters:[
+        stringFieldFilter("createdAt","GREATER_THAN_OR_EQUAL",scanPlan.createdFrom),
+        stringFieldFilter("createdAt","LESS_THAN_OR_EQUAL",scanPlan.createdTo)
+      ]}
+    }),
+    queryDocuments(env,token,"bookings",dateWindowOrFilter("pickupDateTime",scanPlan.dueWindows)),
+    queryDocuments(env,token,"bookings",dateWindowOrFilter("returnPickupDateTime",scanPlan.dueWindows))
+  ]);
+  const bookingByName=new Map();
+  for(const doc of [...newBookingDocs,...outboundDueDocs,...returnDueDocs]) bookingByName.set(doc.name,doc);
+  const bookingDocs=[...bookingByName.values()];
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
@@ -1342,13 +1444,16 @@ async function run(env) {
   await processScheduledNotificationCampaigns(env,token,tokenIndex);
   await processCustomerBookingCancellations(env,token,recipients,tokenIndex);
   const recoveryNow=Date.now();
-  for(const bookingDoc of bookingDocs) {
+  for(const bookingDoc of newBookingDocs) {
     try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
     catch(error) { console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)}); }
   }
   await processPushQueue(env,token,tokenIndex);
-  const now=Date.now();
-  console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
+  console.log("Booking reminders run started", {
+    newBookingCount: newBookingDocs.length,
+    dueBookingCount: bookingDocs.length - newBookingDocs.length,
+    adminCount: recipients.length
+  });
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
   const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
@@ -1397,7 +1502,13 @@ async function run(env) {
       }
     }
   }
-  console.log("Booking reminders run completed", { bookingCount: bookingDocs.length, adminCount: recipients.length, completedAt: new Date().toISOString() });
+  await saveBookingScanCursor(env,token,new Date(now).toISOString());
+  console.log("Booking reminders run completed", {
+    scannedBookingCount: bookingDocs.length,
+    newBookingCount: newBookingDocs.length,
+    adminCount: recipients.length,
+    completedAt: new Date().toISOString()
+  });
 }
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
