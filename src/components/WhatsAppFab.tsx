@@ -1,6 +1,5 @@
 import React from 'react';
-
-const WHATSAPP_URL = 'https://wa.me/201000053774';
+import { COMPANY_WHATSAPP_URL as WHATSAPP_URL } from '../lib/contactChannels';
 
 export const WhatsAppFab: React.FC = () => {
   return (
