@@ -391,16 +391,8 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 }
 
 async function processPushQueue(env, accessToken, tokenIndex) {
-  // Only due pending items and abandoned processing claims are eligible.
-  const staleProcessingBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const [pendingDocs, staleProcessingDocs] = await Promise.all([
-    queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending"]),
-    queryDocuments(env, accessToken, "pushQueue", andFilters(
-      stringFieldFilter("status", "EQUAL", "processing"),
-      stringFieldFilter("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore)
-    ))
-  ]);
-  const docs = [...new Map([...pendingDocs, ...staleProcessingDocs].map(doc => [doc.name, doc])).values()];
+  // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
+  const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -624,16 +616,8 @@ async function claimAdminPushTestRequest(env, token, doc, requestPath) {
 }
 
 async function processAdminPushTestRequests(env, token, tokenIndex) {
-  // Terminal requests and healthy in-flight requests are excluded.
-  const staleProcessingBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const [pendingDocs, staleProcessingDocs] = await Promise.all([
-    queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending"]),
-    queryDocuments(env, token, "adminPushTestRequests", andFilters(
-      stringFieldFilter("status", "EQUAL", "processing"),
-      stringFieldFilter("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore)
-    ))
-  ]);
-  const docs = [...new Map([...pendingDocs, ...staleProcessingDocs].map(doc => [doc.name, doc])).values()];
+  // Terminal sent/failed test requests are excluded from scheduled runs.
+  const docs = await queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
@@ -732,20 +716,9 @@ async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
 
 async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
   const now=Date.now();
-  const nowIso=new Date(now).toISOString();
-  const staleProcessingBefore=new Date(now-10*60*1000).toISOString();
-  // Future scheduled campaigns and healthy in-flight campaigns are excluded.
-  const [dueScheduled,staleProcessing]=await Promise.all([
-    queryDocuments(env,token,"scheduledNotificationCampaigns",andFilters(
-      stringFieldFilter("status","EQUAL","scheduled"),
-      stringFieldFilter("scheduledAt","LESS_THAN_OR_EQUAL",nowIso)
-    )),
-    queryDocuments(env,token,"scheduledNotificationCampaigns",andFilters(
-      stringFieldFilter("status","EQUAL","processing"),
-      stringFieldFilter("processingAt","LESS_THAN_OR_EQUAL",staleProcessingBefore)
-    ))
-  ]);
-  const docs=[...new Map([...dueScheduled,...staleProcessing].map(doc=>[doc.name,doc])).values()];
+  // Only active campaign states are queried; sent/cancelled campaign history is excluded.
+  // The existing scheduledAt/nextAttemptAt checks and atomic claim remain authoritative.
+  const docs=await queryDocumentsByStatuses(env,token,"scheduledNotificationCampaigns",["scheduled","processing"]);
   let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -911,14 +884,8 @@ async function claimCustomerCancellationEvent(env,token,doc,documentPath) {
 }
 
 async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
-  // Process pending events and only processing claims old enough to recover.
-  const staleProcessingBefore=new Date(Date.now()-10*60*1000).toISOString();
-  const docs=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending"],[]);
-  const staleDocs=await queryDocuments(env,token,"bookingCancellationEvents",andFilters(
-    stringFieldFilter("status","EQUAL","processing"),
-    stringFieldFilter("processingAt","LESS_THAN_OR_EQUAL",staleProcessingBefore)
-  ));
-  const candidates=[...new Map([...docs,...staleDocs].map(doc=>[doc.name,doc])).values()];
+  // Only pending and recoverable processing states are read; terminal events are excluded.
+  const candidates=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending","processing"]);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   for(const event of candidates) {
