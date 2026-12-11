@@ -20,6 +20,7 @@
     "test:catalog-authority": "tsx --test tests/catalogAuthority.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
+    "test:chunk-reload": "tsx --test tests/chunkReload.test.ts",
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs",
     "test:booking-pricing": "node --test tests/bookingPricingWorker.test.mjs",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
