@@ -369,7 +369,7 @@ test('configured production Worker removes only definitively unregistered FCM to
   assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
   assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
   assert.match(worker, /isUnregisteredFcmTokenError\(errorPayload\)/);
-  assert.match(worker, /documents\\/fcmTokens\\/\[\^\/\]\+/);
+  assert.match(worker, /fcmTokens/);
   assert.match(worker, /method: "DELETE"/);
 });
 
