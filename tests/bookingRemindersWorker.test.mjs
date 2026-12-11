@@ -422,3 +422,14 @@ test('production Worker requires complete device delivery and throttles retryabl
   assert.match(worker, /nextPushAttemptAt>Date.now\(\)/);
   assert.match(worker, /Math.min\(60,Math.pow\(2,Math.min\(attempts-1,6\)\)\)/);
 });
+
+test('booking scan cursor is held when any new-booking customer receipt recovery fails', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const recoveryStart = worker.indexOf('let receiptRecoveryComplete = true;');
+  const recoveryEnd = worker.indexOf('await processPushQueue', recoveryStart);
+  const recovery = worker.slice(recoveryStart, recoveryEnd);
+  assert.ok(recoveryStart >= 0);
+  assert.match(recovery, /receiptRecoveryComplete = false/);
+  assert.match(worker, /if \(receiptRecoveryComplete\) \{\s*await saveBookingScanCursor/);
+  assert.match(worker, /Booking scan cursor held because customer receipt recovery must be retried/);
+});

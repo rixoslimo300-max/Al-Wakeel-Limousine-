@@ -1444,9 +1444,13 @@ async function run(env) {
   await processScheduledNotificationCampaigns(env,token,tokenIndex);
   await processCustomerBookingCancellations(env,token,recipients,tokenIndex);
   const recoveryNow=Date.now();
+  let receiptRecoveryComplete = true;
   for(const bookingDoc of newBookingDocs) {
     try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
-    catch(error) { console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)}); }
+    catch(error) {
+      receiptRecoveryComplete = false;
+      console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)});
+    }
   }
   await processPushQueue(env,token,tokenIndex);
   console.log("Booking reminders run started", {
@@ -1502,7 +1506,11 @@ async function run(env) {
       }
     }
   }
-  await saveBookingScanCursor(env,token,new Date(now).toISOString());
+  if (receiptRecoveryComplete) {
+    await saveBookingScanCursor(env,token,new Date(now).toISOString());
+  } else {
+    console.error("Booking scan cursor held because customer receipt recovery must be retried");
+  }
   console.log("Booking reminders run completed", {
     scannedBookingCount: bookingDocs.length,
     newBookingCount: newBookingDocs.length,
