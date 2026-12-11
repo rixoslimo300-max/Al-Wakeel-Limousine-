@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDeliveryComplete as isProductionPushDeliveryComplete, isUnregisteredFcmTokenError as isProductionUnregisteredFcmTokenError } from '../workers/al-wakeel-booking-reminders/worker.js';
+import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDeliveryComplete as isProductionPushDeliveryComplete, isUnregisteredFcmTokenError as isProductionUnregisteredFcmTokenError } from '../workers/booking-reminders/worker.js';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -143,19 +143,18 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 });
 
 
-test('configured production Worker and maintained Worker source process customer cancellation events', () => {
+test('configured production Worker source processes customer cancellation events', () => {
   const deployedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
   assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
   assert.match(deployedWorker, /booking-cancelled/);
   assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
-  assert.match(maintainedWorker, /async function processCustomerBookingCancellations/);
 });
 
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
 
   assert.match(worker, /async function claimScheduledNotificationCampaign/);
   assert.match(worker, /async function processScheduledNotificationCampaigns/);
@@ -380,7 +379,7 @@ test('production Worker requires complete device delivery and throttles retryabl
   assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 3 }), true);
   assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 2 }), false);
   assert.equal(isProductionPushDeliveryComplete({ targets: 0, sent: 0 }), false);
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /pushNextAttemptAt/);
   assert.match(worker, /nextPushAttemptAt>Date.now\(\)/);
   assert.match(worker, /Math.min\(60,Math.pow\(2,Math.min\(attempts-1,6\)\)\)/);
