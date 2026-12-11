@@ -433,3 +433,13 @@ test('booking scan cursor is held when any new-booking customer receipt recovery
   assert.match(worker, /if \(receiptRecoveryComplete\) \{\s*await saveBookingScanCursor/);
   assert.match(worker, /Booking scan cursor held because customer receipt recovery must be retried/);
 });
+
+test('scheduled Worker loads FCM tokens by recipient UID instead of scanning the full token collection', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function loadFcmTokensForUid/);
+  assert.match(worker, /stringFieldFilter\("uid", "EQUAL", uid\)/);
+  assert.match(worker, /const tokenIndex = new Map\(\)/);
+  assert.doesNotMatch(worker, /listDocuments\(env,\s*(?:accessToken|token),\s*["']fcmTokens["']\)/);
+  assert.match(worker, /await loadFcmTokensForUid\(env, accessToken, uid, tokenIndex\)/);
+  assert.match(worker, /await loadFcmTokensForUid\(env, token, uid, tokenIndex\)/);
+});
