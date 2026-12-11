@@ -82,12 +82,11 @@ function andFilters(...filters) {
 }
 
 async function queryDocumentsByStatuses(env, token, collectionName, statuses, extraFilters = []) {
-  const resultSets = await Promise.all(statuses.map(status =>
-    queryDocuments(env, token, collectionName, andFilters(
-      stringFieldFilter("status", "EQUAL", status),
-      ...extraFilters
-    ))
-  ));
+  const resultSets = await Promise.all(statuses.map(status => {
+    const statusFilter = stringFieldFilter("status", "EQUAL", status);
+    const where = extraFilters.length ? andFilters(statusFilter, ...extraFilters) : statusFilter;
+    return queryDocuments(env, token, collectionName, where);
+  }));
   const unique = new Map();
   for (const document of resultSets.flat()) unique.set(document.name, document);
   return [...unique.values()];
