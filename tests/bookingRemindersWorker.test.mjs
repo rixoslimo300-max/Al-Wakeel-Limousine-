@@ -448,12 +448,10 @@ test('scheduled Worker queries only open operational documents instead of scanni
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /async function queryDocumentsByStatuses/);
   assert.match(worker, /function booleanFieldFilter/);
-  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending"\]\)/);
-  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?stringFieldFilter\("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore\)/);
-  assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending"\]\)/);
-  assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?stringFieldFilter\("processingAt", "LESS_THAN_OR_EQUAL", staleProcessingBefore\)/);
-  assert.match(worker, /queryDocuments\(env,token,"scheduledNotificationCampaigns",andFilters\([\s\S]*?stringFieldFilter\("scheduledAt","LESS_THAN_OR_EQUAL",nowIso\)/);
-  assert.match(worker, /queryDocuments\(env,token,"bookingCancellationEvents",andFilters\([\s\S]*?stringFieldFilter\("processingAt","LESS_THAN_OR_EQUAL",staleProcessingBefore\)/);
+  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
+  assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending", "processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"scheduledNotificationCampaigns",\["scheduled","processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);
   assert.match(worker, /queryDocuments\(env,token,"adminUsers",booleanFieldFilter\("active","EQUAL",true\)\)/);
   for (const collection of ['pushQueue','adminPushTestRequests','scheduledNotificationCampaigns','bookingCancellationEvents','adminUsers']) {
     assert.doesNotMatch(worker, new RegExp('listDocuments\\(env,\\s*(?:accessToken|token),\\s*["\\']' + collection + '["\\']\\)'));
