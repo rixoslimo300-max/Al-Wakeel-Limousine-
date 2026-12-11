@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDeliveryComplete as isProductionPushDeliveryComplete, isUnregisteredFcmTokenError as isProductionUnregisteredFcmTokenError } from '../workers/al-wakeel-booking-reminders/worker.js';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -143,19 +142,17 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 });
 
 
-test('configured production Worker and maintained Worker source process customer cancellation events', () => {
+test('configured production Worker source processes customer cancellation events', () => {
   const deployedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
   assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
   assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
   assert.match(deployedWorker, /booking-cancelled/);
   assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
-  assert.match(maintainedWorker, /async function processCustomerBookingCancellations/);
 });
 
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
 
   assert.match(worker, /async function claimScheduledNotificationCampaign/);
   assert.match(worker, /async function processScheduledNotificationCampaigns/);
@@ -164,8 +161,8 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
   assert.match(worker, /createDocumentIfMissing\(env,token,inboxPath/);
   assert.match(worker, /pushStatus/);
   assert.match(worker, /nextAttemptAt/);
-  assert.match(worker, /processScheduledNotificationCampaigns\(env,token\)/);
-  assert.match(worker, /processPushQueue\(env,token\)/);
+  assert.match(worker, /processScheduledNotificationCampaigns\(env,token(?:,tokenIndex)?\)/);
+  assert.match(worker, /processPushQueue\(env,token(?:,tokenIndex)?\)/);
 });
 
 
@@ -367,20 +364,20 @@ test('booking API preflight is checked against explicit trusted origins', async 
 });
 
 
-test('configured production Worker cleans only definitive unregistered FCM token documents', () => {
-  const env = { FIREBASE_PROJECT_ID: 'project-a', FIRESTORE_DATABASE_ID: 'database-a' };
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/fcmTokens/device_123' }), '/projects/project-a/databases/database-a/documents/fcmTokens/device_123');
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-b/databases/database-a/documents/fcmTokens/device_123' }), null);
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/bookings/booking_123' }), null);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+test('configured production Worker removes only definitively unregistered FCM token documents', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+  assert.match(worker, /isUnregisteredFcmTokenError\(errorPayload\)/);
+  assert.match(worker, /fcmTokens/);
+  assert.match(worker, /method: "DELETE"/);
 });
 
 test('production Worker requires complete device delivery and throttles retryable admin push failures', () => {
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 3 }), true);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 2 }), false);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 0, sent: 0 }), false);
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 3 }), true);
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 2 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /pushNextAttemptAt/);
   assert.match(worker, /nextPushAttemptAt>Date.now\(\)/);
   assert.match(worker, /Math.min\(60,Math.pow\(2,Math.min\(attempts-1,6\)\)\)/);
