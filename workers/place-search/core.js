@@ -10,7 +10,7 @@ const EGYPT_PLACE_ALIASES = [
   { canonical: 'maamoura alexandria', aliases: ['المعمورة', 'المعموره', 'maamoura', 'mamoura'] },
   { canonical: 'agami alexandria', aliases: ['العجمي', 'عجمي', 'agami', 'el agamy'] },
   { canonical: 'kafr abdo roushdy alexandria', aliases: ['كفر عبده رشدي', 'كفرعبده رشدي', 'كفر عبده رشدى', 'كفرعبده رشدى', 'kafr abdo roushdy', 'kafr abdo rushdy'] },
-  { canonical: 'kafr abdo alexandria', aliases: ['كفر عبده', 'كفرعبده', 'kafr abdo', 'kafr abdou'] },
+  { canonical: 'kafr abdo roushdy alexandria', aliases: ['كفر عبده رشدي', 'كفرعبده رشدي', 'كفر عبده رشدى', 'كفرعبده رشدى', 'kafr abdo roushdy', 'kafr abdo rushdy', 'كفر عبده', 'كفرعبده', 'kafr abdo', 'kafr abdou'] },
   { canonical: 'fleming alexandria', aliases: ['فلمنج', 'فليمنج', 'fleming'] },
   { canonical: 'ras el tin alexandria', aliases: ['راس التين', 'رأس التين', 'ras el tin', 'ras el teen'] },
   { canonical: 'downtown cairo', aliases: ['وسط البلد', 'وسط القاهره', 'downtown cairo', 'cairo downtown'] },
