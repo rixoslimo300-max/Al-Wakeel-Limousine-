@@ -58,8 +58,9 @@ function cairoLocalMinute(timestamp) {
 
 export function buildBookingScanPlan(now = Date.now(), lastSuccessfulScanAt = null) {
   const storedCursor = Date.parse(String(lastSuccessfulScanAt || ""));
-  const cursor = Number.isFinite(storedCursor) ? storedCursor : now - 24 * HOUR;
-  const createdFrom = new Date(Math.max(0, cursor - 2 * 60 * 1000)).toISOString();
+  const hasStoredCursor = Number.isFinite(storedCursor);
+  const cursor = hasStoredCursor ? storedCursor : now - 24 * HOUR;
+  const createdFrom = new Date(Math.max(0, cursor - (hasStoredCursor ? 2 * 60 * 1000 : 0))).toISOString();
   const createdTo = new Date(now).toISOString();
   const dueWindows = [24 * HOUR, 12 * HOUR, 0].map(offset => ({
     from: cairoLocalMinute(now + offset - 5 * 60 * 1000),
@@ -124,6 +125,8 @@ async function saveBookingScanCursor(env, token, scannedAt) {
     else if (![200, 201].includes(created.status)) throw new Error("booking_scan_cursor_create_failed");
     return;
   }
+  const currentCursor = Date.parse(String(val(existing.data, "lastSuccessfulBookingScanAt") || ""));
+  if (Number.isFinite(currentCursor) && currentCursor >= Date.parse(scannedAt)) return;
   await patchDocument(env, token, documentPath, fields);
 }
 
