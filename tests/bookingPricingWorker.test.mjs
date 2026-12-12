@@ -233,6 +233,39 @@ test("trusted reverse geocoder maps Alexandrian districts to the operational cit
   assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "Bab Sharq", state: "Alexandria Governorate" }), "الإسكندرية");
 });
 
+test("Saba Pasha reverse-geocoder locality resolves to Alexandria pricing endpoint and published Premium fare", async () => {
+  assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "Saba Pasha" }), "الإسكندرية");
+  assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "سابا باشا" }), "الإسكندرية");
+
+  const resolved = await resolveTrustedBookingLocation(
+    "نفق عبور مشاة سابا باشا — شارع تاج الرؤساء",
+    { latitude: 31.20, longitude: 29.90 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Saba Pasha" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "verified_reverse_geocode");
+  assert.equal(resolved.pricingEndpoint, "الإسكندرية");
+
+  const price = calculateServerTransferPricing({
+    pickupLocation: resolved.label,
+    resolvedPickupEndpoint: resolved.pricingEndpoint,
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 3,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(price.outboundPriceEgp, 1200);
+  assert.equal(price.totalPriceEgp, 1200);
+  assert.equal(price.requiresPriceReview, false);
+});
+
 test("trusted geocoder preserves Borg El Arab as an operationally distinct area", () => {
   assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "New Borg El Arab" }), "برج العرب");
   assert.equal(normalizeGeocodedCity({ country: "Egypt", city: "برج العرب الجديدة" }), "برج العرب");

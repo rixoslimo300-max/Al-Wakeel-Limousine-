@@ -1040,7 +1040,7 @@ export function normalizeGeocodedCity(properties) {
     "san stefano", "سان ستيفانو", "gleem", "جليم", "loran", "لوران",
     "miami", "ميامي", "mandara", "المندرة", "montaza", "المنتزه",
     "maamoura", "المعمورة", "agami", "العجمي", "kafr abdo", "كفر عبده",
-    "fleming", "فلمنج", "ras el tin", "راس التين", "wabour el meyah",
+    "saba pasha", "سابا باشا", "fleming", "فلمنج", "ras el tin", "راس التين", "wabour el meyah",
     "wabour al meyah", "وابور المياه", "وابور المياة", "وابور المياة"
   ].map(normalize);
   const normalizedLocalities = structured.map(normalize);
@@ -1151,7 +1151,7 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     const normalizedLabel = ` ${normalizeLocationEvidence(clean)} `;
     const alexandriaLocalityAliases = [
       "alexandria", "الإسكندرية", "sporting", "سبورتنج", "smouha", "سموحة",
-      "sidi gaber", "سيدي جابر", "shatby", "الشاطبي", "bab sharq", "باب شرق",
+      "sidi gaber", "سيدي جابر", "saba pasha", "سابا باشا", "shatby", "الشاطبي", "bab sharq",
       "san stefano", "سان ستيفانو", "gleem", "جليم", "loran", "لوران",
       "miami", "ميامي", "mandara", "المندرة", "montaza", "المنتزه",
       "agami", "العجمي", "kafr abdo", "كفر عبده", "fleming", "فلمنج",
