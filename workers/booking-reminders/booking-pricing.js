@@ -69,18 +69,35 @@ function quoteLeg({ origin, destination, passengersCount, luggageCount, category
   const resolvedCategory = category ?? allocation.effectiveCategory;
   if (!allocation.allowedCategories.includes(resolvedCategory)) throw new Error("فئة الخدمة لا تتوافق مع عدد الركاب والحقائب.");
   const structured = pricingRules.filter((rule) => String(rule.origin ?? "").trim() && String(rule.destination ?? "").trim());
-  // Firestore may contain custom routes without containing every official route.
-  // Preserve explicit configured overrides (including inactive ones), and append
-  // built-in defaults only for route pairs absent from the collection.
-  const hasConfiguredRoute = (fallback) => structured.some((rule) => {
+  // Merge official fares category-by-category into active configured official routes.
+  // A partial Firestore document must not shadow published fares for omitted categories.
+  // An explicitly inactive route remains a hard disable and suppresses the built-in route.
+  const routeMatches = (rule, fallback) => {
     const configuredOrigin = normalizeServerLocation(rule.origin);
     const configuredDestination = normalizeServerLocation(rule.destination);
     const fallbackOrigin = normalizeServerLocation(fallback.origin);
     const fallbackDestination = normalizeServerLocation(fallback.destination);
     return (configuredOrigin === fallbackOrigin && configuredDestination === fallbackDestination) ||
       (configuredOrigin === fallbackDestination && configuredDestination === fallbackOrigin);
+  };
+  const fareFields = ["sedanPrice", "suvPrice", "miniVanPrice", "miniVanPremiumPrice", "vanPrice"];
+  const effectiveOfficialRoutes = OFFICIAL_ROUTE_PRICING.map((fallback) => {
+    const configured = structured.find((rule) => routeMatches(rule, fallback));
+    if (!configured) return fallback;
+    if (configured.isActive === false) return configured;
+    const merged = { ...fallback, ...configured };
+    for (const field of fareFields) {
+      const configuredFare = configured[field];
+      if (!(typeof configuredFare === "number" && Number.isFinite(configuredFare) && configuredFare > 0)) {
+        merged[field] = fallback[field];
+      }
+    }
+    return merged;
   });
-  const effectiveRules = [...structured, ...OFFICIAL_ROUTE_PRICING.filter((rule) => !hasConfiguredRoute(rule))];
+  const effectiveRules = [
+    ...structured.filter((rule) => !OFFICIAL_ROUTE_PRICING.some((fallback) => routeMatches(rule, fallback))),
+    ...effectiveOfficialRoutes,
+  ];
   const activeRules = effectiveRules.filter((rule) => rule.isActive !== false);
   const direct = activeRules.find((rule) => normalizeServerLocation(rule.origin) === originKey && normalizeServerLocation(rule.destination) === destinationKey);
   const reverse = direct || activeRules.find((rule) => rule.bidirectional === true && normalizeServerLocation(rule.origin) === destinationKey && normalizeServerLocation(rule.destination) === originKey);

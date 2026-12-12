@@ -446,3 +446,31 @@ test("explicitly configured inactive route suppresses its built-in fallback", ()
   assert.equal(result.outboundPriceEgp, null);
   assert.equal(result.outboundQuoteReason, "unlisted_route");
 });
+
+
+test("partial Firestore official route retains published Premium fare when only Sedan is configured", () => {
+  const partialOfficialRule = [{
+    id: "alex-borg-partial-live",
+    origin: "الإسكندرية",
+    destination: "مطار برج العرب الدولي",
+    sedanPrice: 900,
+    isActive: true,
+    bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "نادي سبورتنج - الإسكندرية",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 3,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, partialOfficialRule);
+  assert.equal(result.outboundPriceEgp, 1200);
+  assert.equal(result.totalPriceEgp, 1200);
+  assert.equal(result.outboundPricingType, "fixed");
+  assert.equal(result.requiresPriceReview, false);
+  assert.equal(result.matchedOutboundRuleId, "alex-borg-partial-live");
+});
