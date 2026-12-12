@@ -239,7 +239,7 @@ test("Saba Pasha reverse-geocoder locality resolves to Alexandria pricing endpoi
 
   const resolved = await resolveTrustedBookingLocation(
     "نفق عبور مشاة سابا باشا — شارع تاج الرؤساء",
-    { latitude: 31.20, longitude: 29.90 },
+    { latitude: 31.24, longitude: 29.96 },
     async () => ({
       ok: true,
       json: async () => ({
