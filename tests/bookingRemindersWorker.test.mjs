@@ -397,6 +397,16 @@ test('booking API explicitly trusts the current production Pages origin and reje
   assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
 });
 
+test('push delivery gives up after a bounded number of attempts', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const MAX_PUSH_ATTEMPTS = 24;/);
+  // The cap must be enforced on every retry path: customer queue, admin
+  // notification (delivery miss and thrown error) and campaign recipients.
+  assert.ok((worker.match(/MAX_PUSH_ATTEMPTS/g) || []).length >= 6, 'every retry path must check the attempt cap');
+  assert.match(worker, /failureReason: strField\("push_delivery_unavailable"\)/);
+  assert.match(worker, /pushStatus:strField\("failed"\)/);
+});
+
 test('booking API rejects the retired alternate production origin', () => {
   // wakeel-limousine.pages.dev is not this app's host and does not resolve.
   // The place-search worker already treats it as retired; the booking API must too.

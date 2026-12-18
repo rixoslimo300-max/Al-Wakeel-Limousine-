@@ -3,6 +3,10 @@ import { calculateServerDailyRentalPricing, calculateServerTransferPricing, deco
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
 const BOOKING_CONSENT_VERSION = "booking-consent-v1";
+// A push that cannot be delivered (dead device token, revoked permission) must
+// stop. With the 60-minute backoff cap this is roughly a day of retries; after
+// that the item is marked failed so a cron run stops paying for it.
+const MAX_PUSH_ATTEMPTS = 24;
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -442,19 +446,35 @@ async function processPushQueue(env, accessToken, tokenIndex) {
       }
       const retryCount = attempts + 1;
       const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
-      await patchDocument(env, accessToken, queuePath, {
+      const exhausted = retryCount >= MAX_PUSH_ATTEMPTS;
+      await patchDocument(env, accessToken, queuePath, exhausted ? {
+        status: { stringValue: "failed" },
+        attempts: { integerValue: String(retryCount) },
+        lastAttemptAt: strField(new Date().toISOString()),
+        failedAt: strField(new Date().toISOString()),
+        failureReason: strField("push_delivery_unavailable"),
+        lastDeliveryCount: { integerValue: "0" }
+      } : {
         status: { stringValue: "pending" },
         attempts: { integerValue: String(retryCount) },
         lastAttemptAt: strField(new Date().toISOString()),
         nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+      if (exhausted) console.error("Push queue item gave up after the attempt cap", { id, attempts: retryCount });
     } catch (error) {
       console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
       try {
         const retryCount = (Number(val(doc, "attempts")) || 0) + 1;
         const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
-        await patchDocument(env, accessToken, queuePath, {
+        const exhausted = retryCount >= MAX_PUSH_ATTEMPTS;
+        await patchDocument(env, accessToken, queuePath, exhausted ? {
+          status: { stringValue: "failed" },
+          attempts: { integerValue: String(retryCount) },
+          lastAttemptAt: strField(new Date().toISOString()),
+          failedAt: strField(new Date().toISOString()),
+          failureReason: strField("push_delivery_error")
+        } : {
           status: { stringValue: "pending" },
           attempts: { integerValue: String(retryCount) },
           lastAttemptAt: strField(new Date().toISOString()),
@@ -531,7 +551,13 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
     }
     const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
     const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
-    await patchDocument(env,token,documentPath,{
+    const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
+    await patchDocument(env,token,documentPath,exhausted?{
+      pushStatus:strField("failed"),
+      pushAttempts:{integerValue:String(attempts)},
+      pushLastAttemptAt:strField(new Date().toISOString()),
+      pushFailedAt:strField(new Date().toISOString())
+    }:{
       pushStatus:strField("pending"),
       pushAttempts:{integerValue:String(attempts)},
       pushLastAttemptAt:strField(new Date().toISOString()),
@@ -542,7 +568,13 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
     try {
       const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
       const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
-      await patchDocument(env,token,documentPath,{
+      const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
+      await patchDocument(env,token,documentPath,exhausted?{
+        pushStatus:strField("failed"),
+        pushAttempts:{integerValue:String(attempts)},
+        pushLastAttemptAt:strField(new Date().toISOString()),
+        pushFailedAt:strField(new Date().toISOString())
+      }:{
         pushStatus:strField("pending"),
         pushAttempts:{integerValue:String(attempts)},
         pushLastAttemptAt:strField(new Date().toISOString()),
@@ -830,9 +862,14 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
             });
           } else {
             campaignFailed++;
-            await patchDocument(env,token,deliveryPath,{
+            const campaignAttempts=previousAttempts+1;
+            await patchDocument(env,token,deliveryPath,campaignAttempts>=MAX_PUSH_ATTEMPTS?{
+              pushStatus:{stringValue:"failed"},
+              pushAttempts:{integerValue:String(campaignAttempts)},
+              pushLastAttemptAt:{stringValue:new Date().toISOString()}
+            }:{
               pushStatus:{stringValue:"pending"},
-              pushAttempts:{integerValue:String(previousAttempts+1)},
+              pushAttempts:{integerValue:String(campaignAttempts)},
               pushLastAttemptAt:{stringValue:new Date().toISOString()}
             });
           }
