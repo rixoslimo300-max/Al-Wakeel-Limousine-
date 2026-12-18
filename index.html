@@ -183,6 +183,47 @@
       onload="this.onload=null;this.rel='stylesheet'"
     />
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" /></noscript>
+
+    <!--
+      Release self-heal. For a few seconds after a deploy the new HTML can be
+      served while an edge node still answers a new asset URL with the SPA
+      fallback, which is HTML. The browser refuses that as a module script, no
+      JavaScript runs, and the page stays blank until someone reloads. Reload
+      once when the browser reports exactly that. The guard is time-boxed, so a
+      real failure that repeats later still gets its own retry.
+    -->
+    <script>
+      (function () {
+        var KEY = 'aw-boot-recovery';
+        var RETRY_WINDOW_MS = 60000;
+
+        function reloadOnce() {
+          try {
+            var last = Number(window.sessionStorage.getItem(KEY) || 0);
+            if (last && Date.now() - last < RETRY_WINDOW_MS) return;
+            window.sessionStorage.setItem(KEY, String(Date.now()));
+            window.location.reload();
+          } catch (error) {
+            if (window.location.search.indexOf('awboot=1') === -1) {
+              window.location.replace(window.location.pathname + '?awboot=1' + window.location.hash);
+            }
+          }
+        }
+
+        window.addEventListener('error', function (event) {
+          var target = event.target;
+          if (target && target.tagName === 'SCRIPT' && target.type === 'module') reloadOnce();
+        }, true);
+
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          var message = reason && (reason.message || String(reason));
+          if (typeof message === 'string' && /dynamically imported module|module script failed|error loading dynamically imported module/i.test(message)) {
+            reloadOnce();
+          }
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
