@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
-import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
 
@@ -28,9 +27,6 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onOpenBooking }) => {
   const { user, unreadCount } = useNotifications();
-  // iPhone needs a slightly tighter header row to fit the full brand name at
-  // 390px. Every other platform keeps exactly the spacing it had.
-  const { isIOS } = usePWAInstall();
   const [avatarError, setAvatarError] = useState(false);
   const [googleAuthReady, setGoogleAuthReady] = useState(false);
   const googleAuthModuleRef = useRef<GoogleAuthModule | null>(null);
@@ -264,13 +260,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   return (
     <>
       <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#171717]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
-        <div className={`max-w-7xl mx-auto sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between md:gap-6 ${isIOS ? 'px-3 gap-1' : 'px-4 gap-2'}`}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-1 md:gap-6">
           
           {/* Brand Logo & Title */}
           <button
             type="button"
             onClick={() => handleNav('home')}
-            className={`flex items-center sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl ${isIOS ? 'gap-2' : 'gap-2.5'}`}
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
             <span className="relative grid h-10 w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full transition-transform duration-500 group-hover:scale-105">
               <img src="/brand-emblem.webp?v=20261218" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
@@ -279,7 +275,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
                 الوكيل لخدمات الليموزين
               </span>
-              <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-wide" dir="ltr">
+              <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 Al Wakeel Limousine · Since 2014
               </span>
             </div>
@@ -320,7 +316,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           </nav>
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
-          <div className={`flex items-center sm:gap-3 shrink-0 ${isIOS ? 'gap-1.5' : 'gap-2'}`}>
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <a
               href="tel:+201000053774"
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
@@ -329,21 +325,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">+201000053774</span>
             </a>
 
-            {isIOS ? (
-              // On iPhone the header pill only opens a written guide, and at
-              // 390px it squeezes the brand name down to a couple of letters.
-              // iPhone visitors reach the same guide from the menu below.
-              <span className="hidden sm:inline-flex">
-                <PWAInstallButton />
-              </span>
-            ) : (
-              <PWAInstallButton className="hidden sm:inline-flex" />
-            )}
+            {/* Below the sm breakpoint the install pill would take more room than
+                the brand name has, on every phone platform, so the header keeps
+                the brand and the menu keeps the install entry. */}
+            <span className="hidden sm:inline-flex">
+              <PWAInstallButton />
+            </span>
 
             <button
               type="button"
               onClick={onOpenBooking}
-              className={`aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0 ${isIOS ? 'px-3' : 'px-3.5'}`}
+              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-3 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
             >
               <span className="sm:hidden">احجز</span>
               <span className="hidden sm:inline">احجز رحلتك</span>
