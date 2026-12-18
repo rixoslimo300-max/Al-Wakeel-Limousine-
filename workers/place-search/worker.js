@@ -7,12 +7,14 @@ import {
   simplifyAddressQuery,
   findGazetteerMatches,
   gazetteerEntryToFeature,
+  gazetteerCityKey,
+  normalizeCityText,
   placeTypePriority,
   sanitizePhotonFeatures,
 } from './core.js';
 import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v7';
+const PLACE_CACHE_VERSION = 'place-ranking-v8';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -86,7 +88,7 @@ export class SearchCoordinator {
       return json({ error: 'invalid_json' }, 400);
     }
 
-    const { cacheKey, query, originalQuery, city, lang, rateKey } = payload ?? {};
+    const { cacheKey, query, originalQuery, requestedCity, city, lang, rateKey } = payload ?? {};
     if (url.pathname === '/rate-limit') {
       if (typeof rateKey !== 'string' || !rateKey || rateKey.length > 160) {
         return json({ error: 'invalid_rate_limit_payload' }, 400);
@@ -136,7 +138,7 @@ export class SearchCoordinator {
       return json(shared.body, shared.status);
     }
 
-    const pending = this.resolveSearch({ cacheKey, query, originalQuery, city, lang, rateKey });
+    const pending = this.resolveSearch({ cacheKey, query, originalQuery, requestedCity, city, lang, rateKey });
     this.inFlight.set(cacheKey, pending);
 
     try {
@@ -177,7 +179,7 @@ export class SearchCoordinator {
     return result;
   }
 
-  async resolveSearch({ cacheKey, query, originalQuery, city, lang, rateKey }) {
+  async resolveSearch({ cacheKey, query, originalQuery, requestedCity, city, lang, rateKey }) {
     const now = Date.now();
     const storageKey = `place-result:${cacheKey}`;
     const stored = await this.ctx.storage.get(storageKey);
@@ -261,6 +263,11 @@ export class SearchCoordinator {
     let failedCalls = 0;
     const providerMetrics = { geoapify: 0, photon: 0, failed: 0, variantsAvailable: variants.length, variantsAttempted: 0 };
     const metricStart = Date.now();
+    // One budget for the whole search, not one per attempt. A second attempt that
+    // would push the customer past this is skipped, and whatever arrived in time
+    // is kept and ranked.
+    const searchDeadline = metricStart + 2600;
+    const budgetLeft = () => searchDeadline - Date.now();
     const emitSearchMetric = (outcome) => console.log(JSON.stringify({
       event: 'place_search_metric', outcome, providerCalls, failedCalls, providerMetrics,
       elapsedMs: Date.now() - metricStart, queryLength: normalizedQuery.length,
@@ -282,7 +289,7 @@ export class SearchCoordinator {
         // districts, cities, counties and states.
         if (options.type) geoUrl.searchParams.set('type', options.type);
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2200);
+        const timeout = setTimeout(() => controller.abort(), Math.max(400, Math.min(2200, budgetLeft())));
         try {
           providerCalls += 1;
           providerMetrics.geoapify += 1;
@@ -331,7 +338,7 @@ export class SearchCoordinator {
       if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 2200);
+      const timeout = setTimeout(() => controller.abort(), Math.max(400, Math.min(2200, budgetLeft())));
       try {
         // Count the attempt before awaiting fetch so network errors and timeouts
         // are included in providerCalls just like HTTP responses.
@@ -371,7 +378,7 @@ export class SearchCoordinator {
 
       // Fallback variants are independent and therefore run concurrently when
       // the primary provider returned no candidates relevant to the full query.
-      if (!primaryHasRelevantCandidates && variants.length > 1) {
+      if (!primaryHasRelevantCandidates && variants.length > 1 && budgetLeft() > 500) {
         const fallbackResults = await Promise.all(variants.slice(1).map(fetchVariant));
         providerCalls += fallbackResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
         for (const result of fallbackResults) {
@@ -385,7 +392,7 @@ export class SearchCoordinator {
       // Every provider failed: before telling the customer the search is down,
       // try once with house numbers and punctuation removed. A full address with
       // a house number is the query most likely to make both geocoders fail.
-      if (merged.size === 0 && failedCalls === providerCalls) {
+      if (merged.size === 0 && failedCalls === providerCalls && budgetLeft() > 600) {
         const simplified = simplifyAddressQuery(searchText);
         if (simplified && normalizeSearchText(simplified) !== normalizedQuery) {
           const retry = await fetchVariant(simplified);
@@ -409,7 +416,7 @@ export class SearchCoordinator {
       // but businesses and venues. Ask the provider for its administrative pass
       // when no place or district record was returned at all, so the ranker has
       // something real to prefer. Costs one extra call, only in that case.
-      if (isPlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY) {
+      if (isPlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY && budgetLeft() > 500) {
         const hasPlaceRecord = [...merged.values()].some((feature) => placeTypePriority(feature.category) === 0);
         if (!hasPlaceRecord) {
           // At most two extra requests: the canonical variant, plus the Arabic one when
@@ -428,7 +435,41 @@ export class SearchCoordinator {
         }
       }
 
-      const features = rankPlaceCandidates([...merged.values()], rankQueries).slice(0,8);
+      let features = rankPlaceCandidates([...merged.values()], rankQueries).slice(0,8);
+      // What the customer typed as a city outranks a city the identity builder
+      // inferred from the street or district name.
+      const guardCity = String(requestedCity || '').trim() || city;
+      const normalizedGuardCity = normalizeSearchText(guardCity);
+      if (normalizedGuardCity && features.length) {
+        // The customer named a city. Keep the results that belong to it, and if
+        // none does, return nothing so the form offers the typed address instead
+        // of a venue in the wrong city.
+        // Cairo and Giza are one built-up area to a customer; Mohandessin is
+        // Giza on paper and Cairo in everyday speech.
+        const metro = { cairo: ['cairo', 'giza'], giza: ['cairo', 'giza'] };
+        const cityTokens = {
+          cairo: ['القاهره', 'cairo'], giza: ['الجيزه', 'giza'],
+          alexandria: ['الاسكندريه', 'alexandria'], alamein: ['العلمين', 'alamein'],
+          portsaid: ['بورسعيد', 'port said'], matruh: ['مطروح', 'matruh', 'marsa matruh'],
+        };
+        const cityKey = gazetteerCityKey(guardCity);
+        const accepted = metro[cityKey] ?? [cityKey];
+        const belongs = (feature) => {
+          const evidence = [feature.city, feature.state, feature.address].filter(Boolean).join(' ');
+          if (!evidence.trim()) return true;
+          if (normalizeSearchText(evidence).includes(normalizedGuardCity)) return true;
+          const normalizedEvidence = normalizeCityText(evidence);
+          return accepted.some((key) => (cityTokens[key] ?? [key])
+            .some((token) => normalizedEvidence.includes(token)));
+        };
+        const matching = features.filter(belongs);
+        if (matching.length) {
+          features = matching;
+        } else if (features.some((feature) => String(feature.city || '').trim() || String(feature.state || '').trim())) {
+          emitSearchMetric('city_mismatch');
+          features = [];
+        }
+      }
       emitSearchMetric(features.length ? 'success' : 'no_results');
 
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
@@ -649,6 +690,7 @@ export default {
         cacheKey,
         query: identity.canonicalQuery,
         originalQuery: query,
+        requestedCity: city,
         city: identity.canonicalCity,
         lang: identity.lang,
         rateKey,

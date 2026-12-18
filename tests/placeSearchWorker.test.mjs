@@ -581,3 +581,36 @@ test('a failed long address is retried without the house number before giving up
     globalThis.fetch = originalFetch;
   }
 });
+
+test('an explicitly named city is never overridden by a venue in another city', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    features: [{
+      properties: {
+        place_id: 'alex-venue-1', name: 'Buffalo Burger - Alex Sidi Gaber', city: 'Alexandria',
+        state: 'Alexandria Governorate', country: 'Egypt', category: 'catering.fast_food',
+      },
+      geometry: { coordinates: [29.94, 31.21] },
+    }],
+  }), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  try {
+    const request = new Request('https://place-search.test/places/search', {
+      method: 'POST',
+      headers: {
+        origin: 'https://al-wakeel-limousine.pages.dev',
+        'content-type': 'application/json',
+        'cf-connecting-ip': '192.0.2.204',
+      },
+      body: JSON.stringify({ query: 'برجر سيدي جابر', city: 'القاهرة', lang: 'ar' }),
+    });
+    const response = await worker.fetch(request, env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.features.length, 0, 'an Alexandria venue must not answer a Cairo search');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

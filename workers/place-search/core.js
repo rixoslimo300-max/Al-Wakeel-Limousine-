@@ -550,7 +550,7 @@ const GAZETTEER_CITY_KEYS = {
 };
 // City comparison must not run through the transliteration table, which turns
 // "alamein" into Arabic letters and would never meet the stored Arabic city.
-const normalizeCityText = (value) => String(value ?? '')
+export const normalizeCityText = (value) => String(value ?? '')
   .normalize('NFKC')
   .replace(/[\u064B-\u065F\u0670]/g, '')
   .replace(/\u0640/g, '')
@@ -561,7 +561,7 @@ const normalizeCityText = (value) => String(value ?? '')
   .replace(/[^\p{L}\p{N}\s]/gu, ' ')
   .replace(/\s+/g, ' ')
   .trim();
-const gazetteerCityKey = (value) => {
+export const gazetteerCityKey = (value) => {
   const normalized = normalizeCityText(value);
   return GAZETTEER_CITY_KEYS[normalized] ?? normalized;
 };
