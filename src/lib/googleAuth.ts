@@ -1,4 +1,5 @@
 import { FirebaseError } from 'firebase/app';
+import type { User } from 'firebase/auth';
 import {
   linkWithPopup,
   signInWithCredential,
@@ -20,16 +21,16 @@ import { auth, googleProvider } from './firebaseAuth';
  * This authenticates the existing UID; it intentionally does not attempt an
  * unsafe client-side merge of Firestore records owned by the anonymous UID.
  */
-async function linkAnonymousGoogleAccount(): Promise<void> {
-  // Wait until Firebase restores persisted state before deciding whether this
-  // is a guest upgrade or a fresh sign-in. Otherwise a persisted anonymous
-  // session can briefly look like signed-out state during app startup.
-  await auth.authStateReady();
-  const anonymousUser = auth.currentUser;
+async function linkAnonymousGoogleAccount(
+  anonymousUser: User | null = auth.currentUser
+): Promise<void> {
   if (!anonymousUser?.isAnonymous) {
     throw new Error('An active anonymous session is required to link Google.');
   }
 
+  // The popup call is the first await on this path on purpose. Safari on iOS
+  // only opens a popup while the click's user activation is still live, and an
+  // await before it drops that activation.
   try {
     await linkWithPopup(anonymousUser, googleProvider);
   } catch (error) {
@@ -48,22 +49,26 @@ async function linkAnonymousGoogleAccount(): Promise<void> {
 }
 
 export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
-  // Prevent a startup race where currentUser is still null while Firebase is
-  // restoring the previous guest/permanent session from local persistence.
-  await auth.authStateReady();
+  // Open the popup synchronously inside the click. Awaiting authStateReady()
+  // first (as this did) spends the user activation, and Safari on iOS then
+  // blocks the popup, which left iPhone customers unable to sign in at all.
   const currentUser = auth.currentUser;
   if (linkAnonymous && currentUser?.isAnonymous) {
-    await linkAnonymousGoogleAccount();
-  } else {
-    await signInWithPopup(auth, googleProvider);
+    await linkAnonymousGoogleAccount(currentUser);
+    return;
   }
+  await signInWithPopup(auth, googleProvider);
 }
 
 export async function startGoogleAccountLink(): Promise<void> {
-  await linkAnonymousGoogleAccount();
+  const currentUser = auth.currentUser;
+  if (!currentUser?.isAnonymous) {
+    await auth.authStateReady();
+    throw new Error('An active anonymous session is required to link Google.');
+  }
+  await linkAnonymousGoogleAccount(currentUser);
 }
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
-  await auth.authStateReady();
   await signInWithPopup(auth, googleProvider);
 }
