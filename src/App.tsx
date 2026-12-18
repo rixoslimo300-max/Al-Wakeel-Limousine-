@@ -729,7 +729,7 @@ export default function App() {
     <NotificationProvider>
       <PushForegroundListener />
       <PushNotificationControl onboardingOnly />
-      <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
+      <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {pricingAuthorityMessage && (
         <div className="mx-auto max-w-7xl px-4 pt-3" role="status" aria-live="polite">

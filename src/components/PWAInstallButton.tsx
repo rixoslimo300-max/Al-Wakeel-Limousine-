@@ -76,6 +76,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             {isIOS ? (
               <div className="space-y-3 text-sm text-[#F6F5F1] leading-relaxed">
                 <p>افتح الموقع في متصفح Safari، ثم اتبع الخطوات التالية:</p>
+                <p className="rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3 py-2 text-xs text-[#DFC89B]">
+                  لازم تفتح اللينك من Safari نفسه. المتصفح اللي جوه تطبيقات زي واتساب وفيسبوك وإنستجرام ما بيعرضش خيار «إضافة إلى الشاشة الرئيسية» خالص.
+                </p>
                 <p>1. اضغط على أيقونة <strong className="text-[#C9A96B]">المشاركة</strong> (<Share2 className="inline w-3.5 h-3.5 mx-1" />).</p>
                 <p>2. اختر <strong className="text-[#C9A96B]">إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.</p>
                 <p>3. اضغط <strong className="text-[#C9A96B]">إضافة (Add)</strong>.</p>

@@ -1923,3 +1923,13 @@ input[type="submit"] {
   background: rgba(201, 169, 107, .10);
   box-shadow: inset -2px 0 0 rgba(224, 201, 142, .72);
 }
+
+/* Installed iOS app (viewport-fit=cover): keep the shell and the sticky header
+   clear of the status bar and notch. env() resolves to 0 in a normal browser
+   tab, so nothing changes there. */
+.aw-app-shell {
+  padding-top: env(safe-area-inset-top);
+}
+.aw-site-header {
+  top: env(safe-area-inset-top);
+}
