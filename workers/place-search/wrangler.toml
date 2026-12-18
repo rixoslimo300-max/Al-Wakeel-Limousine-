@@ -25,6 +25,7 @@ enabled = true
 name = "SEARCH_COORDINATOR"
 class_name = "SearchCoordinator"
 
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["SearchCoordinator"]
+# No [[migrations]] block on purpose. The production Worker was last deployed with
+# Cloudflare's declarative Durable Object exports flow, and the API refuses to go
+# back to migrations (error 100403): the class is exported from worker.js and the
+# binding above is enough. The isolated preview keeps its own migrations block.
