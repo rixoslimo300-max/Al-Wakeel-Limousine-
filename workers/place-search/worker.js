@@ -4,11 +4,15 @@ import {
   normalizeSearchText,
   rankPlaceCandidates,
   isPlaceNameQuery,
+  simplifyAddressQuery,
+  findGazetteerMatches,
+  gazetteerEntryToFeature,
   placeTypePriority,
   sanitizePhotonFeatures,
 } from './core.js';
+import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v4';
+const PLACE_CACHE_VERSION = 'place-ranking-v5';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -212,6 +216,45 @@ export class SearchCoordinator {
     // canonical form is usually transliterated, and Arabic-named place records
     // only match the words the customer actually typed.
     const rankQueries = [...new Set([originalQuery, searchText].filter((value) => typeof value === 'string' && value.trim()))];
+
+    // Verified local records first. A handful of well-known districts and
+    // landmarks are missing from the online providers entirely, so answering
+    // them from the checked gazetteer is both correct and instant. Only a bare
+    // place name qualifies: a house number or an extra word means the customer
+    // is describing an address, and that still goes to the providers.
+    const gazetteerQuery = typeof originalQuery === 'string' && originalQuery.trim() ? originalQuery : searchText;
+    const gazetteerFeatures = isPlaceNameQuery(query, city) || isPlaceNameQuery(gazetteerQuery, city)
+      ? findGazetteerMatches(gazetteerQuery, city, GAZETTEER).map(gazetteerEntryToFeature)
+      : [];
+    if (gazetteerFeatures.length) {
+      const expiresAt = now + POSITIVE_TTL_SECONDS * 1000;
+      const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);
+      await this.ctx.storage.put(storageKey, {
+        features: gazetteerFeatures,
+        attribution: GAZETTEER_ATTRIBUTION,
+        provider: 'local gazetteer',
+        searchMode: 'gazetteer',
+        cachedAt: now,
+        expiresAt,
+        expiryKey,
+      });
+      await this.ctx.storage.put(expiryKey, storageKey);
+      console.log(JSON.stringify({
+        event: 'place_search_metric', outcome: 'gazetteer', providerCalls: 0, failedCalls: 0,
+        matches: gazetteerFeatures.length, queryLength: normalizedQuery.length,
+        hasCityContext: Boolean(normalizedCity),
+      }));
+      return {
+        status: 200,
+        body: {
+          features: gazetteerFeatures,
+          attribution: GAZETTEER_ATTRIBUTION,
+          cacheHit: false,
+          providerCalls: 0,
+          searchMode: 'gazetteer',
+        },
+      };
+    }
     const merged = new Map();
     let providerCalls = 0;
     let failedCalls = 0;
@@ -238,7 +281,7 @@ export class SearchCoordinator {
         // districts, cities, counties and states.
         if (options.type) geoUrl.searchParams.set('type', options.type);
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 3500);
+        const timeout = setTimeout(() => controller.abort(), 2200);
         try {
           providerCalls += 1;
           providerMetrics.geoapify += 1;
@@ -287,7 +330,7 @@ export class SearchCoordinator {
       if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3500);
+      const timeout = setTimeout(() => controller.abort(), 2200);
       try {
         // Count the attempt before awaiting fetch so network errors and timeouts
         // are included in providerCalls just like HTTP responses.
@@ -333,6 +376,21 @@ export class SearchCoordinator {
         for (const result of fallbackResults) {
           if (result.failed) failedCalls += result.providerCalls || 1;
           for (const feature of result.features) {
+            if (!merged.has(feature.id)) merged.set(feature.id, feature);
+          }
+        }
+      }
+
+      // Every provider failed: before telling the customer the search is down,
+      // try once with house numbers and punctuation removed. A full address with
+      // a house number is the query most likely to make both geocoders fail.
+      if (merged.size === 0 && failedCalls === providerCalls) {
+        const simplified = simplifyAddressQuery(searchText);
+        if (simplified && normalizeSearchText(simplified) !== normalizedQuery) {
+          const retry = await fetchVariant(simplified);
+          providerCalls += retry.providerCalls || 1;
+          if (retry.failed) failedCalls += retry.providerCalls || 1;
+          for (const feature of retry.features) {
             if (!merged.has(feature.id)) merged.set(feature.id, feature);
           }
         }

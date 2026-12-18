@@ -10,6 +10,13 @@ export interface PlaceSearchFeature {
   latitude: number;
   longitude: number;
   category: string;
+  /**
+   * 'approximate' marks an area record (neighbourhood or city centroid) from the
+   * verified local gazetteer. It must never become an exact pickup point: the
+   * customer keeps their own text and adds the building detail.
+   */
+  precision?: 'exact' | 'approximate';
+  source?: 'gazetteer' | string;
 }
 
 export interface PlaceSearchResult {
@@ -17,7 +24,7 @@ export interface PlaceSearchResult {
   attribution: string;
   cacheHit?: boolean;
   providerCalls?: number;
-  searchMode?: 'standard' | 'expanded';
+  searchMode?: 'standard' | 'expanded' | 'gazetteer';
   needsClarification?: boolean;
   clarificationQuestion?: string;
 }
@@ -185,7 +192,11 @@ export async function searchPlaces(
         : '© OpenStreetMap contributors · Photon',
     cacheHit: Boolean(payload.cacheHit),
     providerCalls: typeof payload.providerCalls === 'number' ? payload.providerCalls : undefined,
-    searchMode: payload.searchMode === 'expanded' ? 'expanded' : 'standard',
+    searchMode: payload.searchMode === 'expanded'
+      ? 'expanded'
+      : payload.searchMode === 'gazetteer'
+        ? 'gazetteer'
+        : 'standard',
     needsClarification: payload.needsClarification === true,
     clarificationQuestion: typeof payload.clarificationQuestion === 'string' ? payload.clarificationQuestion : undefined,
   };
@@ -261,6 +272,13 @@ export function formatPlaceSelectionLabel(
   const address = String(feature.address ?? '').trim();
   const city = String(feature.city ?? '').trim();
   const normalizedName = normalizePlaceText(name);
+
+  // An area record (district or city centroid) is not an address. Keep the
+  // label readable and never let it look like a priced route endpoint.
+  if (feature.precision === 'approximate') {
+    const areaLabel = city && normalizePlaceText(city) !== normalizedName ? `${name}، ${city}` : name;
+    return areaLabel || 'موقع محدد';
+  }
   const distinctAddressParts = address
     .split(/[،,|]/)
     .map((part) => part.trim())

@@ -191,17 +191,17 @@ test('uses one fast primary geocoder request when the Egyptian district is found
   globalThis.fetch = async (input) => {
     const url = new URL(String(input));
     queries.push(url.searchParams.get('q'));
-    const isSmouha = url.searchParams.get('q')?.includes('سموحة') || url.searchParams.get('q')?.includes('smouha');
+    const isMandara = url.searchParams.get('q')?.includes('المندرة') || url.searchParams.get('q')?.includes('mandara');
     return new Response(JSON.stringify({
-      features: isSmouha ? [{
-        properties: { osm_type: 'N', osm_id: 7001, name: 'Smouha', city: 'Alexandria', state: 'Alexandria Governorate', country: 'Egypt' },
+      features: isMandara ? [{
+        properties: { osm_type: 'N', osm_id: 7001, name: 'Mandara', city: 'Alexandria', state: 'Alexandria Governorate', country: 'Egypt' },
         geometry: { coordinates: [29.94, 31.21] },
       }] : [],
     }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.88', 'سموحة'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.88', 'المندرة'), env);
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.features.length, 1);
@@ -222,7 +222,7 @@ test('rejects the retired alternate production origin', async () => {
       'content-type': 'application/json',
       'cf-connecting-ip': '198.51.100.45',
     },
-    body: JSON.stringify({ query: 'Smouha', lang: 'en' }),
+    body: JSON.stringify({ query: 'Mandara', lang: 'en' }),
   });
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
@@ -305,7 +305,7 @@ test('uses Geoapify Egypt autocomplete when the secret is configured and normali
       features: [{
         properties: {
           place_id: 'geo-place-123',
-          name: 'Smouha',
+          name: 'Mandara',
           city: 'Alexandria',
           state: 'Alexandria Governorate',
           country: 'Egypt',
@@ -318,11 +318,11 @@ test('uses Geoapify Egypt autocomplete when the secret is configured and normali
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.90', 'سموحة'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.90', 'المندرة'), env);
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.features.length, 1);
-    assert.equal(body.features[0].name, 'Smouha');
+    assert.equal(body.features[0].name, 'Mandara');
     assert.equal(body.features[0].city, 'Alexandria');
     // A bare single place name may add the administrative pass; the primary request is what this test covers.
     assert.ok(requests.length >= 1);
@@ -351,7 +351,7 @@ test('records provider-level failures when Geoapify fails and Photon succeeds wi
         properties: {
           osm_type: 'N',
           osm_id: 7002,
-          name: 'Smouha',
+          name: 'Mandara',
           city: 'Alexandria',
           country: 'Egypt',
         },
@@ -361,7 +361,7 @@ test('records provider-level failures when Geoapify fails and Photon succeeds wi
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.91', 'سموحة'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.91', 'المندرة'), env);
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.features.length, 1);
@@ -376,7 +376,7 @@ test('records provider-level failures when Geoapify fails and Photon succeeds wi
     assert.ok(metric.providerMetrics.failed >= 1);
     assert.ok(metric.providerMetrics.variantsAttempted >= 1);
     assert.equal(metric.providerMetrics.variantsAvailable >= 1, true);
-    assert.equal(logs[0].includes('سموحة'), false);
+    assert.equal(logs[0].includes('المندرة'), false);
     assert.equal(logs[0].includes('192.0.2.91'), false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -399,7 +399,7 @@ test('counts Photon network exceptions as failed provider calls and reports tota
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.92', 'سموحة'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.92', 'المندرة'), env);
     const body = await response.json();
     assert.equal(response.status, 503);
     assert.equal(body.error, 'place_provider_unavailable');
@@ -412,7 +412,7 @@ test('counts Photon network exceptions as failed provider calls and reports tota
     assert.equal(metric.failedCalls, metric.providerCalls);
     assert.equal(metric.providerMetrics.failed, metric.providerCalls);
     assert.equal(metric.providerMetrics.variantsAttempted, requests.length / 2);
-    assert.equal(logs[0].includes('سموحة'), false);
+    assert.equal(logs[0].includes('المندرة'), false);
     assert.equal(logs[0].includes('192.0.2.92'), false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -432,7 +432,7 @@ test('asks the provider for its administrative pass when a bare place name retur
     const feature = isLocalityPass
       ? {
         properties: {
-          place_id: 'district-1', name: 'Smouha City', city: 'Alexandria',
+          place_id: 'district-1', name: 'Mandara City', city: 'Alexandria',
           state: 'Alexandria Governorate', country: 'Egypt',
           result_type: 'district', category: 'place.neighbourhood',
         },
@@ -440,7 +440,7 @@ test('asks the provider for its administrative pass when a bare place name retur
       }
       : {
         properties: {
-          place_id: 'venue-1', name: 'field hockey smouha', city: 'Alexandria',
+          place_id: 'venue-1', name: 'field hockey mandara', city: 'Alexandria',
           state: 'Alexandria Governorate', country: 'Egypt',
           result_type: 'amenity', category: 'amenity.pitch',
         },
@@ -453,12 +453,12 @@ test('asks the provider for its administrative pass when a bare place name retur
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.111', 'سموحة'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.111', 'المندرة'), env);
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.ok(calls.length >= 2, 'a bare place name with no place record costs an administrative pass');
     assert.ok(calls.slice(1).every((url) => url.searchParams.get('type') === 'locality'), 'every extra pass asks for administrative areas');
-    assert.equal(body.features[0].name, 'Smouha City');
+    assert.equal(body.features[0].name, 'Mandara City');
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -475,7 +475,7 @@ test('a two-word neighbourhood costs at most two administrative requests', async
     const feature = isLocalityPass
       ? {
         properties: {
-          place_id: 'suburb-1', name: 'سيدي جابر', city: 'Alexandria',
+          place_id: 'suburb-1', name: 'سيدي بشر', city: 'Alexandria',
           state: 'Alexandria Governorate', country: 'Egypt',
           result_type: 'district', category: 'populated_place',
         },
@@ -496,13 +496,87 @@ test('a two-word neighbourhood costs at most two administrative requests', async
   };
 
   try {
-    const response = await worker.fetch(makeRequest('192.0.2.112', 'سيدي جابر'), env);
+    const response = await worker.fetch(makeRequest('192.0.2.112', 'سيدي بشر'), env);
     const body = await response.json();
     assert.equal(response.status, 200);
     const localityCalls = calls.filter((url) => url.searchParams.get('type') === 'locality');
     assert.ok(localityCalls.length >= 1, 'the administrative pass runs for a two-word neighbourhood');
     assert.ok(localityCalls.length <= 2, 'and never costs more than two requests');
-    assert.equal(body.features[0].name, 'سيدي جابر');
+    assert.equal(body.features[0].name, 'سيدي بشر');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a bare district name is answered from the verified gazetteer without a provider call', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => { providerCalls += 1; return new Response('{}', { status: 500 }); };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.201', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(providerCalls, 0, 'no provider request is spent on a known district');
+    assert.equal(body.searchMode, 'gazetteer');
+    assert.equal(body.features[0].name, 'سموحة');
+    assert.equal(body.features[0].city, 'الإسكندرية');
+    assert.equal(body.features[0].precision, 'approximate');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('an address with a house number still goes to the providers, not the gazetteer', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response(JSON.stringify({ features: [] }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.202', '27 شارع سوريا، المهندسين، القاهرة'), env);
+    assert.equal(response.status, 200);
+    assert.ok(providerCalls > 0, 'the provider is asked for a real address');
+    const body = await response.json();
+    assert.notEqual(body.searchMode, 'gazetteer');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a failed long address is retried without the house number before giving up', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const texts = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    const text = url.searchParams.get('text') || url.searchParams.get('q') || '';
+    texts.push(text);
+    if (/[0-9]/.test(text)) throw new Error('provider rejected the house number');
+    return new Response(JSON.stringify({
+      features: [{
+        properties: {
+          place_id: 'street-1', name: 'شارع سوريا', street: 'شارع سوريا', city: 'الجيزة',
+          state: 'الجيزة', country: 'Egypt', category: 'highway.residential',
+        },
+        geometry: { coordinates: [31.2, 30.05] },
+      }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.203', '27 شارع سوريا، المهندسين، القاهرة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200, 'the customer gets suggestions instead of "search unavailable"');
+    assert.ok(body.features.length > 0);
+    assert.ok(texts.some((text) => !/[0-9]/.test(text)), 'one attempt ran without the house number');
   } finally {
     globalThis.fetch = originalFetch;
   }

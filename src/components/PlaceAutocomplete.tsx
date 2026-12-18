@@ -48,7 +48,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [searchMode, setSearchMode] = useState<'standard' | 'expanded'>('standard');
+  const [searchMode, setSearchMode] = useState<'standard' | 'expanded' | 'gazetteer'>('standard');
   const [manualConfirmed, setManualConfirmed] = useState(false);
   const [airportBlocked, setAirportBlocked] = useState(false);
   const [clarificationQuestion, setClarificationQuestion] = useState('');
@@ -118,7 +118,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     lastInputValue.current = label;
     onChange(label);
     onCityChange?.(inferEgyptianCityLabel(feature));
-    onPlaceSelected?.(feature);
+    // A district or city centroid is an area, not a doorstep. Choosing it sets
+    // the text and the city only, so no approximate point becomes the pickup
+    // coordinates and no quote is calculated from a centroid.
+    if (feature.precision !== 'approximate') onPlaceSelected?.(feature);
     setManualConfirmed(false);
     setQuery('');
     setFeatures([]);

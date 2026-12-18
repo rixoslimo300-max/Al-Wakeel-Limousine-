@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  findGazetteerMatches,
+  gazetteerEntryToFeature,
   normalizeSearchText,
   canonicalizePlaceAlias,
   buildPlaceSearchIdentity,
@@ -14,6 +16,7 @@ import {
   isPlaceNameQuery,
   placeTypePriority,
 } from '../workers/place-search/core.js';
+import { GAZETTEER } from '../workers/place-search/gazetteer.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
   assert.equal(normalizeSearchText('  أَبْرَاج   قَمْرَايَة  '), 'ابراج قمرايه');
@@ -293,3 +296,61 @@ test('the administrative pass covers two-word neighbourhood names but not venues
   assert.equal(isPlaceNameQuery('سيدي جابر الإسكندرية', 'الإسكندرية'), true);
 });
 
+
+test('the local gazetteer answers the district spellings the providers miss', () => {
+  const arabic = findGazetteerMatches('سموحة', '', GAZETTEER);
+  assert.equal(arabic.length, 1);
+  assert.equal(arabic[0].name, 'سموحة');
+  assert.equal(arabic[0].city, 'الإسكندرية');
+  assert.equal(findGazetteerMatches('سموحه', '', GAZETTEER)[0].name, 'سموحة');
+  assert.equal(findGazetteerMatches('Smouha', '', GAZETTEER)[0].name, 'سموحة');
+});
+
+test('El Alamein and New Alamein stay two different places', () => {
+  const old = findGazetteerMatches('العلمين', '', GAZETTEER);
+  const fresh = findGazetteerMatches('العلمين الجديدة', '', GAZETTEER);
+  assert.equal(old.length, 1);
+  assert.equal(fresh.length, 1);
+  assert.notEqual(old[0].id, fresh[0].id);
+  assert.ok(fresh[0].latitude > old[0].latitude);
+});
+
+test('an ambiguous name returns every city instead of guessing one', () => {
+  const matches = findGazetteerMatches('الزهور', '', GAZETTEER);
+  const cities = matches.map((entry) => entry.city).sort();
+  assert.deepEqual(cities, ['الإسكندرية', 'بورسعيد']);
+});
+
+test('an explicit city narrows the match and a wrong city returns nothing', () => {
+  assert.equal(findGazetteerMatches('محطة مصر', 'القاهرة', GAZETTEER)[0].name, 'محطة مصر رمسيس');
+  assert.equal(findGazetteerMatches('سموحة الإسكندرية', '', GAZETTEER)[0].name, 'سموحة');
+  assert.deepEqual(findGazetteerMatches('سموحة القاهرة', '', GAZETTEER), []);
+});
+
+test('a landmark whose name ends with a city name still matches whole', () => {
+  assert.equal(findGazetteerMatches('مكتبة الإسكندرية', '', GAZETTEER)[0].name, 'مكتبة الإسكندرية');
+});
+
+test('a house number or an unknown name never becomes a gazetteer place', () => {
+  assert.deepEqual(findGazetteerMatches('27 شارع سوريا، المهندسين، القاهرة', '', GAZETTEER), []);
+  assert.deepEqual(findGazetteerMatches('فندق سموحة', '', GAZETTEER), []);
+});
+
+test('gazetteer features carry their precision so an area is never an exact point', () => {
+  const district = gazetteerEntryToFeature(GAZETTEER.find((entry) => entry.name === 'سموحة'));
+  assert.equal(district.precision, 'approximate');
+  assert.equal(district.address, 'منطقة الإسكندرية');
+  assert.equal(district.source, 'gazetteer');
+  const library = gazetteerEntryToFeature(GAZETTEER.find((entry) => entry.name === 'مكتبة الإسكندرية'));
+  assert.equal(library.precision, 'exact');
+  assert.ok(library.latitude > 31 && library.longitude > 29);
+});
+
+test('every gazetteer record keeps its OpenStreetMap provenance', () => {
+  for (const entry of GAZETTEER) {
+    assert.match(entry.id, /^[NWR]:\d+$/, entry.name);
+    assert.ok(Number.isFinite(entry.latitude) && Number.isFinite(entry.longitude), entry.name);
+    assert.ok(entry.city, entry.name);
+    assert.ok(['exact', 'approximate'].includes(entry.precision), entry.name);
+  }
+});

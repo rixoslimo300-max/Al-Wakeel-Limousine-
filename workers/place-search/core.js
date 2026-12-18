@@ -314,6 +314,20 @@ export function isSinglePlaceNameQuery(query, city = '') {
 // the query still looks like a name: no venue word, no digits from a street
 // number, and never more than three words, which is where addresses and full
 // venue names live.
+// House numbers, flat numbers and punctuation stop a geocoder from matching a
+// street at all: "27 شارع سوريا، المهندسين، القاهرة" fails where
+// "شارع سوريا المهندسين القاهرة" returns the street. Retrying once with them
+// stripped is the difference between a list of streets and "search unavailable".
+export function simplifyAddressQuery(query) {
+  const stripped = String(query ?? '')
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, ' ')
+    .replace(/[0-9]/g, ' ')
+    .replace(/[،,.;:/\\\-\u2013\u2014()"'#]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return stripped.length >= 3 ? stripped : '';
+}
+
 export function isPlaceNameQuery(query, city = '') {
   const cityTokens = new Set(normalizeForTypoSearch(city || '').split(' ').filter(Boolean));
   const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean).filter((token) => !cityTokens.has(token));
@@ -517,6 +531,94 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     lang: safeLang,
     country,
     keyMaterial: ['place-search-v2', country, canonicalCity, canonicalQuery].join('|'),
+  };
+}
+
+// Local gazetteer matching. The online providers answer most searches well but
+// return nothing usable for a handful of well-known districts and landmarks, so a
+// verified local record answers those. Matching is exact after normalisation: a
+// typo, a house number or an extra word falls through to the providers instead of
+// silently becoming a different place.
+// The customer may name a city in Arabic or in Latin; both must filter the same
+// gazetteer records, whose city field is Arabic.
+const GAZETTEER_CITY_KEYS = {
+  'الاسكندريه': 'alexandria', 'alexandria': 'alexandria', 'اسكندريه': 'alexandria',
+  'القاهره': 'cairo', 'cairo': 'cairo',
+  'بورسعيد': 'portsaid', 'port said': 'portsaid',
+  'العلمين': 'alamein', 'alamein': 'alamein', 'el alamein': 'alamein',
+  'مطروح': 'matruh', 'marsa matruh': 'matruh', 'مرسى مطروح': 'matruh',
+};
+const gazetteerCityKey = (value) => {
+  const normalized = normalizeForTypoSearch(value || '');
+  return GAZETTEER_CITY_KEYS[normalized] ?? normalized;
+};
+
+const GAZETTEER_CITY_SUFFIXES = [
+  'الاسكندرية', 'الاسكندريه', 'alexandria',
+  'القاهرة', 'القاهره', 'cairo',
+  'مطروح', 'marsa matruh', 'مرسى مطروح',
+  'بورسعيد', 'port said',
+];
+
+export function findGazetteerMatches(query, city = '', gazetteer = []) {
+  if (!Array.isArray(gazetteer) || !gazetteer.length) return [];
+  const normalized = normalizeForTypoSearch(query || '');
+  if (!normalized) return [];
+  let cityHint = normalizeForTypoSearch(city || '');
+
+  const matchAll = (candidate) => gazetteer.filter((entry) => {
+    const names = [entry.name, entry.nameEn, ...(Array.isArray(entry.aliases) ? entry.aliases : [])]
+      .filter(Boolean)
+      .map((value) => normalizeForTypoSearch(value));
+    return names.includes(candidate);
+  });
+  const inCity = (entries) => {
+    const key = gazetteerCityKey(cityHint);
+    return key ? entries.filter((entry) => gazetteerCityKey(entry.city) === key) : entries;
+  };
+
+  // The whole query first: an entry whose own name ends with a city name
+  // (مكتبة الإسكندرية) must not be shortened into a different word.
+  const direct = inCity(matchAll(normalized));
+  if (direct.length) return direct;
+
+  // Otherwise a trailing city name narrows the search instead of becoming part
+  // of it: "سموحة الإسكندرية" is the same place as "سموحة".
+  let stripped = '';
+  for (const suffix of GAZETTEER_CITY_SUFFIXES) {
+    const normalizedSuffix = normalizeForTypoSearch(suffix);
+    if (normalizedSuffix && normalized.endsWith(' ' + normalizedSuffix)) {
+      stripped = normalized.slice(0, -(normalizedSuffix.length + 1)).trim();
+      // The city the customer wrote inside the query is a real constraint too.
+      if (!cityHint) cityHint = normalizedSuffix;
+      break;
+    }
+  }
+  if (!stripped) return [];
+  const remainder = matchAll(stripped);
+  if (!remainder.length) return [];
+  // An explicitly stated city that none of the matches belongs to means the
+  // customer meant somewhere else: answer nothing rather than the wrong city.
+  return inCity(remainder);
+}
+
+export function gazetteerEntryToFeature(entry) {
+  const approximate = entry.precision === 'approximate';
+  const city = String(entry.city ?? '').trim();
+  const address = String(entry.address ?? '').trim() || (approximate && city ? 'منطقة ' + city : city);
+  return {
+    id: entry.id,
+    name: entry.name,
+    address,
+    city,
+    state: entry.governorate ?? '',
+    country: 'مصر',
+    latitude: entry.latitude,
+    longitude: entry.longitude,
+    category: entry.category ?? 'place.neighbourhood',
+    // The client must not turn an area centroid into an exact pickup point.
+    precision: approximate ? 'approximate' : 'exact',
+    source: 'gazetteer',
   };
 }
 

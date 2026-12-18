@@ -254,3 +254,44 @@ test('does not map an entire Matrouh governorate to Alamein without locality evi
     ''
   );
 });
+
+test('an area record from the verified gazetteer becomes a readable area label, never a route endpoint', () => {
+  const district = formatPlaceSelectionLabel(
+    {
+      id: 'N:11878324669',
+      name: 'سموحة',
+      address: 'منطقة الإسكندرية',
+      city: 'الإسكندرية',
+      state: 'الإسكندرية',
+      country: 'مصر',
+      latitude: 31.215679,
+      longitude: 29.9421807,
+      category: 'place.neighbourhood',
+      precision: 'approximate',
+      source: 'gazetteer',
+    },
+    pricingRules
+  );
+  assert.equal(district, 'سموحة، الإسكندرية');
+  assert.notEqual(district, 'الإسكندرية');
+});
+
+test('an exact landmark keeps its own name and detail', () => {
+  const library = formatPlaceSelectionLabel(
+    {
+      id: 'W:28825451',
+      name: 'مكتبة الإسكندرية',
+      address: 'شارع الأزهر، الشاطبي، الإسكندرية',
+      city: 'الإسكندرية',
+      state: 'الإسكندرية',
+      country: 'مصر',
+      latitude: 31.2086605,
+      longitude: 29.9089329,
+      category: 'amenity.library',
+      precision: 'exact',
+      source: 'gazetteer',
+    },
+    pricingRules
+  );
+  assert.equal(library, 'مكتبة الإسكندرية — شارع الأزهر, الشاطبي, الإسكندرية');
+});
