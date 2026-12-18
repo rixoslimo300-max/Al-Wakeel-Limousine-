@@ -713,7 +713,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const activeDailyPackage = getDailyRentalPackage(dailyPackageId);
   const coreOutboundReady = isCoreOutboundTripReady(formData);
 
   const handleStepPassengersDelta = (delta: number) => {

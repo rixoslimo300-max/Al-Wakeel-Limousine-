@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import {
@@ -15,20 +15,6 @@ import {
 } from '../src/lib/notifications';
 import type { UserNotification } from '../src/types';
 
-function collectTextFiles(dir: string): string[] {
-  const out: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === 'dist' || entry === '.git') continue;
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory()) {
-      out.push(...collectTextFiles(full));
-    } else if (/\.(ts|tsx|js|jsx|mjs|cjs|html)$/.test(entry)) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 test('builds deterministic booking status payloads bounded to Firestore schema limits', () => {
   const payload = buildBookingStatusNotificationPayload({

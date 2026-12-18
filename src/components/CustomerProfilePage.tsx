@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, updateProfile, User, signOut } from 'firebase/auth';
 import {
-  AlertCircle, ArrowLeft, ArrowLeftRight, ArrowUpRight, Bookmark, CalendarDays, CarFront,
-  Check, CheckCircle2, ChevronLeft, Clock3, Compass, CreditCard, Home,
-  LogIn, Mail, MapPin, MapPinned, MoreHorizontal, Pencil, Plus, RefreshCw,
-  Save, Settings2, ShieldCheck, Sparkles, Trash2, UserRound, Wallet, X
+  AlertCircle, ArrowLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, CarFront,
+  CheckCircle2, ChevronLeft, Clock3, Compass, Home,
+  LogIn, Mail, MapPin, MapPinned, Pencil, Plus, RefreshCw,
+  Save, Settings2, ShieldCheck, Sparkles, Trash2, UserRound, X
 } from 'lucide-react';
 import { auth } from '../lib/firebaseAuth';
 import { startGoogleLogin } from '../lib/googleAuth';

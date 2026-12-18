@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { db, collection, doc, onSnapshot, handleFirestoreError, OperationType, isOfflineOrNetworkError } from '../lib/firebaseFirestore';
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import type { Driver } from '../types';
-import { Plus, Save, Trash2, X, Users, Search } from 'lucide-react';
+import { Save, Trash2, Users, Search } from 'lucide-react';
 
 const emptyForm = { name: '', phone: '', vehicleAssigned: '', status: 'available' as Driver['status'] };
 

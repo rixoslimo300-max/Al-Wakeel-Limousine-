@@ -221,7 +221,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       if (hadExistingSchema) schemaScript.textContent = previousSchemaText;
       else schemaScript.remove();
       document.title = previousTitle;
-      previousMeta.forEach(({ selector, element, existed, content }) => {
+      previousMeta.forEach(({ selector, existed, content }) => {
         const current = document.head.querySelector(selector) as HTMLMetaElement | null;
         if (existed && current) current.content = content;
         else current?.remove();

@@ -700,8 +700,6 @@ export function evaluateVehicleCapacity(params: {
 }): CapacityEvaluationResult {
   const allocation = allocateVehicleForTrip(params);
   const allowed = allocation.allowedCategories;
-  const pax = allocation.passengersCount;
-  const bags = allocation.luggageCount;
   const outOfRange = allocation.exceedsStandardVehicles;
 
   const unavailable = (category: ServiceCategoryKey, reason: string) =>

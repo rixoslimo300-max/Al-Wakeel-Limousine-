@@ -7,7 +7,6 @@ import {
   QUOTE_REVIEW_MESSAGE_AR,
   SERVICE_CATEGORIES,
   TripQuoteResult,
-  VEHICLE_ALLOCATION_DISCLAIMER_AR,
   VehicleAllocationResult,
   allocateVehicleForTrip,
   getLocalDateInputValue,
