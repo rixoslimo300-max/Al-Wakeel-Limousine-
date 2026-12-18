@@ -463,3 +463,47 @@ test('asks the provider for its administrative pass when a bare place name retur
     globalThis.fetch = originalFetch;
   }
 });
+test('a two-word neighbourhood costs at most two administrative requests', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    calls.push(url);
+    const isLocalityPass = url.searchParams.get('type') === 'locality';
+    const feature = isLocalityPass
+      ? {
+        properties: {
+          place_id: 'suburb-1', name: 'سيدي جابر', city: 'Alexandria',
+          state: 'Alexandria Governorate', country: 'Egypt',
+          result_type: 'district', category: 'populated_place',
+        },
+        geometry: { coordinates: [29.94, 31.21] },
+      }
+      : {
+        properties: {
+          place_id: 'venue-1', name: 'Buffalo Burger - Alex Sidi Gaber', city: 'Alexandria',
+          state: 'Alexandria Governorate', country: 'Egypt',
+          result_type: 'amenity', category: 'catering.fast_food',
+        },
+        geometry: { coordinates: [29.945, 31.215] },
+      };
+    return new Response(JSON.stringify({ features: [feature] }), {
+      status: 200,
+      headers: { 'content-type': 'application/geo+json' },
+    });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.112', 'سيدي جابر'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    const localityCalls = calls.filter((url) => url.searchParams.get('type') === 'locality');
+    assert.ok(localityCalls.length >= 1, 'the administrative pass runs for a two-word neighbourhood');
+    assert.ok(localityCalls.length <= 2, 'and never costs more than two requests');
+    assert.equal(body.features[0].name, 'سيدي جابر');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

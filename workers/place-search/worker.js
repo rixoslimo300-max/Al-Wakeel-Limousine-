@@ -3,12 +3,12 @@ import {
   getEgyptianPlaceSearchVariants,
   normalizeSearchText,
   rankPlaceCandidates,
-  isSinglePlaceNameQuery,
+  isPlaceNameQuery,
   placeTypePriority,
   sanitizePhotonFeatures,
 } from './core.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v3';
+const PLACE_CACHE_VERSION = 'place-ranking-v4';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -82,7 +82,7 @@ export class SearchCoordinator {
       return json({ error: 'invalid_json' }, 400);
     }
 
-    const { cacheKey, query, city, lang, rateKey } = payload ?? {};
+    const { cacheKey, query, originalQuery, city, lang, rateKey } = payload ?? {};
     if (url.pathname === '/rate-limit') {
       if (typeof rateKey !== 'string' || !rateKey || rateKey.length > 160) {
         return json({ error: 'invalid_rate_limit_payload' }, 400);
@@ -132,7 +132,7 @@ export class SearchCoordinator {
       return json(shared.body, shared.status);
     }
 
-    const pending = this.resolveSearch({ cacheKey, query, city, lang, rateKey });
+    const pending = this.resolveSearch({ cacheKey, query, originalQuery, city, lang, rateKey });
     this.inFlight.set(cacheKey, pending);
 
     try {
@@ -173,7 +173,7 @@ export class SearchCoordinator {
     return result;
   }
 
-  async resolveSearch({ cacheKey, query, city, lang, rateKey }) {
+  async resolveSearch({ cacheKey, query, originalQuery, city, lang, rateKey }) {
     const now = Date.now();
     const storageKey = `place-result:${cacheKey}`;
     const stored = await this.ctx.storage.get(storageKey);
@@ -208,6 +208,10 @@ export class SearchCoordinator {
     const normalizedCity = normalizeSearchText(city);
     const searchText = city && !normalizedQuery.includes(normalizedCity) ? `${query} ${city}` : query;
     const variants = getEgyptianPlaceSearchVariants(searchText);
+    // Rank against the customer's own words as well as the canonical form: the
+    // canonical form is usually transliterated, and Arabic-named place records
+    // only match the words the customer actually typed.
+    const rankQueries = [...new Set([originalQuery, searchText].filter((value) => typeof value === 'string' && value.trim()))];
     const merged = new Map();
     let providerCalls = 0;
     let failedCalls = 0;
@@ -319,7 +323,7 @@ export class SearchCoordinator {
       for (const feature of primary.features) merged.set(feature.id, feature);
 
       const primaryHasRelevantCandidates =
-        rankPlaceCandidates([...merged.values()], searchText).length > 0;
+        rankPlaceCandidates([...merged.values()], rankQueries).length > 0;
 
       // Fallback variants are independent and therefore run concurrently when
       // the primary provider returned no candidates relevant to the full query.
@@ -346,12 +350,15 @@ export class SearchCoordinator {
       // but businesses and venues. Ask the provider for its administrative pass
       // when no place or district record was returned at all, so the ranker has
       // something real to prefer. Costs one extra call, only in that case.
-      if (isSinglePlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY) {
+      if (isPlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY) {
         const hasPlaceRecord = [...merged.values()].some((feature) => placeTypePriority(feature.category) === 0);
         if (!hasPlaceRecord) {
-          // One extra request, not one per variant: the canonical variant is the one
-          // that carried the customer's own spelling into the provider.
-          const localityResults = [await fetchVariant(variants[0] || searchText, { type: 'locality' })];
+          // At most two extra requests: the canonical variant, plus the Arabic one when
+          // the customer typed Arabic and the canonical form was transliterated.
+          // Beyond that the pass costs more than the answer is worth.
+          const arabicVariant = variants.find((variant) => /[\u0600-\u06FF]/.test(variant));
+          const localityVariants = [...new Set([variants[0] || searchText, arabicVariant].filter(Boolean))].slice(0, 2);
+          const localityResults = await Promise.all(localityVariants.map((variant) => fetchVariant(variant, { type: 'locality' })));
           providerCalls += localityResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
           for (const result of localityResults) {
             if (result.failed) failedCalls += result.providerCalls || 1;
@@ -362,7 +369,7 @@ export class SearchCoordinator {
         }
       }
 
-      const features = rankPlaceCandidates([...merged.values()], searchText).slice(0,8);
+      const features = rankPlaceCandidates([...merged.values()], rankQueries).slice(0,8);
       emitSearchMetric(features.length ? 'success' : 'no_results');
 
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
@@ -582,6 +589,7 @@ export default {
       body: JSON.stringify({
         cacheKey,
         query: identity.canonicalQuery,
+        originalQuery: query,
         city: identity.canonicalCity,
         lang: identity.lang,
         rateKey,

@@ -309,49 +309,97 @@ export function isSinglePlaceNameQuery(query, city = '') {
   return tokens.length === 1 && !VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === tokens[0]);
 }
 
+// Neighbourhood names are often two words (سيدي جابر، أبو قير، كفر عبده). The
+// administrative pass is worth its extra request for those too, but only while
+// the query still looks like a name: no venue word, no digits from a street
+// number, and never more than three words, which is where addresses and full
+// venue names live.
+export function isPlaceNameQuery(query, city = '') {
+  const cityTokens = new Set(normalizeForTypoSearch(city || '').split(' ').filter(Boolean));
+  const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean).filter((token) => !cityTokens.has(token));
+  if (!tokens.length || tokens.length > 3) return false;
+  if (tokens.some((token) => /[0-9]/.test(token))) return false;
+  return !tokens.some((token) => VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === token));
+}
+
 export function isBarePlaceQuery(query) {
   const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean);
   if (!tokens.length || tokens.length > 3) return false;
   return !tokens.some((token) => VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === token));
 }
 
+// Rank the provider's candidates against the customer's own words.
+//
+// The query may be a single string or several spellings of the same search: the
+// text the customer typed, and the canonical form the identity builder derived
+// from it (which is usually transliterated). Each candidate is scored against
+// every spelling and keeps its best result, because a neighbourhood often comes
+// back as an Arabic-named place while a venue sharing the name comes back in
+// Latin script. Ranking against the canonical form alone is what let a burger
+// restaurant outrank سيدي جابر.
 export function rankPlaceCandidates(features, query) {
-  const normalized=normalizeForTypoSearch(query);
-  const qTokens=[...new Set(normalized.split(' ').filter(t=>t.length>1))];
-  const barePlaceQuery=isBarePlaceQuery(query);
-  return features.map((feature,index)=>{
-    const name=normalizeForTypoSearch(feature.name), address=normalizeForTypoSearch(feature.address);
-    const locality=normalizeForTypoSearch(`${feature.city} ${feature.state}`);
-    const fields=[name,address,locality].map(v=>v.split(' ').filter(Boolean));
-    let weighted=0,covered=0;
-    for(const token of qTokens){let best=0;
-      fields.forEach((words,i)=>{const score=Math.max(0,...words.map(word=>typoAwareTokenScore(token,word)));const weight=[3.8,1.5,1.2][i];if(score*weight>best)best=score*weight;});
-      weighted+=best; if(best>0)covered++;
-    }
-    const phrase=name===normalized?9:name.startsWith(normalized)?6:name.includes(normalized)?3:0;
-    const coverage=qTokens.length?covered/qTokens.length:0;
-    const typePriority=placeTypePriority(feature.category);
-    const typeBonus=barePlaceQuery?(typePriority===0?6:typePriority===1?2:0):0;
+  const queries = (Array.isArray(query) ? query : [query])
+    .filter((value) => typeof value === 'string' && value.trim());
+  const normalizedQueries = (queries.length ? queries : ['']).map((value) => normalizeForTypoSearch(value));
+  const tokenSets = normalizedQueries.map((value) => [...new Set(value.split(' ').filter((token) => token.length > 1))]);
+  const barePlaceQuery = queries.some((value) => isBarePlaceQuery(value));
+  const thresholds = tokenSets.map((tokens) => (tokens.length ? Math.min(.5, 1 / tokens.length) : 0));
+  const anyQueryHasTokens = tokenSets.some((tokens) => tokens.length > 0);
+
+  return features.map((feature, index) => {
+    const name = normalizeForTypoSearch(feature.name);
+    const address = normalizeForTypoSearch(feature.address);
+    const locality = normalizeForTypoSearch(`${feature.city} ${feature.state}`);
+    const fields = [name, address, locality].map((value) => value.split(' ').filter(Boolean));
+
+    let bestScore = 0;
+    let bestCoverage = 0;
+    normalizedQueries.forEach((normalized, position) => {
+      const qTokens = tokenSets[position];
+      let weighted = 0;
+      let covered = 0;
+      for (const token of qTokens) {
+        let best = 0;
+        fields.forEach((words, fieldIndex) => {
+          const score = Math.max(0, ...words.map((word) => typoAwareTokenScore(token, word)));
+          const weight = [3.8, 1.5, 1.2][fieldIndex];
+          if (score * weight > best) best = score * weight;
+        });
+        weighted += best;
+        if (best > 0) covered += 1;
+      }
+      const phrase = name === normalized ? 9 : name.startsWith(normalized) ? 6 : name.includes(normalized) ? 3 : 0;
+      const coverage = qTokens.length ? covered / qTokens.length : 0;
+      const score = phrase + weighted + coverage * 2;
+      if (score > bestScore || (score === bestScore && coverage > bestCoverage)) {
+        bestScore = score;
+        bestCoverage = coverage;
+      }
+    });
+
+    const typePriority = placeTypePriority(feature.category);
+    const typeBonus = barePlaceQuery ? (typePriority === 0 ? 6 : typePriority === 1 ? 2 : 0) : 0;
     return {
       feature,
       index,
-      score:phrase+weighted+coverage*2+typeBonus,
-      placeTypePriority:typePriority,
-      coverage,
-      cityPriority:getCandidateCityPriority(feature),
-      distanceKm:distanceFromAlexandriaKm(feature),
+      score: bestScore + typeBonus,
+      placeTypePriority: typePriority,
+      coverage: bestCoverage,
+      cityPriority: getCandidateCityPriority(feature),
+      distanceKm: distanceFromAlexandriaKm(feature),
     };
-  }).filter(x=>!qTokens.length||x.coverage>=Math.min(.5,1/qTokens.length))
-    .sort((a,b)=>
-      a.cityPriority-b.cityPriority
+  }).filter((candidate) => !anyQueryHasTokens
+    || tokenSets.some((tokens, position) => tokens.length > 0 && candidate.coverage >= thresholds[position]))
+    .sort((a, b) =>
+      a.cityPriority - b.cityPriority
       // Alexandria and Cairo are fixed first/second tiers. Remaining Egyptian
       // locations are ordered by actual straight-line distance from Alexandria.
-      || (a.cityPriority === 2 ? a.distanceKm-b.distanceKm : b.score-a.score)
-      || b.score-a.score
-      || b.coverage-a.coverage
-      || a.index-b.index
+      || (a.cityPriority === 2 ? a.distanceKm - b.distanceKm : b.score - a.score)
+      || b.score - a.score
+      || b.coverage - a.coverage
+      || a.index - b.index
     )
-    .map(x=>x.feature);
+    .map((candidate) => candidate.feature);
 }
 
 export function normalizeSearchText(value) {

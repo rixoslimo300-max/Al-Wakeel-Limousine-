@@ -11,6 +11,7 @@ import {
   typoAwareTokenScore,
   rankPlaceCandidates,
   isBarePlaceQuery,
+  isPlaceNameQuery,
   placeTypePriority,
 } from '../workers/place-search/core.js';
 
@@ -276,3 +277,19 @@ test('Geoapify place categories outrank a venue for a bare place name', () => {
   assert.equal(placeTypePriority('sport.pitch'), 2);
   assert.equal(placeTypePriority('place.neighbourhood'), 0);
 });
+
+test('the administrative pass covers two-word neighbourhood names but not venues or addresses', () => {
+  assert.equal(isPlaceNameQuery('سيدي جابر', 'الإسكندرية'), true);
+  assert.equal(isPlaceNameQuery('كفر عبده', 'الإسكندرية'), true);
+  assert.equal(isPlaceNameQuery('سموحة', 'الإسكندرية'), true);
+  // A venue word still turns it off.
+  assert.equal(isPlaceNameQuery('شاطئ المندرة', 'الإسكندرية'), false);
+  assert.equal(isPlaceNameQuery('فندق فور سيزونز', 'الإسكندرية'), false);
+  // A street number means an address, not a neighbourhood.
+  assert.equal(isPlaceNameQuery('12 شارع فوزي معاذ', 'الإسكندرية'), false);
+  // Four words is a description, not a name.
+  assert.equal(isPlaceNameQuery('شارع التسعين الشمالي التجمع', 'القاهرة'), false);
+  // The city itself never counts as part of the name.
+  assert.equal(isPlaceNameQuery('سيدي جابر الإسكندرية', 'الإسكندرية'), true);
+});
+
