@@ -141,7 +141,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           ? 'أُغلقت نافذة Google قبل اكتمال تسجيل الدخول. لم يتم تأكيد الدخول؛ حاول مرة أخرى.'
           : code === 'auth/cancelled-popup-request'
             ? 'تم إلغاء طلب تسجيل الدخول. انتظر لحظة ثم حاول مرة أخرى.'
-            : code === 'auth/popup-blocked'
+            : code === 'auth/not-ready'
+              ? (error instanceof Error && error.message ? error.message : 'جارٍ تجهيز تسجيل الدخول. حاول مرة أخرى بعد لحظة.')
+              : code === 'auth/popup-blocked'
               ? 'المتصفح منع نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.'
               : code === 'auth/unauthorized-domain'
                 ? `عنوان الموقع (${window.location.hostname}) غير معتمد في إعدادات Firebase Authentication.`
