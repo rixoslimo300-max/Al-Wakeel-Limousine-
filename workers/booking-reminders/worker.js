@@ -713,6 +713,19 @@ async function processAdminPushTestRequests(env, token, tokenIndex) {
         const detail = responseBody?.error?.message || "FCM request failed";
         await fail(detail, response.status);
         console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
+        // Same rule as customer delivery: an UNREGISTERED token can never
+        // receive another message, so remove that one document instead of
+        // leaving a dead registration behind for the next send.
+        const tokenDocumentName = String(target?.name || "");
+        if (isUnregisteredFcmTokenError(responseBody) &&
+            /^projects\/[^/]+\/databases\/[^/]+\/documents\/fcmTokens\/[^/]+$/.test(tokenDocumentName)) {
+          try {
+            await firestore(env, token, "/" + tokenDocumentName, { method: "DELETE" });
+            console.log("Removed unregistered FCM device token after a failed push test", { uid });
+          } catch (cleanupError) {
+            console.error("Could not remove unregistered FCM token after a push test", { uid, error: String(cleanupError).slice(0, 180) });
+          }
+        }
       }
     } catch (error) {
       try {

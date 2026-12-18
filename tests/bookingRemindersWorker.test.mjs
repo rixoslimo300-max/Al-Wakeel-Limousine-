@@ -397,6 +397,13 @@ test('booking API explicitly trusts the current production Pages origin and reje
   assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
 });
 
+test('a failed admin push test cleans up an UNREGISTERED device token', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const testPath = worker.slice(worker.indexOf('async function processAdminPushTestRequests'), worker.indexOf('async function claimScheduledNotificationCampaign'));
+  assert.match(testPath, /isUnregisteredFcmTokenError\(responseBody\)/);
+  assert.match(testPath, /method: "DELETE"/);
+});
+
 test('push delivery gives up after a bounded number of attempts', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /const MAX_PUSH_ATTEMPTS = 24;/);
