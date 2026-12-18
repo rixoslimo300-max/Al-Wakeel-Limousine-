@@ -262,6 +262,7 @@ export default function App() {
     const unsubscribers: Array<() => void> = [];
     const tracker = createCatalogSliceTracker();
     const refreshTimers: Partial<Record<CatalogSliceKey, number>> = {};
+    let idleHandle: number | undefined;
     const latestCatalog = {
       services: cached?.services || initialServices,
       vehicles: cached?.vehicles || initialVehicles,
@@ -281,10 +282,7 @@ export default function App() {
       });
     };
 
-    const initialSafetyTimer = window.setTimeout(
-      settleAllInitial,
-      CATALOG_INITIAL_SYNC_TIMEOUT_MS
-    );
+    let initialSafetyTimer: number | undefined;
 
     const handleOffline = () => {
       settleAllInitial();
@@ -484,10 +482,48 @@ export default function App() {
       }
     };
 
-    startLiveCatalogSync();
+    // Nothing on the first screen needs Firestore, and its SDK chunk is about
+    // 165 KB on the wire. Starting the live catalog sync at mount put that
+    // download in front of the hero image and the entry bundle. Start it once
+    // the page has loaded and the browser is idle instead; the pricing
+    // authority notice already tells the visitor the live fares are being
+    // verified in the meantime.
+    const beginLiveSync = () => {
+      if (cancelled) return;
+      initialSafetyTimer = window.setTimeout(
+        settleAllInitial,
+        CATALOG_INITIAL_SYNC_TIMEOUT_MS
+      );
+      void startLiveCatalogSync();
+    };
+
+    const scheduleLiveSync = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(beginLiveSync, { timeout: 1200 });
+        return;
+      }
+      idleHandle = window.setTimeout(beginLiveSync, 400);
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleLiveSync();
+    } else {
+      window.addEventListener('load', scheduleLiveSync, { once: true });
+    }
+
     return () => {
       cancelled = true;
-      window.clearTimeout(initialSafetyTimer);
+      window.removeEventListener('load', scheduleLiveSync);
+      if (idleHandle !== undefined) {
+        if (typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(idleHandle);
+        }
+        window.clearTimeout(idleHandle);
+      }
+      if (initialSafetyTimer !== undefined) {
+        window.clearTimeout(initialSafetyTimer);
+      }
       if (typeof window !== 'undefined') {
         window.removeEventListener('offline', handleOffline);
       }
