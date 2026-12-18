@@ -1,6 +1,5 @@
 import { FirebaseError } from 'firebase/app';
 import {
-  getRedirectResult,
   linkWithPopup,
   signInWithCredential,
   signInWithPopup,
@@ -11,15 +10,6 @@ import { auth, googleProvider } from './firebaseAuth';
 // Use Firebase's canonical authDomain (firebaseapp.com) and popup OAuth.
 // This avoids maintaining a same-origin OAuth proxy and host-specific callback URIs
 // on Cloudflare Pages, which are easy to misconfigure and can break sign-in.
-export function usesFirstPartyAuthRedirect(): boolean {
-  return false;
-}
-
-// Retained for any existing consumers; no redirect flow is initiated by this module.
-export const authRedirectResult = getRedirectResult(auth).then(
-  (result) => ({ result, error: null as unknown }),
-  (error: unknown) => ({ result: null, error })
-);
 
 /**
  * Anonymous-to-Google upgrade can fail when that Google credential already belongs

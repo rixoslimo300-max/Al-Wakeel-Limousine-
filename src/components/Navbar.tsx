@@ -55,27 +55,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       .then((googleAuthModule) => {
         googleAuthModuleRef.current = googleAuthModule;
         setGoogleAuthReady(true);
-        return googleAuthModule.authRedirectResult;
-      })
-      .then(({ error }) => {
-        if (!active || !error) return;
-        const code = (error as { code?: string })?.code || '';
-        if (code === 'auth/credential-already-in-use' ||
-            code === 'auth/email-already-in-use' ||
-            code === 'auth/account-exists-with-different-credential') {
-          setAuthConflictOpen(true);
-          return;
-        }
-        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-        console.error('Google redirect authentication error:', error);
-        const message = code === 'auth/unauthorized-domain'
-          ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
-          : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
-        setAuthNotice(message);
-        setTimeout(() => setAuthNotice(null), 8000);
       })
       .catch((error: unknown) => {
-        if (active) console.warn('Google auth redirect result could not be checked:', error);
+        if (active) console.warn('Google auth module could not be loaded:', error);
       });
     return () => { active = false; };
   }, []);
