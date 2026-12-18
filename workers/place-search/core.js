@@ -203,7 +203,7 @@ const ARABIC_SUFFIXES = ['ها','هم','هن','كم','كن','نا','ية','يا�
 const LATIN_ARABIC_CONFUSIONS = [
   ['kh','خ'], ['gh','غ'], ['sh','ش'], ['ch','تش'], ['th','ث'], ['dh','ذ'],
   ['ph','ف'], ['ou','و'], ['oo','و'], ['ee','ي'], ['ai','اي'], ['ei','ي'],
-  ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'],
+  ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'], ['f','ف'], ['r','ر'],
 ];
 export function normalizeForTypoSearch(value) {
   let raw = String(value ?? '').normalize('NFKC').toLowerCase().trim();
@@ -404,7 +404,7 @@ export function rankPlaceCandidates(features, query) {
     // road, so it answered "مول العرب" before the mall did. It is a part of the
     // venue, not the venue, unless the customer asked for parking.
     const parkingPenalty = !queryMentionsParking
-      && normalizeForTypoSearch(String(feature.category || '')).includes('parking') ? 2 : 0;
+      && String(feature.category || '').toLowerCase().includes('parking') ? 2 : 0;
     return {
       feature,
       index,
@@ -429,6 +429,63 @@ export function rankPlaceCandidates(features, query) {
       || a.index - b.index
     )
     .map((candidate) => candidate.feature);
+}
+
+// Business types and street words say what kind of thing the customer wants,
+// not which one. Everything else in a short name query is the name itself.
+const GENERIC_NAME_TOKENS = new Set([
+  ...VENUE_WORDS, 'مطعم', 'كافيه', 'كافيتريا', 'مقهي', 'محل', 'فرع', 'سوبرماركت',
+  'صيدليه', 'مخبز', 'حلواني', 'حلوانى', 'مصري', 'egypt',
+].map((word) => normalizeForTypoSearch(word)));
+
+const STREET_WORDS = new Set(['شارع', 'طريق', 'ميدان', 'كورنيش', 'محور', 'street', 'road', 'st']
+  .map((word) => normalizeForTypoSearch(word)));
+
+const LOCALITY_TOKENS = new Set();
+for (const entry of EGYPT_PLACE_ALIASES) {
+  for (const word of [...entry.aliases, entry.canonical].flatMap((alias) => normalizeForTypoSearch(alias).split(' '))) {
+    if (word.length >= 3) LOCALITY_TOKENS.add(word);
+  }
+}
+for (const entry of CITY_ALIASES) {
+  for (const word of [...entry.aliases, entry.canonical].flatMap((alias) => normalizeForTypoSearch(alias).split(' '))) {
+    if (word.length >= 3) LOCALITY_TOKENS.add(word);
+  }
+}
+
+// A short query with no street word and no house number is a place name, and a
+// place name has to match the name of the place.
+export function isNameLikeQuery(query) {
+  const tokens = normalizeForTypoSearch(query).split(' ').filter(Boolean);
+  if (!tokens.length || tokens.length > 5) return false;
+  if (tokens.some((token) => /[0-9]/.test(token))) return false;
+  return !tokens.some((token) => STREET_WORDS.has(token));
+}
+
+export function significantNameTokens(query) {
+  return normalizeForTypoSearch(query)
+    .split(' ')
+    .filter(Boolean)
+    .filter((token) => token.length >= 3)
+    .filter((token) => !GENERIC_NAME_TOKENS.has(token))
+    .filter((token) => !LOCALITY_TOKENS.has(token));
+}
+
+// The name the customer typed must appear in the name of the venue offered.
+// Without this, "حلواني صابر الابراهيميه" is answered with a different pastry
+// shop because it shares the word حلواني and sits in the same city. A query
+// that matches nothing confidently returns nothing, so the form keeps the
+// customer's own text instead of offering an unverified venue.
+export function filterToVerifiedVenueMatches(features, query) {
+  if (!Array.isArray(features) || !features.length) return features;
+  if (!isNameLikeQuery(query)) return features;
+  const significant = significantNameTokens(query);
+  if (!significant.length) return features;
+  return features.filter((feature) => {
+    const nameTokens = normalizeForTypoSearch(feature.name).split(' ').filter(Boolean);
+    if (!nameTokens.length) return false;
+    return significant.every((token) => Math.max(0, ...nameTokens.map((word) => typoAwareTokenScore(token, word))) >= 0.65);
+  });
 }
 
 export function normalizeSearchText(value) {

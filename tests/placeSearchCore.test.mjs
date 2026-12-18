@@ -16,6 +16,7 @@ import {
   isPlaceNameQuery,
   placeTypePriority,
   stripSpatialFiller,
+  filterToVerifiedVenueMatches,
 } from '../workers/place-search/core.js';
 import { GAZETTEER } from '../workers/place-search/gazetteer.js';
 
@@ -391,4 +392,31 @@ test('the venue outranks its own car park, unless parking is what was asked for'
   assert.equal(rankPlaceCandidates(candidates, 'مول العرب 6 اكتوبر')[0].id, 'mall');
   // Asking for the parking keeps it in the answer instead of being pushed down.
   assert.ok(rankPlaceCandidates(candidates, 'موقف مول العرب').slice(0, 2).some((f) => f.id === 'parking'));
+});
+
+// A clearly named venue must be the venue that was named.
+test('a different shop sharing the business type is not offered as a match', () => {
+  const features = [
+    { id: 'other', name: 'حلواني لابوار', city: 'الإسكندرية', address: 'شارع اللواء محمد فوزي معاذ, الإسكندرية', category: 'confectionery' },
+    { id: 'city', name: 'الإسكندرية', city: 'الإسكندرية', address: 'الإسكندرية, مصر', category: 'amenity' },
+  ];
+  assert.deepEqual(filterToVerifiedVenueMatches(features, 'حلواني صابر الابراهيميه'), []);
+  const real = { id: 'saber', name: 'حلواني صابر', city: 'الإسكندرية', address: 'شارع عمر زعفان, الإبراهيمية', category: 'confectionery' };
+  assert.deepEqual(filterToVerifiedVenueMatches([real, ...features], 'حلواني صابر الابراهيميه').map((f) => f.id), ['saber']);
+});
+
+test('a different branch of the same brand is not offered for the branch that was named', () => {
+  const alex = { id: 'alex', name: 'Four Seasons', city: 'الإسكندرية', address: 'طريق الجيش, الإسكندرية', category: 'accommodation.hotel' };
+  const cairo = { id: 'cairo', name: 'فندق فور سيزون نايل بلازا القاهره', city: 'القاهرة', address: 'كورنيش النيل, القاهرة', category: 'accommodation.hotel' };
+  assert.deepEqual(filterToVerifiedVenueMatches([alex, cairo], 'فور سيزونز نايل بلازا').map((f) => f.id), ['cairo']);
+  // Naming only the brand still finds the branch that carries the brand name.
+  assert.deepEqual(filterToVerifiedVenueMatches([alex, cairo], 'فور سيزونز').map((f) => f.id), ['alex', 'cairo']);
+});
+
+test('the venue keeps its own name query and street addresses are left alone', () => {
+  const mall = { id: 'mall', name: 'مول العرب', city: 'الجيزة', address: 'محور 26 يوليو, الجيزة', category: 'commercial.shopping_mall' };
+  const parking = { id: 'parking', name: 'ساحة انتظار مول العرب', city: 'الجيزة', address: 'شارع جمال عبد الناصر, الجيزة', category: 'parking.cars' };
+  assert.deepEqual(filterToVerifiedVenueMatches([mall, parking], 'مول العرب 6 اكتوبر').map((f) => f.id), ['mall', 'parking']);
+  const street = { id: 'street', name: 'شارع فؤاد ابراهيم جرجس', city: 'الإسكندرية', address: '12, شارع فؤاد, الإسكندرية', category: 'house' };
+  assert.deepEqual(filterToVerifiedVenueMatches([street], '12 شارع فؤاد، سموحة').map((f) => f.id), ['street']);
 });

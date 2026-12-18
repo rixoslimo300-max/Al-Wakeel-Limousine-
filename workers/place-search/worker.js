@@ -12,10 +12,11 @@ import {
   placeTypePriority,
   sanitizePhotonFeatures,
   stripSpatialFiller,
+  filterToVerifiedVenueMatches,
 } from './core.js';
 import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v10';
+const PLACE_CACHE_VERSION = 'place-ranking-v11';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -469,6 +470,18 @@ export class SearchCoordinator {
           features = [];
         }
       }
+      // A named venue has to be the venue that was named. If nothing carries the
+      // name the customer typed, answer with nothing and let the form keep their
+      // text, rather than offering a different shop with a shared word.
+      const guardedQuery = stripSpatialFiller(originalQuery || searchText) || originalQuery || searchText;
+      const verified = filterToVerifiedVenueMatches(features, guardedQuery);
+      if (verified.length !== features.length) {
+        console.log(JSON.stringify({
+          event: 'place_search_metric', outcome: 'name_guard',
+          dropped: features.length - verified.length, kept: verified.length,
+        }));
+      }
+      features = verified;
       emitSearchMetric(features.length ? 'success' : 'no_results');
 
       const ttl = features.length > 0 ? POSITIVE_TTL_SECONDS : NEGATIVE_TTL_SECONDS;
