@@ -263,11 +263,6 @@ export class SearchCoordinator {
     let failedCalls = 0;
     const providerMetrics = { geoapify: 0, photon: 0, failed: 0, variantsAvailable: variants.length, variantsAttempted: 0 };
     const metricStart = Date.now();
-    // One budget for the whole search, not one per attempt. A second attempt that
-    // would push the customer past this is skipped, and whatever arrived in time
-    // is kept and ranked.
-    const searchDeadline = metricStart + 2600;
-    const budgetLeft = () => searchDeadline - Date.now();
     const emitSearchMetric = (outcome) => console.log(JSON.stringify({
       event: 'place_search_metric', outcome, providerCalls, failedCalls, providerMetrics,
       elapsedMs: Date.now() - metricStart, queryLength: normalizedQuery.length,
@@ -289,7 +284,7 @@ export class SearchCoordinator {
         // districts, cities, counties and states.
         if (options.type) geoUrl.searchParams.set('type', options.type);
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), Math.max(400, Math.min(2200, budgetLeft())));
+        const timeout = setTimeout(() => controller.abort(), 2200);
         try {
           providerCalls += 1;
           providerMetrics.geoapify += 1;
@@ -338,7 +333,7 @@ export class SearchCoordinator {
       if (lang === 'en') providerUrl.searchParams.set('lang', 'en');
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), Math.max(400, Math.min(2200, budgetLeft())));
+      const timeout = setTimeout(() => controller.abort(), 2200);
       try {
         // Count the attempt before awaiting fetch so network errors and timeouts
         // are included in providerCalls just like HTTP responses.
@@ -378,7 +373,7 @@ export class SearchCoordinator {
 
       // Fallback variants are independent and therefore run concurrently when
       // the primary provider returned no candidates relevant to the full query.
-      if (!primaryHasRelevantCandidates && variants.length > 1 && budgetLeft() > 500) {
+      if (!primaryHasRelevantCandidates && variants.length > 1) {
         const fallbackResults = await Promise.all(variants.slice(1).map(fetchVariant));
         providerCalls += fallbackResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
         for (const result of fallbackResults) {
@@ -392,7 +387,7 @@ export class SearchCoordinator {
       // Every provider failed: before telling the customer the search is down,
       // try once with house numbers and punctuation removed. A full address with
       // a house number is the query most likely to make both geocoders fail.
-      if (merged.size === 0 && failedCalls === providerCalls && budgetLeft() > 600) {
+      if (merged.size === 0 && failedCalls === providerCalls) {
         const simplified = simplifyAddressQuery(searchText);
         if (simplified && normalizeSearchText(simplified) !== normalizedQuery) {
           const retry = await fetchVariant(simplified);
@@ -416,7 +411,7 @@ export class SearchCoordinator {
       // but businesses and venues. Ask the provider for its administrative pass
       // when no place or district record was returned at all, so the ranker has
       // something real to prefer. Costs one extra call, only in that case.
-      if (isPlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY && budgetLeft() > 500) {
+      if (isPlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY) {
         const hasPlaceRecord = [...merged.values()].some((feature) => placeTypePriority(feature.category) === 0);
         if (!hasPlaceRecord) {
           // At most two extra requests: the canonical variant, plus the Arabic one when
