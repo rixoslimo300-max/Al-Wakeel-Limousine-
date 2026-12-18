@@ -40,16 +40,7 @@ import {
   getServiceCategoryPath,
 } from './data/seoCatalog';
 import { syncPageSeoAndSchema } from './lib/seoAndShare';
-import {
-  CatalogSliceKey,
-  CatalogSyncState,
-  CATALOG_INITIAL_SYNC_TIMEOUT_MS,
-  CATALOG_REFRESH_DISPLAY_MS,
-  createCatalogSliceTracker,
-  createInitialCatalogSyncState,
-  deriveCatalogSyncFlags,
-  evaluateCatalogSnapshotTransition,
-} from './lib/catalogSync';
+
 
 
 const LazyServiceCategoryPage = React.lazy(() =>
@@ -189,18 +180,6 @@ export default function App() {
     [pricingAuthority, pricingRules]
   );
   const pricingAuthorityMessage = getPricingAuthorityMessage(pricingAuthority);
-  const [catalogSync, setCatalogSync] = useState<CatalogSyncState>(() => {
-    const base = createInitialCatalogSyncState();
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return {
-        ...base,
-        initialPending: { services: false, vehicles: false, pricing: false },
-        isLoading: false,
-      };
-    }
-    return base;
-  });
-
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -260,8 +239,6 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const unsubscribers: Array<() => void> = [];
-    const tracker = createCatalogSliceTracker();
-    const refreshTimers: Partial<Record<CatalogSliceKey, number>> = {};
     let idleHandle: number | undefined;
     const latestCatalog = {
       services: cached?.services || initialServices,
@@ -269,75 +246,12 @@ export default function App() {
       pricingRules: extractStructuredRouteRules(cached?.pricingRules || initialPricingRules),
     };
 
-    const settleAllInitial = () => {
-      if (cancelled) return;
-      setCatalogSync((prev) => {
-        if (!prev.isLoading) return prev;
-        const initialPending = { services: false, vehicles: false, pricing: false };
-        return {
-          ...prev,
-          initialPending,
-          ...deriveCatalogSyncFlags(initialPending, prev.refreshing),
-        };
-      });
-    };
-
-    let initialSafetyTimer: number | undefined;
-
     const handleOffline = () => {
-      settleAllInitial();
       setPricingAuthority('fallback');
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('offline', handleOffline);
     }
-
-    const recordSliceSnapshot = (
-      slice: CatalogSliceKey,
-      metadata: { fromCache?: boolean },
-      docChangesCount: number
-    ) => {
-      if (cancelled) return;
-      const transition = evaluateCatalogSnapshotTransition(tracker, slice, {
-        fromCache: Boolean(metadata?.fromCache),
-        docChangesCount,
-      });
-
-      setCatalogSync((prev) => {
-        const nextInitialPending = {
-          ...prev.initialPending,
-          [slice]: transition.nextInitialPending,
-        };
-        const nextRefreshing = transition.shouldTriggerRefresh
-          ? { ...prev.refreshing, [slice]: true }
-          : prev.refreshing;
-
-        return {
-          initialPending: nextInitialPending,
-          refreshing: nextRefreshing,
-          ...deriveCatalogSyncFlags(nextInitialPending, nextRefreshing),
-          lastSyncedAt: Date.now(),
-        };
-      });
-
-      if (transition.shouldTriggerRefresh) {
-        if (refreshTimers[slice]) {
-          window.clearTimeout(refreshTimers[slice]);
-        }
-        refreshTimers[slice] = window.setTimeout(() => {
-          if (cancelled) return;
-          setCatalogSync((prev) => {
-            if (!prev.refreshing[slice]) return prev;
-            const nextRefreshing = { ...prev.refreshing, [slice]: false };
-            return {
-              ...prev,
-              refreshing: nextRefreshing,
-              ...deriveCatalogSyncFlags(prev.initialPending, nextRefreshing),
-            };
-          });
-        }, CATALOG_REFRESH_DISPLAY_MS);
-      }
-    };
 
     const startLiveCatalogSync = async () => {
       try {
@@ -349,17 +263,7 @@ export default function App() {
         } = await import('./lib/firebaseFirestore');
         if (cancelled) return;
 
-        const handleSyncError = (slice: CatalogSliceKey) => (error: unknown) => {
-          if (!cancelled) {
-            setCatalogSync((prev) => {
-              const nextInitialPending = { ...prev.initialPending, [slice]: false };
-              return {
-                ...prev,
-                initialPending: nextInitialPending,
-                ...deriveCatalogSyncFlags(nextInitialPending, prev.refreshing),
-              };
-            });
-          }
+        const handleSyncError = (slice: 'services' | 'vehicles' | 'pricing') => (error: unknown) => {
           if (slice === 'pricing') setPricingAuthority('fallback');
           if (isOfflineOrNetworkError(error)) {
             console.warn('Operating with cached/local catalog data because Firestore is unreachable.');
@@ -374,11 +278,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (servicesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'services',
-                servicesSnapshot.metadata,
-                servicesSnapshot.docChanges().length
-              );
               let nextServices = initialServices;
               if (!servicesSnapshot.empty) {
                 const loaded: Service[] = [];
@@ -410,11 +309,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (vehiclesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'vehicles',
-                vehiclesSnapshot.metadata,
-                vehiclesSnapshot.docChanges().length
-              );
               let nextVehicles = initialVehicles;
               if (!vehiclesSnapshot.empty) {
                 const loaded: Vehicle[] = [];
@@ -439,11 +333,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (rulesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'pricing',
-                rulesSnapshot.metadata,
-                rulesSnapshot.docChanges().length
-              );
               const loadedRules: PricingRule[] = [];
               let rejectedPricingRuleCount = 0;
               rulesSnapshot.forEach((d) => {
@@ -477,7 +366,7 @@ export default function App() {
           )
         );
       } catch (error) {
-        settleAllInitial();
+        setPricingAuthority('fallback');
         console.warn('Fallback to local catalog data:', error);
       }
     };
@@ -490,10 +379,6 @@ export default function App() {
     // verified in the meantime.
     const beginLiveSync = () => {
       if (cancelled) return;
-      initialSafetyTimer = window.setTimeout(
-        settleAllInitial,
-        CATALOG_INITIAL_SYNC_TIMEOUT_MS
-      );
       void startLiveCatalogSync();
     };
 
@@ -521,15 +406,9 @@ export default function App() {
         }
         window.clearTimeout(idleHandle);
       }
-      if (initialSafetyTimer !== undefined) {
-        window.clearTimeout(initialSafetyTimer);
-      }
       if (typeof window !== 'undefined') {
         window.removeEventListener('offline', handleOffline);
       }
-      (Object.keys(refreshTimers) as CatalogSliceKey[]).forEach((key) => {
-        if (refreshTimers[key]) window.clearTimeout(refreshTimers[key]);
-      });
       unsubscribers.forEach((unsub) => unsub());
     };
   }, []);
