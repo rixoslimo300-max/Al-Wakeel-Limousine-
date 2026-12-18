@@ -10,6 +10,7 @@ import {
   normalizeForTypoSearch,
   typoAwareTokenScore,
   rankPlaceCandidates,
+  isBarePlaceQuery,
 } from '../workers/place-search/core.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
@@ -202,4 +203,63 @@ test('explicit city typed by the customer takes precedence over the opposite end
   const contextOnly = buildPlaceSearchIdentity({ query: 'Cleopatra', city: 'Alexandria' });
   assert.equal(contextOnly.canonicalCity, 'alexandria');
   assert.equal(contextOnly.canonicalQuery, 'cleopatra');
+});
+
+// Alexandria customers type bare neighbourhood names, often in Arabic, and the
+// provider returns businesses and sports venues that share the name. A place
+// record must win there, while a venue query must still return the venue.
+const placeFeature = (id, name, category, extra = {}) => ({
+  id,
+  name,
+  address: extra.address ?? 'الإسكندرية, مصر',
+  city: extra.city ?? 'الإسكندرية',
+  state: 'الإسكندرية',
+  country: 'مصر',
+  latitude: extra.latitude ?? 31.2156,
+  longitude: extra.longitude ?? 29.9553,
+  category,
+});
+
+test('a neighbourhood outranks a sports venue when the customer types only the place name', () => {
+  const ranked = rankPlaceCandidates([
+    placeFeature('venue', 'field hockey smouha', 'amenity.pitch', { address: 'شارع 38, الإسكندرية, مصر' }),
+    placeFeature('district', 'Smouha City', 'place.neighbourhood'),
+  ], 'سموحة الإسكندرية');
+
+  assert.equal(ranked[0].id, 'district');
+});
+
+test('a district outranks a restaurant for a bare neighbourhood name', () => {
+  const ranked = rankPlaceCandidates([
+    placeFeature('burger', 'Buffalo Burger - Alex Sidi Gaber', 'amenity.fast_food'),
+    placeFeature('suburb', 'سيدي جابر', 'place.suburb'),
+  ], 'سيدي جابر');
+
+  assert.equal(ranked[0].id, 'suburb');
+});
+
+test('a venue query still returns the venue ahead of the locality it sits in', () => {
+  const ranked = rankPlaceCandidates([
+    placeFeature('locality', 'المندرة', 'place.neighbourhood'),
+    placeFeature('beach', 'شاطئ المندرة', 'amenity.beach'),
+  ], 'شاطئ المندرة');
+
+  assert.equal(ranked[0].id, 'beach');
+});
+
+test('an address query keeps its street and house result ahead of the district', () => {
+  const ranked = rankPlaceCandidates([
+    placeFeature('district', 'سموحة', 'place.neighbourhood'),
+    placeFeature('house', '12 شارع فوزي معاذ سموحة', 'building.residential', { address: '12 شارع فوزي معاذ, الإسكندرية, مصر' }),
+  ], '12 شارع فوزي معاذ سموحة');
+
+  assert.equal(ranked[0].id, 'house');
+});
+
+test('a place type is only preferred for bare place names', () => {
+  assert.equal(isBarePlaceQuery('سموحة'), true);
+  assert.equal(isBarePlaceQuery('سيدي جابر'), true);
+  assert.equal(isBarePlaceQuery('شاطئ المندرة'), false);
+  assert.equal(isBarePlaceQuery('فندق فور سيزونز'), false);
+  assert.equal(isBarePlaceQuery('مطار برج العرب'), false);
 });

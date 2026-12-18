@@ -251,7 +251,9 @@ export class SearchCoordinator {
                   city: p.city ?? p.town ?? p.village ?? p.municipality ?? p.suburb,
                   state: p.state,
                   country: p.country,
-                  osm_value: p.result_type ?? p.category,
+                  // Prefer the specific category (place.neighbourhood, amenity.pitch) so the
+                // ranker can tell a district from a sports venue; fall back to result_type.
+                osm_value: p.category ?? p.result_type,
                 },
                 geometry: { coordinates: coords },
               };
