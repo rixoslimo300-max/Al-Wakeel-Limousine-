@@ -1074,7 +1074,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           ? { ...pricingSummary.returnAllocation, effectiveCategory: savedRecord.returnServiceCategory as ServiceCategoryKey }
           : pricingSummary.returnAllocation,
       };
-      const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary);
+      const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary, bookingId);
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       let openedProgrammatically = false;

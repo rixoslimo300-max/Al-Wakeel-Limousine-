@@ -1054,3 +1054,24 @@ test('daily rental package quote, WhatsApp message, and persisted booking use th
   assert.match(message, /حتى 12 ساعة/);
   assert.match(message, /حتى 150 كم/);
 });
+
+test('the WhatsApp booking message keeps the approved wording and WhatsApp-legal markup', () => {
+  const source = readFileSync(join(process.cwd(), 'src/lib/whatsappBooking.ts'), 'utf8');
+  // Comments are stripped first: JSDoc openers are not message text.
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/\*\*/.test(withoutComments), 'WhatsApp renders single asterisks as bold; double asterisks show literally');
+  for (const anchor of [
+    '*الوكيل لخدمات الليموزين*',
+    'رقم الطلب: ',
+    '*بيانات العميل*',
+    '*رحلة الذهاب*',
+    '*رحلة العودة*',
+    '*الحساب*',
+    '*ملاحظات العميل*',
+    'بانتظار تأكيدكم لاعتماد الحجز، وسيتواصل معكم فريق المكتب.',
+    '*رحلة تليق بوجهتك.*',
+  ]) {
+    assert.ok(source.includes(anchor), 'message anchor missing: ' + anchor);
+  }
+  assert.ok(!source.includes('YOUR JOURNEY') && !source.includes('FLIGHT DETAILS'), 'English section headers must not return');
+});
