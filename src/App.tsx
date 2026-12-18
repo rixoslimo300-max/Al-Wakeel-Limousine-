@@ -9,6 +9,7 @@ import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
 import type { BookingFlowMode } from './components/BookingModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
+import { BookingModalErrorBoundary, BookingModalChunkReady } from './components/BookingModalErrorBoundary';
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -39,16 +40,7 @@ import {
   getServiceCategoryPath,
 } from './data/seoCatalog';
 import { syncPageSeoAndSchema } from './lib/seoAndShare';
-import {
-  CatalogSliceKey,
-  CatalogSyncState,
-  CATALOG_INITIAL_SYNC_TIMEOUT_MS,
-  CATALOG_REFRESH_DISPLAY_MS,
-  createCatalogSliceTracker,
-  createInitialCatalogSyncState,
-  deriveCatalogSyncFlags,
-  evaluateCatalogSnapshotTransition,
-} from './lib/catalogSync';
+
 
 
 const LazyServiceCategoryPage = React.lazy(() =>
@@ -188,18 +180,6 @@ export default function App() {
     [pricingAuthority, pricingRules]
   );
   const pricingAuthorityMessage = getPricingAuthorityMessage(pricingAuthority);
-  const [catalogSync, setCatalogSync] = useState<CatalogSyncState>(() => {
-    const base = createInitialCatalogSyncState();
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      return {
-        ...base,
-        initialPending: { services: false, vehicles: false, pricing: false },
-        isLoading: false,
-      };
-    }
-    return base;
-  });
-
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -259,86 +239,19 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     const unsubscribers: Array<() => void> = [];
-    const tracker = createCatalogSliceTracker();
-    const refreshTimers: Partial<Record<CatalogSliceKey, number>> = {};
+    let idleHandle: number | undefined;
     const latestCatalog = {
       services: cached?.services || initialServices,
       vehicles: cached?.vehicles || initialVehicles,
       pricingRules: extractStructuredRouteRules(cached?.pricingRules || initialPricingRules),
     };
 
-    const settleAllInitial = () => {
-      if (cancelled) return;
-      setCatalogSync((prev) => {
-        if (!prev.isLoading) return prev;
-        const initialPending = { services: false, vehicles: false, pricing: false };
-        return {
-          ...prev,
-          initialPending,
-          ...deriveCatalogSyncFlags(initialPending, prev.refreshing),
-        };
-      });
-    };
-
-    const initialSafetyTimer = window.setTimeout(
-      settleAllInitial,
-      CATALOG_INITIAL_SYNC_TIMEOUT_MS
-    );
-
     const handleOffline = () => {
-      settleAllInitial();
       setPricingAuthority('fallback');
     };
     if (typeof window !== 'undefined') {
       window.addEventListener('offline', handleOffline);
     }
-
-    const recordSliceSnapshot = (
-      slice: CatalogSliceKey,
-      metadata: { fromCache?: boolean },
-      docChangesCount: number
-    ) => {
-      if (cancelled) return;
-      const transition = evaluateCatalogSnapshotTransition(tracker, slice, {
-        fromCache: Boolean(metadata?.fromCache),
-        docChangesCount,
-      });
-
-      setCatalogSync((prev) => {
-        const nextInitialPending = {
-          ...prev.initialPending,
-          [slice]: transition.nextInitialPending,
-        };
-        const nextRefreshing = transition.shouldTriggerRefresh
-          ? { ...prev.refreshing, [slice]: true }
-          : prev.refreshing;
-
-        return {
-          initialPending: nextInitialPending,
-          refreshing: nextRefreshing,
-          ...deriveCatalogSyncFlags(nextInitialPending, nextRefreshing),
-          lastSyncedAt: Date.now(),
-        };
-      });
-
-      if (transition.shouldTriggerRefresh) {
-        if (refreshTimers[slice]) {
-          window.clearTimeout(refreshTimers[slice]);
-        }
-        refreshTimers[slice] = window.setTimeout(() => {
-          if (cancelled) return;
-          setCatalogSync((prev) => {
-            if (!prev.refreshing[slice]) return prev;
-            const nextRefreshing = { ...prev.refreshing, [slice]: false };
-            return {
-              ...prev,
-              refreshing: nextRefreshing,
-              ...deriveCatalogSyncFlags(prev.initialPending, nextRefreshing),
-            };
-          });
-        }, CATALOG_REFRESH_DISPLAY_MS);
-      }
-    };
 
     const startLiveCatalogSync = async () => {
       try {
@@ -350,17 +263,7 @@ export default function App() {
         } = await import('./lib/firebaseFirestore');
         if (cancelled) return;
 
-        const handleSyncError = (slice: CatalogSliceKey) => (error: unknown) => {
-          if (!cancelled) {
-            setCatalogSync((prev) => {
-              const nextInitialPending = { ...prev.initialPending, [slice]: false };
-              return {
-                ...prev,
-                initialPending: nextInitialPending,
-                ...deriveCatalogSyncFlags(nextInitialPending, prev.refreshing),
-              };
-            });
-          }
+        const handleSyncError = (slice: 'services' | 'vehicles' | 'pricing') => (error: unknown) => {
           if (slice === 'pricing') setPricingAuthority('fallback');
           if (isOfflineOrNetworkError(error)) {
             console.warn('Operating with cached/local catalog data because Firestore is unreachable.');
@@ -375,11 +278,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (servicesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'services',
-                servicesSnapshot.metadata,
-                servicesSnapshot.docChanges().length
-              );
               let nextServices = initialServices;
               if (!servicesSnapshot.empty) {
                 const loaded: Service[] = [];
@@ -411,11 +309,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (vehiclesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'vehicles',
-                vehiclesSnapshot.metadata,
-                vehiclesSnapshot.docChanges().length
-              );
               let nextVehicles = initialVehicles;
               if (!vehiclesSnapshot.empty) {
                 const loaded: Vehicle[] = [];
@@ -440,11 +333,6 @@ export default function App() {
             { includeMetadataChanges: true },
             (rulesSnapshot) => {
               if (cancelled) return;
-              recordSliceSnapshot(
-                'pricing',
-                rulesSnapshot.metadata,
-                rulesSnapshot.docChanges().length
-              );
               const loadedRules: PricingRule[] = [];
               let rejectedPricingRuleCount = 0;
               rulesSnapshot.forEach((d) => {
@@ -478,21 +366,49 @@ export default function App() {
           )
         );
       } catch (error) {
-        settleAllInitial();
+        setPricingAuthority('fallback');
         console.warn('Fallback to local catalog data:', error);
       }
     };
 
-    startLiveCatalogSync();
+    // Nothing on the first screen needs Firestore, and its SDK chunk is about
+    // 165 KB on the wire. Starting the live catalog sync at mount put that
+    // download in front of the hero image and the entry bundle. Start it once
+    // the page has loaded and the browser is idle instead; the pricing
+    // authority notice already tells the visitor the live fares are being
+    // verified in the meantime.
+    const beginLiveSync = () => {
+      if (cancelled) return;
+      void startLiveCatalogSync();
+    };
+
+    const scheduleLiveSync = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(beginLiveSync, { timeout: 1200 });
+        return;
+      }
+      idleHandle = window.setTimeout(beginLiveSync, 400);
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleLiveSync();
+    } else {
+      window.addEventListener('load', scheduleLiveSync, { once: true });
+    }
+
     return () => {
       cancelled = true;
-      window.clearTimeout(initialSafetyTimer);
+      window.removeEventListener('load', scheduleLiveSync);
+      if (idleHandle !== undefined) {
+        if (typeof window.cancelIdleCallback === 'function') {
+          window.cancelIdleCallback(idleHandle);
+        }
+        window.clearTimeout(idleHandle);
+      }
       if (typeof window !== 'undefined') {
         window.removeEventListener('offline', handleOffline);
       }
-      (Object.keys(refreshTimers) as CatalogSliceKey[]).forEach((key) => {
-        if (refreshTimers[key]) window.clearTimeout(refreshTimers[key]);
-      });
       unsubscribers.forEach((unsub) => unsub());
     };
   }, []);
@@ -692,7 +608,7 @@ export default function App() {
     <NotificationProvider>
       <PushForegroundListener />
       <PushNotificationControl onboardingOnly />
-      <div className="min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
+      <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {pricingAuthorityMessage && (
         <div className="mx-auto max-w-7xl px-4 pt-3" role="status" aria-live="polite">
@@ -825,48 +741,52 @@ export default function App() {
       )}
 
       {hasMountedBooking && (
-        <Suspense
-          fallback={
-            isBookingOpen ? (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 backdrop-blur-md text-[#C9A96B] text-sm"
-                role="status"
-                aria-live="polite"
-              >
-                جاري تجهيز نموذج الحجز...
-              </div>
-            ) : null
-          }
-        >
-          <LazyBookingModal
-        isOpen={isBookingOpen}
-        onClose={() => {
-          setIsBookingOpen(false);
-          if (isStandaloneBookingPage) window.location.assign('/');
-        }}
-        pricingRules={customerPricingRules}
-        initialBookingMode={bookingMode}
-        preselectedDailyPackageId={preselectedDailyPackageId}
-        preselectedOrigin={preselectedOrigin}
-        preselectedDestination={preselectedDestination}
-        preselectedOriginCity={preselectedOriginCity}
-        preselectedDestinationCity={preselectedDestinationCity}
-        preselectedDate={preselectedDate}
-        preselectedTime={preselectedTime}
-        preselectedPassengers={preselectedPassengers}
-        preselectedLuggage={preselectedLuggage}
-        preselectedCategory={preselectedCategory}
-        openedFromQuickBar={bookingOpenedFromQuickBar}
-        openTriggerNonce={bookingOpenNonce}
-        returnToStepAfterEdit={pendingEditReturnStep}
-        onClearReturnStep={() => setPendingEditReturnStep(null)}
-        onEditPassengersAtEntry={handleEditPassengersInQuickBar}
-        onBookingSubmitted={() => {
-          setActiveTab('my-bookings');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-          />
-        </Suspense>
+        <BookingModalErrorBoundary>
+          <Suspense
+            fallback={
+              isBookingOpen ? (
+                <div
+                  className="fixed inset-0 z-50 flex items-center justify-center bg-[#101010]/85 backdrop-blur-md text-[#C9A96B] text-sm"
+                  role="status"
+                  aria-live="polite"
+                >
+                  جاري تجهيز نموذج الحجز...
+                </div>
+              ) : null
+            }
+          >
+            <BookingModalChunkReady>
+              <LazyBookingModal
+                isOpen={isBookingOpen}
+                onClose={() => {
+                  setIsBookingOpen(false);
+                  if (isStandaloneBookingPage) window.location.assign('/');
+                }}
+                pricingRules={customerPricingRules}
+                initialBookingMode={bookingMode}
+                preselectedDailyPackageId={preselectedDailyPackageId}
+                preselectedOrigin={preselectedOrigin}
+                preselectedDestination={preselectedDestination}
+                preselectedOriginCity={preselectedOriginCity}
+                preselectedDestinationCity={preselectedDestinationCity}
+                preselectedDate={preselectedDate}
+                preselectedTime={preselectedTime}
+                preselectedPassengers={preselectedPassengers}
+                preselectedLuggage={preselectedLuggage}
+                preselectedCategory={preselectedCategory}
+                openedFromQuickBar={bookingOpenedFromQuickBar}
+                openTriggerNonce={bookingOpenNonce}
+                returnToStepAfterEdit={pendingEditReturnStep}
+                onClearReturnStep={() => setPendingEditReturnStep(null)}
+                onEditPassengersAtEntry={handleEditPassengersInQuickBar}
+                onBookingSubmitted={() => {
+                  setActiveTab('my-bookings');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </BookingModalChunkReady>
+          </Suspense>
+        </BookingModalErrorBoundary>
       )}
 
       {!isStandaloneBookingPage && <WhatsAppFab />}

@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { getFcmTokenDocumentPath as getProductionFcmTokenDocumentPath, isPushDeliveryComplete as isProductionPushDeliveryComplete, isUnregisteredFcmTokenError as isProductionUnregisteredFcmTokenError } from '../workers/al-wakeel-booking-reminders/worker.js';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -35,14 +34,19 @@ test('booking rate limiter keys unauthenticated traffic by Cloudflare client IP 
   assert.equal(unavailable.response.status, 503);
 });
 
-test('booking rate limiter returns 429 with retry guidance when a bucket is exhausted', async () => {
-  const request = new Request('https://worker.example/api/bookings', { headers: { 'CF-Connecting-IP': '203.0.113.11' } });
+test('booking rate limiter returns readable 429 responses with CORS and retry guidance', async () => {
+  const origin = 'https://al-wakeel-limousine.pages.dev';
+  const request = new Request('https://worker.example/api/bookings', {
+    headers: { 'CF-Connecting-IP': '203.0.113.11', Origin: origin },
+  });
   const blocked = await checkBookingRateLimit(request, {
     BOOKING_IP_LIMITER: { limit: async () => ({ success: false }) },
   });
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.response.status, 429);
   assert.equal(blocked.response.headers.get('retry-after'), '60');
+  assert.equal(blocked.response.headers.get('access-control-allow-origin'), origin);
+  assert.equal(blocked.response.headers.get('vary'), 'Origin');
 });
 
 test('authenticated booking rate limiter keys by verified UID rather than shared IP', async () => {
@@ -63,6 +67,41 @@ test('booking rate limiter fails closed when Cloudflare client IP is absent', as
   assert.equal(result.allowed, false);
   assert.equal(result.response.status, 503);
 });
+test('booking scan plan uses a short overlap cursor and only reminder-due trip windows', () => {
+  const now = Date.parse('2026-12-11T12:00:00.000Z');
+  const previous = '2026-12-11T11:58:00.000Z';
+  const plan = buildBookingScanPlan(now, previous);
+  assert.equal(plan.createdFrom, '2026-12-11T11:56:00.000Z');
+  assert.equal(plan.createdTo, '2026-12-11T12:00:00.000Z');
+  assert.deepEqual(plan.dueWindows, [
+    { from: '2026-12-12T13:55', to: '2026-12-12T14:00' },
+    { from: '2026-12-12T01:55', to: '2026-12-12T02:00' },
+    { from: '2026-12-11T13:55', to: '2026-12-11T14:00' },
+  ]);
+  const firstRun = buildBookingScanPlan(now);
+  assert.equal(firstRun.createdFrom, '2026-12-10T12:00:00.000Z');
+});
+
+test('lazy booking modal has a one-time reload guard and visible contact fallback', () => {
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  const boundary = readFileSync(join(process.cwd(), 'src/components/BookingModalErrorBoundary.tsx'), 'utf8');
+  assert.ok(app.includes('<BookingModalErrorBoundary>'));
+  assert.ok(app.includes('<Suspense'));
+  assert.ok(app.includes('<BookingModalChunkReady>'));
+  assert.ok(app.includes('<LazyBookingModal'));
+  assert.ok(boundary.includes('BOOKING_CHUNK_RELOAD_KEY'));
+  assert.ok(boundary.includes('window.location.reload()'));
+  assert.ok(boundary.includes('tel:+201000053774'));
+  assert.ok(boundary.includes('https://wa.me/201000053774'));
+  assert.ok(boundary.includes('role="alert"'));
+});
+test('scheduled Worker no longer lists the entire bookings collection', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.doesNotMatch(worker, /listDocuments\(env,\s*token,\s*["']bookings["']\)/);
+  assert.match(worker, /documents:runQuery/);
+  assert.match(worker, /booking-scan-cursor/);
+});
+
 test('reverse geocoder resolves Alexandria governorate when the locality is Bab Sharq', () => {
   assert.equal(normalizeGeocodedCity({
     country: 'Egypt',
@@ -143,19 +182,17 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
 });
 
 
-test('configured production Worker and maintained Worker source process customer cancellation events', () => {
+test('configured production Worker source processes customer cancellation events', () => {
   const deployedWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  const maintainedWorker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
   assert.match(deployedWorker, /async function claimCustomerCancellationEvent/);
   assert.match(deployedWorker, /async function processCustomerBookingCancellations/);
   assert.match(deployedWorker, /booking-cancelled/);
   assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
-  assert.match(maintainedWorker, /async function processCustomerBookingCancellations/);
 });
 
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
 
   assert.match(worker, /async function claimScheduledNotificationCampaign/);
   assert.match(worker, /async function processScheduledNotificationCampaigns/);
@@ -164,8 +201,8 @@ test('production booking Worker source keeps scheduled campaigns atomic, retryab
   assert.match(worker, /createDocumentIfMissing\(env,token,inboxPath/);
   assert.match(worker, /pushStatus/);
   assert.match(worker, /nextAttemptAt/);
-  assert.match(worker, /processScheduledNotificationCampaigns\(env,token\)/);
-  assert.match(worker, /processPushQueue\(env,token\)/);
+  assert.match(worker, /processScheduledNotificationCampaigns\(env,token(?:,tokenIndex)?\)/);
+  assert.match(worker, /processPushQueue\(env,token(?:,tokenIndex)?\)/);
 });
 
 
@@ -355,9 +392,32 @@ test('booking API rejects absent, null, and untrusted browser origins before rat
 });
 
 test('booking API explicitly trusts the current production Pages origin and rejects unrelated origins', () => {
-  assert.equal(bookingOriginAllowed('https://wakeel-limousine.pages.dev'), true);
+  assert.equal(bookingOriginAllowed('https://al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://preview.al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
+});
+
+test('a failed admin push test cleans up an UNREGISTERED device token', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const testPath = worker.slice(worker.indexOf('async function processAdminPushTestRequests'), worker.indexOf('async function claimScheduledNotificationCampaign'));
+  assert.match(testPath, /isUnregisteredFcmTokenError\(responseBody\)/);
+  assert.match(testPath, /method: "DELETE"/);
+});
+
+test('push delivery gives up after a bounded number of attempts', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const MAX_PUSH_ATTEMPTS = 24;/);
+  // The cap must be enforced on every retry path: customer queue, admin
+  // notification (delivery miss and thrown error) and campaign recipients.
+  assert.ok((worker.match(/MAX_PUSH_ATTEMPTS/g) || []).length >= 6, 'every retry path must check the attempt cap');
+  assert.match(worker, /failureReason: strField\("push_delivery_unavailable"\)/);
+  assert.match(worker, /pushStatus:strField\("failed"\)/);
+});
+
+test('booking API rejects the retired alternate production origin', () => {
+  // wakeel-limousine.pages.dev is not this app's host and does not resolve.
+  // The place-search worker already treats it as retired; the booking API must too.
+  assert.equal(bookingOriginAllowed('https://wakeel-limousine.pages.dev'), false);
 });
 
 test('booking API preflight is checked against explicit trusted origins', async () => {
@@ -367,21 +427,56 @@ test('booking API preflight is checked against explicit trusted origins', async 
 });
 
 
-test('configured production Worker cleans only definitive unregistered FCM token documents', () => {
-  const env = { FIREBASE_PROJECT_ID: 'project-a', FIRESTORE_DATABASE_ID: 'database-a' };
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/fcmTokens/device_123' }), '/projects/project-a/databases/database-a/documents/fcmTokens/device_123');
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-b/databases/database-a/documents/fcmTokens/device_123' }), null);
-  assert.equal(getProductionFcmTokenDocumentPath(env, { name: 'projects/project-a/databases/database-a/documents/bookings/booking_123' }), null);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
-  assert.equal(isProductionUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+test('configured production Worker removes only definitively unregistered FCM token documents', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'UNREGISTERED' }] } }), true);
+  assert.equal(isUnregisteredFcmTokenError({ error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode: 'INVALID_ARGUMENT' }] } }), false);
+  assert.match(worker, /isUnregisteredFcmTokenError\(errorPayload\)/);
+  assert.match(worker, /fcmTokens/);
+  assert.match(worker, /method: "DELETE"/);
 });
 
 test('production Worker requires complete device delivery and throttles retryable admin push failures', () => {
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 3 }), true);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 3, sent: 2 }), false);
-  assert.equal(isProductionPushDeliveryComplete({ targets: 0, sent: 0 }), false);
-  const worker = readFileSync(join(process.cwd(), 'workers/al-wakeel-booking-reminders/worker.js'), 'utf8');
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 3 }), true);
+  assert.equal(isPushDeliveryComplete({ targets: 3, sent: 2 }), false);
+  assert.equal(isPushDeliveryComplete({ targets: 0, sent: 0 }), false);
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /pushNextAttemptAt/);
   assert.match(worker, /nextPushAttemptAt>Date.now\(\)/);
   assert.match(worker, /Math.min\(60,Math.pow\(2,Math.min\(attempts-1,6\)\)\)/);
+});
+
+test('booking scan cursor is held when any new-booking customer receipt recovery fails', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const recoveryStart = worker.indexOf('let receiptRecoveryComplete = true;');
+  const recoveryEnd = worker.indexOf('await processPushQueue', recoveryStart);
+  const recovery = worker.slice(recoveryStart, recoveryEnd);
+  assert.ok(recoveryStart >= 0);
+  assert.match(recovery, /receiptRecoveryComplete = false/);
+  assert.match(worker, /if \(receiptRecoveryComplete\) \{\s*await saveBookingScanCursor/);
+  assert.match(worker, /Booking scan cursor held because customer receipt recovery must be retried/);
+});
+
+test('scheduled Worker loads FCM tokens by recipient UID instead of scanning the full token collection', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function loadFcmTokensForUid/);
+  assert.match(worker, /stringFieldFilter\("uid", "EQUAL", uid\)/);
+  assert.match(worker, /const tokenIndex = new Map\(\)/);
+  assert.doesNotMatch(worker, /listDocuments\(env,\s*(?:accessToken|token),\s*["']fcmTokens["']\)/);
+  assert.match(worker, /await loadFcmTokensForUid\(env, accessToken, uid, tokenIndex\)/);
+  assert.match(worker, /await loadFcmTokensForUid\(env, token, uid, tokenIndex\)/);
+});
+
+test('scheduled Worker queries only open operational documents instead of scanning collection history', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function queryDocumentsByStatuses/);
+  assert.match(worker, /function booleanFieldFilter/);
+  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
+  assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending", "processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"scheduledNotificationCampaigns",\["scheduled","processing"\]\)/);
+  assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);
+  assert.match(worker, /queryDocuments\(env,token,"adminUsers",booleanFieldFilter\("active","EQUAL",true\)\)/);
+  for (const collection of ['pushQueue','adminPushTestRequests','scheduledNotificationCampaigns','bookingCancellationEvents','adminUsers']) {
+    assert.doesNotMatch(worker, new RegExp(`listDocuments\\(env,\\s*(?:accessToken|token),\\s*["']${collection}["']\\)`));
+  }
 });

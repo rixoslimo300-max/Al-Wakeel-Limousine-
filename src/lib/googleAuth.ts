@@ -1,6 +1,6 @@
 import { FirebaseError } from 'firebase/app';
+import type { User } from 'firebase/auth';
 import {
-  getRedirectResult,
   linkWithPopup,
   signInWithCredential,
   signInWithPopup,
@@ -8,18 +8,27 @@ import {
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebaseAuth';
 
+// Whether Firebase has finished restoring the persisted session. Set once, at
+// module load, so a click can decide synchronously whether this is a guest to
+// link or a signed-out visitor to sign in. Awaiting it inside the click would
+// spend the user activation that Safari requires for the popup.
+let authStateSettled = false;
+void auth.authStateReady().then(
+  () => { authStateSettled = true; },
+  () => { authStateSettled = true; }
+);
+
+export class GoogleAuthNotReadyError extends Error {
+  readonly code = 'auth/not-ready';
+  constructor() {
+    super('جارٍ تجهيز تسجيل الدخول. حاول مرة أخرى بعد لحظة.');
+    this.name = 'GoogleAuthNotReadyError';
+  }
+}
+
 // Use Firebase's canonical authDomain (firebaseapp.com) and popup OAuth.
 // This avoids maintaining a same-origin OAuth proxy and host-specific callback URIs
 // on Cloudflare Pages, which are easy to misconfigure and can break sign-in.
-export function usesFirstPartyAuthRedirect(): boolean {
-  return false;
-}
-
-// Retained for any existing consumers; no redirect flow is initiated by this module.
-export const authRedirectResult = getRedirectResult(auth).then(
-  (result) => ({ result, error: null as unknown }),
-  (error: unknown) => ({ result: null, error })
-);
 
 /**
  * Anonymous-to-Google upgrade can fail when that Google credential already belongs
@@ -30,16 +39,16 @@ export const authRedirectResult = getRedirectResult(auth).then(
  * This authenticates the existing UID; it intentionally does not attempt an
  * unsafe client-side merge of Firestore records owned by the anonymous UID.
  */
-async function linkAnonymousGoogleAccount(): Promise<void> {
-  // Wait until Firebase restores persisted state before deciding whether this
-  // is a guest upgrade or a fresh sign-in. Otherwise a persisted anonymous
-  // session can briefly look like signed-out state during app startup.
-  await auth.authStateReady();
-  const anonymousUser = auth.currentUser;
+async function linkAnonymousGoogleAccount(
+  anonymousUser: User | null = auth.currentUser
+): Promise<void> {
   if (!anonymousUser?.isAnonymous) {
     throw new Error('An active anonymous session is required to link Google.');
   }
 
+  // The popup call is the first await on this path on purpose. Safari on iOS
+  // only opens a popup while the click's user activation is still live, and an
+  // await before it drops that activation.
   try {
     await linkWithPopup(anonymousUser, googleProvider);
   } catch (error) {
@@ -58,22 +67,38 @@ async function linkAnonymousGoogleAccount(): Promise<void> {
 }
 
 export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
-  // Prevent a startup race where currentUser is still null while Firebase is
-  // restoring the previous guest/permanent session from local persistence.
-  await auth.authStateReady();
+  // Open the popup synchronously inside the click. Awaiting authStateReady()
+  // first (as this did) spends the user activation, and Safari on iOS then
+  // blocks the popup, which left iPhone customers unable to sign in at all.
   const currentUser = auth.currentUser;
-  if (linkAnonymous && currentUser?.isAnonymous) {
-    await linkAnonymousGoogleAccount();
-  } else {
-    await signInWithPopup(auth, googleProvider);
+  if (linkAnonymous && !authStateSettled && !currentUser) {
+    // The persisted guest session may not be restored yet. Signing in now would
+    // create a fresh account and orphan the bookings this guest already made, so
+    // refuse instead and let the next tap take the synchronous popup path.
+    await auth.authStateReady();
+    throw new GoogleAuthNotReadyError();
   }
+  if (linkAnonymous && currentUser?.isAnonymous) {
+    await linkAnonymousGoogleAccount(currentUser);
+    return;
+  }
+  await signInWithPopup(auth, googleProvider);
 }
 
 export async function startGoogleAccountLink(): Promise<void> {
-  await linkAnonymousGoogleAccount();
+  const currentUser = auth.currentUser;
+  if (!authStateSettled || !currentUser) {
+    // Same guard as above: never start a link before the persisted session is
+    // known, because an unrestored guest looks identical to a signed-out visitor.
+    await auth.authStateReady();
+    throw new GoogleAuthNotReadyError();
+  }
+  if (!currentUser.isAnonymous) {
+    throw new Error('An active anonymous session is required to link Google.');
+  }
+  await linkAnonymousGoogleAccount(currentUser);
 }
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
-  await auth.authStateReady();
   await signInWithPopup(auth, googleProvider);
 }

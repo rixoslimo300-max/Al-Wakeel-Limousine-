@@ -683,12 +683,6 @@ service cloud.firestore {
         resource.data.status != 'assigned';
     }
 
-    match /test/{docId} {
-      allow get: if isValidId(docId);
-      allow list: if true;
-      allow create, update, delete: if isValidId(docId) && isAdmin();
-    }
-
     function isValidCustomerProfile() {
       let data = request.resource.data;
       return data.keys().hasOnly(['displayName', 'phone', 'email', 'preferences', 'updatedAt']) &&
@@ -1038,7 +1032,11 @@ service cloud.firestore {
     match /fcmTokens/{tokenId} {
       allow get: if isAuthenticated() && resource.data.uid == request.auth.uid;
       allow list: if false;
+      // A token document belongs to the account that registered it. On update the
+      // existing owner must match too, so one account can never overwrite another
+      // account's device token, even by presenting its own uid inside the payload.
       allow create, update: if isAuthenticated() &&
+        (request.method == 'create' || resource.data.uid == request.auth.uid) &&
         request.resource.data.keys().hasAll(['uid', 'token', 'updatedAt', 'platform']) &&
         request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt', 'platform']) &&
         request.resource.data.uid == request.auth.uid &&

@@ -43,6 +43,10 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
+  // The Worker now requires the application's own Origin, so this server-side
+  // proxy states it explicitly instead of relying on an empty header.
+  const siteOrigin = new URL(request.url).origin;
+
   // Prefer Cloudflare's internal Service Binding when configured. The
   // HTTP fallback keeps existing deployments operational until both
   // Pages environments have their matching service binding configured.
@@ -55,6 +59,7 @@ export async function onRequest({ request, env }) {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json',
+          origin: siteOrigin,
         },
         body: payloadBody,
       }));
@@ -65,6 +70,7 @@ export async function onRequest({ request, env }) {
         headers: {
           'content-type': 'application/json',
           accept: 'application/json',
+          origin: siteOrigin,
         },
         body: payloadBody,
       });

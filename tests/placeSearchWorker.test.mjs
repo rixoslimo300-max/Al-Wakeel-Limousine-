@@ -130,6 +130,19 @@ test('rejects origins outside the approved application domains', async () => {
   assert.equal(response.status, 403);
 });
 
+test('rejects a request that presents no origin at all', async () => {
+  const env = createEnvironment();
+  const request = new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query: 'Four Seasons' }),
+  });
+
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get('access-control-allow-origin'), null);
+});
+
 test('enforces per-IP rate limits without affecting other users', async () => {
   const env = createEnvironment();
   const originalFetch = globalThis.fetch;

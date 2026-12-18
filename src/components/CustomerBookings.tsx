@@ -6,7 +6,6 @@ import {
   collection,
   query,
   where,
-  updateDoc,
   writeBatch,
   doc,
   onSnapshot,

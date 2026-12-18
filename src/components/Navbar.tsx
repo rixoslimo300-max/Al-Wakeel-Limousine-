@@ -55,27 +55,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
       .then((googleAuthModule) => {
         googleAuthModuleRef.current = googleAuthModule;
         setGoogleAuthReady(true);
-        return googleAuthModule.authRedirectResult;
-      })
-      .then(({ error }) => {
-        if (!active || !error) return;
-        const code = (error as { code?: string })?.code || '';
-        if (code === 'auth/credential-already-in-use' ||
-            code === 'auth/email-already-in-use' ||
-            code === 'auth/account-exists-with-different-credential') {
-          setAuthConflictOpen(true);
-          return;
-        }
-        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
-        console.error('Google redirect authentication error:', error);
-        const message = code === 'auth/unauthorized-domain'
-          ? 'نطاق الموقع غير مضاف إلى نطاقات المصادقة المسموح بها في Firebase.'
-          : 'لم تكتمل مصادقة Google. حاول مرة أخرى، وإذا تكررت المشكلة تواصل مع المكتب.';
-        setAuthNotice(message);
-        setTimeout(() => setAuthNotice(null), 8000);
       })
       .catch((error: unknown) => {
-        if (active) console.warn('Google auth redirect result could not be checked:', error);
+        if (active) console.warn('Google auth module could not be loaded:', error);
       });
     return () => { active = false; };
   }, []);
@@ -159,7 +141,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           ? 'أُغلقت نافذة Google قبل اكتمال تسجيل الدخول. لم يتم تأكيد الدخول؛ حاول مرة أخرى.'
           : code === 'auth/cancelled-popup-request'
             ? 'تم إلغاء طلب تسجيل الدخول. انتظر لحظة ثم حاول مرة أخرى.'
-            : code === 'auth/popup-blocked'
+            : code === 'auth/not-ready'
+              ? (error instanceof Error && error.message ? error.message : 'جارٍ تجهيز تسجيل الدخول. حاول مرة أخرى بعد لحظة.')
+              : code === 'auth/popup-blocked'
               ? 'المتصفح منع نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.'
               : code === 'auth/unauthorized-domain'
                 ? `عنوان الموقع (${window.location.hostname}) غير معتمد في إعدادات Firebase Authentication.`
@@ -260,22 +244,22 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   return (
     <>
       <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#171717]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-2 md:gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-1 md:gap-6">
           
           {/* Brand Logo & Title */}
           <button
             type="button"
             onClick={() => handleNav('home')}
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
             <span className="relative grid h-10 w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full transition-transform duration-500 group-hover:scale-105">
-              <img src="/brand-emblem.png?v=20261201" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
+              <img src="/brand-emblem.webp?v=20261218" alt="شعار الوكيل" width="48" height="48" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
             </span>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
                 الوكيل لخدمات الليموزين
               </span>
-              <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-wide" dir="ltr">
+              <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 Al Wakeel Limousine · Since 2014
               </span>
             </div>
@@ -316,7 +300,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           </nav>
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <a
               href="tel:+201000053774"
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
@@ -325,12 +309,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">+201000053774</span>
             </a>
 
-            <PWAInstallButton className="hidden sm:inline-flex" />
+            {/* Below the sm breakpoint the install pill would take more room than
+                the brand name has, on every phone platform, so the header keeps
+                the brand and the menu keeps the install entry. */}
+            <span className="hidden sm:inline-flex">
+              <PWAInstallButton />
+            </span>
 
             <button
               type="button"
               onClick={onOpenBooking}
-              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-3.5 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
+              className="aw-premium-cta bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold px-3 md:px-5 min-h-[40px] md:min-h-[42px] rounded-xl shadow-md shadow-black/20 transition-all active:scale-[0.98] text-xs md:text-sm whitespace-nowrap shrink-0"
             >
               <span className="sm:hidden">احجز</span>
               <span className="hidden sm:inline">احجز رحلتك</span>
@@ -438,7 +427,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <div className="flex items-center justify-between px-5 h-16 border-b border-[#C9A96B]/20 bg-[#252525]/60">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full">
-                    <img src="/brand-emblem.png?v=20261201" alt="" width="40" height="40" className="h-10 w-10 rounded-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
+                    <img src="/brand-emblem.webp?v=20261218" alt="" width="40" height="40" className="h-10 w-10 rounded-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,.5)]" />
                   </div>
                   <div className="min-w-0">
                     <p id="mobile-menu-title" className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>

@@ -4,10 +4,8 @@ import type { BookingPricingSource, BookingPricingState } from './bookingDecisio
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import {
   CapacityEvaluationResult,
-  QUOTE_REVIEW_MESSAGE_AR,
   SERVICE_CATEGORIES,
   TripQuoteResult,
-  VEHICLE_ALLOCATION_DISCLAIMER_AR,
   VehicleAllocationResult,
   allocateVehicleForTrip,
   getLocalDateInputValue,
@@ -530,132 +528,145 @@ export function formatReadableTime(timeStr: string): string {
   return `${padded12}:${minutes} ${period}`;
 }
 
-function formatPriceLineValue(priceEgp: number | null): string {
-  if (priceEgp !== null && Number.isFinite(priceEgp) && priceEgp > 0) {
-    return `${priceEgp.toLocaleString('en-US')} جنيه مصري`;
-  }
-  return QUOTE_REVIEW_MESSAGE_AR;
-}
 
 /**
  * Generates a structured Arabic dispatch message aligned with Smart Vehicle Allocation:
  * Includes allocated service category and company-assigned operational vehicle notice (no customer model choice).
  */
+export function formatBookingReference(bookingId: string | null | undefined): string {
+  return String(bookingId ?? '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
+}
+
+function passengerWord(count: number): string {
+  return count === 1 ? 'راكب' : 'ركاب';
+}
+
+function luggageWord(count: number): string {
+  return count === 1 ? 'حقيبة' : 'حقائب';
+}
+
+function formatFareLine(label: string, value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return label + ': حسب عرض السعر';
+  }
+  const amount = value.toLocaleString('en-US');
+  return label + ': ' + amount + (value >= 1000 ? ' جنيه' : ' جنيهًا');
+}
+
+function buildFlightLine(
+  airline: string | undefined,
+  flightNumber: string | undefined,
+  arrivalTime: string | undefined
+): string | null {
+  const parts: string[] = [];
+  const carrierAndFlight = [sanitizeText(airline), sanitizeText(flightNumber)].filter(Boolean).join(' ');
+  if (carrierAndFlight) parts.push(carrierAndFlight);
+  const arrival = sanitizeText(arrivalTime);
+  if (arrival) parts.push('الوصول ' + formatReadableTime(arrival));
+  return parts.length ? 'الطيران: ' + parts.join(' · ') : null;
+}
+
+/**
+ * The message the customer sends to the office after a booking is recorded.
+ * WhatsApp renders a single asterisk pair as bold and prints a doubled pair
+ * literally, so every emphasis here uses one asterisk on each side. The order
+ * reference is the first eight characters of the booking document id, which is
+ * what lets the office match the message to the record.
+ */
 export function buildStructuredWhatsAppBookingMessage(
   data: WhatsAppBookingFormData,
-  pricingSummary?: ComputedBookingPricingSummary
+  pricingSummary?: ComputedBookingPricingSummary,
+  bookingId?: string | null,
 ): string {
   const summary = pricingSummary || computeBookingPricingSummary(data, []);
   const paxCount = summary.passengersCount ?? (parseStrictInt(data.passengersCount) || 1);
   const bagsCount = summary.luggageCount ?? (parseStrictInt(data.luggageCount) || 0);
-  const alloc =
+  const allocation =
     summary.outboundAllocation ||
     allocateVehicleForTrip({
       passengersCount: paxCount,
       luggageCount: bagsCount,
       preferredCategory: data.serviceCategory,
     });
-  const finalOutboundCategoryMeta = SERVICE_CATEGORIES[alloc.effectiveCategory];
+  const outboundCategory = SERVICE_CATEGORIES[allocation.effectiveCategory];
 
-  const lines: string[] = [
-    '**AL WAKEEL™**',
-    '*LIMOUSINE & PRIVATE CHAUFFEUR*',
-    '',
-    '━━━━━━━━━━━━━━',
-    '',
-    '**YOUR JOURNEY**',
-    sanitizeText(data.fullName),
-    sanitizeText(data.phone),
-    '',
-    '**ROUTE**',
-    sanitizeText(data.pickupLocation),
-    '↓',
-    sanitizeText(data.dropoffLocation),
-    '',
-    formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime),
-    '',
-    '**SERVICE**',
-    sanitizeText(data.tripType),
-    finalOutboundCategoryMeta.fullLabelAr,
-    paxCount + (paxCount === 1 ? ' راكب' : ' ركاب') + ' · ' + bagsCount + ' حقائب',
-  ];
-
+  const lines: string[] = [];
+  lines.push('*الوكيل لخدمات الليموزين*');
+  const reference = formatBookingReference(bookingId);
+  if (reference) lines.push('رقم الطلب: ' + reference);
+  lines.push('');
+  lines.push('*بيانات العميل*');
+  lines.push('الاسم: ' + sanitizeText(data.fullName));
+  lines.push('الهاتف: ' + sanitizeText(data.phone));
   const company = data.isCompanyBooking ? sanitizeText(data.companyName) : '';
-  if (company) lines.splice(8, 0, '**COMPANY** · ' + company);
-
-  const additionalStops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
-  if (additionalStops.length) lines.push('', '**STOPS** · ' + additionalStops.join(' ← '));
-
-  if (shouldShowAirportFlightFields(data.tripType)) {
-    const airline = sanitizeText(data.airline);
-    const flightNumber = sanitizeText(data.flightNumber);
-    const actualArrival = sanitizeText(data.actualArrivalTime);
-    const flightDetails = [
-      airline ? 'الناقل: ' + airline : '',
-      flightNumber ? 'Flight: ' + flightNumber : '',
-      actualArrival ? 'الوصول: ' + formatReadableTime(actualArrival) : '',
-    ].filter(Boolean);
-    if (flightDetails.length) lines.push('', '**FLIGHT DETAILS**', ...flightDetails);
-  }
+  if (company) lines.push('الشركة: ' + company);
+  lines.push('');
+  lines.push('*رحلة الذهاب*');
+  lines.push('من: ' + sanitizeText(data.pickupLocation));
+  lines.push('إلى: ' + sanitizeText(data.dropoffLocation));
+  lines.push('الموعد: ' + formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime));
+  lines.push(
+    'الفئة: ' + outboundCategory.titleAr +
+    ' · ' + paxCount + ' ' + passengerWord(paxCount) +
+    ' · ' + bagsCount + ' ' + luggageWord(bagsCount)
+  );
+  const outboundFlight = shouldShowAirportFlightFields(data.tripType)
+    ? buildFlightLine(data.airline, data.flightNumber, data.actualArrivalTime)
+    : null;
+  if (outboundFlight) lines.push(outboundFlight);
+  const stops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
+  if (stops.length) lines.push('محطات إضافية: ' + stops.join(' · '));
 
   if (data.hasReturnTrip) {
-    const returnAlloc =
+    const returnAllocation =
       summary.returnAllocation ||
       allocateVehicleForTrip({
         passengersCount: paxCount,
         luggageCount: bagsCount,
         preferredCategory: data.returnUseDifferentCategory
           ? data.returnServiceCategory
-          : alloc.effectiveCategory,
+          : allocation.effectiveCategory,
       });
-    const finalReturnCategoryMeta = SERVICE_CATEGORIES[returnAlloc.effectiveCategory];
-    lines.push(
-      '',
-      '━━━━━━━━━━━━━━',
-      '',
-      '**RETURN JOURNEY**',
-      sanitizeText(data.returnPickupLocation),
-      '↓',
-      sanitizeText(data.returnDropoffLocation),
-      formatReadableDate(data.returnDate) + ' · ' + formatReadableTime(data.returnTime),
-      '',
-      '**SERVICE**',
-      finalReturnCategoryMeta.fullLabelAr
-    );
-
-    if (shouldShowAirportFlightFieldsForRoute(data.returnPickupLocation)) {
-      const returnAirline = sanitizeText(data.returnAirline);
-      const returnFlightNumber = sanitizeText(data.returnFlightNumber);
-      const returnArrival = sanitizeText(data.returnActualArrivalTime);
-      const returnFlightDetails = [
-        returnAirline ? 'الناقل: ' + returnAirline : '',
-        returnFlightNumber ? 'Flight: ' + returnFlightNumber : '',
-        returnArrival ? 'الوصول: ' + formatReadableTime(returnArrival) : '',
-      ].filter(Boolean);
-      if (returnFlightDetails.length) lines.push('', '**RETURN FLIGHT**', ...returnFlightDetails);
-    }
+    const returnCategory = SERVICE_CATEGORIES[returnAllocation.effectiveCategory];
+    lines.push('');
+    lines.push('*رحلة العودة*');
+    lines.push('من: ' + sanitizeText(data.returnPickupLocation));
+    lines.push('إلى: ' + sanitizeText(data.returnDropoffLocation));
+    lines.push('الموعد: ' + formatReadableDate(data.returnDate) + ' · ' + formatReadableTime(data.returnTime));
+    lines.push('الفئة: ' + returnCategory.titleAr);
+    const returnFlight = shouldShowAirportFlightFieldsForRoute(data.returnPickupLocation)
+      ? buildFlightLine(data.returnAirline, data.returnFlightNumber, data.returnActualArrivalTime)
+      : null;
+    if (returnFlight) lines.push(returnFlight);
   }
 
-  lines.push('', '━━━━━━━━━━━━━━', '', '**FARE**',
-    'الذهاب · ' + formatPriceLineValue(summary.outboundPriceEgp));
-  if (data.hasReturnTrip) lines.push('العودة · ' + formatPriceLineValue(summary.returnPriceEgp));
-  lines.push('الإجمالي · ' + formatPriceLineValue(summary.totalPriceEgp));
+  lines.push('');
+  lines.push('*الحساب*');
+  lines.push(formatFareLine('الذهاب', summary.outboundPriceEgp));
+  if (data.hasReturnTrip) lines.push(formatFareLine('العودة', summary.returnPriceEgp));
+  lines.push(formatFareLine('الإجمالي', summary.totalPriceEgp));
 
   const notes = sanitizeText(data.notes);
-  if (notes) lines.push('', '**NOTES**', notes);
+  if (notes) {
+    lines.push('');
+    lines.push('*ملاحظات العميل*');
+    lines.push(notes);
+  }
 
   if (data.isSpecialOccasionBooking && shouldShowOccasionContext(data.tripType)) {
-    const occasionType = sanitizeText(data.occasionType);
-    const occasionDetails = sanitizeText(data.occasionDetails);
-    if (occasionType || occasionDetails) {
-      lines.push('', '**OCCASION**', [occasionType, occasionDetails].filter(Boolean).join(' · '));
+    const occasion = [sanitizeText(data.occasionType), sanitizeText(data.occasionDetails)]
+      .filter(Boolean)
+      .join(' · ');
+    if (occasion) {
+      lines.push('');
+      lines.push('*المناسبة*');
+      lines.push(occasion);
     }
   }
 
-  lines.push('', '━━━━━━━━━━━━━━', '',
-    'يرجى تأكيد توافر الخدمة والتكلفة النهائية، تمهيدًا لاعتماد الحجز.',
-    '', '*رحلة تليق بوجهتك.*');
-
+  lines.push('');
+  lines.push('بانتظار تأكيدكم لاعتماد الحجز، وسيتواصل معكم فريق المكتب.');
+  lines.push('*رحلة تليق بوجهتك.*');
   return lines.join('\n');
 }
 

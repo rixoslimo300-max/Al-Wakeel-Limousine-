@@ -6,6 +6,7 @@ import {
   buildPlaceSearchIdentity,
   sanitizePhotonFeatures,
   getEgyptianPlaceSearchVariants,
+  expandEgyptianPlaceQuery,
   normalizeForTypoSearch,
   typoAwareTokenScore,
   rankPlaceCandidates,
@@ -76,6 +77,20 @@ test('canonicalizes official and colloquial Egyptian district aliases into a sha
   assert.equal(arabic.canonicalQuery, 'smouha alexandria');
   assert.equal(arabic.canonicalCity, 'alexandria');
   assert.equal(arabic.keyMaterial, latin.keyMaterial);
+});
+
+test('keeps Kafr Abdo Roushdy distinct from the broader Kafr Abdo locality alias', () => {
+  assert.equal(expandEgyptianPlaceQuery('كفر عبده رشدي').canonicalQuery, 'kafr abdo roushdy alexandria');
+  assert.equal(expandEgyptianPlaceQuery('كفر عبده').canonicalQuery, 'kafr abdo alexandria');
+  assert.equal(expandEgyptianPlaceQuery('kafr abdo rushdy').canonicalQuery, 'kafr abdo roushdy alexandria');
+});
+
+test('preserves the Roushdy qualifier in Kafr Abdo Arabic and Latin search variants', () => {
+  const variants = getEgyptianPlaceSearchVariants('كفر عبده رشدي');
+  assert.ok(variants.length >= 2);
+  assert.ok(variants.every((variant) => variant.includes('رشدي') || variant.includes('roushdy') || variant.includes('rushdy')));
+  assert.ok(variants.every((variant) => variant.includes('alexandria')));
+  assert.equal(variants[0], 'kafr abdo roushdy alexandria');
 });
 
 test('expands Egyptian neighborhood searches to Arabic and Latin fallback variants', () => {

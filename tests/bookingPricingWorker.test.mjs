@@ -368,3 +368,109 @@ test("Borg El Arab city is not normalized as Borg El Arab International Airport"
   assert.notEqual(normalizeServerLocation("برج العرب"), "borg-el-arab-airport");
   assert.equal(normalizeServerLocation("مطار برج العرب"), "borg-el-arab-airport");
 });
+
+
+test("trusted airport resolver accepts HBE coordinates when reverse geocoder returns a nearby Egyptian locality", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "مطار برج العرب الدولي",
+    { latitude: 30.9179, longitude: 29.6962 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Borg El Arab", state: "Alexandria Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "verified_airport_coordinates");
+  assert.equal(resolved.pricingEndpoint, "مطار برج العرب الدولي");
+
+  const pricing = calculateServerTransferPricing({
+    pickupLocation: "الهلال الأحمر المصري - فرع الإسكندرية - باكوس، شارع عبد الرحمن الرافعى",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: resolved.pricingEndpoint,
+    passengersCount: 1,
+    luggageCount: 1,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(pricing.outboundPriceEgp, 850);
+  assert.equal(pricing.totalPriceEgp, 850);
+  assert.equal(pricing.requiresPriceReview, false);
+});
+
+test("airport coordinate fallback refuses points outside the configured airport radius", async () => {
+  const resolved = await resolveTrustedBookingLocation(
+    "مطار برج العرب الدولي",
+    { latitude: 30.95, longitude: 29.8 },
+    async () => ({
+      ok: true,
+      json: async () => ({
+        features: [{ properties: { country: "Egypt", city: "Borg El Arab", state: "Alexandria Governorate" } }],
+      }),
+    }),
+  );
+  assert.equal(resolved.resolutionStatus, "airport_identity_not_verified");
+  assert.equal(resolved.pricingEndpoint, "");
+});
+
+
+test("official airport fare remains available when Firestore contains only partial custom route rules", () => {
+  const partialRules = [{
+    id: "custom-route-only", origin: "الإسكندرية", destination: "الساحل الشمالي",
+    sedanPrice: 2400, isActive: true, bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية", resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي", resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 1, luggageCount: 1, serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true, hasReturnTrip: false,
+  }, partialRules);
+  assert.equal(result.outboundPriceEgp, 850);
+  assert.equal(result.totalPriceEgp, 850);
+  assert.equal(result.requiresPriceReview, false);
+});
+
+test("explicitly configured inactive route suppresses its built-in fallback", () => {
+  const inactiveOverride = [{
+    id: "disabled-alex-borg", origin: "الإسكندرية", destination: "مطار برج العرب الدولي",
+    sedanPrice: 850, isActive: false, bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "الإسكندرية", resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي", resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 1, luggageCount: 1, serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true, hasReturnTrip: false,
+  }, inactiveOverride);
+  assert.equal(result.outboundPriceEgp, null);
+  assert.equal(result.outboundQuoteReason, "unlisted_route");
+});
+
+
+test("partial Firestore official route retains published Premium fare when only Sedan is configured", () => {
+  const partialOfficialRule = [{
+    id: "alex-borg-partial-live",
+    origin: "الإسكندرية",
+    destination: "مطار برج العرب الدولي",
+    sedanPrice: 900,
+    isActive: true,
+    bidirectional: true,
+  }];
+  const result = calculateServerTransferPricing({
+    pickupLocation: "نادي سبورتنج - الإسكندرية",
+    resolvedPickupEndpoint: "الإسكندرية",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 3,
+    luggageCount: 4,
+    serviceCategory: "suv_premium",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, partialOfficialRule);
+  assert.equal(result.outboundPriceEgp, 1200);
+  assert.equal(result.totalPriceEgp, 1200);
+  assert.equal(result.outboundPricingType, "fixed");
+  assert.equal(result.requiresPriceReview, false);
+  assert.equal(result.matchedOutboundRuleId, "alex-borg-partial-live");
+});

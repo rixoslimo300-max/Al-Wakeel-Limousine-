@@ -4,7 +4,6 @@ import { auth } from '../lib/firebaseAuth';
 import {
   db,
   collection,
-  updateDoc,
   doc,
   getDocFromServer,
   runTransaction,
@@ -34,8 +33,6 @@ const AdminMediaPanel = React.lazy(() => import('./AdminMediaPanel').then((modul
 import { commitAdminAuditBatch } from '../lib/adminAudit';
 import { VERIFIED_FLEET_MODELS } from '../data/verifiedFleet';
 import {
-  INTERNAL_ASSIGNMENT_POOLS,
-  getEligibleInternalAssignmentPool,
   SERVICE_CATEGORIES,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
@@ -570,16 +567,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         ? 'quote_provided'
         : selectedBooking.status;
     const now = new Date().toISOString();
-    const assignmentChanged =
-      previousFleetVehicleId !== nextFleetVehicleId ||
-      previousDriverId !== nextDriverId ||
-      (hasOperationRecord
-        ? previousOperation?.assignmentStatus || 'unassigned'
-        : selectedBooking.assignmentStatus || 'unassigned') !== resolvedAssignmentStatus;
-    const priceChanged =
-      selectedBooking.finalAgreedPrice !== finalPriceInput ||
-      (selectedBooking.priceNotes || '') !== priceNotesInput;
-    const statusChanged = selectedBooking.status !== nextStatus;
 
     const bookingRef = doc(db, 'bookings', bookingId);
     const operationRef = doc(db, 'bookingOperations', bookingId);
@@ -1031,13 +1018,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     .reduce((acc, b) => acc + (b.finalAgreedPrice ?? b.estimatedPrice ?? 0), 0);
 
   const selectedBookingCategoryKey = selectedBooking ? resolveBookingCategoryKey(selectedBooking) : 'sedan_comfort';
-  const selectedBookingPool = selectedBooking
-    ? getEligibleInternalAssignmentPool(
-        selectedBookingCategoryKey,
-        selectedBooking.passengersCount,
-        selectedBooking.luggageCount
-      )
-    : INTERNAL_ASSIGNMENT_POOLS[selectedBookingCategoryKey] || [];
 
   return (
     <div className="min-h-screen bg-[#101010] text-[#F6F5F1] py-8 sm:py-12 px-5 sm:px-6 lg:px-8">

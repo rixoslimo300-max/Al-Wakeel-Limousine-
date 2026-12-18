@@ -312,7 +312,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const markAsOpened = useCallback(
     async (notification: UserNotification) => {
-      if (!user || user.isAnonymous || notification.openedAt) return;
+      if (!user || notification.openedAt) return;
       try {
         const { markUserNotificationAsOpened } = await import('../lib/notifications');
         await markUserNotificationAsOpened(user.uid, notification);
@@ -330,7 +330,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const markAsRead = useCallback(
     async (notification: UserNotification) => {
-      if (!user || user.isAnonymous || notification.isRead) return;
+      if (!user || notification.isRead) return;
       try {
         const { markUserNotificationAsRead } = await import('../lib/notifications');
         await markUserNotificationAsRead(user.uid, notification);

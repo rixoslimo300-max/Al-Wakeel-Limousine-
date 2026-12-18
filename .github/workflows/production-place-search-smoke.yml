@@ -1,0 +1,61 @@
+name: Production place search smoke test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-place-search-smoke
+  cancel-in-progress: true
+
+jobs:
+  production-place-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production Worker health
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://al-wakeel-place-search.rixos-limo300.workers.dev"
+          curl --fail --silent --show-error "$base/health" -o /tmp/health.json
+          jq -e '.ok == true and .service == "al-wakeel-place-search" and .storage == "durable-object-sqlite"' /tmp/health.json
+
+      - name: Check real address search through production Pages endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://al-wakeel-limousine.pages.dev/api/places/search"
+          status="$(curl --silent --show-error --output /tmp/search.json --write-out '%{http_code}' \
+            --request POST "$endpoint" \
+            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header 'Content-Type: application/json' \
+            --header 'Accept: application/json' \
+            --data '{"query":"كفر عبده رشدي","city":"الإسكندرية","lang":"ar"}')"
+          test "$status" = "200"
+          jq -e '
+            (.features | type == "array") and
+            (.features | length > 0) and
+            (.features[0].name | type == "string" and length > 0) and
+            (.features[0].latitude | type == "number" and . >= 21.5 and . <= 31.9) and
+            (.features[0].longitude | type == "number" and . >= 24.5 and . <= 37.5) and
+            (.features[0].country | type == "string" and length > 0)
+          ' /tmp/search.json
+          echo "Production Pages -> Worker -> Durable Object -> geocoder search returned a valid Egypt result."
+
+      - name: Verify invalid search input is rejected safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          endpoint="https://al-wakeel-limousine.pages.dev/api/places/search"
+          status="$(curl --silent --show-error --output /tmp/invalid.json --write-out '%{http_code}' \
+            --request POST "$endpoint" \
+            --header 'Origin: https://al-wakeel-limousine.pages.dev' \
+            --header 'Content-Type: application/json' \
+            --data '{"query":"ab","city":"","lang":"ar"}')"
+          test "$status" = "400"
+          jq -e '.error == "invalid_search_query"' /tmp/invalid.json

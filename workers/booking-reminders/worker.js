@@ -3,6 +3,10 @@ import { calculateServerDailyRentalPricing, calculateServerTransferPricing, deco
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
 const BOOKING_CONSENT_VERSION = "booking-consent-v1";
+// A push that cannot be delivered (dead device token, revoked permission) must
+// stop. With the 60-minute backoff cap this is roughly a day of retries; after
+// that the item is marked failed so a cron run stops paying for it.
+const MAX_PUSH_ATTEMPTS = 24;
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -47,6 +51,108 @@ async function listDocuments(env,token,collectionName) {
 }
 const val=(doc,key)=>doc?.fields?.[key]?.stringValue ?? doc?.fields?.[key]?.integerValue ?? doc?.fields?.[key]?.booleanValue ?? null;
 
+function cairoLocalMinute(timestamp) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(timestamp));
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return value.year + "-" + value.month + "-" + value.day + "T" + value.hour + ":" + value.minute;
+}
+
+export function buildBookingScanPlan(now = Date.now(), lastSuccessfulScanAt = null) {
+  const storedCursor = Date.parse(String(lastSuccessfulScanAt || ""));
+  const hasStoredCursor = Number.isFinite(storedCursor);
+  const cursor = hasStoredCursor ? storedCursor : now - 24 * HOUR;
+  const createdFrom = new Date(Math.max(0, cursor - (hasStoredCursor ? 2 * 60 * 1000 : 0))).toISOString();
+  const createdTo = new Date(now).toISOString();
+  const dueWindows = [24 * HOUR, 12 * HOUR, 0].map(offset => ({
+    from: cairoLocalMinute(now + offset - 5 * 60 * 1000),
+    to: cairoLocalMinute(now + offset)
+  }));
+  return { createdFrom, createdTo, dueWindows };
+}
+
+function stringFieldFilter(fieldPath, op, value) {
+  return { fieldFilter: { field: { fieldPath }, op, value: { stringValue: value } } };
+}
+
+function booleanFieldFilter(fieldPath, op, value) {
+  return { fieldFilter: { field: { fieldPath }, op, value: { booleanValue: value } } };
+}
+
+function andFilters(...filters) {
+  return { compositeFilter: { op: "AND", filters } };
+}
+
+async function queryDocumentsByStatuses(env, token, collectionName, statuses, extraFilters = []) {
+  const resultSets = await Promise.all(statuses.map(status => {
+    const statusFilter = stringFieldFilter("status", "EQUAL", status);
+    const where = extraFilters.length ? andFilters(statusFilter, ...extraFilters) : statusFilter;
+    return queryDocuments(env, token, collectionName, where);
+  }));
+  const unique = new Map();
+  for (const document of resultSets.flat()) unique.set(document.name, document);
+  return [...unique.values()];
+}
+
+async function queryDocuments(env, token, collectionName, where) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
+  const result = await firestore(env, token, path, {
+    method: "POST",
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collectionName }], where } })
+  });
+  return (Array.isArray(result.data) ? result.data : [])
+    .map(row => row?.document)
+    .filter(document => document?.name);
+}
+
+function dateWindowOrFilter(fieldPath, windows) {
+  return {
+    compositeFilter: {
+      op: "OR",
+      filters: windows.map(window => ({
+        compositeFilter: {
+          op: "AND",
+          filters: [
+            stringFieldFilter(fieldPath, "GREATER_THAN_OR_EQUAL", window.from),
+            stringFieldFilter(fieldPath, "LESS_THAN_OR_EQUAL", window.to)
+          ]
+        }
+      }))
+    }
+  };
+}
+
+async function loadBookingScanCursor(env, token, now) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
+  const result = await firestore(env, token, documentPath);
+  const value = Date.parse(String(val(result.data, "lastSuccessfulBookingScanAt") || ""));
+  return Number.isFinite(value) ? new Date(value).toISOString() : new Date(now - 24 * HOUR).toISOString();
+}
+
+async function saveBookingScanCursor(env, token, scannedAt) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
+  const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=booking-scan-cursor";
+  const fields = { lastSuccessfulBookingScanAt: strField(scannedAt) };
+  const existing = await firestore(env, token, documentPath);
+  if (existing.status === 404) {
+    const created = await firestore(env, token, collectionPath, { method: "POST", body: JSON.stringify({ fields }) });
+    if (created.status === 409) await patchDocument(env, token, documentPath, fields);
+    else if (![200, 201].includes(created.status)) throw new Error("booking_scan_cursor_create_failed");
+    return;
+  }
+  const currentCursor = Date.parse(String(val(existing.data, "lastSuccessfulBookingScanAt") || ""));
+  if (Number.isFinite(currentCursor) && currentCursor >= Date.parse(scannedAt)) return;
+  await patchDocument(env, token, documentPath, fields);
+}
+
 export function hasValidBookingConsent(record) {
   return record?.privacyConsentAccepted === true &&
     record?.privacyConsentVersion === BOOKING_CONSENT_VERSION;
@@ -75,12 +181,26 @@ export function buildFcmTokenIndex(documents) {
   }
   return index;
 }
-async function loadFcmTokenIndex(env, accessToken) {
+async function loadFcmTokensForUid(env, accessToken, uid, tokenIndex) {
+  if (!uid) return [];
+  if (tokenIndex?.has(uid)) return tokenIndex.get(uid);
   try {
-    return buildFcmTokenIndex(await listDocuments(env, accessToken, "fcmTokens"));
+    const documents = await queryDocuments(
+      env,
+      accessToken,
+      "fcmTokens",
+      stringFieldFilter("uid", "EQUAL", uid)
+    );
+    const validDocuments = documents.filter(document => val(document, "token"));
+    tokenIndex?.set(uid, validDocuments);
+    return validDocuments;
   } catch (error) {
-    console.error("Could not load FCM device token index; push delivery will be deferred", String(error).slice(0, 240));
-    return new Map();
+    console.error("Could not load FCM device tokens for recipient; push delivery will be deferred", {
+      uid,
+      error: String(error).slice(0, 220)
+    });
+    tokenIndex?.set(uid, []);
+    return [];
   }
 }
 export function parseCairoLocal(value) {
@@ -153,7 +273,7 @@ function hash(value) {
 }
 function strField(value){return {stringValue:String(value??"")};}
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
-  const targets = tokenIndex ? (tokenIndex.get(uid) || []) : (await listDocuments(env, accessToken, "fcmTokens")).filter(doc => val(doc, "uid") === uid && val(doc, "token"));
+  const targets = await loadFcmTokensForUid(env, accessToken, uid, tokenIndex);
   let sent = 0;
   for (const target of targets) {
     const fcmToken = val(target, "token");
@@ -274,7 +394,8 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 }
 
 async function processPushQueue(env, accessToken, tokenIndex) {
-  const docs = await listDocuments(env, accessToken, "pushQueue");
+  // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
+  const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -325,19 +446,35 @@ async function processPushQueue(env, accessToken, tokenIndex) {
       }
       const retryCount = attempts + 1;
       const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
-      await patchDocument(env, accessToken, queuePath, {
+      const exhausted = retryCount >= MAX_PUSH_ATTEMPTS;
+      await patchDocument(env, accessToken, queuePath, exhausted ? {
+        status: { stringValue: "failed" },
+        attempts: { integerValue: String(retryCount) },
+        lastAttemptAt: strField(new Date().toISOString()),
+        failedAt: strField(new Date().toISOString()),
+        failureReason: strField("push_delivery_unavailable"),
+        lastDeliveryCount: { integerValue: "0" }
+      } : {
         status: { stringValue: "pending" },
         attempts: { integerValue: String(retryCount) },
         lastAttemptAt: strField(new Date().toISOString()),
         nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+      if (exhausted) console.error("Push queue item gave up after the attempt cap", { id, attempts: retryCount });
     } catch (error) {
       console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
       try {
         const retryCount = (Number(val(doc, "attempts")) || 0) + 1;
         const delayMinutes = Math.min(60, Math.pow(2, Math.min(retryCount - 1, 6)));
-        await patchDocument(env, accessToken, queuePath, {
+        const exhausted = retryCount >= MAX_PUSH_ATTEMPTS;
+        await patchDocument(env, accessToken, queuePath, exhausted ? {
+          status: { stringValue: "failed" },
+          attempts: { integerValue: String(retryCount) },
+          lastAttemptAt: strField(new Date().toISOString()),
+          failedAt: strField(new Date().toISOString()),
+          failureReason: strField("push_delivery_error")
+        } : {
           status: { stringValue: "pending" },
           attempts: { integerValue: String(retryCount) },
           lastAttemptAt: strField(new Date().toISOString()),
@@ -387,9 +524,16 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
     const existing=await firestore(env,token,documentPath);
     notificationDoc=existing.data;
   }
+  // Defer retryable delivery failures with exponential backoff. The in-app
+  // alert remains available immediately; only the device push is deferred.
+  if(val(notificationDoc,"pushSentAt")) return {created:result.status===200,pushSent:true};
+  const pushStatus=val(notificationDoc,"pushStatus");
+  const nextPushAttemptAt=Date.parse(String(val(notificationDoc,"pushNextAttemptAt")||""));
+  if(pushStatus==="pending" && Number.isFinite(nextPushAttemptAt) && nextPushAttemptAt>Date.now()) {
+    return {created:result.status===200,pushSent:false,deferred:true};
+  }
   // Claim the push independently from inbox creation. The Firestore updateTime
   // precondition ensures only one overlapping cron invocation sends this alert.
-  if(val(notificationDoc,"pushSentAt")) return {created:result.status===200,pushSent:true};
   if(!(await claimAdminNotificationPush(env,token,notificationDoc,documentPath))) {
     return {created:result.status===200,pushSent:false};
   }
@@ -405,18 +549,36 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
       });
       return {created:result.status===200,pushSent:true};
     }
-    await patchDocument(env,token,documentPath,{
+    const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
+    const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
+    const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
+    await patchDocument(env,token,documentPath,exhausted?{
+      pushStatus:strField("failed"),
+      pushAttempts:{integerValue:String(attempts)},
+      pushLastAttemptAt:strField(new Date().toISOString()),
+      pushFailedAt:strField(new Date().toISOString())
+    }:{
       pushStatus:strField("pending"),
-      pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
-      pushLastAttemptAt:strField(new Date().toISOString())
+      pushAttempts:{integerValue:String(attempts)},
+      pushLastAttemptAt:strField(new Date().toISOString()),
+      pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
     });
     return {created:result.status===200,pushSent:false};
   } catch(error) {
     try {
-      await patchDocument(env,token,documentPath,{
+      const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
+      const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
+      const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
+      await patchDocument(env,token,documentPath,exhausted?{
+        pushStatus:strField("failed"),
+        pushAttempts:{integerValue:String(attempts)},
+        pushLastAttemptAt:strField(new Date().toISOString()),
+        pushFailedAt:strField(new Date().toISOString())
+      }:{
         pushStatus:strField("pending"),
-        pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
-        pushLastAttemptAt:strField(new Date().toISOString())
+        pushAttempts:{integerValue:String(attempts)},
+        pushLastAttemptAt:strField(new Date().toISOString()),
+        pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
       });
     } catch(releaseError) {
       console.error("Could not release admin notification push claim",{id,error:String(releaseError).slice(0,180)});
@@ -485,7 +647,8 @@ async function claimAdminPushTestRequest(env, token, doc, requestPath) {
 }
 
 async function processAdminPushTestRequests(env, token, tokenIndex) {
-  const docs = await listDocuments(env, token, "adminPushTestRequests");
+  // Terminal sent/failed test requests are excluded from scheduled runs.
+  const docs = await queryDocumentsByStatuses(env, token, "adminPushTestRequests", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = String(val(doc, "uid") || "");
     const tokenId = String(val(doc, "tokenDocumentId") || "");
@@ -509,7 +672,7 @@ async function processAdminPushTestRequests(env, token, tokenIndex) {
         await fail("بيانات الجهاز أو إثبات الاستلام غير صالحة");
         continue;
       }
-      const tokens = tokenIndex?.get(uid) || [];
+      const tokens = await loadFcmTokensForUid(env, token, uid, tokenIndex);
       const target = tokens.find(item => item.name.split("/").pop() === tokenId && val(item, "uid") === uid && val(item, "token"));
       if (!target) {
         await fail("لم يتم العثور على تسجيل هذا الجهاز", 404);
@@ -550,6 +713,19 @@ async function processAdminPushTestRequests(env, token, tokenIndex) {
         const detail = responseBody?.error?.message || "FCM request failed";
         await fail(detail, response.status);
         console.error("Admin push test rejected by FCM", { uid, status: response.status, detail: String(detail).slice(0, 180) });
+        // Same rule as customer delivery: an UNREGISTERED token can never
+        // receive another message, so remove that one document instead of
+        // leaving a dead registration behind for the next send.
+        const tokenDocumentName = String(target?.name || "");
+        if (isUnregisteredFcmTokenError(responseBody) &&
+            /^projects\/[^/]+\/databases\/[^/]+\/documents\/fcmTokens\/[^/]+$/.test(tokenDocumentName)) {
+          try {
+            await firestore(env, token, "/" + tokenDocumentName, { method: "DELETE" });
+            console.log("Removed unregistered FCM device token after a failed push test", { uid });
+          } catch (cleanupError) {
+            console.error("Could not remove unregistered FCM token after a push test", { uid, error: String(cleanupError).slice(0, 180) });
+          }
+        }
       }
     } catch (error) {
       try {
@@ -583,8 +759,10 @@ async function claimScheduledNotificationCampaign(env,token,doc,documentPath) {
 }
 
 async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
-  const docs=await listDocuments(env,token,"scheduledNotificationCampaigns");
   const now=Date.now();
+  // Only active campaign states are queried; sent/cancelled campaign history is excluded.
+  // The existing scheduledAt/nextAttemptAt checks and atomic claim remain authoritative.
+  const docs=await queryDocumentsByStatuses(env,token,"scheduledNotificationCampaigns",["scheduled","processing"]);
   let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -697,9 +875,14 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
             });
           } else {
             campaignFailed++;
-            await patchDocument(env,token,deliveryPath,{
+            const campaignAttempts=previousAttempts+1;
+            await patchDocument(env,token,deliveryPath,campaignAttempts>=MAX_PUSH_ATTEMPTS?{
+              pushStatus:{stringValue:"failed"},
+              pushAttempts:{integerValue:String(campaignAttempts)},
+              pushLastAttemptAt:{stringValue:new Date().toISOString()}
+            }:{
               pushStatus:{stringValue:"pending"},
-              pushAttempts:{integerValue:String(previousAttempts+1)},
+              pushAttempts:{integerValue:String(campaignAttempts)},
               pushLastAttemptAt:{stringValue:new Date().toISOString()}
             });
           }
@@ -750,10 +933,11 @@ async function claimCustomerCancellationEvent(env,token,doc,documentPath) {
 }
 
 async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
-  const docs=await listDocuments(env,token,"bookingCancellationEvents");
+  // Only pending and recoverable processing states are read; terminal events are excluded.
+  const candidates=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending","processing"]);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
-  for(const event of docs) {
+  for(const event of candidates) {
     const bookingId=String(val(event,"bookingId")||"");
     const eventId=String(event.name||"").split("/").pop();
     if(!bookingId || !eventId) continue;
@@ -793,7 +977,6 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
 
 
 const BOOKING_CORS_ORIGINS = new Set([
-  "https://wakeel-limousine.pages.dev",
   "https://al-wakeel-limousine.pages.dev",
   "https://ai-development.al-wakeel-limousine.pages.dev",
   "http://localhost:3000",
@@ -824,22 +1007,23 @@ function jsonResponse(body, status, headers = {}) {
 }
 
 export async function checkBookingRateLimit(request, env, customerUid = "") {
+  const cors = bookingCors(request.headers.get("Origin") || "");
   const limiter = customerUid ? env.BOOKING_USER_LIMITER : env.BOOKING_IP_LIMITER;
   if (!limiter || typeof limiter.limit !== "function") {
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors) };
   }
   const clientIp = request.headers.get("CF-Connecting-IP") || "";
   if (!customerUid && (!clientIp || clientIp.length > 64)) {
-    return { allowed: false, response: jsonResponse({ error: "client_identity_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "client_identity_unavailable" }, 503, cors) };
   }
   const key = customerUid ? "uid:" + customerUid : "ip:" + clientIp;
   try {
     const result = await limiter.limit({ key });
     if (result?.success === true) return { allowed: true, response: null };
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limited" }, 429, { "retry-after": "60" }) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limited" }, 429, { ...cors, "retry-after": "60" }) };
   } catch (error) {
     console.error("Booking rate limiter unavailable", String(error).slice(0, 180));
-    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503) };
+    return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors) };
   }
 }
 async function verifyFirebaseCustomerToken(idToken, env) {
@@ -914,10 +1098,20 @@ export function normalizeGeocodedCity(properties) {
   return city || adminArea;
 }
 const VERIFIED_AIRPORTS = [
-  { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
+  // Airport reference coordinates are a bounded identity check when reverse geocoding
+  // returns a nearby locality instead of the airport POI.
+  { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", latitude: 30.91806, longitude: 29.69583, identityRadiusMeters: 3000, names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
   { key: "cairo-airport", endpoint: "مطار القاهرة الدولي", city: "القاهرة", names: ["Cairo International Airport", "Cairo Airport", "مطار القاهرة الدولي", "مطار القاهرة"] },
   { key: "sphinx-airport", endpoint: "مطار سفنكس الدولي", city: "الجيزة", names: ["Sphinx International Airport", "Sphinx Airport", "مطار سفنكس الدولي", "مطار سفنكس"] },
 ];
+
+function distanceMetersBetweenCoordinates(lat1, lon1, lat2, lon2) {
+  const radians = value => value * Math.PI / 180;
+  const dLat = radians(lat2 - lat1), dLon = radians(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(radians(lat1)) * Math.cos(radians(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 function normalizeLocationEvidence(value) {
   return String(value || "").normalize("NFKC").toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
@@ -977,11 +1171,21 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     }
     const airport = verifiedAirportFromReverseFeature(properties);
     if (labelLooksLikeAirport) {
-      if (!expectedAirport || !airport || airport.key !== expectedAirport.key) {
+      if (!expectedAirport) return unresolvedBookingLocation(clean, "airport_identity_not_verified");
+      const exactAirportPoi = Boolean(airport && airport.key === expectedAirport.key);
+      const conflictingKnownAirport = Boolean(airport && airport.key !== expectedAirport.key);
+      const withinTrustedAirportRadius = Number.isFinite(expectedAirport.latitude) &&
+        Number.isFinite(expectedAirport.longitude) &&
+        Number.isFinite(expectedAirport.identityRadiusMeters) &&
+        distanceMetersBetweenCoordinates(latitude, longitude, expectedAirport.latitude, expectedAirport.longitude) <= expectedAirport.identityRadiusMeters;
+      // A valid terminal/parking pin can reverse-geocode to a nearby Egyptian locality,
+      // not an aeroway POI. Coordinate fallback is permitted only without a conflicting
+      // positively identified airport; explicit contradictory POI evidence always wins.
+      if (!exactAirportPoi && (conflictingKnownAirport || !withinTrustedAirportRadius)) {
         return unresolvedBookingLocation(clean, "airport_identity_not_verified");
       }
-      return { label: clean, city: airport.city, placeType: "airport", pricingEndpoint: airport.endpoint,
-        pricingLocation: airport.endpoint, resolutionStatus: "verified_airport_poi" };
+      return { label: clean, city: expectedAirport.city, placeType: "airport", pricingEndpoint: expectedAirport.endpoint,
+        pricingLocation: expectedAirport.endpoint, resolutionStatus: exactAirportPoi ? "verified_airport_poi" : "verified_airport_coordinates" };
     }
     if (airport) return unresolvedBookingLocation(clean, "label_coordinate_identity_conflict");
     const city = normalizeGeocodedCity(properties);
@@ -1300,8 +1504,27 @@ async function run(env) {
     return;
   }
   const token=await accessToken(env);
-  const tokenIndex=await loadFcmTokenIndex(env,token);
-  const [adminDocs,bookingDocs]=await Promise.all([listDocuments(env,token,"adminUsers"),listDocuments(env,token,"bookings")]);
+  // Resolve device tokens only for recipients that actually need a push this run.
+  const tokenIndex = new Map();
+  const now=Date.now();
+  const [adminDocs,lastSuccessfulScanAt]=await Promise.all([
+    queryDocuments(env,token,"adminUsers",booleanFieldFilter("active","EQUAL",true)),
+    loadBookingScanCursor(env,token,now)
+  ]);
+  const scanPlan=buildBookingScanPlan(now,lastSuccessfulScanAt);
+  const [newBookingDocs,outboundDueDocs,returnDueDocs]=await Promise.all([
+    queryDocuments(env,token,"bookings",{
+      compositeFilter:{op:"AND",filters:[
+        stringFieldFilter("createdAt","GREATER_THAN_OR_EQUAL",scanPlan.createdFrom),
+        stringFieldFilter("createdAt","LESS_THAN_OR_EQUAL",scanPlan.createdTo)
+      ]}
+    }),
+    queryDocuments(env,token,"bookings",dateWindowOrFilter("pickupDateTime",scanPlan.dueWindows)),
+    queryDocuments(env,token,"bookings",dateWindowOrFilter("returnPickupDateTime",scanPlan.dueWindows))
+  ]);
+  const bookingByName=new Map();
+  for(const doc of [...newBookingDocs,...outboundDueDocs,...returnDueDocs]) bookingByName.set(doc.name,doc);
+  const bookingDocs=[...bookingByName.values()];
   const admins=adminDocs.filter(d=>val(d,"active")===true).map(d=>d.name.split("/").pop());
   admins.push(env.SUPER_ADMIN_UID);
   const recipients=[...new Set(admins.filter(Boolean))];
@@ -1309,13 +1532,20 @@ async function run(env) {
   await processScheduledNotificationCampaigns(env,token,tokenIndex);
   await processCustomerBookingCancellations(env,token,recipients,tokenIndex);
   const recoveryNow=Date.now();
-  for(const bookingDoc of bookingDocs) {
+  let receiptRecoveryComplete = true;
+  for(const bookingDoc of newBookingDocs) {
     try { await ensureRecentCustomerBookingReceipt(env,token,bookingDoc,recoveryNow); }
-    catch(error) { console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)}); }
+    catch(error) {
+      receiptRecoveryComplete = false;
+      console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)});
+    }
   }
   await processPushQueue(env,token,tokenIndex);
-  const now=Date.now();
-  console.log("Booking reminders run started", { bookingCount: bookingDocs.length, adminCount: recipients.length });
+  console.log("Booking reminders run started", {
+    newBookingCount: newBookingDocs.length,
+    dueBookingCount: bookingDocs.length - newBookingDocs.length,
+    adminCount: recipients.length
+  });
   // Deterministic alert IDs make a wider catch-up window safe after temporary Worker downtime.
   const configuredStart=env.REMINDER_START_AT?Date.parse(env.REMINDER_START_AT):NaN;
   const start=Number.isFinite(configuredStart)?configuredStart:now-24*HOUR;
@@ -1364,7 +1594,17 @@ async function run(env) {
       }
     }
   }
-  console.log("Booking reminders run completed", { bookingCount: bookingDocs.length, adminCount: recipients.length, completedAt: new Date().toISOString() });
+  if (receiptRecoveryComplete) {
+    await saveBookingScanCursor(env,token,new Date(now).toISOString());
+  } else {
+    console.error("Booking scan cursor held because customer receipt recovery must be retried");
+  }
+  console.log("Booking reminders run completed", {
+    scannedBookingCount: bookingDocs.length,
+    newBookingCount: newBookingDocs.length,
+    adminCount: recipients.length,
+    completedAt: new Date().toISOString()
+  });
 }
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },

@@ -49,7 +49,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   onNavigateTarget,
 }) => {
   const {
-    isRegisteredUser,
+    user,
     notifications,
     unreadCount,
     loading,
@@ -81,7 +81,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
     [notifications, filter]
   );
 
-  if (!isRegisteredUser) {
+  if (!user) {
     return isOpen ? (
       <div className="fixed inset-0 z-[95] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="مركز الإشعارات">
         <button type="button" aria-label="إغلاق مركز الإشعارات" className="fixed inset-0 bg-[#101010]/75 backdrop-blur-sm" onClick={onClose} />

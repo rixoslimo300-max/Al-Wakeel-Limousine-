@@ -19,7 +19,6 @@ import type {
   CampaignDelivery,
   NotificationCategory,
   NotificationRouteTarget,
-  NotificationTargetScope,
   NotificationType,
   UserNotification,
 } from '../types';

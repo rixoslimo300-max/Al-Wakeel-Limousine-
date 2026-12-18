@@ -700,8 +700,6 @@ export function evaluateVehicleCapacity(params: {
 }): CapacityEvaluationResult {
   const allocation = allocateVehicleForTrip(params);
   const allowed = allocation.allowedCategories;
-  const pax = allocation.passengersCount;
-  const bags = allocation.luggageCount;
   const outOfRange = allocation.exceedsStandardVehicles;
 
   const unavailable = (category: ServiceCategoryKey, reason: string) =>
@@ -968,51 +966,6 @@ export function calculateTripQuote(params: {
     matchedRuleId: matchedRule.id,
     matchedRouteName: matchedRule.routeName,
   };
-}
-
-export function buildWhatsAppBookingMessage(params: {
-  customerName: string;
-  customerPhone: string;
-  origin: string;
-  destination: string;
-  date: string;
-  time: string;
-  passengersCount: number;
-  luggageCount: number;
-  serviceCategoryLabel: string;
-  priceLabel: string;
-  assignedVehicleModel?: string;
-}): string {
-  const lines = [
-    'طلب حجز رحلة انتقال جديدة',
-    '',
-    `الاسم: ${params.customerName || 'غير محدد'}`,
-    `رقم التواصل: ${params.customerPhone || 'غير محدد'}`,
-    '',
-    `من: ${params.origin || 'غير محدد'}`,
-    `إلى: ${params.destination || 'غير محدد'}`,
-    '',
-    `التاريخ: ${params.date || 'غير محدد'}`,
-    `الوقت: ${params.time || 'غير محدد'}`,
-    '',
-    `عدد الركاب: ${params.passengersCount}`,
-    `عدد الحقائب: ${params.luggageCount}`,
-    '',
-    `فئة الخدمة: ${params.serviceCategoryLabel}`,
-    '',
-    `قيمة الرحلة: ${params.priceLabel}`,
-  ];
-
-  if (params.assignedVehicleModel) {
-    lines.push('', `السيارة المخصصة: ${params.assignedVehicleModel}`);
-  }
-
-  return lines.join('\n');
-}
-
-export function buildWhatsAppBookingUrl(params: Parameters<typeof buildWhatsAppBookingMessage>[0]): string {
-  const message = buildWhatsAppBookingMessage(params);
-  return `${OFFICIAL_WHATSAPP_BASE_URL}?text=${encodeURIComponent(message)}`;
 }
 
 export function buildDailyRentalWhatsAppMessage(params: {

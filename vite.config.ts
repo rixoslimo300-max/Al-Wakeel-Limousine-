@@ -348,9 +348,37 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
   return injectStaticSeoContent(html, buildCompanyStaticSeoContent(slug, entry));
 }
 
+// index.html carries static metadata for the no-JS shell and for local dev, and
+// the build below rewrites it from src/data/seoCatalog.ts. The two drifted before
+// (the committed title did not match HOME_SEO), so fail the build on any mismatch
+// instead of shipping two versions of the same page.
+function assertSourceMetadataMatchesCatalog(sourceHtml: string, siteOrigin: string): void {
+  const read = (pattern: RegExp, label: string): string => {
+    const match = sourceHtml.match(pattern);
+    if (!match) throw new Error('index.html is missing ' + label);
+    return match[1];
+  };
+  const expectations: Array<[string, string, string]> = [
+    ['<title>', read(/<title>([\s\S]*?)<\/title>/i, 'a <title>'), HOME_SEO.title],
+    ['meta description', read(/<meta\s+name="description"\s+content="([^"]*)"/i, 'a meta description'), HOME_SEO.metaDescription],
+    ['canonical', read(/<link\s+rel="canonical"\s+href="([^"]*)"/i, 'a canonical link'), siteOrigin + '/'],
+    ['og:title', read(/<meta\s+property="og:title"\s+content="([^"]*)"/i, 'an og:title'), HOME_SEO.ogTitle],
+    ['og:description', read(/<meta\s+property="og:description"\s+content="([^"]*)"/i, 'an og:description'), HOME_SEO.ogDescription],
+    ['og:url', read(/<meta\s+property="og:url"\s+content="([^"]*)"/i, 'an og:url'), siteOrigin + '/'],
+  ];
+  for (const [label, actual, expected] of expectations) {
+    if (actual !== expected) {
+      throw new Error(
+        'index.html ' + label + ' does not match src/data/seoCatalog.ts. Committed: "' + actual + '". Catalog: "' + expected + '". Update index.html or the catalog so the shell and the build agree.'
+      );
+    }
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const siteOrigin = resolveSiteOrigin(env.VITE_SITE_URL);
+  assertSourceMetadataMatchesCatalog(fs.readFileSync(path.resolve(__dirname, 'index.html'), 'utf8'), siteOrigin);
 
   return {
     build: {
@@ -378,7 +406,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: ['brand-emblem.png', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
+        includeAssets: ['brand-emblem.webp', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
           name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',

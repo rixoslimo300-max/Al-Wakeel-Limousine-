@@ -98,6 +98,25 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   };
 
 
+  const handleDisable = async () => {
+    if (busy || !user) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const { disablePushNotifications } = await import('../lib/firebaseMessaging');
+      await disablePushNotifications();
+      setEnabled(false);
+      setSuccessNotice(false);
+      localStorage.removeItem(`aw-push-onboarding-${user.uid}`);
+      window.dispatchEvent(new Event('aw-push-registration-updated'));
+      setMessage('تم إيقاف الإشعارات على هذا الجهاز.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'تعذر إيقاف الإشعارات على هذا الجهاز.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const statusText = !user || user.isAnonymous
     ? 'يمكنك إكمال الحجز كزائر. سجّل الدخول إلى حسابك لتفعيل إشعارات الهاتف.'
     : !configured
@@ -125,10 +144,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         </div>
       </div>
       {configured && !onboardingOpen && (
-        <button type="button" disabled={busy || enabled || !user || !supportChecked || !supported} onClick={() => void handleEnable()}
+        <button type="button" disabled={busy || !user || !supportChecked || !supported} onClick={() => void (enabled ? handleDisable() : handleEnable())}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
-          {busy ? 'جارٍ التفعيل...' : enabled ? 'تم التسجيل' : 'تفعيل التنبيهات'}
+          {busy ? (enabled ? 'جارٍ الإيقاف...' : 'جارٍ التفعيل...') : enabled ? 'إيقاف الإشعارات' : 'تفعيل التنبيهات'}
         </button>
       )}
 

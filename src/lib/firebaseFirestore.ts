@@ -131,20 +131,6 @@ if (typeof window !== 'undefined') {
   window.addEventListener('online', () => enableNetwork(db).catch(() => {}));
 }
 
-export async function testConnection(): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-    return true;
-  } catch (error) {
-    if (isOfflineOrNetworkError(error)) {
-      disableNetwork(db).catch(() => {});
-      console.warn('Firestore operating in offline cache mode:', error instanceof Error ? error.message : error);
-      return false;
-    }
-    return true;
-  }
-}
 
 export {
   collection, getDocs, setDoc, addDoc, updateDoc, deleteDoc, writeBatch, query, where,
