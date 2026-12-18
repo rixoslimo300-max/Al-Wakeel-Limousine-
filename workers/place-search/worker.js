@@ -8,6 +8,7 @@ import {
   sanitizePhotonFeatures,
 } from './core.js';
 
+const PLACE_CACHE_VERSION = 'place-ranking-v2';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -565,7 +566,10 @@ export default {
     const identity = buildPlaceSearchIdentity({ query, city, lang, country: 'eg' });
     if (!identity.canonicalQuery) return json({ error: 'invalid_search_query' }, 400, cors);
 
-    const cacheKey = await sha256Hex(identity.keyMaterial);
+    // Bumping this version is how a ranking or provider change takes effect on
+    // deploy: cached answers were produced by the previous code and would
+    // otherwise be served for the full positive TTL, which is thirty days.
+    const cacheKey = await sha256Hex(PLACE_CACHE_VERSION + '|' + identity.keyMaterial);
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     const rateKey = await sha256Hex(ip);
 
