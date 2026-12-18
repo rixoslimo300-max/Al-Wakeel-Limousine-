@@ -58,3 +58,5 @@ jobs:
           npm run test:notifications
           npm run test:auth-proxy
           npm run test:place-search
+          npm run test:place-directory
+          npm run test:booking-route-parity

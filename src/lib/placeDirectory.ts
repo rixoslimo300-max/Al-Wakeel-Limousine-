@@ -1,0 +1,146 @@
+import {
+  DIRECTORY_PLACES,
+  GOVERNORATES,
+  PLACE_DIRECTORY_VERSION,
+  type DirectoryPlace,
+} from '../data/placeDirectory';
+
+export { DIRECTORY_PLACES, GOVERNORATES, PLACE_DIRECTORY_VERSION };
+export type { DirectoryPlace };
+
+/**
+ * Offline search over the versioned place directory.
+ *
+ * Everything here runs on the device: no network call, no provider quota and no
+ * AI request. The provider search in `placeSearch.ts` stays the fallback for
+ * exact addresses, landmarks and anything the directory does not carry.
+ */
+
+/** Arabic letter and digit normalisation shared by the directory and its search. */
+export function normalizeDirectoryText(value: string): string {
+  return String(value ?? '')
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\u0640/g, '')
+    .toLowerCase()
+    .replace(/[\u0660-\u0669]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+interface IndexedPlace {
+  place: DirectoryPlace;
+  name: string;
+  nameEn: string;
+  aliases: string[];
+  city: string;
+  governorate: string;
+}
+
+const INDEX: IndexedPlace[] = DIRECTORY_PLACES.map((place) => ({
+  place,
+  name: normalizeDirectoryText(place.name),
+  nameEn: normalizeDirectoryText(place.nameEn ?? ''),
+  aliases: (place.aliases ?? []).map(normalizeDirectoryText).filter(Boolean),
+  city: normalizeDirectoryText(place.city),
+  governorate: normalizeDirectoryText(place.governorate),
+}));
+
+function scoreOf(entry: IndexedPlace, query: string): number {
+  if (entry.name === query) return 0;
+  if (entry.nameEn && entry.nameEn === query) return 1;
+  if (entry.aliases.includes(query)) return 2;
+  if (entry.name.startsWith(query)) return 3;
+  if (entry.nameEn.startsWith(query) || entry.aliases.some((alias) => alias.startsWith(query))) return 4;
+  if (entry.name.includes(query)) return 5;
+  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 6;
+  return -1;
+}
+
+export interface DirectorySearchOptions {
+  /** City the booking already knows about. Matches there rank first. */
+  city?: string;
+  limit?: number;
+  /** Restrict the result to one city instead of only ranking it first. */
+  strictCity?: boolean;
+}
+
+/**
+ * Rank directory entries for a typed query.
+ *
+ * A city match beats an area match at the same score, so typing «الإسكندرية»
+ * offers the priced city first and its neighbourhoods after it.
+ */
+export function searchPlaceDirectory(query: string, options: DirectorySearchOptions = {}): DirectoryPlace[] {
+  const cleanQuery = normalizeDirectoryText(query);
+  if (cleanQuery.length < 2) return [];
+  const limit = options.limit ?? 6;
+  const cityKey = normalizeDirectoryText(options.city ?? '');
+
+  const scored: Array<{ entry: IndexedPlace; score: number; sameCity: boolean }> = [];
+  for (const entry of INDEX) {
+    const score = scoreOf(entry, cleanQuery);
+    if (score < 0) continue;
+    const sameCity = Boolean(cityKey) && entry.city === cityKey;
+    if (options.strictCity && cityKey && !sameCity) continue;
+    scored.push({ entry, score, sameCity });
+  }
+
+  scored.sort((left, right) => {
+    if (left.sameCity !== right.sameCity) return left.sameCity ? -1 : 1;
+    if (left.score !== right.score) return left.score - right.score;
+    const leftCity = left.entry.place.kind === 'city' ? 0 : 1;
+    const rightCity = right.entry.place.kind === 'city' ? 0 : 1;
+    if (leftCity !== rightCity) return leftCity - rightCity;
+    return left.entry.place.name.length - right.entry.place.name.length;
+  });
+
+  return scored.slice(0, limit).map((item) => item.entry.place);
+}
+
+export function findDirectoryPlaceById(id: string): DirectoryPlace | undefined {
+  return DIRECTORY_PLACES.find((place) => place.id === id);
+}
+
+/** Cities grouped by governorate, for the dependent city picker. */
+export function listCitiesByGovernorate(): Array<{ governorate: string; cities: string[] }> {
+  return GOVERNORATES.map((governorate) => ({
+    governorate,
+    cities: DIRECTORY_PLACES
+      .filter((place) => place.kind === 'city' && place.governorate === governorate)
+      .map((place) => place.name),
+  })).filter((group) => group.cities.length > 0);
+}
+
+/** Areas of one city, for the second step of the picker. */
+export function listAreasForCity(city: string): DirectoryPlace[] {
+  const cityKey = normalizeDirectoryText(city);
+  if (!cityKey) return [];
+  return DIRECTORY_PLACES.filter(
+    (place) => place.kind === 'area' && normalizeDirectoryText(place.city) === cityKey
+  );
+}
+
+/**
+ * What a directory choice writes into the address field.
+ *
+ * The city alone is written exactly as the priced route endpoints spell it, so
+ * a city choice still matches the server's fixed prices. An area is written as
+ * «area، city» so it can never be mistaken for a priced endpoint or a point.
+ */
+export function formatDirectoryPlaceLabel(place: DirectoryPlace): string {
+  const name = place.name.trim();
+  const city = place.city.trim();
+  if (!city || normalizeDirectoryText(city) === normalizeDirectoryText(name)) return name;
+  return `${name}، ${city}`;
+}
+
+/** Whether a directory entry is a whole city rather than an area inside one. */
+export function isWholeCity(place: DirectoryPlace): boolean {
+  return place.kind === 'city';
+}
