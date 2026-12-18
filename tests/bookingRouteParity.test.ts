@@ -82,15 +82,17 @@ const FIXTURES: RouteFixture[] = [
     expectedPrice: 1850,
   },
   {
-    label: 'a district that is not in the list still prices through its city',
+    // The three fields do not confirm a city for a district we do not list, so
+    // this route stays a quote exactly as it did before the fields existed.
+    label: 'a district that is not in the list stays a quote',
     pickupLocation: 'الحي العاشر، الإسكندرية',
     dropoffLocation: 'مطار برج العرب الدولي',
-    pickupCity: 'الإسكندرية',
-    dropoffCity: 'برج العرب',
-    expectedOrigin: 'الإسكندرية',
+    pickupCity: '',
+    dropoffCity: '',
+    expectedOrigin: 'الحي العاشر، الإسكندرية',
     expectedDestination: 'مطار برج العرب الدولي',
-    expectedState: 'fixed',
-    expectedPrice: 850,
+    expectedState: 'quote_required',
+    expectedPrice: null,
   },
   {
     label: 'no confirmed city asks for a quote instead of guessing a fare',

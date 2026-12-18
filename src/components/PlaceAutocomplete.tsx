@@ -391,7 +391,12 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             setDistrictText(next);
             setDistrictQuery(next);
             setOpenField('district');
-                    emit(cityText, next, streetText, null);
+            // Only a district we actually list carries its city's fare. A name
+            // we do not know keeps the text but not a confirmed city, so the
+            // route stays a quote exactly as it did before these fields existed.
+            const listedDistrict = searchPlaceDirectory(next, { city: cityText, strictCity: Boolean(cityText), limit: 1 })
+              .find((place) => place.kind === 'area');
+            emit(cityText, next, streetText, null, next.trim() && !listedDistrict ? '' : exactCityName(cityText));
           }}
           className={fieldClass()}
         />
@@ -468,7 +473,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       )}
       {value.trim() && !resolvedCity && (
         <p className="aw-place-unresolved text-[11px] text-[#B7B7B7]" aria-live="polite">
-          المدينة غير محددة تلقائيًا؛ اختر المدينة من الحقل الأول لربط الرحلة بسعرها.
+          {cityText.trim()
+            ? 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.'
+            : 'المدينة غير محددة تلقائيًا؛ اختر المدينة من الحقل الأول لربط الرحلة بسعرها.'}
         </p>
       )}
     </div>
