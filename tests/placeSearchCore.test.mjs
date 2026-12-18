@@ -15,6 +15,7 @@ import {
   isBarePlaceQuery,
   isPlaceNameQuery,
   placeTypePriority,
+  stripSpatialFiller,
 } from '../workers/place-search/core.js';
 import { GAZETTEER } from '../workers/place-search/gazetteer.js';
 
@@ -353,4 +354,30 @@ test('every gazetteer record keeps its OpenStreetMap provenance', () => {
     assert.ok(entry.city, entry.name);
     assert.ok(['exact', 'approximate'].includes(entry.precision), entry.name);
   }
+});
+
+// Customers describe where a place is instead of naming it. The describing
+// words must not reach the geocoder, but they must not lose the query either.
+test('drops describing words so the named place is what gets searched', () => {
+  assert.equal(stripSpatialFiller('ورا مول العرب'), 'مول العرب');
+  assert.equal(stripSpatialFiller('قريب من محطة مصر'), 'محطه مصر');
+  assert.equal(stripSpatialFiller('behind mall of arabia'), 'mall of arabia');
+  assert.equal(stripSpatialFiller('مول العرب'), '');
+  assert.equal(stripSpatialFiller('شارع الجيش'), '');
+});
+
+test('searches the named place first and keeps the full wording as a fallback', () => {
+  const variants = getEgyptianPlaceSearchVariants('ورا مول العرب');
+  assert.equal(variants[0], 'مول العرب');
+  assert.ok(variants.includes('ورا مول العرب'));
+});
+
+// "مول العرب" in 6 October is the mall the customer means. A differently named
+// mall that happens to be closer to Alexandria must not outrank it.
+test('an exactly named venue beats a closer venue with a different name', () => {
+  const ranked = rankPlaceCandidates([
+    { id: 'sadat', name: 'مول الرباعية', city: 'مدينة السادات', state: 'المنوفية', latitude: 30.37, longitude: 30.53 },
+    { id: 'mall', name: 'مول العرب', city: 'الجيزة', state: 'الجيزة', latitude: 29.97, longitude: 30.93 },
+  ], 'مول العرب');
+  assert.equal(ranked[0].id, 'mall');
 });

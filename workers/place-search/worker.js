@@ -11,10 +11,11 @@ import {
   normalizeCityText,
   placeTypePriority,
   sanitizePhotonFeatures,
+  stripSpatialFiller,
 } from './core.js';
 import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v8';
+const PLACE_CACHE_VERSION = 'place-ranking-v9';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -216,8 +217,11 @@ export class SearchCoordinator {
     const variants = getEgyptianPlaceSearchVariants(searchText);
     // Rank against the customer's own words as well as the canonical form: the
     // canonical form is usually transliterated, and Arabic-named place records
-    // only match the words the customer actually typed.
-    const rankQueries = [...new Set([originalQuery, searchText].filter((value) => typeof value === 'string' && value.trim()))];
+    // only match the words the customer actually typed. A describing phrase
+    // such as "ورا" is dropped from the search text, so the named place is
+    // scored against its own name too.
+    const strippedQuery = stripSpatialFiller(originalQuery || searchText);
+    const rankQueries = [...new Set([originalQuery, searchText, strippedQuery].filter((value) => typeof value === 'string' && value.trim()))];
 
     // Verified local records first. A handful of well-known districts and
     // landmarks are missing from the online providers entirely, so answering

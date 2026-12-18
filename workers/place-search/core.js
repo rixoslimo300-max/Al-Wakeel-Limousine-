@@ -251,6 +251,11 @@ export function typoAwareTokenScore(queryToken, candidateToken) {
 }
 const ALEXANDRIA_SEARCH_ORIGIN = { latitude: 31.2001, longitude: 29.9187 };
 
+// Small, bounded preference for the business's own city and then the capital.
+// It breaks ties between equally good matches; it never outweighs a matched
+// word, so naming a place in another city still returns that place.
+const CITY_TIER_BONUS = [1.5, 0.5, 0];
+
 function getCandidateCityPriority(feature) {
   // Prefer structured locality/admin-area evidence. Never infer a city from
   // an arbitrary street-name occurrence in the free-form address.
@@ -404,13 +409,16 @@ export function rankPlaceCandidates(features, query) {
     };
   }).filter((candidate) => !anyQueryHasTokens
     || tokenSets.some((tokens, position) => tokens.length > 0 && candidate.coverage >= thresholds[position]))
+    // The customer's own words decide the order. Alexandria and Cairo keep a
+    // small preference on top of that, because this is an Alexandria business
+    // and its customers mean their own city first; the bonus is deliberately
+    // smaller than one matched word so a specific place named in another city
+    // still wins. Distance only separates otherwise equal candidates.
     .sort((a, b) =>
-      a.cityPriority - b.cityPriority
-      // Alexandria and Cairo are fixed first/second tiers. Remaining Egyptian
-      // locations are ordered by actual straight-line distance from Alexandria.
-      || (a.cityPriority === 2 ? a.distanceKm - b.distanceKm : b.score - a.score)
-      || b.score - a.score
+      (b.score + CITY_TIER_BONUS[b.cityPriority]) - (a.score + CITY_TIER_BONUS[a.cityPriority])
       || b.coverage - a.coverage
+      || a.cityPriority - b.cityPriority
+      || a.distanceKm - b.distanceKm
       || a.index - b.index
     )
     .map((candidate) => candidate.feature);
@@ -430,10 +438,49 @@ export function normalizeSearchText(value) {
     .trim();
 }
 
+// Customers describe where a place is instead of naming it: "ورا مول العرب",
+// "قريب من محطة مصر", "behind Mall of Arabia". The geocoder only understands
+// the place itself, so the describing words are dropped from the text that is
+// searched while the customer's own words still feed the ranking stage.
+const SPATIAL_FILLER_PHRASES = [
+  'قريب من', 'بجوار', 'بجانب', 'امام', 'قدام', 'ورا', 'وراء', 'خلف', 'جنب',
+  'جانب', 'جوار', 'حول', 'مقابل', 'عند', 'behind', 'near', 'next to',
+  'opposite', 'in front of',
+];
+
+export function stripSpatialFiller(value) {
+  const normalized = normalizeSearchText(value);
+  if (!normalized) return '';
+  let stripped = normalized;
+  let removed = false;
+  for (const phrase of SPATIAL_FILLER_PHRASES) {
+    const normalizedPhrase = normalizeSearchText(phrase);
+    if (!normalizedPhrase) continue;
+    if (stripped.startsWith(`${normalizedPhrase} `)) {
+      stripped = stripped.slice(normalizedPhrase.length + 1).trim();
+      removed = true;
+      break;
+    }
+    const embedded = stripped.indexOf(` ${normalizedPhrase} `);
+    if (embedded > 0) {
+      stripped = `${stripped.slice(0, embedded)} ${stripped.slice(embedded + normalizedPhrase.length + 2)}`
+        .replace(/\s+/g, ' ')
+        .trim();
+      removed = true;
+      break;
+    }
+  }
+  return removed && stripped.length >= 3 && stripped !== normalized ? stripped : '';
+}
+
 export function getEgyptianPlaceSearchVariants(value) {
   const normalized = normalizeSearchText(value);
-  const expanded = expandEgyptianPlaceQuery(normalized);
-  if (!expanded.aliases.length) return [normalized];
+  const stripped = stripSpatialFiller(normalized);
+  // A describing word in front of the name is noise to a geocoder: search the
+  // named place first and keep the customer's full wording as a fallback.
+  const searched = stripped || normalized;
+  const expanded = expandEgyptianPlaceQuery(searched);
+  if (!expanded.aliases.length) return [...new Set([searched, normalized])].filter(Boolean);
 
   // Keep street, gate, phase and compound details in every language variant.
   // Replacing only the recognized locality avoids the previous behavior where
@@ -466,6 +513,7 @@ export function getEgyptianPlaceSearchVariants(value) {
     expanded.canonicalQuery,
     arabic ? buildVariant(arabic) : expanded.canonicalQuery,
     latin ? buildVariant(latin) : expanded.canonicalQuery,
+    stripped ? normalized : '',
   ])].filter(Boolean).slice(0, 3);
 }
 
