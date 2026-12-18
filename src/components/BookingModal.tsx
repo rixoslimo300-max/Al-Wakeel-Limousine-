@@ -7,7 +7,6 @@ import {
   X,
   Calendar,
   Clock,
-  MapPin,
   Users,
   Briefcase,
   Phone,
@@ -1680,7 +1679,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         نقطة التحرك *
                       </label>
                       <div className="relative">
-                        <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <PlaceAutocomplete
                           id="bk-pickup"
                           autoFocus={!formData.pickupLocation.trim()}
@@ -1726,7 +1724,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         الوجهة *
                       </label>
                       <div className="relative">
-                        <MapPin className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <PlaceAutocomplete
                           id="bk-dropoff"
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}

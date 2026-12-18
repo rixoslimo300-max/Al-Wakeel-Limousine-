@@ -8,10 +8,7 @@ import {
   searchPlaces,
 } from '../lib/placeSearch';
 import {
-  findDirectoryPlaceById,
-  formatDirectoryPlaceLabel,
   listAreasForCity,
-  listCitiesByGovernorate,
   searchPlaceDirectory,
   type DirectoryPlace,
 } from '../lib/placeDirectory';
@@ -34,6 +31,55 @@ export interface PlaceAutocompleteProps {
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
 }
 
+const PROVIDER_ERROR_AR =
+  'تعذر البحث في الخرائط الآن. النص اللي كتبته محفوظ، ويمكنك تكملة العنوان يدويًا.';
+
+interface SuggestionRow {
+  key: string;
+  title: string;
+  subtitle?: string;
+  onPick: () => void;
+}
+
+const SuggestionList: React.FC<{ id: string; rows: SuggestionRow[]; empty?: string }> = ({ id, rows, empty }) => (
+  <div
+    id={id}
+    role="listbox"
+    className="aw-place-suggestion-panel absolute z-50 top-full mt-1 w-full max-h-52 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
+  >
+    {rows.length === 0 && empty ? (
+      <p className="px-3 py-2.5 text-xs text-[#B7B7B7]" role="status">{empty}</p>
+    ) : (
+      rows.map((row) => (
+        <button
+          key={row.key}
+          type="button"
+          role="option"
+          aria-selected={false}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={row.onPick}
+          className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+        >
+          <span className="block text-sm font-semibold text-white">{row.title}</span>
+          {row.subtitle && <span className="mt-0.5 block text-[11px] font-medium text-[#D7BD8A]">{row.subtitle}</span>}
+        </button>
+      ))
+    )}
+  </div>
+);
+
+/**
+ * Three fields instead of one address box: a searchable city, a searchable
+ * district scoped to that city, and an optional street or landmark that also
+ * carries the provider's exact-place search.
+ *
+ * The three fields compose the single `pickupLocation`/`dropoffLocation` text
+ * the rest of the app already uses, so pricing and validation are unchanged:
+ *   city only            -> «الإسكندرية»            (a priced endpoint)
+ *   district             -> «سموحة، الإسكندرية»     (an area, priced as a quote)
+ *   street               -> «شارع ١٠، سموحة، الإسكندرية»
+ *   a known airport      -> «مطار برج العرب الدولي» (a priced endpoint)
+ */
 export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   id,
   value,
@@ -51,407 +97,358 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   onKeyDown,
   onBlur,
 }) => {
-  const [query, setQuery] = useState('');
-  const [features, setFeatures] = useState<PlaceSearchFeature[]>([]);
-  const [attribution, setAttribution] = useState('© OpenStreetMap contributors · Photon');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [searchMode, setSearchMode] = useState<'standard' | 'expanded' | 'gazetteer'>('standard');
-  const [manualConfirmed, setManualConfirmed] = useState(false);
+  const [cityText, setCityText] = useState('');
+  const [districtText, setDistrictText] = useState('');
+  const [streetText, setStreetText] = useState('');
+
+  const [openField, setOpenField] = useState<'city' | 'district' | 'street' | null>(null);
+  const [cityQuery, setCityQuery] = useState('');
+  const [districtQuery, setDistrictQuery] = useState('');
+  const [streetQuery, setStreetQuery] = useState('');
+
+  const [streetFeatures, setStreetFeatures] = useState<PlaceSearchFeature[]>([]);
+  const [streetStatus, setStreetStatus] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('idle');
+  const [streetAttribution, setStreetAttribution] = useState('© OpenStreetMap contributors · Photon');
+  const [streetError, setStreetError] = useState(PROVIDER_ERROR_AR);
   const [airportBlocked, setAirportBlocked] = useState(false);
-  const [clarificationQuestion, setClarificationQuestion] = useState('');
-  const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
-  const [pickedCity, setPickedCity] = useState('');
-  const [pickedAreaId, setPickedAreaId] = useState('');
+
+  const lastComposed = useRef(value);
   const requestSequence = useRef(0);
-  const lastInputValue = useRef(value);
-  // The text the picker last wrote. Typing after it is the optional street or
-  // landmark, so the city and area must survive that edit.
-  const appliedDirectoryLabel = useRef('');
 
-  const cityGroups = useMemo(() => listCitiesByGovernorate(), []);
-  const cityAreas = useMemo(() => listAreasForCity(pickedCity), [pickedCity]);
-  // Local, offline matches. They answer first, so a known district never waits
-  // for a provider round trip and never spends a map request.
-  const directoryMatches = useMemo(
-    () => searchPlaceDirectory(query, { city: resolvedCity || searchContextCity, limit: 6 }),
-    [query, searchContextCity, resolvedCity]
-  );
-
-  useEffect(() => {
-    if (value !== lastInputValue.current) {
-      lastInputValue.current = value;
-      const keepsDirectoryPick = Boolean(appliedDirectoryLabel.current) && value.startsWith(appliedDirectoryLabel.current);
-      if (!keepsDirectoryPick) appliedDirectoryLabel.current = '';
-      setQuery('');
-      setFeatures([]);
-      setActiveIndex(0);
-      setSearchMode('standard');
-      setStatus('idle');
-      // The text no longer matches what the picker last wrote, so the picker
-      // must not keep claiming a city or an area it did not choose.
-      if (!keepsDirectoryPick) {
-        setPickedCity('');
-        setPickedAreaId('');
-      }
+  const compose = (city: string, district: string, street: string, exact: PlaceSearchFeature | null): string => {
+    if (exact) return formatPlaceSelectionLabel(exact, pricingRules);
+    const cityValue = city.trim();
+    const districtValue = district.trim();
+    const streetValue = street.trim();
+    if (districtValue) return [streetValue, districtValue, cityValue].filter(Boolean).join('، ');
+    if (streetValue && cityValue) {
+      // An airport is a priced endpoint on its own; never glue a city onto it.
+      return isAirportLocation(streetValue) ? streetValue : `${streetValue}، ${cityValue}`;
     }
-  }, [value]);
+    return streetValue || cityValue;
+  };
 
+  const emit = (city: string, district: string, street: string, exact: PlaceSearchFeature | null) => {
+    const next = compose(city, district, street, exact);
+    lastComposed.current = next;
+    onChange(next);
+    onCityChange?.(city);
+  };
+
+  /** Split an externally set value back into the three fields. */
+  const parse = (raw: string, cityHint: string): { city: string; district: string; street: string } => {
+    const text = raw.trim();
+    if (!text) return { city: cityHint, district: '', street: '' };
+    if (isAirportLocation(text)) return { city: cityHint, district: '', street: text };
+    const parts = text.split(/[،,]/).map((part) => part.trim()).filter(Boolean);
+    if (parts.length === 0) return { city: cityHint, district: '', street: '' };
+    const last = parts[parts.length - 1];
+    const cityMatch = searchPlaceDirectory(last, { limit: 1 }).find((place) => place.kind === 'city');
+    const city = cityMatch?.name ?? (cityHint || '');
+    const rest = cityMatch ? parts.slice(0, -1) : parts;
+    if (rest.length === 0) return { city, district: '', street: '' };
+    const lastRest = rest[rest.length - 1];
+    const area = searchPlaceDirectory(lastRest, { city, strictCity: true, limit: 1 })[0];
+    if (area) {
+      return { city: area.city, district: area.name, street: rest.slice(0, -1).join('، ') };
+    }
+    return { city, district: '', street: rest.join('، ') };
+  };
+
+  // The booking already holds a value on mount (defaults, draft, quick pick).
   useEffect(() => {
-    const cleanQuery = query.trim();
-    if (cleanQuery.length < 2) {
-      setFeatures([]);
-      setStatus('idle');
+    const parsed = parse(value, resolvedCity);
+    setCityText(parsed.city);
+    setDistrictText(parsed.district);
+    setStreetText(parsed.street);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // An external change (airport shortcut, draft restore, route swap) rebuilds
+  // the three fields. Our own echo is ignored.
+  useEffect(() => {
+    if (value === lastComposed.current) return;
+    lastComposed.current = value;
+    const parsed = parse(value, resolvedCity);
+    setCityText(parsed.city);
+    setDistrictText(parsed.district);
+    setStreetText(parsed.street);
+    setOpenField(null);
+    setStreetStatus('idle');
+    setStreetFeatures([]);
+  }, [value, resolvedCity]);
+
+  // Exact-place search runs only in the street field, and only when the
+  // directory cannot answer.
+  useEffect(() => {
+    const cleanQuery = streetQuery.trim();
+    if (cleanQuery.length < 3) {
+      setStreetFeatures([]);
+      setStreetStatus('idle');
       return;
     }
-    // A directory hit is the answer. The provider search is the fallback for
-    // everything the directory does not know: exact addresses, landmarks and
-    // venues.
-    if (directoryMatches.length > 0) {
-      setFeatures([]);
-      setStatus('idle');
-      return;
-    }
-
     const sequence = ++requestSequence.current;
     const controller = new AbortController();
-    setStatus('loading');
-    setActiveIndex(0);
-
+    setStreetStatus('loading');
     const timeoutId = window.setTimeout(async () => {
       try {
-        const result = await searchPlaces(cleanQuery, { signal: controller.signal, city: searchContextCity });
+        const result = await searchPlaces(cleanQuery, { signal: controller.signal, city: searchContextCity || cityText });
         if (sequence !== requestSequence.current) return;
-        const eligibleFeatures = result.features.filter((feature) => {
+        const eligible = result.features.filter((feature) => {
           if (!excludeAirports) return true;
-          const searchableLabel = [feature.name, feature.address, feature.category].filter(Boolean).join(' ');
-          return !isAirportLocation(searchableLabel) && !/airport|aerodrome|airfield/i.test(feature.category || '');
+          const label = [feature.name, feature.address, feature.category].filter(Boolean).join(' ');
+          return !isAirportLocation(label) && !/airport|aerodrome|airfield/i.test(feature.category || '');
         });
-        setFeatures(eligibleFeatures.slice(0, 4));
-        setClarificationQuestion(result.needsClarification ? (result.clarificationQuestion || 'ممكن تحدد المدينة أو المنطقة أو اسم الكمبوند/البوابة الأقرب؟') : '');
-        setActiveIndex(0);
-        setSearchMode(result.searchMode || 'standard');
-        setAttribution(result.attribution);
-        setStatus(eligibleFeatures.length > 0 ? 'ready' : 'empty');
+        setStreetFeatures(eligible.slice(0, 4));
+        setStreetAttribution(result.attribution);
+        setStreetStatus(eligible.length > 0 ? 'ready' : 'empty');
       } catch (error) {
         if (controller.signal.aborted || sequence !== requestSequence.current) return;
-        setFeatures([]);
-        setClarificationQuestion('');
-        setSearchMode('standard');
-        setErrorMessage(
-          error instanceof Error ? error.message : 'تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.'
-        );
-        setStatus('error');
+        setStreetFeatures([]);
+        // Always Arabic, and the typed text stays in the field.
+        setStreetError(error instanceof Error && error.message.startsWith('تم تجاوز') ? error.message : PROVIDER_ERROR_AR);
+        setStreetStatus('error');
       }
-    }, cleanQuery.length < 4 ? 320 : 190);
-
+    }, cleanQuery.length < 5 ? 320 : 200);
     return () => {
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [query, excludeAirports, searchContextCity, directoryMatches]);
+  }, [streetQuery, excludeAirports, searchContextCity, cityText]);
 
-  const resetSuggestions = () => {
-    setQuery('');
-    setFeatures([]);
-    setClarificationQuestion('');
-    setActiveIndex(0);
-    setStatus('idle');
-    setSearchMode('standard');
-  };
+  const cityRows: SuggestionRow[] = useMemo(() => {
+    if (openField !== 'city') return [];
+    const matches = cityQuery.trim().length >= 2
+      ? searchPlaceDirectory(cityQuery, { limit: 8 }).filter((place) => place.kind === 'city')
+      : [];
+    const pool = matches.length > 0 ? matches : [];
+    return pool.map((place) => ({
+      key: place.id,
+      title: place.name,
+      subtitle: `محافظة ${place.governorate}`,
+      onPick: () => pickCity(place.name),
+    }));
+  }, [openField, cityQuery]);
 
-  /**
-   * Apply a directory choice. It sets the text and the city only: a directory
-   * entry carries no coordinates, so an area can never become a pickup point.
-   */
-  const applyDirectoryChoice = (place: DirectoryPlace) => {
-    const label = formatDirectoryPlaceLabel(place);
-    lastInputValue.current = label;
-    appliedDirectoryLabel.current = label;
-    setPickedCity(place.city);
-    setPickedAreaId(place.kind === 'area' ? place.id : '');
-    setManualConfirmed(false);
-    onChange(label);
-    onCityChange?.(place.city);
-    resetSuggestions();
-  };
-
-  const handleCityPick = (city: string) => {
-    setPickedCity(city);
-    setPickedAreaId('');
-    if (!city) return;
-    lastInputValue.current = city;
-    appliedDirectoryLabel.current = city;
-    setManualConfirmed(false);
-    onChange(city);
-    onCityChange?.(city);
-    resetSuggestions();
-  };
-
-  const handleAreaPick = (areaId: string) => {
-    setPickedAreaId(areaId);
-    const place = areaId ? findDirectoryPlaceById(areaId) : undefined;
-    if (!place) return;
-    applyDirectoryChoice(place);
-  };
-
-  const chooseFeature = (feature: PlaceSearchFeature) => {
-    const label = formatPlaceSelectionLabel(feature, pricingRules);
-    lastInputValue.current = label;
-    onChange(label);
-    onCityChange?.(inferEgyptianCityLabel(feature));
-    // A district or city centroid is an area, not a doorstep. Choosing it sets
-    // the text and the city only, so no approximate point becomes the pickup
-    // coordinates and no quote is calculated from a centroid.
-    if (feature.precision !== 'approximate') onPlaceSelected?.(feature);
-    setManualConfirmed(false);
-    resetSuggestions();
-  };
-
-  const confirmManualValue = () => {
-    const manualValue = query.trim();
-    if (!manualValue) return;
-    if (excludeAirports && isAirportLocation(manualValue)) {
-      setAirportBlocked(true);
-      return;
+  const districtRows: SuggestionRow[] = useMemo(() => {
+    if (openField !== 'district') return [];
+    const query = districtQuery.trim();
+    if (query.length < 2) {
+      const areas = cityText ? listAreasForCity(cityText) : [];
+      return areas.slice(0, 8).map((place) => ({
+        key: place.id,
+        title: place.name,
+        subtitle: place.city,
+        onPick: () => pickDistrict(place),
+      }));
     }
-    lastInputValue.current = manualValue;
-    appliedDirectoryLabel.current = '';
-    setPickedCity('');
-    setPickedAreaId('');
-    onChange(manualValue);
-    onCityChange?.('');
-    setManualConfirmed(true);
-    resetSuggestions();
+    // Scoped to the chosen city: another city's district is not offered here.
+    const pool = searchPlaceDirectory(query, { city: cityText, strictCity: Boolean(cityText), limit: 8 })
+      .filter((place) => place.kind === 'area');
+    return pool.map((place) => ({
+      key: place.id,
+      title: place.name,
+      subtitle: place.city,
+      onPick: () => pickDistrict(place),
+    }));
+  }, [openField, districtQuery, cityText]);
+
+  const streetRows: SuggestionRow[] = useMemo(() => {
+    if (openField !== 'street' || streetStatus !== 'ready') return [];
+    return streetFeatures.map((feature) => ({
+      key: feature.id,
+      title: feature.name,
+      subtitle: [feature.city, feature.address].filter(Boolean).join(' · '),
+      onPick: () => pickExactPlace(feature),
+    }));
+  }, [openField, streetStatus, streetFeatures]);
+
+  const pickCity = (city: string) => {
+    const nextDistrict = districtText && listAreasForCity(city).some((area) => area.name === districtText) ? districtText : '';
+    setCityText(city);
+    setDistrictText(nextDistrict);
+    setCityQuery('');
+    setOpenField(null);
+    emit(city, nextDistrict, streetText, null);
   };
 
-  const showPanel = query.trim().length >= 2 && (directoryMatches.length > 0 || status !== 'idle');
-  const chooseActiveFeature = () => {
-    const active = features[activeIndex];
-    if (active) chooseFeature(active);
+  const pickDistrict = (place: DirectoryPlace) => {
+    setCityText(place.city);
+    setDistrictText(place.name);
+    setDistrictQuery('');
+    setOpenField(null);
+    emit(place.city, place.name, streetText, null);
   };
+
+  const pickExactPlace = (feature: PlaceSearchFeature) => {
+    const label = formatPlaceSelectionLabel(feature, pricingRules);
+    const city = inferEgyptianCityLabel(feature);
+    setStreetText(label);
+    setStreetQuery('');
+    setOpenField(null);
+    setStreetStatus('idle');
+    lastComposed.current = label;
+    onChange(label);
+    onCityChange?.(city);
+    if (feature.precision !== 'approximate') onPlaceSelected?.(feature);
+  };
+
+  const fieldClass = (invalid = false) =>
+    `w-full min-h-[44px] bg-[#101010] border rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
+      invalid ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+    }`;
 
   return (
-    <div className="relative">
-      <input
-        id={id}
-        type="text"
-        name="street-address"
-        required
-        autoFocus={autoFocus}
-        autoComplete={autoComplete.startsWith('section-') ? autoComplete : `section-${id} ${autoComplete}`}
-        role="combobox"
-        aria-autocomplete="list"
-        aria-expanded={showPanel}
-        aria-controls={`${id}-suggestions`}
-        aria-activedescendant={showPanel && status === 'ready' && features[activeIndex] ? `${id}-option-${activeIndex}` : undefined}
-        placeholder={placeholder}
-        value={value}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape' && showPanel) {
-            event.preventDefault();
-            resetSuggestions();
-            return;
-          }
-          if (showPanel && status === 'ready' && features.length > 0) {
-            if (event.key === 'ArrowDown') {
+    <div className="aw-place-fields space-y-2" data-place-group={id}>
+      {/* City */}
+      <div className="relative">
+        <label htmlFor={id} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">المدينة *</label>
+        <input
+          id={id}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={openField === 'city' && cityRows.length > 0}
+          aria-controls={`${id}-city-suggestions`}
+          autoFocus={autoFocus}
+          autoComplete="off"
+          placeholder="ابحث عن المدينة"
+          value={cityText}
+          onFocus={() => { setOpenField('city'); setCityQuery(cityText); }}
+          onBlur={(event) => { onBlur?.(event); window.setTimeout(() => setOpenField(null), 120); }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && openField === 'city' && cityRows[0]) {
               event.preventDefault();
-              setActiveIndex((current) => (current + 1) % features.length);
+              cityRows[0].onPick();
               return;
             }
-            if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActiveIndex((current) => (current - 1 + features.length) % features.length);
-              return;
-            }
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              chooseActiveFeature();
-              return;
-            }
-          }
-          onKeyDown?.(event);
-        }}
-        onBlur={onBlur}
-        onChange={(event) => {
-          const nextValue = event.target.value;
-          if (excludeAirports && isAirportLocation(nextValue)) {
-            setAirportBlocked(true);
-            return;
-          }
-          setAirportBlocked(false);
-          lastInputValue.current = nextValue;
-          // Adding a street or a landmark after a directory pick keeps that
-          // pick; any other edit drops it and the field is a free address again.
-          const keepsDirectoryPick = Boolean(appliedDirectoryLabel.current) && nextValue.startsWith(appliedDirectoryLabel.current);
-          if (!keepsDirectoryPick) {
-            appliedDirectoryLabel.current = '';
-            setPickedCity('');
-            setPickedAreaId('');
-            onCityChange?.('');
-          }
-          onChange(nextValue);
-          setManualConfirmed(false);
-          setActiveIndex(0);
-          setSearchMode('standard');
-          setQuery(nextValue);
-        }}
-        className={className}
-      />
+            onKeyDown?.(event);
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            setCityText(next);
+            setCityQuery(next);
+            setOpenField('city');
+                    const match = searchPlaceDirectory(next, { limit: 1 }).find((place) => place.kind === 'city');
+            const nextDistrict = match && match.name === districtText ? districtText : '';
+            if (!match) setDistrictText(nextDistrict);
+            emit(next, nextDistrict, streetText, null);
+          }}
+          className={fieldClass(!cityText.trim())}
+        />
+        {openField === 'city' && cityRows.length > 0 && (
+          <SuggestionList id={`${id}-city-suggestions`} rows={cityRows} />
+        )}
+      </div>
 
-      {/* Dependent city -> area picker. Native selects keep it usable on a
-          phone and let a customer pick a place without typing at all. */}
-      <div className="aw-place-directory mt-1.5 flex flex-wrap items-center gap-1.5">
-        <select
-          id={`${id}-city`}
-          aria-label="المدينة"
-          value={pickedCity}
-          onChange={(event) => handleCityPick(event.target.value)}
-          className="aw-place-directory-city min-h-[36px] max-w-[48%] flex-1 rounded-lg border border-[#C9A96B]/25 bg-[#101010] px-2 py-1 text-xs text-[#F6F5F1] focus:border-[#C9A96B] focus:outline-none"
-        >
-          <option value="">المدينة</option>
-          {cityGroups.map((group) => (
-            <optgroup key={group.governorate} label={group.governorate}>
-              {group.cities.map((city) => (
-                <option key={`${group.governorate}:${city}`} value={city}>{city}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <select
-          id={`${id}-area`}
-          aria-label="المنطقة"
-          value={pickedAreaId}
-          disabled={!pickedCity || cityAreas.length === 0}
-          onChange={(event) => handleAreaPick(event.target.value)}
-          className="aw-place-directory-area min-h-[36px] max-w-[48%] flex-1 rounded-lg border border-[#C9A96B]/25 bg-[#101010] px-2 py-1 text-xs text-[#F6F5F1] focus:border-[#C9A96B] focus:outline-none disabled:opacity-50"
-        >
-          <option value="">{pickedCity ? 'المنطقة' : 'المنطقة (اختر المدينة أولًا)'}</option>
-          {cityAreas.map((area) => (
-            <option key={area.id} value={area.id}>{area.name}</option>
-          ))}
-        </select>
+      {/* District, scoped by the city */}
+      <div className="relative">
+        <label htmlFor={`${id}-district`} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">
+          المنطقة {cityText ? `· ${cityText}` : '(اختياري)'}
+        </label>
+        <input
+          id={`${id}-district`}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={openField === 'district' && districtRows.length > 0}
+          aria-controls={`${id}-district-suggestions`}
+          autoComplete="off"
+          placeholder={cityText ? `ابحث في مناطق ${cityText} أو اكتب اسمها` : 'اكتب اسم المنطقة'}
+          value={districtText}
+          onFocus={() => { setOpenField('district'); setDistrictQuery(''); }}
+          onBlur={() => window.setTimeout(() => setOpenField(null), 120)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && openField === 'district' && districtRows[0]) {
+              event.preventDefault();
+              districtRows[0].onPick();
+              return;
+            }
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            setDistrictText(next);
+            setDistrictQuery(next);
+            setOpenField('district');
+                    emit(cityText, next, streetText, null);
+          }}
+          className={fieldClass()}
+        />
+        {openField === 'district' && districtRows.length > 0 && (
+          <SuggestionList id={`${id}-district-suggestions`} rows={districtRows} />
+        )}
+        {openField === 'district' && districtRows.length === 0 && districtQuery.trim().length >= 2 && cityText && (
+          <SuggestionList
+            id={`${id}-district-suggestions`}
+            rows={[]}
+            empty={`مفيش منطقة بالاسم ده في ${cityText}. اكتبها كما هي، أو غيّر المدينة من الحقل الأول.`}
+          />
+        )}
+      </div>
+
+      {/* Optional street or landmark, plus the provider's exact places */}
+      <div className="relative">
+        <label htmlFor={`${id}-street`} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">
+          الشارع أو العلامة المميزة (اختياري)
+        </label>
+        <input
+          id={`${id}-street`}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={openField === 'street' && streetRows.length > 0}
+          aria-controls={`${id}-street-suggestions`}
+          autoComplete={autoComplete.startsWith('section-') ? autoComplete : `section-${id} ${autoComplete}`}
+          placeholder={placeholder}
+          value={streetText}
+          onFocus={() => setOpenField('street')}
+          onBlur={() => window.setTimeout(() => setOpenField(null), 120)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && openField === 'street' && streetRows[0]) {
+              event.preventDefault();
+              streetRows[0].onPick();
+              return;
+            }
+            onKeyDown?.(event);
+          }}
+          onChange={(event) => {
+            const next = event.target.value;
+            setStreetText(next);
+            setStreetQuery(next);
+            setOpenField('street');
+                    setAirportBlocked(excludeAirports && isAirportLocation(next));
+            emit(cityText, districtText, next, null);
+          }}
+          className={`${className} ${className.includes('min-h-') ? '' : 'min-h-[44px]'}`}
+        />
+        {openField === 'street' && streetStatus === 'loading' && (
+          <p className="mt-1 text-[11px] text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
+        )}
+        {openField === 'street' && streetStatus === 'error' && (
+          <p className="mt-1 text-[11px] text-amber-200" role="status">{streetError}</p>
+        )}
+        {openField === 'street' && streetRows.length > 0 && (
+          <SuggestionList id={`${id}-street-suggestions`} rows={streetRows} />
+        )}
+        {openField === 'street' && streetStatus === 'ready' && (
+          <p className="mt-1 text-[10px] text-[#B7B7B7]/70">{streetAttribution}</p>
+        )}
       </div>
 
       {airportBlocked && (
-        <p className="mt-1 text-xs text-red-300" role="alert">
+        <p className="text-xs text-red-300" role="alert">
           لا يجوز الحجز من مطار إلى مطار؛ اختر مدينة أو عنوانًا غير مطار في الجهة الأخرى.
         </p>
       )}
       {value.trim() && resolvedCity && (
-        <p className="aw-place-resolved mt-1" aria-live="polite">
+        <p className="aw-place-resolved text-[11px] text-[#8FD3A6]" aria-live="polite">
           <span aria-hidden="true">✓</span> تم التعرف على المدينة · {resolvedCity}
         </p>
       )}
-      {value.trim() && !resolvedCity && manualConfirmed && (
-        <p className="aw-place-unresolved mt-1" aria-live="polite">
-          لم يتم التحقق جغرافيًا من هذا النص؛ ستظل المدينة غير محددة تلقائيًا.
+      {value.trim() && !resolvedCity && (
+        <p className="aw-place-unresolved text-[11px] text-[#B7B7B7]" aria-live="polite">
+          المدينة غير محددة تلقائيًا؛ اختر المدينة من الحقل الأول لربط الرحلة بسعرها.
         </p>
-      )}
-
-      {showPanel && (
-        <div
-          id={`${id}-suggestions`}
-          role="listbox"
-          aria-label="اقتراحات العناوين"
-          className="aw-place-suggestion-panel absolute z-50 top-full mt-1.5 w-full max-h-52 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
-        >
-          {directoryMatches.length > 0 && (
-            <p className="px-3 pt-2 text-[10px] font-semibold text-[#B9A47D]" role="status">
-              من قائمة المدن والمناطق
-            </p>
-          )}
-          {directoryMatches.map((place) => (
-            <button
-              key={place.id}
-              type="button"
-              role="option"
-              aria-selected={false}
-              aria-label={`${formatDirectoryPlaceLabel(place)}`}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => applyDirectoryChoice(place)}
-              className="aw-place-suggestion-option aw-place-suggestion-directory block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
-            >
-              <span className="block text-sm font-semibold text-white">{place.name}</span>
-              <span className="mt-1 block text-[11px] font-medium text-[#D7BD8A]">
-                {place.kind === 'city' && place.governorate !== place.city
-                  ? `${place.city}، ${place.governorate}`
-                  : place.city}
-              </span>
-            </button>
-          ))}
-
-          {status === 'loading' && (
-            <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
-              جاري مطابقة العنوان والأسماء الشائعة...
-            </p>
-          )}
-
-          {status === 'empty' && (
-            <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
-              {clarificationQuestion || 'لم نعثر على نتيجة مؤكدة. أضف اسم المدينة أو المنطقة أو علامة مميزة لزيادة دقة البحث.'}
-            </p>
-          )}
-
-          {status === 'error' && (
-            <p className="px-3 py-3 text-xs text-amber-200" role="status">
-              {errorMessage}
-            </p>
-          )}
-
-          {status === 'ready' && searchMode === 'expanded' && (
-            <p className="px-3 pt-2 text-[10px] text-[#B9A47D]" role="status">
-              تم توسيع البحث بالاسم الرسمي والشائع والتهجئات البديلة
-            </p>
-          )}
-
-          {status === 'ready' &&
-            features.map((feature, index) => (
-              <button
-                id={`${id}-option-${index}`}
-                key={feature.id}
-                type="button"
-                role="option"
-                aria-selected={index === activeIndex}
-                onMouseEnter={() => setActiveIndex(index)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => chooseFeature(feature)}
-                className={`aw-place-suggestion-option block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors focus:bg-white/5 focus:outline-none ${index === activeIndex ? 'bg-white/5' : 'hover:bg-white/5'}`}
-              >
-                <span className="block text-sm font-semibold text-white">{feature.name}</span>
-                {[feature.city, feature.state].filter((part, partIndex, all) =>
-                  Boolean(part) && (partIndex === 0 || part.trim().toLowerCase() !== all[0]?.trim().toLowerCase())
-                ).join('، ') && (
-                  <span className="mt-1 block text-[11px] font-medium text-[#D7BD8A]">
-                    {[feature.city, feature.state].filter((part, partIndex, all) =>
-                      Boolean(part) && (partIndex === 0 || part.trim().toLowerCase() !== all[0]?.trim().toLowerCase())
-                    ).join('، ')}
-                  </span>
-                )}
-                {feature.address && (
-                  <span className="mt-0.5 block text-[10px] leading-5 text-[#B7B7B7]">
-                    {feature.address}
-                  </span>
-                )}
-              </button>
-            ))}
-
-          {status !== 'loading' && (
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={confirmManualValue}
-              disabled={excludeAirports && isAirportLocation(query)}
-              className="w-full px-3 py-2.5 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
-            >
-              المنطقة مش في القائمة؟ استخدم النص كما كتبته
-            </button>
-          )}
-
-          {attribution && directoryMatches.length === 0 && (
-            <p className="px-3 pb-2 text-[10px] text-[#B7B7B7]/70">{attribution}</p>
-          )}
-        </div>
       )}
     </div>
   );

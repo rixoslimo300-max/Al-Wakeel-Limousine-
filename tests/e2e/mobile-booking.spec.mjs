@@ -65,7 +65,9 @@ test('selecting airport pickup immediately changes the default route to airport 
 
   await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
 
-  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
+  // The airport is the exact place of the pickup group and its city follows.
+  await expect(page.locator('#bk-pickup-street')).toHaveValue('مطار برج العرب الدولي');
+  await expect(pickup).toHaveValue('برج العرب');
   await expect(dropoff).toHaveValue('الإسكندرية');
 });
 
@@ -87,7 +89,8 @@ test('restored airport-pickup draft normalizes the route to airport -> customer'
   await page.goto('/book');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#bk-pickup')).toHaveValue('مطار برج العرب الدولي');
+  await expect(page.locator('#bk-pickup-street')).toHaveValue('مطار برج العرب الدولي');
+  await expect(page.locator('#bk-pickup')).toHaveValue('برج العرب');
   await expect(page.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
 });
 
@@ -97,12 +100,13 @@ test('booking dialog stays mounted while the customer types an address', async (
   const pickup = page.locator('#bk-pickup');
 
   await expect(dialog).toBeVisible();
-  await pickup.fill('كفر عبده رشدي');
-  await expect(pickup).toHaveValue('كفر عبده رشدي');
+  const district = page.locator('#bk-pickup-district');
+  await district.fill('كفر عبده رشدي');
+  await expect(district).toHaveValue('كفر عبده رشدي');
   await page.waitForTimeout(700);
 
   await expect(dialog).toBeVisible();
-  await expect(pickup).toHaveValue('كفر عبده رشدي');
+  await expect(district).toHaveValue('كفر عبده رشدي');
   await expect(page).toHaveURL(/\/book\/?$/);
 });
 
