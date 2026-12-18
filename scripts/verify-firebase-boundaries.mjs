@@ -26,6 +26,7 @@ assert.match(messaging, /from ['"]\.\/firebaseAuth['"]/, 'Messaging must use the
 assert.match(messaging, /from ['"]\.\/firebaseFirestore['"]/, 'Messaging must use the shared Firestore instance');
 assert.doesNotMatch(messaging, /from ['"]\.\/firebase['"]/, 'Messaging must not import the compatibility facade');
 assert.doesNotMatch(messagingCore, /firebase\/(?:auth|firestore)|firebaseFirestore/, 'Foreground messaging transport must not depend on Auth or Firestore');
+assert.match(messagingCore, /from ['"]\.\/firebaseApp['"]/, 'Foreground messaging must use the shared Firebase app, not getApp()');
 assert.doesNotMatch(notificationContext, /from ['"][^'"]*(?:firebaseFirestore|lib\/notifications)['"]/, 'Global notification context must defer Firestore-backed notification code');
 assert.match(notificationContext, /import\(['"]\.\.\/lib\/notifications['"]\)/, 'Notification context must load notification operations on demand');
 assert.match(notificationCenter, /from ['"]\.\.\/lib\/notificationPresentation['"]/, 'Notification UI must use presentation-only helpers');

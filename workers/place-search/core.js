@@ -279,9 +279,44 @@ function distanceFromAlexandriaKm(feature) {
   return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
+// Words that turn a bare place name into a venue or address query. When one is
+// present the customer is looking for that specific thing, so administrative
+// matches must not be pushed ahead of it.
+const VENUE_WORDS = ['شاطئ','شاطى','مطار','فندق','محطه','محطة','شارع','ميدان','كوبرى','كوبري','برج','مول','مستشفى','مستشفي','جامعه','جامعة','مسجد','كنيسه','كنيسة','نادى','نادي','حديقه','حديقة','سوق','مدرسه','مدرسة','مستشفى'];
+
+// A locality, district, suburb or city record outranks a named business or a
+// sports venue when the customer typed nothing but a place name.
+export function placeTypePriority(category) {
+  const value = normalizeForTypoSearch(category || '');
+  if (!value) return 2;
+  const tokens = value.split(' ').filter(Boolean);
+  const isPlace = tokens.includes('place') && !tokens.includes('house');
+  const adminWords = ['city','town','village','hamlet','municipality','county','state','region','district','suburb','neighbourhood','neighborhood','locality','borough','quarter','province'];
+  if (isPlace || tokens.some((token) => adminWords.includes(token))) return 0;
+  const streetWords = ['street','road','avenue','residential','pedestrian','footway','path','square','highway','motorway','trunk','primary','secondary','tertiary','house'];
+  if (tokens.some((token) => streetWords.includes(token))) return 1;
+  return 2;
+}
+
+// The provider's administrative pass is only worth an extra request for a single
+// place name: two words are usually a venue or a street, and the cost would be
+// paid on almost every search.
+export function isSinglePlaceNameQuery(query, city = '') {
+  const cityTokens = new Set(normalizeForTypoSearch(city || '').split(' ').filter(Boolean));
+  const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean).filter((token) => !cityTokens.has(token));
+  return tokens.length === 1 && !VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === tokens[0]);
+}
+
+export function isBarePlaceQuery(query) {
+  const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean);
+  if (!tokens.length || tokens.length > 3) return false;
+  return !tokens.some((token) => VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === token));
+}
+
 export function rankPlaceCandidates(features, query) {
   const normalized=normalizeForTypoSearch(query);
   const qTokens=[...new Set(normalized.split(' ').filter(t=>t.length>1))];
+  const barePlaceQuery=isBarePlaceQuery(query);
   return features.map((feature,index)=>{
     const name=normalizeForTypoSearch(feature.name), address=normalizeForTypoSearch(feature.address);
     const locality=normalizeForTypoSearch(`${feature.city} ${feature.state}`);
@@ -293,10 +328,13 @@ export function rankPlaceCandidates(features, query) {
     }
     const phrase=name===normalized?9:name.startsWith(normalized)?6:name.includes(normalized)?3:0;
     const coverage=qTokens.length?covered/qTokens.length:0;
+    const typePriority=placeTypePriority(feature.category);
+    const typeBonus=barePlaceQuery?(typePriority===0?6:typePriority===1?2:0):0;
     return {
       feature,
       index,
-      score:phrase+weighted+coverage*2,
+      score:phrase+weighted+coverage*2+typeBonus,
+      placeTypePriority:typePriority,
       coverage,
       cityPriority:getCandidateCityPriority(feature),
       distanceKm:distanceFromAlexandriaKm(feature),
