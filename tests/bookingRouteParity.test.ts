@@ -106,6 +106,20 @@ const FIXTURES: RouteFixture[] = [
     expectedPrice: null,
   },
   {
+    // A full city name typed in the field prices exactly as it did when it was
+    // typed into the old address box: the engine matches the endpoint text
+    // itself, with or without the city prop.
+    label: 'a full city name typed by hand prices like the old address box did',
+    pickupLocation: 'الإسكندرية',
+    dropoffLocation: 'مطار برج العرب الدولي',
+    pickupCity: '',
+    dropoffCity: '',
+    expectedOrigin: 'الإسكندرية',
+    expectedDestination: 'مطار برج العرب الدولي',
+    expectedState: 'fixed',
+    expectedPrice: 850,
+  },
+  {
     label: 'a partial city name never resolves to a priced endpoint',
     pickupLocation: 'الإسكندر',
     dropoffLocation: 'مطار برج العرب الدولي',

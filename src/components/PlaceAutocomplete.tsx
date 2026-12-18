@@ -350,10 +350,12 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             setCityText(next);
             setCityQuery(next);
             setOpenField('city');
-                    const confirmed = exactCityName(next);
-            const nextDistrict = confirmed && confirmed === districtText ? districtText : '';
-            if (!confirmed) setDistrictText(nextDistrict);
-            emit(next, nextDistrict, streetText, null, confirmed);
+            // A partial name never confirms a city. A name typed in full does,
+            // because the pricing engine already matches that exact text to the
+            // priced endpoint (it did before these fields existed), so the
+            // confirmed line must not contradict the fare on screen.
+            const confirmed = exactCityName(next);
+            emit(next, districtText, streetText, null, confirmed);
           }}
           className={fieldClass(!cityText.trim())}
         />
@@ -473,9 +475,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       )}
       {value.trim() && !resolvedCity && (
         <p className="aw-place-unresolved text-[11px] text-[#B7B7B7]" aria-live="polite">
-          {cityText.trim()
+          {districtText.trim() && cityText.trim()
             ? 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.'
-            : 'المدينة غير محددة تلقائيًا؛ اختر المدينة من الحقل الأول لربط الرحلة بسعرها.'}
+            : 'اختر المدينة من الاقتراحات لتثبيت سعرها؛ النص المكتوب لوحده مش كفاية.'}
         </p>
       )}
     </div>
