@@ -1,0 +1,30 @@
+# Production Worker for the shared place-search endpoint used by the site's
+# /api/places/search Pages Function.
+#
+# Deploy (after the account credential exists):
+#   npx wrangler@4 deploy --config workers/place-search/wrangler.toml --keep-vars
+#
+# --keep-vars is not optional: GEOAPIFY_API_KEY and GOOGLE_MAPS_API_KEY are set
+# in the Cloudflare dashboard, not in this file, and a deploy without it would
+# drop them and silently fall the site back to the keyless Photon provider.
+#
+# The isolated preview Worker keeps its own wrangler.preview.toml and name; this
+# file never touches it.
+
+name = "al-wakeel-place-search"
+main = "worker.js"
+compatibility_date = "2026-11-28"
+compatibility_flags = []
+workers_dev = true
+keep_vars = true
+
+[observability]
+enabled = true
+
+[[durable_objects.bindings]]
+name = "SEARCH_COORDINATOR"
+class_name = "SearchCoordinator"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SearchCoordinator"]
