@@ -1,0 +1,79 @@
+name: Deploy place-search Worker to production
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/place-search/**"
+      - ".github/workflows/deploy-place-search-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: place-search-worker-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+
+      - name: Validate the production configuration without uploading
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -f workers/place-search/worker.js
+          test -f workers/place-search/core.js
+          test -f workers/place-search/googleMaps.js
+          wrangler deploy --dry-run --config workers/place-search/wrangler.toml
+
+      - name: Deploy the production place-search Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: f2f32d04520266f4506801792c45848d
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          # --keep-vars is mandatory: GEOAPIFY_API_KEY and GOOGLE_MAPS_API_KEY are
+          # dashboard secrets, and losing them silently downgrades the site to the
+          # keyless Photon provider.
+          wrangler deploy --config workers/place-search/wrangler.toml --keep-vars
+
+      - name: Verify the deployed Worker still answers a real search
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin='https://al-wakeel-limousine.pages.dev'
+          base='https://al-wakeel-place-search.rixos-limo300.workers.dev'
+          curl --fail --silent --show-error -H "Origin: $origin" "$base/health" -o /tmp/health.json
+          jq -e '.ok == true and .service == "al-wakeel-place-search" and .storage == "durable-object-sqlite"' /tmp/health.json
+          # The provider key must survive the deploy. If this fails, stop and look at
+          # the dashboard variables before anything else: the site is running without
+          # its geocoder.
+          jq -e '.providers.fallback == "geoapify-with-photon-fallback"' /tmp/health.json
+          curl --fail --silent --show-error \
+            --request POST "$base/places/search" \
+            --header "Origin: $origin" \
+            --header 'content-type: application/json' \
+            --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}' \
+            -o /tmp/search.json
+          jq -e '(.features | type == "array") and (.features | length > 0) and (.attribution | contains("Geoapify"))' /tmp/search.json
+          # A request with no Origin must now be refused.
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --request POST "$base/places/search" \
+            --header 'content-type: application/json' \
+            --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}')
+          test "$status" = "403"

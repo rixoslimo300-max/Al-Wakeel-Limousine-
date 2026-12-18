@@ -22,7 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           base="https://al-wakeel-place-search.rixos-limo300.workers.dev"
-          curl --fail --silent --show-error "$base/health" -o /tmp/health.json
+          # The Worker requires the application's own Origin, so a bare curl is refused.
+          curl --fail --silent --show-error -H 'Origin: https://al-wakeel-limousine.pages.dev' "$base/health" -o /tmp/health.json
           jq -e '.ok == true and .service == "al-wakeel-place-search" and .storage == "durable-object-sqlite"' /tmp/health.json
 
       - name: Check real address search through production Pages endpoint
