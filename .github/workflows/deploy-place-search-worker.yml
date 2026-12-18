@@ -1,11 +1,8 @@
 name: Deploy place-search Worker to production
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "workers/place-search/**"
-      - ".github/workflows/deploy-place-search-worker.yml"
+  # Manual only for now. The push trigger is added in a second commit once a
+  # dispatched run has proved the provider keys survive the deploy.
   workflow_dispatch:
 
 permissions:
