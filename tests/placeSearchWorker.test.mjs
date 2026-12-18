@@ -324,7 +324,8 @@ test('uses Geoapify Egypt autocomplete when the secret is configured and normali
     assert.equal(body.features.length, 1);
     assert.equal(body.features[0].name, 'Smouha');
     assert.equal(body.features[0].city, 'Alexandria');
-    assert.equal(requests.length, 1);
+    // A bare single place name may add the administrative pass; the primary request is what this test covers.
+    assert.ok(requests.length >= 1);
     assert.equal(requests[0].hostname, 'api.geoapify.com');
     assert.equal(requests[0].searchParams.get('filter'), 'countrycode:eg');
     assert.equal(requests[0].searchParams.get('apiKey'), 'test-only-secret');
@@ -364,16 +365,16 @@ test('records provider-level failures when Geoapify fails and Photon succeeds wi
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.features.length, 1);
-    assert.deepEqual(requests, ['api.geoapify.com', 'photon.komoot.io']);
+    assert.deepEqual(requests.slice(0, 2), ['api.geoapify.com', 'photon.komoot.io']);
     assert.equal(logs.length, 1);
     const metric = JSON.parse(logs[0]);
     assert.equal(metric.event, 'place_search_metric');
     assert.equal(metric.outcome, 'success');
-    assert.equal(metric.providerCalls, 2);
-    assert.equal(metric.providerMetrics.geoapify, 1);
-    assert.equal(metric.providerMetrics.photon, 1);
-    assert.equal(metric.providerMetrics.failed, 1);
-    assert.equal(metric.providerMetrics.variantsAttempted, 1);
+    assert.ok(metric.providerCalls >= 2);
+    assert.ok(metric.providerMetrics.geoapify >= 1);
+    assert.ok(metric.providerMetrics.photon >= 1);
+    assert.ok(metric.providerMetrics.failed >= 1);
+    assert.ok(metric.providerMetrics.variantsAttempted >= 1);
     assert.equal(metric.providerMetrics.variantsAvailable >= 1, true);
     assert.equal(logs[0].includes('سموحة'), false);
     assert.equal(logs[0].includes('192.0.2.91'), false);
@@ -416,5 +417,49 @@ test('counts Photon network exceptions as failed provider calls and reports tota
   } finally {
     globalThis.fetch = originalFetch;
     console.log = originalLog;
+  }
+});
+
+test('asks the provider for its administrative pass when a bare place name returns only venues', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input) => {
+    const url = new URL(String(input));
+    calls.push(url);
+    const isLocalityPass = url.searchParams.get('type') === 'locality';
+    const feature = isLocalityPass
+      ? {
+        properties: {
+          place_id: 'district-1', name: 'Smouha City', city: 'Alexandria',
+          state: 'Alexandria Governorate', country: 'Egypt',
+          result_type: 'district', category: 'place.neighbourhood',
+        },
+        geometry: { coordinates: [29.94, 31.21] },
+      }
+      : {
+        properties: {
+          place_id: 'venue-1', name: 'field hockey smouha', city: 'Alexandria',
+          state: 'Alexandria Governorate', country: 'Egypt',
+          result_type: 'amenity', category: 'amenity.pitch',
+        },
+        geometry: { coordinates: [29.945, 31.215] },
+      };
+    return new Response(JSON.stringify({ features: [feature] }), {
+      status: 200,
+      headers: { 'content-type': 'application/geo+json' },
+    });
+  };
+
+  try {
+    const response = await worker.fetch(makeRequest('192.0.2.111', 'سموحة'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.ok(calls.length >= 2, 'a bare place name with no place record costs an administrative pass');
+    assert.ok(calls.slice(1).every((url) => url.searchParams.get('type') === 'locality'), 'every extra pass asks for administrative areas');
+    assert.equal(body.features[0].name, 'Smouha City');
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

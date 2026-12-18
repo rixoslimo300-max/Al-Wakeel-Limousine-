@@ -3,6 +3,8 @@ import {
   getEgyptianPlaceSearchVariants,
   normalizeSearchText,
   rankPlaceCandidates,
+  isSinglePlaceNameQuery,
+  placeTypePriority,
   sanitizePhotonFeatures,
 } from './core.js';
 
@@ -216,7 +218,7 @@ export class SearchCoordinator {
       hasCityContext: Boolean(normalizedCity),
     }));
 
-    const fetchVariant = async (variant) => {
+    const fetchVariant = async (variant, options = {}) => {
       let providerCalls = 0;
       providerMetrics.variantsAttempted += 1;
       if (this.env.GEOAPIFY_API_KEY) {
@@ -227,6 +229,9 @@ export class SearchCoordinator {
         geoUrl.searchParams.set('limit', '12');
         geoUrl.searchParams.set('lang', lang === 'en' ? 'en' : 'ar');
         geoUrl.searchParams.set('apiKey', this.env.GEOAPIFY_API_KEY);
+        // Geoapify documents type=locality as the administrative pass: postcodes,
+        // districts, cities, counties and states.
+        if (options.type) geoUrl.searchParams.set('type', options.type);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 3500);
         try {
@@ -334,6 +339,26 @@ export class SearchCoordinator {
           status: 503,
           body: { error: 'place_provider_unavailable' },
         };
+      }
+
+      // A bare place name such as سموحة or سيدي جابر often comes back as nothing
+      // but businesses and venues. Ask the provider for its administrative pass
+      // when no place or district record was returned at all, so the ranker has
+      // something real to prefer. Costs one extra call, only in that case.
+      if (isSinglePlaceNameQuery(query, city) && this.env.GEOAPIFY_API_KEY) {
+        const hasPlaceRecord = [...merged.values()].some((feature) => placeTypePriority(feature.category) === 0);
+        if (!hasPlaceRecord) {
+          // One extra request, not one per variant: the canonical variant is the one
+          // that carried the customer's own spelling into the provider.
+          const localityResults = [await fetchVariant(variants[0] || searchText, { type: 'locality' })];
+          providerCalls += localityResults.reduce((sum, result) => sum + (result.providerCalls || 1), 0);
+          for (const result of localityResults) {
+            if (result.failed) failedCalls += result.providerCalls || 1;
+            for (const feature of result.features) {
+              if (!merged.has(feature.id)) merged.set(feature.id, feature);
+            }
+          }
+        }
       }
 
       const features = rankPlaceCandidates([...merged.values()], searchText).slice(0,8);

@@ -298,6 +298,15 @@ export function placeTypePriority(category) {
   return 2;
 }
 
+// The provider's administrative pass is only worth an extra request for a single
+// place name: two words are usually a venue or a street, and the cost would be
+// paid on almost every search.
+export function isSinglePlaceNameQuery(query, city = '') {
+  const cityTokens = new Set(normalizeForTypoSearch(city || '').split(' ').filter(Boolean));
+  const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean).filter((token) => !cityTokens.has(token));
+  return tokens.length === 1 && !VENUE_WORDS.some((word) => normalizeForTypoSearch(word) === tokens[0]);
+}
+
 export function isBarePlaceQuery(query) {
   const tokens = normalizeForTypoSearch(query || '').split(' ').filter(Boolean);
   if (!tokens.length || tokens.length > 3) return false;
