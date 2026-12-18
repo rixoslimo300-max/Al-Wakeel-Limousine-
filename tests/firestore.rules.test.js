@@ -165,6 +165,17 @@ describe("Firestore booking rules", () => {
     await assertSucceeds(setDoc(doc(ownerDb(), "fcmTokens/owner-device-token"), tokenPayload));
     await assertFails(setDoc(doc(otherDb(), "fcmTokens/forged-owner-token"), tokenPayload));
 
+    // An existing device token can only be rewritten by the account that owns it.
+    // Another account cannot take it over by presenting its own uid in the payload.
+    await assertFails(updateDoc(doc(otherDb(), "fcmTokens/owner-device-token"), {
+      ...tokenPayload,
+      uid: OTHER_UID,
+    }));
+    await assertSucceeds(updateDoc(doc(ownerDb(), "fcmTokens/owner-device-token"), {
+      ...tokenPayload,
+      updatedAt: "2026-12-18T19:00:00.000Z",
+    }));
+
     const queuePayload = {
       targetUid: OWNER_UID,
       bookingId: "push-booking-owner",
