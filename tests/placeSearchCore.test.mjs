@@ -381,3 +381,14 @@ test('an exactly named venue beats a closer venue with a different name', () => 
   ], 'مول العرب');
   assert.equal(ranked[0].id, 'mall');
 });
+
+// A mall's car park carries the mall's name, so it used to answer for the mall.
+test('the venue outranks its own car park, unless parking is what was asked for', () => {
+  const candidates = [
+    { id: 'parking', name: 'ساحة انتظار مول العرب', category: 'parking.cars', city: 'السادس من أكتوبر', state: 'الجيزة', latitude: 29.9724, longitude: 30.9436 },
+    { id: 'mall', name: 'مول العرب', category: 'commercial.shopping_mall', city: 'أكتوبر هيلز', state: 'الجيزة', latitude: 29.9719, longitude: 30.9419 },
+  ];
+  assert.equal(rankPlaceCandidates(candidates, 'مول العرب 6 اكتوبر')[0].id, 'mall');
+  // Asking for the parking keeps it in the answer instead of being pushed down.
+  assert.ok(rankPlaceCandidates(candidates, 'موقف مول العرب').slice(0, 2).some((f) => f.id === 'parking'));
+});

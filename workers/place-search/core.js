@@ -362,6 +362,8 @@ export function rankPlaceCandidates(features, query) {
   const normalizedQueries = (queries.length ? queries : ['']).map((value) => normalizeForTypoSearch(value));
   const tokenSets = normalizedQueries.map((value) => [...new Set(value.split(' ').filter((token) => token.length > 1))]);
   const barePlaceQuery = queries.some((value) => isBarePlaceQuery(value));
+  const queryMentionsParking = normalizedQueries
+    .some((value) => ['parking', 'موقف', 'مواقف', 'باركينج', 'انتظار'].some((word) => value.includes(word)));
   const thresholds = tokenSets.map((tokens) => (tokens.length ? Math.min(.5, 1 / tokens.length) : 0));
   const anyQueryHasTokens = tokenSets.some((tokens) => tokens.length > 0);
 
@@ -398,10 +400,15 @@ export function rankPlaceCandidates(features, query) {
 
     const typePriority = placeTypePriority(feature.category);
     const typeBonus = barePlaceQuery ? (typePriority === 0 ? 6 : typePriority === 1 ? 2 : 0) : 0;
+    // The car park of a mall shares the mall's name and sits closer to the main
+    // road, so it answered "مول العرب" before the mall did. It is a part of the
+    // venue, not the venue, unless the customer asked for parking.
+    const parkingPenalty = !queryMentionsParking
+      && normalizeForTypoSearch(String(feature.category || '')).includes('parking') ? 2 : 0;
     return {
       feature,
       index,
-      score: bestScore + typeBonus,
+      score: bestScore + typeBonus - parkingPenalty,
       placeTypePriority: typePriority,
       coverage: bestCoverage,
       cityPriority: getCandidateCityPriority(feature),
