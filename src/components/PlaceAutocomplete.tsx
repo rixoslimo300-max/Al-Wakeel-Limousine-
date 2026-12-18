@@ -9,6 +9,7 @@ import {
 } from '../lib/placeSearch';
 import {
   listAreasForCity,
+  normalizeDirectoryText,
   searchPlaceDirectory,
   type DirectoryPlace,
 } from '../lib/placeDirectory';
@@ -128,11 +129,31 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     return streetValue || cityValue;
   };
 
-  const emit = (city: string, district: string, street: string, exact: PlaceSearchFeature | null) => {
+  /**
+   * Write the composed text, and only ever confirm a city that was actually
+   * chosen or typed in full. A partial «الإسكندر» must not become a confirmed
+   * city, because that is what puts the green resolved line on screen and lets
+   * the route look priced.
+   */
+  const emit = (
+    city: string,
+    district: string,
+    street: string,
+    exact: PlaceSearchFeature | null,
+    confirmedCity?: string
+  ) => {
     const next = compose(city, district, street, exact);
     lastComposed.current = next;
     onChange(next);
-    onCityChange?.(city);
+    onCityChange?.(confirmedCity ?? city);
+  };
+
+  /** A typed city counts as chosen only when it names a listed city in full. */
+  const exactCityName = (text: string): string => {
+    const clean = normalizeDirectoryText(text);
+    if (!clean) return '';
+    const match = searchPlaceDirectory(text, { limit: 1 }).find((place) => place.kind === 'city');
+    return match && normalizeDirectoryText(match.name) === clean ? match.name : '';
   };
 
   /** Split an externally set value back into the three fields. */
@@ -329,10 +350,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             setCityText(next);
             setCityQuery(next);
             setOpenField('city');
-                    const match = searchPlaceDirectory(next, { limit: 1 }).find((place) => place.kind === 'city');
-            const nextDistrict = match && match.name === districtText ? districtText : '';
-            if (!match) setDistrictText(nextDistrict);
-            emit(next, nextDistrict, streetText, null);
+                    const confirmed = exactCityName(next);
+            const nextDistrict = confirmed && confirmed === districtText ? districtText : '';
+            if (!confirmed) setDistrictText(nextDistrict);
+            emit(next, nextDistrict, streetText, null, confirmed);
           }}
           className={fieldClass(!cityText.trim())}
         />
@@ -381,7 +402,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           <SuggestionList
             id={`${id}-district-suggestions`}
             rows={[]}
-            empty={`مفيش منطقة بالاسم ده في ${cityText}. اكتبها كما هي، أو غيّر المدينة من الحقل الأول.`}
+            empty={`الاسم ده مش في قايمة مناطق ${cityText}. اكتبه كما هو، أو غيّر المدينة من الحقل الأول.`}
           />
         )}
       </div>
@@ -417,7 +438,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             setStreetQuery(next);
             setOpenField('street');
                     setAirportBlocked(excludeAirports && isAirportLocation(next));
-            emit(cityText, districtText, next, null);
+            emit(cityText, districtText, next, null, exactCityName(cityText));
           }}
           className={`${className} ${className.includes('min-h-') ? '' : 'min-h-[44px]'}`}
         />

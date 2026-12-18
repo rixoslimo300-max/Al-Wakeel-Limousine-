@@ -28,6 +28,7 @@
     "test:bundle-budget": "node scripts/verify-bundle-budget.mjs",
     "test:gazetteer": "node --test tests/egyptGazetteerBuilder.test.mjs",
     "test:place-directory": "tsx --test tests/placeDirectory.test.ts",
+    "test:booking-route-parity": "tsx --test tests/bookingRouteParity.test.ts",
     "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs"
   },
   "dependencies": {
