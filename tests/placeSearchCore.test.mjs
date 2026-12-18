@@ -11,6 +11,7 @@ import {
   typoAwareTokenScore,
   rankPlaceCandidates,
   isBarePlaceQuery,
+  placeTypePriority,
 } from '../workers/place-search/core.js';
 
 test('normalizes Arabic variants and repeated whitespace consistently', () => {
@@ -262,4 +263,16 @@ test('a place type is only preferred for bare place names', () => {
   assert.equal(isBarePlaceQuery('شاطئ المندرة'), false);
   assert.equal(isBarePlaceQuery('فندق فور سيزونز'), false);
   assert.equal(isBarePlaceQuery('مطار برج العرب'), false);
+});
+
+test('Geoapify place categories outrank a venue for a bare place name', () => {
+  const ranked = rankPlaceCandidates([
+    placeFeature('pitch', 'field hockey smouha', 'sport.pitch'),
+    placeFeature('place', 'Smouha', 'populated_place'),
+  ], 'سموحة الإسكندرية');
+
+  assert.equal(ranked[0].id, 'place');
+  assert.equal(placeTypePriority('populated_place'), 0);
+  assert.equal(placeTypePriority('sport.pitch'), 2);
+  assert.equal(placeTypePriority('place.neighbourhood'), 0);
 });

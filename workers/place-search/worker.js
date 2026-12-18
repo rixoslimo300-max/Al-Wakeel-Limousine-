@@ -8,7 +8,7 @@ import {
   sanitizePhotonFeatures,
 } from './core.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v2';
+const PLACE_CACHE_VERSION = 'place-ranking-v3';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;

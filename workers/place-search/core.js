@@ -287,11 +287,13 @@ const VENUE_WORDS = ['شاطئ','شاطى','مطار','فندق','محطه','م�
 // A locality, district, suburb or city record outranks a named business or a
 // sports venue when the customer typed nothing but a place name.
 export function placeTypePriority(category) {
-  const value = normalizeForTypoSearch(category || '');
+  // Geoapify writes categories as populated_place, sport.pitch, amenity.pitch, so
+  // both separators have to become spaces before the tokens mean anything.
+  const value = normalizeForTypoSearch(String(category || '').replace(/[_.]/g, ' '));
   if (!value) return 2;
   const tokens = value.split(' ').filter(Boolean);
   const isPlace = tokens.includes('place') && !tokens.includes('house');
-  const adminWords = ['city','town','village','hamlet','municipality','county','state','region','district','suburb','neighbourhood','neighborhood','locality','borough','quarter','province'];
+  const adminWords = ['city','town','village','hamlet','municipality','county','state','region','district','suburb','neighbourhood','neighborhood','locality','borough','quarter','province','populated','administrative'];
   if (isPlace || tokens.some((token) => adminWords.includes(token))) return 0;
   const streetWords = ['street','road','avenue','residential','pedestrian','footway','path','square','highway','motorway','trunk','primary','secondary','tertiary','house'];
   if (tokens.some((token) => streetWords.includes(token))) return 1;
