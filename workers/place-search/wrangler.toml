@@ -1,7 +1,7 @@
 # Production Worker for the shared place-search endpoint used by the site's
 # /api/places/search Pages Function.
 #
-# Deploy (after the account credential exists):
+# Deploy:
 #   npx wrangler@4 deploy --config workers/place-search/wrangler.toml --keep-vars
 #
 # --keep-vars is not optional: GEOAPIFY_API_KEY and GOOGLE_MAPS_API_KEY are set
@@ -25,7 +25,11 @@ enabled = true
 name = "SEARCH_COORDINATOR"
 class_name = "SearchCoordinator"
 
-# No [[migrations]] block on purpose. The production Worker was last deployed with
-# Cloudflare's declarative Durable Object exports flow, and the API refuses to go
-# back to migrations (error 100403): the class is exported from worker.js and the
-# binding above is enough. The isolated preview keeps its own migrations block.
+# The production Worker was created with Cloudflare's declarative Durable Object
+# exports flow, and the API refuses a deploy that does not declare the class
+# there (provisioned_class_missing_from_config, and error 100403 for the older
+# migrations flow). This block is the declaration, not a preference: removing it
+# stops the deploy rather than changing storage. The namespace is sqlite.
+[exports.SearchCoordinator]
+type = "durable-object"
+storage = "sqlite"
