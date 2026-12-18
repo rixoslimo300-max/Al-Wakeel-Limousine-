@@ -23,7 +23,9 @@ function json(data, status = 200, headers = {}) {
 }
 
 function isAllowedOrigin(origin) {
-  if (!origin) return true;
+  // A browser always sends Origin on a cross-origin POST. A request without one is
+  // a script, so the application's own origin is now mandatory.
+  if (!origin) return false;
   if (origin === 'https://al-wakeel-limousine.pages.dev') return true;
   if (origin === 'https://ai-development.al-wakeel-limousine.pages.dev') return true;
   if (origin === 'http://localhost:3000') return true;

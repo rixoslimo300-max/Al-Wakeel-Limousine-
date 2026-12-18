@@ -78,9 +78,11 @@ test('uses the internal Service Binding when it is configured', async () => {
 test('keeps the HTTP fallback for environments not yet bound', async () => {
   const originalFetch = globalThis.fetch;
   let upstreamBody;
+  let upstreamOrigin;
   globalThis.fetch = async (url, init) => {
     assert.equal(url, 'https://places.test/search');
     upstreamBody = JSON.parse(init.body);
+    upstreamOrigin = init.headers.origin;
     return new Response(JSON.stringify({
       features: [{
         id: 'N:123',
@@ -106,6 +108,8 @@ test('keeps the HTTP fallback for environments not yet bound', async () => {
     const payload = await response.json();
     assert.equal(response.status, 200);
     assert.deepEqual(upstreamBody, { query: 'سموحة', city: 'الإسكندرية', lang: 'ar' });
+    // The Worker now requires the application's own Origin, so the proxy states it.
+    assert.equal(upstreamOrigin, 'https://al-wakeel-limousine.pages.dev');
     assert.equal(payload.features[0].name, 'سموحة');
     assert.equal(payload.interpretation, 'geospatial_autocomplete');
     assert.equal(payload.aiEnhanced, false);
