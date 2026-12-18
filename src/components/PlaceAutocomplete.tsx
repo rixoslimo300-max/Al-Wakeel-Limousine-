@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PricingRule } from '../types';
 import { isAirportLocation } from '../lib/bookingEngine';
 import {
@@ -7,6 +7,14 @@ import {
   PlaceSearchFeature,
   searchPlaces,
 } from '../lib/placeSearch';
+import {
+  findDirectoryPlaceById,
+  formatDirectoryPlaceLabel,
+  listAreasForCity,
+  listCitiesByGovernorate,
+  searchPlaceDirectory,
+  type DirectoryPlace,
+} from '../lib/placeDirectory';
 
 export interface PlaceAutocompleteProps {
   id: string;
@@ -53,8 +61,19 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [airportBlocked, setAirportBlocked] = useState(false);
   const [clarificationQuestion, setClarificationQuestion] = useState('');
   const [errorMessage, setErrorMessage] = useState('تعذر البحث الآن. يمكنك اعتماد النص الذي كتبته يدويًا.');
+  const [pickedCity, setPickedCity] = useState('');
+  const [pickedAreaId, setPickedAreaId] = useState('');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
+
+  const cityGroups = useMemo(() => listCitiesByGovernorate(), []);
+  const cityAreas = useMemo(() => listAreasForCity(pickedCity), [pickedCity]);
+  // Local, offline matches. They answer first, so a known district never waits
+  // for a provider round trip and never spends a map request.
+  const directoryMatches = useMemo(
+    () => searchPlaceDirectory(query, { city: searchContextCity || resolvedCity, limit: 6 }),
+    [query, searchContextCity, resolvedCity]
+  );
 
   useEffect(() => {
     if (value !== lastInputValue.current) {
@@ -64,12 +83,24 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       setActiveIndex(0);
       setSearchMode('standard');
       setStatus('idle');
+      // The text no longer matches what the picker last wrote, so the picker
+      // must not keep claiming a city or an area it did not choose.
+      setPickedCity('');
+      setPickedAreaId('');
     }
   }, [value]);
 
   useEffect(() => {
     const cleanQuery = query.trim();
     if (cleanQuery.length < 2) {
+      setFeatures([]);
+      setStatus('idle');
+      return;
+    }
+    // A directory hit is the answer. The provider search is the fallback for
+    // everything the directory does not know: exact addresses, landmarks and
+    // venues.
+    if (directoryMatches.length > 0) {
       setFeatures([]);
       setStatus('idle');
       return;
@@ -111,7 +142,49 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [query, excludeAirports, searchContextCity]);
+  }, [query, excludeAirports, searchContextCity, directoryMatches]);
+
+  const resetSuggestions = () => {
+    setQuery('');
+    setFeatures([]);
+    setClarificationQuestion('');
+    setActiveIndex(0);
+    setStatus('idle');
+    setSearchMode('standard');
+  };
+
+  /**
+   * Apply a directory choice. It sets the text and the city only: a directory
+   * entry carries no coordinates, so an area can never become a pickup point.
+   */
+  const applyDirectoryChoice = (place: DirectoryPlace) => {
+    const label = formatDirectoryPlaceLabel(place);
+    lastInputValue.current = label;
+    setPickedCity(place.city);
+    setPickedAreaId(place.kind === 'area' ? place.id : '');
+    setManualConfirmed(false);
+    onChange(label);
+    onCityChange?.(place.city);
+    resetSuggestions();
+  };
+
+  const handleCityPick = (city: string) => {
+    setPickedCity(city);
+    setPickedAreaId('');
+    if (!city) return;
+    lastInputValue.current = city;
+    setManualConfirmed(false);
+    onChange(city);
+    onCityChange?.(city);
+    resetSuggestions();
+  };
+
+  const handleAreaPick = (areaId: string) => {
+    setPickedAreaId(areaId);
+    const place = areaId ? findDirectoryPlaceById(areaId) : undefined;
+    if (!place) return;
+    applyDirectoryChoice(place);
+  };
 
   const chooseFeature = (feature: PlaceSearchFeature) => {
     const label = formatPlaceSelectionLabel(feature, pricingRules);
@@ -123,12 +196,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     // coordinates and no quote is calculated from a centroid.
     if (feature.precision !== 'approximate') onPlaceSelected?.(feature);
     setManualConfirmed(false);
-    setQuery('');
-    setFeatures([]);
-    setClarificationQuestion('');
-    setActiveIndex(0);
-    setStatus('idle');
-    setSearchMode('standard');
+    resetSuggestions();
   };
 
   const confirmManualValue = () => {
@@ -139,17 +207,15 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       return;
     }
     lastInputValue.current = manualValue;
+    setPickedCity('');
+    setPickedAreaId('');
     onChange(manualValue);
     onCityChange?.('');
     setManualConfirmed(true);
-    setQuery('');
-    setFeatures([]);
-    setActiveIndex(0);
-    setStatus('idle');
-    setSearchMode('standard');
+    resetSuggestions();
   };
 
-  const showPanel = query.trim().length >= 3 && status !== 'idle';
+  const showPanel = query.trim().length >= 2 && (directoryMatches.length > 0 || status !== 'idle');
   const chooseActiveFeature = () => {
     const active = features[activeIndex];
     if (active) chooseFeature(active);
@@ -174,10 +240,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         onKeyDown={(event) => {
           if (event.key === 'Escape' && showPanel) {
             event.preventDefault();
-            setQuery('');
-            setFeatures([]);
-            setStatus('idle');
-            setSearchMode('standard');
+            resetSuggestions();
             return;
           }
           if (showPanel && status === 'ready' && features.length > 0) {
@@ -208,6 +271,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           }
           setAirportBlocked(false);
           lastInputValue.current = nextValue;
+          setPickedCity('');
+          setPickedAreaId('');
           onChange(nextValue);
           onCityChange?.('');
           setManualConfirmed(false);
@@ -217,6 +282,40 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         }}
         className={className}
       />
+
+      {/* Dependent city -> area picker. Native selects keep it usable on a
+          phone and let a customer pick a place without typing at all. */}
+      <div className="aw-place-directory mt-1.5 flex flex-wrap items-center gap-1.5">
+        <select
+          id={`${id}-city`}
+          aria-label="المدينة"
+          value={pickedCity}
+          onChange={(event) => handleCityPick(event.target.value)}
+          className="aw-place-directory-city min-h-[36px] max-w-[48%] flex-1 rounded-lg border border-[#C9A96B]/25 bg-[#101010] px-2 py-1 text-xs text-[#F6F5F1] focus:border-[#C9A96B] focus:outline-none"
+        >
+          <option value="">المدينة</option>
+          {cityGroups.map((group) => (
+            <optgroup key={group.governorate} label={group.governorate}>
+              {group.cities.map((city) => (
+                <option key={`${group.governorate}:${city}`} value={city}>{city}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <select
+          id={`${id}-area`}
+          aria-label="المنطقة"
+          value={pickedAreaId}
+          disabled={!pickedCity || cityAreas.length === 0}
+          onChange={(event) => handleAreaPick(event.target.value)}
+          className="aw-place-directory-area min-h-[36px] max-w-[48%] flex-1 rounded-lg border border-[#C9A96B]/25 bg-[#101010] px-2 py-1 text-xs text-[#F6F5F1] focus:border-[#C9A96B] focus:outline-none disabled:opacity-50"
+        >
+          <option value="">{pickedCity ? 'المنطقة' : 'المنطقة (اختر المدينة أولًا)'}</option>
+          {cityAreas.map((area) => (
+            <option key={area.id} value={area.id}>{area.name}</option>
+          ))}
+        </select>
+      </div>
 
       {airportBlocked && (
         <p className="mt-1 text-xs text-red-300" role="alert">
@@ -241,6 +340,31 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           aria-label="اقتراحات العناوين"
           className="aw-place-suggestion-panel absolute z-50 top-full mt-1.5 w-full max-h-52 overflow-y-auto rounded-xl border border-[#C9A96B]/35 bg-[#171717] shadow-2xl shadow-black/40"
         >
+          {directoryMatches.length > 0 && (
+            <p className="px-3 pt-2 text-[10px] font-semibold text-[#B9A47D]" role="status">
+              من قائمة المدن والمناطق
+            </p>
+          )}
+          {directoryMatches.map((place) => (
+            <button
+              key={place.id}
+              type="button"
+              role="option"
+              aria-selected={false}
+              aria-label={`${formatDirectoryPlaceLabel(place)}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => applyDirectoryChoice(place)}
+              className="aw-place-suggestion-option aw-place-suggestion-directory block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+            >
+              <span className="block text-sm font-semibold text-white">{place.name}</span>
+              <span className="mt-1 block text-[11px] font-medium text-[#D7BD8A]">
+                {place.kind === 'city' && place.governorate !== place.city
+                  ? `${place.city}، ${place.governorate}`
+                  : place.city}
+              </span>
+            </button>
+          ))}
+
           {status === 'loading' && (
             <p className="px-3 py-3 text-xs text-[#B7B7B7]" role="status">
               جاري مطابقة العنوان والأسماء الشائعة...
@@ -308,7 +432,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             </button>
           )}
 
-          {attribution && (
+          {attribution && directoryMatches.length === 0 && (
             <p className="px-3 pb-2 text-[10px] text-[#B7B7B7]/70">{attribution}</p>
           )}
         </div>

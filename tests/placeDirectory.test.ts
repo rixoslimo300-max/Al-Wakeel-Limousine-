@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DIRECTORY_PLACES,
+  GOVERNORATES,
+  PLACE_DIRECTORY_VERSION,
+  findDirectoryPlaceById,
+  formatDirectoryPlaceLabel,
+  listAreasForCity,
+  listCitiesByGovernorate,
+  normalizeDirectoryText,
+  searchPlaceDirectory,
+} from '../src/lib/placeDirectory';
+
+test('the directory is versioned and covers the 27 governorates', () => {
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-19');
+  assert.equal(GOVERNORATES.length, 27);
+  assert.equal(new Set(GOVERNORATES).size, 27);
+});
+
+test('every entry has a stable unique id, a real governorate and a real city', () => {
+  const ids = new Set<string>();
+  const cityKeys = new Set(
+    DIRECTORY_PLACES.filter((place) => place.kind === 'city')
+      .map((place) => `${normalizeDirectoryText(place.governorate)}|${normalizeDirectoryText(place.name)}`)
+  );
+  for (const place of DIRECTORY_PLACES) {
+    assert.ok(place.id.length > 0, 'empty id');
+    assert.ok(!ids.has(place.id), `duplicate id ${place.id}`);
+    ids.add(place.id);
+    assert.ok(place.name.trim().length > 0, `empty name for ${place.id}`);
+    assert.ok(GOVERNORATES.includes(place.governorate), `unknown governorate for ${place.id}`);
+    if (place.kind === 'city') {
+      assert.equal(place.city, place.name, `a city entry must be its own city: ${place.id}`);
+    } else {
+      const cityKey = `${normalizeDirectoryText(place.governorate)}|${normalizeDirectoryText(place.city)}`;
+      assert.ok(cityKeys.has(cityKey), `area without a city entry: ${place.id}`);
+    }
+  }
+});
+
+test('the directory never carries coordinates or prices', () => {
+  for (const place of DIRECTORY_PLACES) {
+    for (const forbidden of ['latitude', 'longitude', 'lat', 'lon', 'price', 'tariff']) {
+      assert.ok(!(forbidden in place), `${forbidden} must not be stored on ${place.id}`);
+    }
+  }
+});
+
+test('typing a district in either spelling finds it', () => {
+  const first = searchPlaceDirectory('سموحه')[0];
+  assert.equal(first?.name, 'سموحة');
+  assert.equal(first?.city, 'الإسكندرية');
+  assert.equal(searchPlaceDirectory('سموحة')[0]?.id, first?.id);
+  assert.equal(searchPlaceDirectory('Smouha')[0]?.name, 'سموحة');
+  assert.equal(searchPlaceDirectory('  سموحة  ')[0]?.name, 'سموحة');
+});
+
+test('Arabic-Indic and Latin digits both reach 6 October', () => {
+  assert.equal(searchPlaceDirectory('6 اكتوبر')[0]?.name, '٦ أكتوبر');
+  assert.equal(searchPlaceDirectory('٦ أكتوبر')[0]?.name, '٦ أكتوبر');
+  assert.equal(searchPlaceDirectory('6th of October')[0]?.name, '٦ أكتوبر');
+});
+
+test('a city outranks its areas and stays priced-endpoint spelling', () => {
+  const results = searchPlaceDirectory('الإسكندرية');
+  assert.equal(results[0]?.name, 'الإسكندرية');
+  assert.equal(results[0]?.kind, 'city');
+  assert.equal(formatDirectoryPlaceLabel(results[0]!), 'الإسكندرية');
+});
+
+test('areas are labelled with their city so two places with one name stay apart', () => {
+  const beitElWatan = searchPlaceDirectory('بيت الوطن', { limit: 10 });
+  const cities = new Set(beitElWatan.map((place) => place.city));
+  assert.ok(cities.has('٦ أكتوبر'), 'بيت الوطن in 6 October is missing');
+  assert.ok(cities.has('القاهرة الجديدة'), 'بيت الوطن in New Cairo is missing');
+  for (const place of beitElWatan) {
+    assert.equal(formatDirectoryPlaceLabel(place), `${place.name}، ${place.city}`);
+  }
+  const scoped = searchPlaceDirectory('بيت الوطن', { city: 'القاهرة الجديدة', strictCity: true, limit: 10 });
+  assert.ok(scoped.length > 0);
+  assert.ok(scoped.every((place) => place.city === 'القاهرة الجديدة'));
+});
+
+test('the known city context ranks its own areas first', () => {
+  const results = searchPlaceDirectory('الحي', { city: '٦ أكتوبر', limit: 6 });
+  assert.equal(results[0]?.city, '٦ أكتوبر');
+});
+
+test('the picker can list cities by governorate and areas by city', () => {
+  const groups = listCitiesByGovernorate();
+  assert.equal(groups.length, 27);
+  assert.ok(groups.every((group) => group.cities.length > 0));
+  const alexandria = listAreasForCity('الإسكندرية');
+  assert.ok(alexandria.length > 40);
+  assert.ok(alexandria.some((place) => place.name === 'سموحة'));
+  assert.equal(listAreasForCity('').length, 0);
+  assert.equal(listAreasForCity('مدينة غير موجودة').length, 0);
+});
+
+test('every id resolves back to its entry', () => {
+  for (const place of DIRECTORY_PLACES) {
+    assert.equal(findDirectoryPlaceById(place.id)?.id, place.id);
+  }
+  assert.equal(findDirectoryPlaceById('eg:لا:يوجد:شيء'), undefined);
+});
+
+test('short queries return nothing instead of the whole list', () => {
+  assert.deepEqual(searchPlaceDirectory(''), []);
+  assert.deepEqual(searchPlaceDirectory('س'), []);
+  assert.deepEqual(searchPlaceDirectory('   '), []);
+});
