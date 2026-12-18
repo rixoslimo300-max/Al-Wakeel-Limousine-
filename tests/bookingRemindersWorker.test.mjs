@@ -35,7 +35,7 @@ test('booking rate limiter keys unauthenticated traffic by Cloudflare client IP 
 });
 
 test('booking rate limiter returns readable 429 responses with CORS and retry guidance', async () => {
-  const origin = 'https://wakeel-limousine.pages.dev';
+  const origin = 'https://al-wakeel-limousine.pages.dev';
   const request = new Request('https://worker.example/api/bookings', {
     headers: { 'CF-Connecting-IP': '203.0.113.11', Origin: origin },
   });
@@ -392,9 +392,15 @@ test('booking API rejects absent, null, and untrusted browser origins before rat
 });
 
 test('booking API explicitly trusts the current production Pages origin and rejects unrelated origins', () => {
-  assert.equal(bookingOriginAllowed('https://wakeel-limousine.pages.dev'), true);
+  assert.equal(bookingOriginAllowed('https://al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://preview.al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
+});
+
+test('booking API rejects the retired alternate production origin', () => {
+  // wakeel-limousine.pages.dev is not this app's host and does not resolve.
+  // The place-search worker already treats it as retired; the booking API must too.
+  assert.equal(bookingOriginAllowed('https://wakeel-limousine.pages.dev'), false);
 });
 
 test('booking API preflight is checked against explicit trusted origins', async () => {
