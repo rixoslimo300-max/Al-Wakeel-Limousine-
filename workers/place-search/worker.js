@@ -12,7 +12,7 @@ import {
 } from './core.js';
 import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v6';
+const PLACE_CACHE_VERSION = 'place-ranking-v7';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -222,10 +222,11 @@ export class SearchCoordinator {
     // them from the checked gazetteer is both correct and instant. Only a bare
     // place name qualifies: a house number or an extra word means the customer
     // is describing an address, and that still goes to the providers.
+    // Exact matching is the gate here, so a landmark name such as محطة مصر or
+    // مكتبة الإسكندرية still resolves even though the venue-word rule keeps it
+    // away from the administrative pass.
     const gazetteerQuery = typeof originalQuery === 'string' && originalQuery.trim() ? originalQuery : searchText;
-    const gazetteerFeatures = isPlaceNameQuery(query, city) || isPlaceNameQuery(gazetteerQuery, city)
-      ? findGazetteerMatches(gazetteerQuery, city, GAZETTEER).map(gazetteerEntryToFeature)
-      : [];
+    const gazetteerFeatures = findGazetteerMatches(gazetteerQuery, city, GAZETTEER).map(gazetteerEntryToFeature);
     if (gazetteerFeatures.length) {
       const expiresAt = now + POSITIVE_TTL_SECONDS * 1000;
       const expiryKey = expiryIndexKey('place-expiry:', expiresAt, cacheKey);

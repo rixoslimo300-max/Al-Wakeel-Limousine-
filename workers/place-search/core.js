@@ -548,8 +548,21 @@ const GAZETTEER_CITY_KEYS = {
   'العلمين': 'alamein', 'alamein': 'alamein', 'el alamein': 'alamein',
   'مطروح': 'matruh', 'marsa matruh': 'matruh', 'مرسى مطروح': 'matruh',
 };
+// City comparison must not run through the transliteration table, which turns
+// "alamein" into Arabic letters and would never meet the stored Arabic city.
+const normalizeCityText = (value) => String(value ?? '')
+  .normalize('NFKC')
+  .replace(/[\u064B-\u065F\u0670]/g, '')
+  .replace(/\u0640/g, '')
+  .toLowerCase()
+  .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+  .replace(/\u0649/g, '\u064A')
+  .replace(/\u0629/g, '\u0647')
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
 const gazetteerCityKey = (value) => {
-  const normalized = normalizeForTypoSearch(value || '');
+  const normalized = normalizeCityText(value);
   return GAZETTEER_CITY_KEYS[normalized] ?? normalized;
 };
 
@@ -564,7 +577,7 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
   if (!Array.isArray(gazetteer) || !gazetteer.length) return [];
   const normalized = normalizeForTypoSearch(query || '');
   if (!normalized) return [];
-  let cityHint = normalizeForTypoSearch(city || '');
+  let cityHint = String(city || '').trim();
 
   const matchAll = (candidate) => gazetteer.filter((entry) => {
     const names = [entry.name, entry.nameEn, ...(Array.isArray(entry.aliases) ? entry.aliases : [])]
@@ -590,7 +603,7 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
     if (normalizedSuffix && normalized.endsWith(' ' + normalizedSuffix)) {
       stripped = normalized.slice(0, -(normalizedSuffix.length + 1)).trim();
       // The city the customer wrote inside the query is a real constraint too.
-      if (!cityHint) cityHint = normalizedSuffix;
+      if (!cityHint) cityHint = suffix;
       break;
     }
   }

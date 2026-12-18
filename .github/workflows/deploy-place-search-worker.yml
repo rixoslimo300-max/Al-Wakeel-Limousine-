@@ -71,7 +71,9 @@ jobs:
             --header 'content-type: application/json' \
             --data '{"query":"سموحة","city":"الإسكندرية","lang":"ar"}' \
             -o /tmp/search.json
-          jq -e '(.features | type == "array") and (.features | length > 0) and (.attribution | contains("Geoapify"))' /tmp/search.json
+          # The gazetteer answers a known district without a provider call, so the
+          # attribution is OpenStreetMap either way; the provider name is not guaranteed.
+          jq -e '(.features | type == "array") and (.features | length > 0) and (.features[0].name | length > 0) and (.attribution | contains("OpenStreetMap"))' /tmp/search.json
           # A request with no Origin must now be refused.
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
             --request POST "$base/places/search" \
