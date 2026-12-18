@@ -65,19 +65,24 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [pickedAreaId, setPickedAreaId] = useState('');
   const requestSequence = useRef(0);
   const lastInputValue = useRef(value);
+  // The text the picker last wrote. Typing after it is the optional street or
+  // landmark, so the city and area must survive that edit.
+  const appliedDirectoryLabel = useRef('');
 
   const cityGroups = useMemo(() => listCitiesByGovernorate(), []);
   const cityAreas = useMemo(() => listAreasForCity(pickedCity), [pickedCity]);
   // Local, offline matches. They answer first, so a known district never waits
   // for a provider round trip and never spends a map request.
   const directoryMatches = useMemo(
-    () => searchPlaceDirectory(query, { city: searchContextCity || resolvedCity, limit: 6 }),
+    () => searchPlaceDirectory(query, { city: resolvedCity || searchContextCity, limit: 6 }),
     [query, searchContextCity, resolvedCity]
   );
 
   useEffect(() => {
     if (value !== lastInputValue.current) {
       lastInputValue.current = value;
+      const keepsDirectoryPick = Boolean(appliedDirectoryLabel.current) && value.startsWith(appliedDirectoryLabel.current);
+      if (!keepsDirectoryPick) appliedDirectoryLabel.current = '';
       setQuery('');
       setFeatures([]);
       setActiveIndex(0);
@@ -85,8 +90,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       setStatus('idle');
       // The text no longer matches what the picker last wrote, so the picker
       // must not keep claiming a city or an area it did not choose.
-      setPickedCity('');
-      setPickedAreaId('');
+      if (!keepsDirectoryPick) {
+        setPickedCity('');
+        setPickedAreaId('');
+      }
     }
   }, [value]);
 
@@ -160,6 +167,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const applyDirectoryChoice = (place: DirectoryPlace) => {
     const label = formatDirectoryPlaceLabel(place);
     lastInputValue.current = label;
+    appliedDirectoryLabel.current = label;
     setPickedCity(place.city);
     setPickedAreaId(place.kind === 'area' ? place.id : '');
     setManualConfirmed(false);
@@ -173,6 +181,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setPickedAreaId('');
     if (!city) return;
     lastInputValue.current = city;
+    appliedDirectoryLabel.current = city;
     setManualConfirmed(false);
     onChange(city);
     onCityChange?.(city);
@@ -207,6 +216,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       return;
     }
     lastInputValue.current = manualValue;
+    appliedDirectoryLabel.current = '';
     setPickedCity('');
     setPickedAreaId('');
     onChange(manualValue);
@@ -271,10 +281,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           }
           setAirportBlocked(false);
           lastInputValue.current = nextValue;
-          setPickedCity('');
-          setPickedAreaId('');
+          // Adding a street or a landmark after a directory pick keeps that
+          // pick; any other edit drops it and the field is a free address again.
+          const keepsDirectoryPick = Boolean(appliedDirectoryLabel.current) && nextValue.startsWith(appliedDirectoryLabel.current);
+          if (!keepsDirectoryPick) {
+            appliedDirectoryLabel.current = '';
+            setPickedCity('');
+            setPickedAreaId('');
+            onCityChange?.('');
+          }
           onChange(nextValue);
-          onCityChange?.('');
           setManualConfirmed(false);
           setActiveIndex(0);
           setSearchMode('standard');
@@ -428,7 +444,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               disabled={excludeAirports && isAirportLocation(query)}
               className="w-full px-3 py-2.5 text-right text-xs font-semibold text-[#E6C98E] hover:bg-white/5"
             >
-              استخدام العنوان المكتوب كما هو
+              المنطقة مش في القائمة؟ استخدم النص كما كتبته
             </button>
           )}
 
