@@ -1666,3 +1666,12 @@ describe("Private fleet and trip operations rules", () => {
   });
 
 });
+
+describe("Retired internal test collection", () => {
+  it("denies reads and writes to the removed test collection", async () => {
+    const anonymous = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anonymous, "test/connection")));
+    await assertFails(getDocs(collection(anonymous, "test")));
+    await assertFails(setDoc(doc(ownerDb(), "test/connection"), { ok: true }));
+  });
+});

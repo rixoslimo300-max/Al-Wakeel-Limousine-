@@ -683,12 +683,6 @@ service cloud.firestore {
         resource.data.status != 'assigned';
     }
 
-    match /test/{docId} {
-      allow get: if isValidId(docId);
-      allow list: if true;
-      allow create, update, delete: if isValidId(docId) && isAdmin();
-    }
-
     function isValidCustomerProfile() {
       let data = request.resource.data;
       return data.keys().hasOnly(['displayName', 'phone', 'email', 'preferences', 'updatedAt']) &&
