@@ -2,6 +2,8 @@
 # The full policy below was observed clean on the home page, the booking flow
 # and the admin gate before it was switched from Report-Only to enforced.
 /*
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -10,6 +12,13 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The worker that decides what an installed app loads must always be checked.
+/sw.js
+  Cache-Control: no-store
+
+/manifest.webmanifest
+  Cache-Control: no-cache
 
 /*.webp
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
