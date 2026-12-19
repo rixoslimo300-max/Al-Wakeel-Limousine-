@@ -1,5 +1,4 @@
 import React from 'react';
-import { BookingShareButton } from './BookingShareButton';
 import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
 import { COMPANY_ADDRESS_AR } from '../lib/companyInfo';
 import {
@@ -68,7 +67,6 @@ export const Footer: React.FC<FooterProps> = ({
               >
                 ابدأ الحجز <ArrowUpLeft className="w-4 h-4" aria-hidden="true" />
               </button>
-              <BookingShareButton />
             </div>
           </section>
 

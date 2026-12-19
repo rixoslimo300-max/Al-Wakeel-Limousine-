@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { ArabicTimeField } from './ArabicTimeField';
 import { ArabicDateField } from './ArabicDateField';
+import { BookingShareButton } from './BookingShareButton';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
@@ -2973,6 +2974,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               )}
 
             </form>
+          )}
+
+          {/* The booking form is the page's own form here, so the share control
+              sits under it instead of at the far end of the footer. */}
+          {isInline && (
+            <div className="border-t border-[#C9A96B]/20 pt-4 mt-2">
+              <BookingShareButton variant="inline" className="w-full" />
+            </div>
           )}
 
         </div>
