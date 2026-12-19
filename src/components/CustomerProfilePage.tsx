@@ -15,6 +15,7 @@ import { useNotifications } from '../contexts/NotificationContext';
 import { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotificationType } from '../lib/notificationPresentation';
 import type { Booking } from '../types';
 import { COMPANY_WHATSAPP_URL } from '../lib/companyContact';
+import { formatDate } from '../lib/formatDate';
 
 interface CustomerProfilePageProps {
   onOpenBookings: () => void;
@@ -60,11 +61,6 @@ const SERVICE_LABELS: Record<string, string> = {
   luxury: 'الفئة الفاخرة'
 };
 
-const formatDate = (value?: string) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
-};
 
 const statusLabel = (status: string) => ({
   pending_review: 'قيد المراجعة',
