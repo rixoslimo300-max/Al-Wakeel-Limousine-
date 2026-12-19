@@ -2,9 +2,20 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+// The worker's identity has one source: src/lib/pwa.ts. Everything that has to
+// repeat it (the retirement shim, the edge headers) is checked against it here.
+const pwaSource = readFileSync(join(process.cwd(), 'src/lib/pwa.ts'), 'utf8');
+const readConstant = (name) => {
+  const match = new RegExp(`${name} = '([^']+)'`).exec(pwaSource);
+  assert.ok(match, `src/lib/pwa.ts must define ${name}`);
+  return match[1];
+};
+const workerFile = readConstant('PWA_WORKER_FILE');
+const cacheId = readConstant('PWA_CACHE_ID');
+
 const dist = join(process.cwd(), 'dist');
 const manifestPath = join(dist, 'manifest.webmanifest');
-const workerPath = join(dist, 'sw-20261219.js');
+const workerPath = join(dist, workerFile);
 const htmlPath = join(dist, 'index.html');
 
 for (const [label, path] of [
@@ -99,3 +110,13 @@ assert.ok(precacheBytes <= precacheBudgetBytes,
 console.log(`Measured Workbox precache: ${uniquePrecachePaths.length} files, ${(precacheBytes / 1024).toFixed(1)} KiB (budget: 4096 KiB).`);
 
 console.log('PWA production artifact verification passed: manifest, standalone metadata, icons, retained brand assets, and Workbox service worker verified; splash media is fully removed.');
+
+// The retirement shim and the edge headers must name the same worker.
+const shim = readFileSync(join(process.cwd(), 'public/sw.js'), 'utf8');
+assert.ok(shim.includes(`importScripts('/${workerFile}')`), 'public/sw.js must load the current worker');
+const headers = readFileSync(join(process.cwd(), 'public/_headers'), 'utf8');
+assert.ok(headers.includes(`/${workerFile}`), 'public/_headers must cover the current worker');
+const cleanup = readFileSync(join(process.cwd(), 'public/sw-cleanup.js'), 'utf8');
+assert.ok(cleanup.includes(cacheId), 'public/sw-cleanup.js must keep the current cache and drop the rest');
+const generatedWorker = readFileSync(workerPath, 'utf8');
+assert.ok(generatedWorker.includes(cacheId), 'The generated worker must use the shared cache id');

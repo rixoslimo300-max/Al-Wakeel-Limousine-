@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
+import { PWA_WORKER_PATH } from './lib/pwa';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -30,7 +31,7 @@ if ('serviceWorker' in navigator) {
       .then((registrations) => {
         registrations.forEach((registered) => {
           const scriptUrl = registered.active?.scriptURL || registered.installing?.scriptURL || registered.waiting?.scriptURL || '';
-          if (scriptUrl && !scriptUrl.endsWith('/sw-20261219.js')) registered.unregister().catch(() => {});
+          if (scriptUrl && !scriptUrl.endsWith(PWA_WORKER_PATH)) registered.unregister().catch(() => {});
         });
       })
       .catch(() => {});
@@ -38,7 +39,7 @@ if ('serviceWorker' in navigator) {
     let registration: ServiceWorkerRegistration | null = null;
     const registerServiceWorker = () => {
       navigator.serviceWorker
-        .register('/sw-20261219.js', { scope: '/', updateViaCache: 'none' })
+        .register(PWA_WORKER_PATH, { scope: '/', updateViaCache: 'none' })
         .then((registered) => {
           registration = registered;
           registered.update().catch(() => {});
