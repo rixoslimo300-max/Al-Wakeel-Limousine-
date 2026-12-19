@@ -13,14 +13,19 @@ function PendingBookingNoticeCard({ entry, onDismiss }: {
 }) {
   const notice = describePendingBookingNotice(entry);
   return (
-    <div role="status" aria-live="polite" className="rounded-2xl border border-[#C9A96B]/45 bg-[#101010] p-3.5">
+    <div
+      role="status"
+      aria-live="polite"
+      data-pending-booking-notice
+      className="rounded-2xl border border-[#C9A96B]/45 bg-[#101010] p-3.5"
+    >
       <div className="flex items-start gap-2.5">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#DFC89B]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-6 text-[#F6F5F1]">{notice.text}</p>
           {!notice.promisesAutomaticSend && (
             <p className="mt-1 text-xs leading-6 text-[#B7B7B7]">
-              لو حابب تطمن، كلّمنا على <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>.
+              لو حابب تطمن، كلّمنا على <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
             </p>
           )}
           <button

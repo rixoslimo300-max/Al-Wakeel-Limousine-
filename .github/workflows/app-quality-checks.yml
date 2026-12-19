@@ -66,6 +66,9 @@ jobs:
       - name: Run pending booking queue tests
         run: npm run test:pending-bookings
 
+      - name: Run Arabic time control tests
+        run: npm run test:arabic-time
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 

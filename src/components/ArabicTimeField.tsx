@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { compose24HourTime, formatSpokenTime, splitTimeInto12Hour } from '../lib/whatsappBooking';
+import { QUARTER_HOUR_MINUTES, snapMinuteToQuarter } from '../lib/quarterHour';
 
 interface ArabicTimeFieldProps {
   id: string;
@@ -15,7 +16,7 @@ interface ArabicTimeFieldProps {
 }
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
-const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'));
+const MINUTES: string[] = [...QUARTER_HOUR_MINUTES];
 
 /**
  * A 12-hour time control that never shows English AM/PM and never opens a
@@ -40,11 +41,17 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
   const [period, setPeriod] = useState<'am' | 'pm'>(parsed.period);
 
   // The parts live here so picking an hour before a minute does not clear it.
+  // A value off the quarter hour (an old draft, a default) is snapped on load
+  // to the nearest choice this control actually offers.
   useEffect(() => {
     const next = splitTimeInto12Hour(value);
+    const snappedMinute = next.minute ? snapMinuteToQuarter(next.minute) : next.minute;
     setHour(next.hour);
-    setMinute(next.minute);
+    setMinute(snappedMinute);
     setPeriod(next.period);
+    if (next.minute && snappedMinute !== next.minute) {
+      onChange(compose24HourTime(next.hour, snappedMinute, next.period));
+    }
   }, [value]);
   const selectClass = `min-h-[48px] w-full rounded-xl border bg-[#101010] px-2 text-sm text-white focus:outline-none ${
     invalid ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
