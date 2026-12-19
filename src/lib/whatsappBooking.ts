@@ -529,9 +529,10 @@ export function compose24HourTime(hour: string, minute: string, period: 'am' | '
  */
 export function formatSpokenTime(timeStr: string): string {
   const clean = sanitizeText(timeStr);
-  if (!clean) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  // Nothing picked yet: the control is three selects, so there is nothing to type.
+  if (!clean) return 'اختر وقت الرحلة';
   const readable = formatReadableTime(clean);
-  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return 'اختر وقت الرحلة';
   return `الوقت المختار: ${readable}`;
 }
 
