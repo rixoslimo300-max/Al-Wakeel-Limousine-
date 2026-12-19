@@ -582,6 +582,28 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen, bookingMode]);
 
+  // The embedded form opens on the customer's first real choice, not on a
+  // default the app filled in for him. The address field mounts late, so the
+  // caret is placed once it exists and re-asserted if a re-render drops it.
+  useEffect(() => {
+    if (!isInline || expanded) return;
+    let attempts = 0;
+    const tick = () => {
+      attempts += 1;
+      const target = document.getElementById('bk-pickup');
+      const active = document.activeElement;
+      const free = !active || active === document.body;
+      if (target && (free || active === target)) {
+        if (active !== target) target.focus({ preventScroll: true });
+      } else if (target && active !== target) {
+        return; // the customer is already in another field
+      }
+      if (attempts < 20) window.setTimeout(tick, 150);
+    };
+    const frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [isInline, expanded]);
+
   const pricingSummary = useMemo(
     () => computeBookingPricingSummary(formData, pricingRules),
     [formData, pricingRules]
@@ -2036,7 +2058,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         label="تاريخ الرحلة *"
                         hintId="bk-date-spoken"
                         value={formData.tripDate}
-                        autoFocus={!formData.tripDate}
+                        autoFocus={!isInline && !formData.tripDate}
                         invalid={Boolean(errors.tripDate)}
                         min={getLocalDateInputValue()}
                         onChange={(next) => updateField('tripDate', next)}
@@ -2312,7 +2334,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <Users className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                             <input
                               id="bk-passengers"
-                              autoFocus={!formData.passengersCount}
+                              autoFocus={!isInline && !formData.passengersCount}
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
@@ -2378,7 +2400,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <Briefcase className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
-                            autoFocus={Boolean(formData.passengersCount) && !formData.luggageCount}
+                            autoFocus={!isInline && Boolean(formData.passengersCount) && !formData.luggageCount}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"

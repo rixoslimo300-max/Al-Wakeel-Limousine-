@@ -1,0 +1,13 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch({executablePath:'/usr/bin/google-chrome', args:['--no-sandbox']});
+const ctx = await b.newContext({viewport:{width:360,height:800}, deviceScaleFactor:2, locale:'ar-EG'});
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:4275/', {waitUntil:'domcontentloaded'});
+await p.waitForTimeout(6000);
+console.log('inline active:', await p.evaluate(()=>document.activeElement?.id || document.activeElement?.tagName));
+await p.screenshot({path:'/downloads/k1b-inline-focus.png'});
+await p.locator('header').getByRole('button',{name:'احجز', exact:true}).click();
+await p.waitForTimeout(1800);
+console.log('modal active:', await p.evaluate(()=>document.activeElement?.id || document.activeElement?.tagName));
+await p.screenshot({path:'/downloads/k2b-modal-focus.png'});
+await b.close();
