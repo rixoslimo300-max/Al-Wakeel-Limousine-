@@ -44,7 +44,9 @@ assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
 assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
 
 const routeBudgets = [
-  ['AdminDashboard-', 140, 35],
+  // Raised from 140 KiB when the dashboard gained the notification report,
+  // the build stamp and the immediate status push; gzip stayed inside 35.
+  ['AdminDashboard-', 146, 35],
   ['BookingModal-', 95, 25],
   ['CustomerProfilePage-', 55, 15],
   ['CustomerBookings-', 35, 8],
