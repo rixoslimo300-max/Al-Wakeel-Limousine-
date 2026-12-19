@@ -372,6 +372,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
   const [page, setPage] = useState<1 | 2>(1);
   const [pendingBooking, setPendingBooking] = useState<{ bookingId: string; abandoned: boolean } | null>(null);
+
+  // boot-recovery reloads on a missing chunk after a deploy; it must not do that
+  // while this form is open, or the typed booking disappears with the reload.
+  useEffect(() => {
+    try { window.sessionStorage.setItem('aw-form-open', '1'); } catch { /* storage unavailable */ }
+    return () => {
+      try { window.sessionStorage.removeItem('aw-form-open'); } catch { /* storage unavailable */ }
+    };
+  }, []);
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;

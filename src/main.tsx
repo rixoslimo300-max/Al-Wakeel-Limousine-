@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
+import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -13,12 +14,13 @@ createRoot(rootElement).render(<App />);
 // explicit because injectRegister is disabled in vite.config.ts.
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
-    let reloadingForSwUpdate = false;
+    // A new build is installed, but the page is not reloaded here: a reload
+    // while someone is filling the booking form throws their work away. The app
+    // decides when it is safe (see src/lib/appUpdate.ts).
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || reloadingForSwUpdate) return;
-      reloadingForSwUpdate = true;
-      window.location.reload();
+      if (!hadController) return;
+      markUpdateReady();
     });
 
     let registration: ServiceWorkerRegistration | null = null;
@@ -49,7 +51,10 @@ if ('serviceWorker' in navigator) {
       if (document.visibilityState !== 'visible') return;
       registration?.update().catch(() => {});
     };
-    document.addEventListener('visibilitychange', checkForUpdate);
+    document.addEventListener('visibilitychange', () => {
+      checkForUpdate();
+      applyUpdateIfSafe();
+    });
     window.addEventListener('online', checkForUpdate);
     window.setInterval(checkForUpdate, 15 * 60 * 1000);
   } else {

@@ -7,6 +7,7 @@ import { ServicesSection, AirportTransferSelection } from './components/Services
 import { DailyRentalSection } from './components/DailyRentalSection';
 import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
 import type { BookingFlowMode } from './components/BookingModal';
+import { setUpdateHold } from './lib/appUpdate';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { BookingModalErrorBoundary, BookingModalChunkReady } from './components/BookingModalErrorBoundary';
@@ -233,6 +234,13 @@ export default function App() {
 
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);
+  }, [isBookingOpen]);
+
+  // A deploy may install itself at any time, but the reload waits until the
+  // customer is not in the middle of anything: no open form, and back on the
+  // home screen. Typed booking data survives until he closes the form himself.
+  useEffect(() => {
+    setUpdateHold(() => isBookingOpen || window.location.pathname !== '/');
   }, [isBookingOpen]);
 
   // A booking the worker did not accept waits in the local queue; this is the

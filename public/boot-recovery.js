@@ -20,6 +20,13 @@
   }
 
   function reloadOnce() {
+    // The booking form marks itself while it is open: reloading then would throw
+    // away everything the customer typed.
+    try {
+      if (window.sessionStorage.getItem('aw-form-open') === '1') return;
+    } catch (error) {
+      /* storage unavailable: fall through to the normal recovery */
+    }
     try {
       var last = Number(window.sessionStorage.getItem(KEY) || 0);
       if (last && Date.now() - last < RETRY_WINDOW_MS) return;
