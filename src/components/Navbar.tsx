@@ -257,7 +257,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
             </span>
             <div className="min-w-0 flex flex-col">
               <span className="text-[14px] sm:text-base font-bold text-white leading-tight whitespace-nowrap truncate">
-                الوكيل لخدمات الليموزين
+                <span className="min-[400px]:hidden">الوكيل لليموزين</span>
+                <span className="hidden min-[400px]:inline">الوكيل لخدمات الليموزين</span>
               </span>
               <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 Al Wakeel Limousine · Since 2014
