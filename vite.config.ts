@@ -467,6 +467,14 @@ export default defineConfig(({ mode }) => {
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}'],
+          // Admin-only screens are never opened offline, and precaching them
+          // made every installation download them up front. They stay lazy
+          // chunks fetched on demand, so a customer installs a smaller app.
+          globIgnores: [
+            '**/AdminDashboard-*.js',
+            '**/AdminAnalyticsPanel-*.js',
+            '**/CustomerBookings-*.js',
+          ],
           runtimeCaching: [
             {
               // Large fleet/gallery images are cached after first use, not downloaded on PWA installation.
