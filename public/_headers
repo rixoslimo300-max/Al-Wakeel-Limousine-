@@ -2,7 +2,6 @@
 # The full policy below was observed clean on the home page, the booking flow
 # and the admin gate before it was switched from Report-Only to enforced.
 /*
-  Cache-Control: no-cache
   CDN-Cache-Control: no-store
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Content-Type-Options: nosniff
@@ -10,8 +9,28 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; manifest-src 'self'; worker-src 'self' blob:; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.google.com; script-src 'self' https://www.gstatic.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://www.gstatic.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://fcmregistrations.googleapis.com https://cloudflareinsights.com https://al-wakeel-booking-reminders.rixos-limo300.workers.dev https://al-wakeel-place-search.rixos-limo300.workers.dev
 
+# Hashed build output can live in the browser and at the edge forever.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: public, max-age=31536000, immutable
+
+# The document shell is revalidated on every open, and never held at the edge,
+# so an installed app always starts from the deployment that is live now.
+/
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+/index.html
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+/book
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+/book/*
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
 
 # The worker that decides what an installed app loads must always be checked.
 /sw.js
