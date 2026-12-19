@@ -1,5 +1,6 @@
 import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
+import { COMPANY_SEO } from '../lib/companyInfo';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -262,7 +263,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
       {
         '@type': 'LocalBusiness',
         '@id': businessId,
-        name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
+        name: COMPANY_SEO.fullName,
         url: `${origin}/`,
         image: `${origin}${HOME_SEO.ogImagePath}`,
         description:
@@ -303,7 +304,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
         '@type': 'WebSite',
         '@id': websiteId,
         url: `${origin}/`,
-        name: 'Al Wakeel Limousine',
+        name: COMPANY_SEO.nameEn,
         inLanguage: 'ar-EG',
         publisher: { '@id': businessId },
       },
@@ -351,7 +352,7 @@ export function buildServiceCategorySchemaGraph(
       {
         '@type': 'LocalBusiness',
         '@id': businessId,
-        name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
+        name: COMPANY_SEO.fullName,
         url: `${origin}/`,
         telephone: COMPANY_WHATSAPP_NUMBER,
         address: {
@@ -365,7 +366,7 @@ export function buildServiceCategorySchemaGraph(
         '@type': 'WebSite',
         '@id': websiteId,
         url: `${origin}/`,
-        name: 'Al Wakeel Limousine',
+        name: COMPANY_SEO.nameEn,
         inLanguage: 'ar-EG',
       },
       {

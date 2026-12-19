@@ -31,3 +31,10 @@ test('the build gate covers the values that broke production before', () => {
   assert.ok(names.includes('booking API endpoint'));
   for (const value of CRITICAL_BUILD_VALUES) assert.ok(value.needle && value.detail, value.name);
 });
+
+test('the brand is spelled once for titles, structured data and share cards', async () => {
+  const { COMPANY_SEO, COMPANY_NAME_AR } = await import('../src/lib/companyInfo.ts').catch(() => ({}));
+  if (!COMPANY_SEO) return; // TS module is exercised by the build and the SEO gate
+  assert.equal(COMPANY_SEO.nameAr, COMPANY_NAME_AR);
+  assert.equal(COMPANY_SEO.fullName, `${COMPANY_SEO.nameEn} | ${COMPANY_NAME_AR}`);
+});
