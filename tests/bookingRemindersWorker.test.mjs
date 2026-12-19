@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -479,4 +479,15 @@ test('scheduled Worker queries only open operational documents instead of scanni
   for (const collection of ['pushQueue','adminPushTestRequests','scheduledNotificationCampaigns','bookingCancellationEvents','adminUsers']) {
     assert.doesNotMatch(worker, new RegExp(`listDocuments\\(env,\\s*(?:accessToken|token),\\s*["']${collection}["']\\)`));
   }
+});
+
+test('the admin new-booking alert carries the same order reference the customer sees', () => {
+  assert.equal(formatBookingReference('3f2a9b1c-9d4e-4a7b-8c1d-2e3f4a5b6c7d'), '3F2A9B1C');
+  assert.equal(formatBookingReference(''), '');
+  assert.equal(formatBookingReference(null), '');
+  assert.equal(formatBookingReference('ab-cd/ef-gh-ij'), 'ABCDEFGH');
+
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /bookingAlertBody="رقم الطلب: "\+formatBookingReference\(id\)/);
+  assert.doesNotMatch(worker, /bookingAlertBody=[^;]*\\\\n/, 'the alert body must use real newlines, not a literal backslash-n');
 });

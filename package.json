@@ -30,6 +30,7 @@
     "test:place-directory": "tsx --test tests/placeDirectory.test.ts",
     "test:booking-route-parity": "tsx --test tests/bookingRouteParity.test.ts",
     "test:pricing-single-source": "tsx --test tests/pricingSingleSource.test.ts",
+    "test:booking-submit-guard": "tsx --test tests/bookingSubmitGuard.test.ts",
     "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs"
   },
   "dependencies": {
