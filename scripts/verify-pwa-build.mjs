@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 const dist = join(process.cwd(), 'dist');
 const manifestPath = join(dist, 'manifest.webmanifest');
-const workerPath = join(dist, 'sw.js');
+const workerPath = join(dist, 'sw-20261219.js');
 const htmlPath = join(dist, 'index.html');
 
 for (const [label, path] of [

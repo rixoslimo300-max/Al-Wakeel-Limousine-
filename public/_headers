@@ -28,6 +28,9 @@
 /sw.js
   Cache-Control: no-store
 
+/sw-20261219.js
+  Cache-Control: no-store
+
 /manifest.webmanifest
   Cache-Control: no-cache
 

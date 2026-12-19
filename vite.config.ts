@@ -406,6 +406,10 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
+        // A new path is the only way out for a device whose old worker still
+        // controls navigation: the browser never asks the old worker about a
+        // URL it never saw, it fetches this file from the network.
+        filename: 'sw-20261219.js',
         includeAssets: ['brand-emblem.webp', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
@@ -455,7 +459,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: ['/firebase-messaging-sw.js', '/sw-cleanup.js'],
-          cacheId: 'al-wakeel-limousine-v20261219b',
+          cacheId: 'al-wakeel-limousine-v20261219c',
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,

@@ -23,10 +23,22 @@ if ('serviceWorker' in navigator) {
       markUpdateReady();
     });
 
+    // A device installed before this build still has the old worker registered
+    // at /sw.js. Drop that registration so nothing can answer for navigations
+    // from the old cache.
+    navigator.serviceWorker.getRegistrations()
+      .then((registrations) => {
+        registrations.forEach((registered) => {
+          const scriptUrl = registered.active?.scriptURL || registered.installing?.scriptURL || registered.waiting?.scriptURL || '';
+          if (scriptUrl && !scriptUrl.endsWith('/sw-20261219.js')) registered.unregister().catch(() => {});
+        });
+      })
+      .catch(() => {});
+
     let registration: ServiceWorkerRegistration | null = null;
     const registerServiceWorker = () => {
       navigator.serviceWorker
-        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .register('/sw-20261219.js', { scope: '/', updateViaCache: 'none' })
         .then((registered) => {
           registration = registered;
           registered.update().catch(() => {});
