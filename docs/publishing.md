@@ -35,12 +35,13 @@ the config; the CSP must never be edited by hand.
 
 ## After the deploy
 
-The `Post-deploy critical paths` job runs `e2e/live-auth-and-push.mjs` against
+The `Post-deploy critical paths` job runs `e2e/live-smoke.mjs` against
 the live site. It only reads: it opens the Google sign-in popup far enough to
 prove Google answers (it never signs in), checks the console for CSP violations
-and `auth/internal-error`, and asks the live service worker for a Web Push token
-for the CI browser. It creates no booking, no customer record and no anonymous
-account. A failure leaves the deployment in place and turns the check red, so a
+and `auth/internal-error`, checks the real response headers, that the served bundle inlines the Web Push
+key, that the messaging worker loads the app's Firebase version, and opens the
+Google popup far enough to prove Google answers. It creates no booking, no
+customer record, no anonymous account and no device registration. A failure leaves the deployment in place and turns the check red, so a
 broken deploy is visible immediately.
 
 Flows that need a real account (a signed-in session, enabling notifications for

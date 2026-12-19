@@ -110,7 +110,5 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps chromium
 
-      - name: Google sign-in and Web Push reach the live site
-        env:
-          VITE_FIREBASE_VAPID_KEY: BP3cEqIWhulyGiJhY9V1VqlW8zJ7Fz9BIR_HVNghiQGsYx7vTnzNjYdBiUHmIBJojoiJ9FLqsi0ATfpRpKmng9U
-        run: node e2e/live-auth-and-push.mjs
+      - name: Live sign-in, headers and bundle checks
+        run: node e2e/live-smoke.mjs
