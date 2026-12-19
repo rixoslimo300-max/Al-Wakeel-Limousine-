@@ -178,7 +178,10 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   assert.match(messagingWorker, /onBackgroundMessage/);
   assert.match(bookingWorker, /firebase\.messaging/);
   assert.match(bookingWorker, /messages:send/);
-  assert.match(pwaConfig, /firebase-messaging-sw\.js/);
+  // The messaging worker's path lives in one place and the build config reads it.
+  const pwaIdentity = readFileSync(join(process.cwd(), 'src/lib/pwa.ts'), 'utf8');
+  assert.match(pwaIdentity, /PWA_MESSAGING_WORKER_PATH = '\/firebase-messaging-sw\.js'/);
+  assert.match(pwaConfig, /PWA_MESSAGING_WORKER_PATH/);
 
   assert.doesNotMatch(messagingWorker, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(messagingClient, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
