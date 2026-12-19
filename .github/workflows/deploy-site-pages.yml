@@ -44,6 +44,11 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build the production site
+        # The Web Push public VAPID key is a public value that ships to the
+        # browser; it is inlined at build time, so it must be present here or
+        # the notification control stays disabled in the published bundle.
+        env:
+          VITE_FIREBASE_VAPID_KEY: BP3cEqIWhulyGiJhY9V1VqlW8zJ7Fz9BIR_HVNghiQGsYx7vTnzNjYdBiUHmIBJojoiJ9FLqsi0ATfpRpKmng9U
         run: npm run build
 
       - name: Publish to Cloudflare Pages
