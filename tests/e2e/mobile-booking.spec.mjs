@@ -133,8 +133,8 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-passengers').fill('2');
   await page.locator('#bk-luggage').fill('1');
   await page.locator('#bk-luggage').press('Tab');
-  // Page one ends with «التالي»; page two carries the customer details.
-  await page.getByRole('button', { name: 'التالي', exact: true }).click();
+  // Page one ends with «متابعة»; page two carries the customer details.
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
   await expect(page.locator('#bk-fullname')).toBeVisible();
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
@@ -211,10 +211,9 @@ test('inline quick booking form keeps its confirmed endpoints, stays clear of th
   await expect(bubble).not.toHaveAttribute('aria-hidden', 'true');
   await expect(bubble).toHaveCSS('opacity', '1');
 
-  // Sharing is user-initiated and offers the blank public form only.
-  await bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' }).click();
-  await expect(bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' })).toContainText('تم نسخ رابط الاستمارة');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://al-wakeel-limousine.pages.dev/book');
+  // The share button was removed from the customer-facing bar on the owner's
+  // instruction; the blank /book link still opens the form.
+  await expect(bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' })).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -257,7 +256,7 @@ test('the trip time is chosen in Arabic and reads the same way everywhere', asyn
   await page.locator('#bk-luggage').press('Tab');
 
   // The review repeats the same wording.
-  await page.getByRole('button', { name: 'التالي', exact: true }).click();
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
   await expect(page.locator('#bk-fullname')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('6:45 مساءً');
 });
@@ -271,14 +270,14 @@ test('the company booking option is gone', async ({ page }) => {
   expect(body).not.toContain('اسم الشركة');
 });
 
-test('page one holds the trip and «التالي» opens page two with the review and submit', async ({ page }) => {
+test('page one holds the trip and «متابعة» opens page two with the review and submit', async ({ page }) => {
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // Page one: trip, passengers, category, price and the single «التالي».
+  // Page one: trip, passengers, category, price and the single «متابعة».
   await expect(page.locator('#bk-pickup')).toBeVisible();
   await expect(page.locator('#bk-passengers')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'التالي', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'متابعة', exact: true })).toBeVisible();
   await expect(page.locator('#bk-fullname')).toHaveCount(0);
   await expect(page.locator('#bk-submit')).toHaveCount(0);
   // The stops block, the notes field and the company option are gone.
@@ -295,7 +294,7 @@ test('page one holds the trip and «التالي» opens page two with the revie
   await page.locator('#bk-passengers').press('Tab');
   await page.locator('#bk-luggage').fill('1');
   await page.locator('#bk-luggage').press('Tab');
-  await page.getByRole('button', { name: 'التالي', exact: true }).click();
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
 
   // Page two: customer details, review, one submit, no consent checkbox.
   await expect(page.locator('#bk-fullname')).toBeVisible();
