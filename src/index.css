@@ -1913,6 +1913,22 @@ input[type="submit"] {
 }
 
 
+/* Fields carry their own icon in the same slot (right, 14px, 16px square).
+   The browser draws a second, black calendar indicator on top of ours: hide it
+   but let it still cover the field, so tapping anywhere opens the picker. */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+input[type="date"]::-webkit-inner-spin-button,
+input[type="date"]::-webkit-clear-button {
+  display: none;
+}
+
 /* Address intelligence states: verified vs manually entered/unverified. */
 .aw-place-unresolved {
   color: rgba(224, 177, 105, .82);

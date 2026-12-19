@@ -28,6 +28,8 @@ export interface PlaceAutocompleteProps {
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
+  /** Sits inside the field, in the same slot as every other field icon. */
+  icon?: React.ReactNode;
   autoComplete?: string;
   autoFocus?: boolean;
   excludeAirports?: boolean;
@@ -112,6 +114,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   pricingRules,
   placeholder,
   className,
+  icon,
   autoComplete = 'street-address',
   autoFocus = false,
   excludeAirports = false,
@@ -480,6 +483,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           )}
         </div>
         <div className="relative">
+          {icon}
           <input
             id={id}
             type="text"

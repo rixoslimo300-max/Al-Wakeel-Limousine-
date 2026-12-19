@@ -76,21 +76,26 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
       <label htmlFor={`${id}-hour`} className="mb-1.5 block font-label text-[#DFC89B]">
         {label}
       </label>
-      <div className="relative">
-        <Clock className="pointer-events-none absolute right-3.5 top-4 z-10 w-4 h-4 text-[#C9A96B]" aria-hidden="true" />
-        <div className="grid grid-cols-3 gap-2 pr-9" dir="rtl">
-          <select
-            id={`${id}-hour`}
-            aria-label="الساعة"
-            autoFocus={autoFocus}
-            value={hour}
-            onChange={(event) => update(event.target.value, minute, period)}
-            onBlur={onBlur}
-            className={selectClass}
-          >
-            <option value="">ساعة</option>
-            {HOURS.map((option) => <option key={option} value={option}>{option}</option>)}
-          </select>
+      <div>
+        <div className="grid grid-cols-3 gap-2" dir="rtl">
+          <div className="relative">
+            <Clock
+              className="pointer-events-none absolute right-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#C9A96B]"
+              aria-hidden="true"
+            />
+            <select
+              id={`${id}-hour`}
+              aria-label="الساعة"
+              autoFocus={autoFocus}
+              value={hour}
+              onChange={(event) => update(event.target.value, minute, period)}
+              onBlur={onBlur}
+              className={`${selectClass} pr-8`}
+            >
+              <option value="">ساعة</option>
+              {HOURS.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </div>
           <select
             id={`${id}-minute`}
             aria-label="الدقيقة"

@@ -84,6 +84,7 @@ import {
   Minus,
   Send,
   Info,
+  MapPin,
 } from 'lucide-react';
 import {
   DAILY_RENTAL_PACKAGES,
@@ -1405,7 +1406,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     تاريخ الاستخدام *
                   </label>
                   <div className="relative">
-                    <Calendar className="absolute right-3.5 top-3.5 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                    <Calendar className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                     <input
                       id="daily-date"
                       type="date"
@@ -1457,7 +1458,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     الاسم بالكامل *
                   </label>
                   <div className="relative">
-                    <UserIcon className="absolute right-3.5 top-3.5 w-4 h-4 text-[#9A9A96] pointer-events-none" />
+                    <UserIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9A9A96] pointer-events-none" />
                     <input
                       id="daily-name"
                       name="name"
@@ -1485,7 +1486,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     رقم الهاتف *
                   </label>
                   <div className="relative">
-                    <Phone className="absolute right-3.5 top-3.5 w-4 h-4 text-[#9A9A96] pointer-events-none" />
+                    <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9A9A96] pointer-events-none" />
                     <input
                       id="daily-phone"
                       name="tel"
@@ -1689,6 +1690,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <PlaceAutocomplete
                           variant="single"
                           id="bk-pickup"
+                          icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={!formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
                           resolvedCity={formData.pickupCity}
@@ -1774,6 +1776,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <PlaceAutocomplete
                           variant="single"
                           id="bk-dropoff"
+                          icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
                           resolvedCity={formData.dropoffCity}
@@ -1820,7 +1823,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         تاريخ الرحلة *
                       </label>
                       <div className="relative">
-                        <Calendar className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                        <Calendar className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-date"
                           autoFocus={!formData.tripDate}
@@ -2553,7 +2556,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         الاسم بالكامل *
                       </label>
                       <div className="relative">
-                        <UserIcon className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                        <UserIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-fullname"
                           name="name"
@@ -2586,7 +2589,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         رقم الهاتف *
                       </label>
                       <div className="relative">
-                        <Phone className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                        <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-phone"
                           name="tel"
