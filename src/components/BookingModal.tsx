@@ -844,24 +844,128 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (firstInvalid) focusField(firstInvalid.id);
   };
 
-  const advanceToNextRequiredField = (currentKey: keyof WhatsAppBookingFormData) => {
-    const sequence = getRequiredFieldSequence();
-    const currentIndex = sequence.findIndex(({ key }) => key === currentKey);
+  /**
+   * Never move the page or the keyboard. A field that needs the customer is
+   * shown with one gold sweep around its card instead of a scroll or a focus.
+   */
+  /**
+   * Bring a field to the customer: a smooth scroll that stops with the whole
+   * field on screen, one gold sweep around its card, and focus only when the
+   * flow itself is moving him forward.
+   */
+  const revealField = (id: string, options: { focus?: boolean } = {}) => {
+    window.setTimeout(() => {
+      const element = document.getElementById(id);
+      if (!element) return;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
+      const host = element.parentElement;
+      if (host && !host.querySelector(':scope > .aw-field-spotlight')) {
+        host.classList.add('aw-field-spotlight-host');
+        const ring = document.createElement('span');
+        ring.className = 'aw-field-spotlight';
+        ring.setAttribute('aria-hidden', 'true');
+        host.appendChild(ring);
+        window.setTimeout(() => {
+          ring.remove();
+          host.classList.remove('aw-field-spotlight-host');
+        }, 900);
+      }
+      if (options.focus) element.focus({ preventScroll: true });
+    }, 160);
+  };
+
+  const spotlightField = (id: string) => revealField(id);
+
+  /**
+   * The guided flow is on by default. Set localStorage 'aw-guided-flow' to
+   * 'off' on the device to stop it moving between fields without a deploy.
+   */
+  const isGuidedFlowEnabled = (): boolean => {
+    try {
+      return window.localStorage.getItem('aw-guided-flow') !== 'off';
+    } catch {
+      return true;
+    }
+  };
+
+  // How far into the form the customer has already been, so going back to fix
+  // an earlier field never pulls him forward again.
+  const furthestFieldIndex = useRef<number>(-1);
+
+  useEffect(() => {
+    furthestFieldIndex.current = -1;
+  }, [page, bookingMode]);
+
+  /** The same guided flow in the daily-rental form. */
+  const advanceDailyFlow = (currentId: string, value: string, event?: React.FocusEvent<HTMLElement>) => {
+    if (!isGuidedFlowEnabled()) return;
+    const related = event?.relatedTarget as HTMLElement | null;
+    if (related && (related.tagName === 'BUTTON' || related.closest('button'))) return;
+    if (!value.trim()) return;
+    const order = ['daily-date', 'daily-time-hour', 'daily-name', 'daily-phone'];
+    const index = order.indexOf(currentId);
+    if (index < 0 || index >= order.length - 1) return;
+    revealField(order[index + 1], { focus: true });
+  };
+
+  /** The first field that still needs input once the return trip is gone. */
+  const firstFieldNeedingInputAfterReturn = (): string | null => {
+    const validation = validateWhatsAppBookingForm({ ...formData, hasReturnTrip: false });
+    const first = getRequiredFieldSequence().find(({ key }) => Boolean(validation.errors[key]));
+    return first?.id ?? null;
+  };
+
+  // Every field the customer walks past, in the order it appears on screen.
+  // Optional ones (airline, flight number) are part of the walk: he decides to
+  // skip them, the form does not decide for him.
+  const FLOW_FIELD_IDS: Array<{ key: keyof WhatsAppBookingFormData; id: string }> = [
+    { key: 'pickupLocation', id: 'bk-pickup' },
+    { key: 'airline', id: 'bk-airline' },
+    { key: 'flightNumber', id: 'bk-flight' },
+    { key: 'dropoffLocation', id: 'bk-dropoff' },
+    { key: 'tripDate', id: 'bk-date' },
+    { key: 'tripTime', id: 'bk-time-hour' },
+    { key: 'passengersCount', id: 'bk-passengers' },
+    { key: 'luggageCount', id: 'bk-luggage' },
+    { key: 'returnDate', id: 'bk-return-date' },
+    { key: 'returnTime', id: 'bk-return-time-hour' },
+    { key: 'returnPickupLocation', id: 'bk-return-pickup' },
+    { key: 'returnDropoffLocation', id: 'bk-return-dropoff' },
+    { key: 'fullName', id: 'bk-fullname' },
+    { key: 'phone', id: 'bk-phone' },
+  ];
+
+  const advanceToNextRequiredField = (currentKey: keyof WhatsAppBookingFormData, event?: React.FocusEvent<HTMLElement>) => {
+    if (!isGuidedFlowEnabled()) return;
+    // Clicking a button blurs the field first: that is not the customer moving
+    // on, so the form must not move him anywhere.
+    const related = event?.relatedTarget as HTMLElement | null;
+    if (related && (related.tagName === 'BUTTON' || related.closest('button'))) return;
+    const isVisible = (id: string) => {
+      const element = document.getElementById(id);
+      return Boolean(element && element.getClientRects().length > 0);
+    };
+    const visible = FLOW_FIELD_IDS.filter(({ id }) => isVisible(id));
+    const currentIndex = visible.findIndex(({ key }) => key === currentKey);
     if (currentIndex < 0) return;
     const validation = validateWhatsAppBookingForm(formData);
+    // Never leave a field that is still wrong; optional fields have no error.
     if (validation.errors[currentKey]) return;
-    if (currentKey === 'tripTime' && coreOutboundReady) {
-      window.setTimeout(() => document.getElementById('bk-return-no')?.focus(), 60);
-      return;
-    }
-    const nextField = sequence.slice(currentIndex + 1).find(({ key }) => Boolean(validation.errors[key]));
+    // He went back to fix something above: leave him where he is.
+    if (currentIndex < furthestFieldIndex.current) return;
+    furthestFieldIndex.current = Math.max(furthestFieldIndex.current, currentIndex);
+    const nextField = visible[currentIndex + 1];
     if (nextField) {
-      focusField(nextField.id);
+      revealField(nextField.id, { focus: true });
       return;
     }
-    const nextInSequence = sequence[currentIndex + 1];
-    if (nextInSequence) focusField(nextInSequence.id);
-    else document.getElementById('bk-submit')?.focus();
+    // Nothing left on this page: page one hands over to «متابعة», page two sends.
+    if (page === 1) {
+      revealField('bk-next-page');
+      return;
+    }
+    if (isVisible('bk-submit')) revealField('bk-submit');
   };
 
   const handleRequiredFieldEnter = (
@@ -1436,6 +1540,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         setDailyUsageDate(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyUsageDate: '' }));
                       }}
+                      onBlur={(event) => advanceDailyFlow('daily-date', dailyUsageDate, event)}
                       className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                     />
                   </div>
@@ -1464,6 +1569,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       setDailyStartTime(next);
                       setDailyErrors((p) => ({ ...p, dailyStartTime: '' }));
                     }}
+                    onBlur={(event) => advanceDailyFlow('daily-time-hour', dailyStartTime, event)}
                   />
                   {dailyErrors.dailyStartTime && (
                     <p role="alert" className="mt-1 text-xs text-red-300">
@@ -1490,6 +1596,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         setDailyName(e.target.value);
                         setDailyErrors((p) => ({ ...p, dailyName: '' }));
                       }}
+                      onBlur={(event) => advanceDailyFlow('daily-name', dailyName, event)}
                       className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                     />
                   </div>
@@ -1723,6 +1830,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onCityChange={(city) => updateField('pickupCity', city)}
                           onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
+                          onBlur={(event) => advanceToNextRequiredField('pickupLocation', event)}
                           pricingRules={pricingRules}
                           placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -1770,6 +1878,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               placeholder="مثال: مصر للطيران"
                               value={formData.airline}
                               onChange={(e) => updateField('airline', e.target.value)}
+                              onBlur={(event) => advanceToNextRequiredField('airline', event)}
                               className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                             />
                           </div>
@@ -1784,6 +1893,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               placeholder="MS 612"
                               value={formData.flightNumber}
                               onChange={(e) => updateField('flightNumber', e.target.value)}
+                              onBlur={(event) => advanceToNextRequiredField('flightNumber', event)}
                               className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                             />
                           </div>
@@ -1809,6 +1919,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onCityChange={(city) => updateField('dropoffCity', city)}
                           onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
+                          onBlur={(event) => advanceToNextRequiredField('dropoffLocation', event)}
                           pricingRules={pricingRules}
                           placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -1856,7 +1967,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           value={formData.tripDate}
                           onChange={(e) => updateField('tripDate', e.target.value)}
                           onKeyDown={(e) => handleRequiredFieldEnter(e, 'tripDate')}
-                          onBlur={() => advanceToNextRequiredField('tripDate')}
+                          onBlur={(event) => advanceToNextRequiredField('tripDate', event)}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:outline-none ${
                             errors.tripDate
                               ? 'border-red-400'
@@ -1885,7 +1996,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         autoFocus={Boolean(formData.tripDate) && !formData.tripTime}
                         invalid={Boolean(errors.tripTime)}
                         onChange={(next) => updateField('tripTime', next)}
-                        onBlur={() => advanceToNextRequiredField('tripTime')}
+                        onBlur={(event) => advanceToNextRequiredField('tripTime', event)}
                       />
                       {errors.tripTime && (
                         <p role="alert" className="mt-1 text-xs text-red-300">
@@ -1971,6 +2082,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   return next;
                                 });
                               });
+                              const nextField = firstFieldNeedingInputAfterReturn();
+                              if (nextField) spotlightField(nextField);
                             }}
                             className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border bg-[#242424] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60 whitespace-nowrap"
                           >
@@ -1982,6 +2095,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             type="button"
                             onClick={() => {
                               keepScrollWhileChanging(() => updateField('hasReturnTrip', true));
+                              spotlightField('bk-return-date');
                             }}
                             className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold border bg-[#C9A96B] text-[#101010] border-[#C9A96B] whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                           >
@@ -2017,7 +2131,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 value={formData.returnDate}
                                 onChange={(e) => updateField('returnDate', e.target.value)}
                                 onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnDate')}
-                                onBlur={() => advanceToNextRequiredField('returnDate')}
+                                onBlur={(event) => advanceToNextRequiredField('returnDate', event)}
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
                                   errors.returnDate ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -2037,7 +2151,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 value={formData.returnTime}
                                 invalid={Boolean(errors.returnTime)}
                                 onChange={(next) => updateField('returnTime', next)}
-                                onBlur={() => advanceToNextRequiredField('returnTime')}
+                                onBlur={(event) => advanceToNextRequiredField('returnTime', event)}
                               />
                               {errors.returnTime && (
                                 <p role="alert" className="mt-1 text-xs text-red-300">
@@ -2061,7 +2175,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onCityChange={(city) => updateField('returnPickupCity', city)}
                                 onPlaceSelected={(place) => { updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
-                                onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
+                                onBlur={(event) => advanceToNextRequiredField('returnPickupLocation', event)}
                                 pricingRules={pricingRules}
                                 placeholder="اكتب مدينة أو منطقة العودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -2090,7 +2204,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onCityChange={(city) => updateField('returnDropoffCity', city)}
                                 onPlaceSelected={(place) => { updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
-                                onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
+                                onBlur={(event) => advanceToNextRequiredField('returnDropoffLocation', event)}
                                 pricingRules={pricingRules}
                                 placeholder="اكتب وجهة العودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
@@ -2184,7 +2298,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               value={formData.passengersCount}
                               onChange={(e) => updateField('passengersCount', e.target.value)}
                               onKeyDown={(e) => handleRequiredFieldEnter(e, 'passengersCount')}
-                              onBlur={() => advanceToNextRequiredField('passengersCount')}
+                              onBlur={(event) => advanceToNextRequiredField('passengersCount', event)}
                               className={`w-full min-h-[48px] bg-[#242424] border rounded-xl pr-9 pl-3 py-2 text-center text-base font-bold text-white placeholder:text-[#9A9A96]/60 focus:outline-none tabular-nums ${
                                 errors.passengersCount
                                   ? 'border-red-400'
@@ -2251,7 +2365,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             value={formData.luggageCount}
                             onChange={(e) => updateField('luggageCount', e.target.value)}
                             onKeyDown={(e) => handleRequiredFieldEnter(e, 'luggageCount')}
-                            onBlur={() => advanceToNextRequiredField('luggageCount')}
+                            onBlur={(event) => advanceToNextRequiredField('luggageCount', event)}
                             className={`w-full min-h-[48px] bg-[#242424] border rounded-xl pr-9 pl-3 py-2 text-center text-base font-bold text-white placeholder:text-[#9A9A96]/60 focus:outline-none tabular-nums ${
                               errors.luggageCount
                                 ? 'border-red-400'
@@ -2545,6 +2659,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </p>
                     </div>
                     <button
+                      id="bk-next-page"
                       type="button"
                       onClick={handleNextPage}
                       className="shrink-0 min-h-[48px] px-6 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
@@ -2588,7 +2703,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           value={formData.fullName}
                           onChange={(e) => updateField('fullName', e.target.value)}
                           onKeyDown={(e) => handleRequiredFieldEnter(e, 'fullName')}
-                          onBlur={() => advanceToNextRequiredField('fullName')}
+                          onBlur={(event) => advanceToNextRequiredField('fullName', event)}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.fullName
                               ? 'border-red-400'
@@ -2622,7 +2737,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           value={formData.phone}
                           onChange={(e) => updateField('phone', e.target.value)}
                           onKeyDown={(e) => handleRequiredFieldEnter(e, 'phone')}
-                          onBlur={() => advanceToNextRequiredField('phone')}
+                          onBlur={(event) => advanceToNextRequiredField('phone', event)}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.phone
                               ? 'border-red-400'

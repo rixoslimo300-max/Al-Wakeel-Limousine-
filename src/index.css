@@ -1913,6 +1913,41 @@ input[type="submit"] {
 }
 
 
+/* A field that needs the customer's attention gets a single gold sweep around
+   its card: an overlay ring, so nothing moves and nothing is focused. */
+.aw-field-spotlight-host {
+  position: relative;
+}
+.aw-field-spotlight {
+  position: absolute;
+  inset: -2px;
+  border-radius: 14px;
+  pointer-events: none;
+  padding: 2px;
+  background: linear-gradient(100deg, transparent 34%, rgba(232, 205, 150, .95) 50%, transparent 66%) no-repeat;
+  background-size: 240% 100%;
+  background-position: -120% 0;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: aw-field-spotlight-sweep 820ms ease-in-out 1;
+}
+@keyframes aw-field-spotlight-sweep {
+  0% { background-position: -120% 0; opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { background-position: 220% 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-field-spotlight {
+    animation: none;
+    background: none;
+    border: 2px solid rgba(223, 200, 155, .9);
+    opacity: 1;
+  }
+}
+
 /* Fields carry their own icon in the same slot (right, 14px, 16px square).
    The browser draws a second, black calendar indicator on top of ours: hide it
    but let it still cover the field, so tapping anywhere opens the picker. */

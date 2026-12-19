@@ -11,7 +11,7 @@ interface ArabicTimeFieldProps {
   label: string;
   hintId?: string;
   autoFocus?: boolean;
-  onBlur?: () => void;
+  onBlur?: (event: React.FocusEvent<HTMLSelectElement>) => void;
   className?: string;
   /** What the helper line says before a time is picked. */
   emptyHint?: string;
@@ -89,7 +89,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
               autoFocus={autoFocus}
               value={hour}
               onChange={(event) => update(event.target.value, minute, period)}
-              onBlur={onBlur}
+              onBlur={(event) => onBlur?.(event)}
               className={`${selectClass} pr-8`}
             >
               <option value="">ساعة</option>
@@ -101,7 +101,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
             aria-label="الدقيقة"
             value={minute}
             onChange={(event) => update(hour, event.target.value, period)}
-            onBlur={onBlur}
+            onBlur={(event) => onBlur?.(event)}
             className={selectClass}
           >
             <option value="">دقيقة</option>
@@ -112,7 +112,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
             aria-label="الفترة"
             value={period}
             onChange={(event) => update(hour, minute, event.target.value as 'am' | 'pm')}
-            onBlur={onBlur}
+            onBlur={(event) => onBlur?.(event)}
             className={selectClass}
           >
             <option value="am">صباحاً</option>
