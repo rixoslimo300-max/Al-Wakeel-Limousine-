@@ -1,4 +1,5 @@
 import { auth } from "./firebaseAuth";
+import { postBookingRequest } from "./bookingSubmitGuard";
 
 // Increment when the consent wording or linked policy snapshot changes.
 export const BOOKING_CONSENT_VERSION = "booking-consent-v1";
@@ -35,7 +36,7 @@ export async function createServerAuthoritativeBooking(
   const user = auth.currentUser;
   if (!user) throw new Error("يلزم إنشاء جلسة عميل آمنة قبل تسجيل الحجز.");
   const idToken = await user.getIdToken();
-  const response = await fetch(BOOKING_API_URL, {
+  const response = await postBookingRequest(BOOKING_API_URL, {
     method: "POST",
     headers: {
       authorization: `Bearer ${idToken}`,
