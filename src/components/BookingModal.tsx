@@ -136,6 +136,10 @@ export type BookingFlowMode = 'transfer' | 'daily_rental';
 
 interface BookingModalProps {
   isOpen: boolean;
+  /** 'inline' embeds the same form in the page; 'dialog' floats it over the page. */
+  presentation?: 'inline' | 'dialog';
+  /** In inline mode this is the same form presented full screen over the page. */
+  expanded?: boolean;
   onClose: () => void;
   pricingRules: PricingRule[];
   initialBookingMode?: BookingFlowMode;
@@ -301,6 +305,8 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
 
 export const BookingModal: React.FC<BookingModalProps> = ({
   isOpen,
+  presentation = 'dialog',
+  expanded = false,
   onClose,
   pricingRules,
   initialBookingMode = 'transfer',
@@ -318,6 +324,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   onBookingSubmitted,
 }) => {
   const initialDraft = useMemo(() => loadSessionDraft(), []);
+  // Inline: the form lives in the page. «expanded» lifts that very same form over the page.
+  const isInline = presentation === 'inline';
+  const dialogMode = isInline ? expanded : true;
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>(initialBookingMode);
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
@@ -497,7 +506,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!dialogMode) return;
 
     previouslyFocusedRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -558,7 +567,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       window.removeEventListener('keydown', handleDialogKeyDown);
       previouslyFocusedRef.current?.focus();
     };
-  }, [isOpen]);
+  }, [dialogMode]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -716,7 +725,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isInline && !isOpen) return null;
 
   const coreOutboundReady = isCoreOutboundTripReady(formData);
 
@@ -1329,15 +1338,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#171717]/85 backdrop-blur-md overflow-y-auto"
+      className={
+        dialogMode
+          ? 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#171717]/85 backdrop-blur-md overflow-y-auto'
+          : 'relative w-full aw-booking-inline'
+      }
       ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
+      role={dialogMode ? 'dialog' : 'region'}
+      aria-modal={dialogMode ? true : undefined}
       aria-labelledby="booking-modal-title"
       tabIndex={-1}
       dir="rtl"
     >
-      <div className="aw-booking-metal-shell aw-premium-booking-shell relative w-full max-w-4xl h-[94dvh] max-h-[94dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]">
+      <div
+        className={
+          dialogMode
+            ? 'aw-booking-metal-shell aw-premium-booking-shell relative w-full max-w-4xl h-[94dvh] max-h-[94dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]'
+            : 'aw-booking-metal-shell aw-premium-booking-shell aw-booking-inline-shell relative w-full flex flex-col bg-[#242424] border border-[#C9A96B]/30 rounded-3xl shadow-2xl overflow-hidden text-right text-[#F6F5F1]'
+        }
+      >
 
         {/* Header */}
         <div className="aw-premium-booking-header flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
@@ -1362,6 +1381,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </div>
           <button
             type="button"
+            hidden={!dialogMode}
             onClick={onClose}
             aria-label="إغلاق نافذة الحجز"
             className="text-[#9A9A96] hover:text-white bg-[#242424] w-11 h-11 rounded-xl flex items-center justify-center transition-colors shrink-0 border border-[#C9A96B]/20"
@@ -1370,7 +1390,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        <div className="aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain scroll-pt-4" ref={bookingScrollRef}>
+        <div
+          className={
+            dialogMode
+              ? 'aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain scroll-pt-4'
+              : 'aw-premium-booking-scroll p-4 sm:p-8 space-y-6'
+          }
+          ref={bookingScrollRef}
+        >
 
           {/* Who the customer is dealing with, before anything is asked of him. */}
           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-relaxed text-[#9A9A96]">
