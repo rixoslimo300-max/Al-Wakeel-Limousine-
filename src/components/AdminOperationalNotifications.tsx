@@ -28,6 +28,15 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
   const [pushTestMessage,setPushTestMessage]=useState('');
   const [pushTestSuccess,setPushTestSuccess]=useState(false);
   const audioRef=useRef<AudioContext|null>(null);
+  // The entry bundle name changes with every deploy, so it tells us at a glance
+  // whether the open tab is running the build we just shipped.
+  const [buildStamp,setBuildStamp]=useState('');
+  const [permissionState,setPermissionState]=useState<string>('unknown');
+  useEffect(()=>{
+    const entry=document.querySelector('script[type="module"][src*="/assets/"]') as HTMLScriptElement|null;
+    setBuildStamp(entry?.src.split('/').pop()||'');
+    setPermissionState(typeof Notification==='undefined'?'unsupported':Notification.permission);
+  },[]);
   const knownIds=useRef<Set<string>>(new Set());
   const pendingSound=useRef(false);
   const initialSnapshot=useRef(true);
@@ -88,6 +97,11 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
       <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-300"><BellRing size={14} className="shrink-0 text-[#DFC89B]"/><span>اختبار وصول الإشعارات لهذا الجهاز</span></div>
       <button type="button" onClick={()=>void runPushTest()} disabled={pushTestBusy} className="rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">{pushTestBusy?'جارٍ الاختبار...':'اختبار الإشعار'}</button>
       {pushTestMessage&&<p role="status" aria-live="polite" className={`w-full text-[10px] leading-5 ${pushTestSuccess?'text-emerald-300':'text-[#DFC89B]'}`}>{pushTestSuccess&&<CheckCircle2 size={12} className="ml-1 inline"/>}{pushTestMessage}</p>}
+      <p className="w-full text-[10px] leading-5 text-zinc-500" dir="ltr">build: {buildStamp||'—'}</p>
+      <p className={`w-full text-[10px] leading-5 ${permissionState==='granted'?'text-emerald-300':permissionState==='denied'?'text-red-300':'text-[#DFC89B]'}`}>
+        إذن الإشعارات في هذا المتصفح: {permissionState==='granted'?'مسموح':permissionState==='denied'?'مرفوض':permissionState==='default'?'لم يُطلب بعد':permissionState==='unsupported'?'المتصفح لا يدعم الإشعارات':'غير معروف'}
+        {permissionState==='denied'&&' — افتح إعدادات الموقع من علامة القفل بجوار العنوان، غيّر «الإشعارات» إلى «السماح»، ثم أعد تحميل الصفحة.'}
+      </p>
     </div>
     {readError && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-950/25 p-3 text-xs leading-5 text-red-200"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><span>{readError}</span></div>}
     {visible.map(item=><article key={item.id} className="flex items-start gap-3 rounded-2xl border border-[#C9A96B]/30 bg-[#242424] p-3 shadow-lg">

@@ -129,6 +129,18 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     }
   };
 
+  // A button that refuses to act must say why in words. Nothing here is allowed
+  // to swallow a press silently.
+  const blockedReason = !user || user.isAnonymous
+    ? 'سجّل الدخول إلى حسابك أولًا لتفعيل إشعارات هذا الجهاز.'
+    : !supportChecked
+      ? 'جارٍ التحقق من دعم المتصفح للإشعارات؛ أعد الضغط بعد لحظة.'
+      : !supported
+        ? 'هذا المتصفح أو وضع التصفح الحالي لا يدعم إشعارات الويب.'
+        : !configured
+          ? 'مفتاح إشعارات الويب غير مضمّن في نسخة التطبيق الحالية.'
+          : '';
+
   const statusText = !user || user.isAnonymous
     ? 'يمكنك إكمال الحجز كزائر. سجّل الدخول إلى حسابك لتفعيل إشعارات الهاتف.'
     : !configured
@@ -156,7 +168,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         </div>
       </div>
       {configured && !onboardingOpen && (
-        <button type="button" disabled={busy || !user || !supportChecked || !supported} onClick={() => void (enabled ? handleDisable() : handleEnable())}
+        <button type="button" disabled={busy} onClick={() => { if (blockedReason) { setMessage(blockedReason); return; } void (enabled ? handleDisable() : handleEnable()); }}
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
           {busy ? (enabled ? 'جارٍ الإيقاف...' : 'جارٍ التفعيل...') : enabled ? 'إيقاف الإشعارات' : 'تفعيل التنبيهات'}
