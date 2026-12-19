@@ -629,6 +629,7 @@ export default function App() {
           <section className="px-4 sm:px-6 pt-6 pb-8" aria-label="احجز رحلتك الآن">
             <div className="max-w-3xl mx-auto">
               <button
+                id="home-booking-cta"
                 type="button"
                 onClick={handleOpenBooking}
                 className="w-full min-h-[56px] rounded-2xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-base sm:text-lg tracking-tight shadow-lg shadow-black/30 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1]"

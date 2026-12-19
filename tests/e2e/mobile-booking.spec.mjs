@@ -11,6 +11,15 @@ const localDateAfterDays = (days) => {
   return `${year}-${month}-${day}`;
 };
 
+/** Pick a date the way the customer does: day, month in Arabic, year. */
+async function pickArabicDate(page, id, isoDate) {
+  const [year, month, day] = isoDate.split('-');
+  await page.locator(`#${id}-day`).selectOption(String(Number(day)));
+  await page.locator(`#${id}-month`).selectOption(month);
+  await page.locator(`#${id}-year`).selectOption(year);
+  await expect(page.locator(`#${id}`)).toHaveValue(isoDate);
+}
+
 async function mockServerBookingApi(page) {
   await page.route('https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings', async (route) => {
     const origin = route.request().headers().origin || 'http://localhost:4173';
@@ -121,7 +130,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(dialog).toBeVisible();
   await expect(page.getByRole('heading', { name: 'احجز رحلتك الخاصة' })).toBeVisible();
 
-  await page.locator('#bk-date').fill(localDateAfterDays(1));
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   // 12-hour Arabic control: 10:30 صباحاً, never an English AM/PM picker.
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -162,15 +171,20 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.getByRole('button', { name: 'التأجير اليومي بالإسكندرية' }).click();
 
   await expect(page.getByText('اختر باقة التأجير اليومي داخل الإسكندرية')).toBeVisible();
-  await expect(page.locator('#daily-date')).toBeVisible();
+  await expect(page.locator('#daily-date-day')).toBeVisible();
   await expect(page.locator('#daily-time-hour')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
-  await page.locator('#daily-date').fill(localDateAfterDays(1));
+  await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
+  await pickArabicDate(page, 'daily-date', localDateAfterDays(1));
   await page.locator('#daily-time-hour').selectOption('9');
   await page.locator('#daily-time-minute').selectOption('30');
   await page.locator('#daily-time-period').selectOption('am');
   await page.locator('#daily-name').fill('عميل تأجير اختبار');
   await page.locator('#daily-phone').fill('+201000000000');
+  // Step one hands over to step two, which carries the review and the send.
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('خطوة ٢ من ٢');
+  await expect(page.getByText('ملخص طلب التأجير اليومي')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
@@ -184,7 +198,7 @@ test('the home page sends every booking through the one booking form', async ({ 
   await expect(page.locator('#qb-origin')).toHaveCount(0);
   await expect(page.locator('#qb-luggage')).toHaveCount(0);
 
-  const cta = page.getByRole('button', { name: 'احجز رحلتك الآن', exact: true });
+  const cta = page.locator('#home-booking-cta');
   await expect(cta).toBeVisible();
   await cta.click();
 
@@ -215,7 +229,7 @@ test('the trip time is chosen in Arabic and reads the same way everywhere', asyn
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  await page.locator('#bk-date').fill('2026-12-20');
+  await pickArabicDate(page, 'bk-date', '2026-12-20');
   await page.locator('#bk-time-hour').selectOption('6');
   await page.locator('#bk-time-minute').selectOption('45');
   await page.locator('#bk-time-period').selectOption('pm');
@@ -264,7 +278,7 @@ test('page one holds the trip and «متابعة» opens page two with the revie
   await expect(page.locator('#bk-notes')).toHaveCount(0);
   await expect(page.locator('#bk-company')).toHaveCount(0);
 
-  await page.locator('#bk-date').fill('2026-12-20');
+  await pickArabicDate(page, 'bk-date', '2026-12-20');
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
   await page.locator('#bk-time-period').selectOption('am');

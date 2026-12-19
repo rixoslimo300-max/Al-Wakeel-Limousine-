@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { ArabicTimeField } from './ArabicTimeField';
+import { ArabicDateField } from './ArabicDateField';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
@@ -332,6 +333,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [dailyPhone, setDailyPhone] = useState<string>('');
   const [dailyNotes, setDailyNotes] = useState<string>('');
   const [dailyErrors, setDailyErrors] = useState<Record<string, string>>({});
+  const [dailyPage, setDailyPage] = useState<1 | 2>(1);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
@@ -417,6 +419,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     setBookingMode(initialBookingMode);
     setPage(1);
+    setDailyPage(1);
     setErrors({});
     setDailyErrors({});
     setPreparedSubmission(null);
@@ -893,7 +896,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!value.trim()) return;
     const order = ['daily-date', 'daily-time-hour', 'daily-name', 'daily-phone'];
     const index = order.indexOf(currentId);
-    if (index < 0 || index >= order.length - 1) return;
+    if (index < 0) return;
+    if (index >= order.length - 1) {
+      // The last field hands over to «متابعة» instead of jumping nowhere.
+      revealField('daily-next-page');
+      return;
+    }
     revealField(order[index + 1], { focus: true });
   };
 
@@ -1222,9 +1230,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } finally { releaseSubmissionLock(); }
   };
 
-  const handleSubmitDailyRental = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isSubmitting || submissionLockRef.current) return;
+  const validateDailyRentalFields = (): Record<string, string> => {
     const today = getLocalDateInputValue();
     const nextErr: Record<string, string> = {};
     if (!dailyUsageDate.trim()) nextErr.dailyUsageDate = 'حدد تاريخ الاستخدام.';
@@ -1233,6 +1239,38 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!dailyName.trim()) nextErr.dailyName = 'أدخل الاسم بالكامل.';
     else if (dailyName.trim().length > 120) nextErr.dailyName = 'الاسم يجب ألا يتجاوز 120 حرفًا.';
     if (!isValidPhoneInput(dailyPhone)) nextErr.dailyPhone = 'أدخل رقم هاتف صحيحًا.';
+    return nextErr;
+  };
+
+  /** Step one of the daily rental checks its fields before step two opens. */
+  const handleDailyNextPage = () => {
+    const nextErr = validateDailyRentalFields();
+    if (Object.keys(nextErr).length) {
+      setDailyErrors(nextErr);
+      const order = ['dailyUsageDate', 'dailyStartTime', 'dailyName', 'dailyPhone'];
+      const firstKey = order.find((key) => nextErr[key]);
+      const fieldId: Record<string, string> = {
+        dailyUsageDate: 'daily-date-day',
+        dailyStartTime: 'daily-time-hour',
+        dailyName: 'daily-name',
+        dailyPhone: 'daily-phone',
+      };
+      const target = firstKey ? document.getElementById(fieldId[firstKey]) : null;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      target?.focus({ preventScroll: true });
+      return;
+    }
+    setDailyErrors({});
+    setDailyPage(2);
+    window.setTimeout(() => {
+      bookingScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 0);
+  };
+
+  const handleSubmitDailyRental = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting || submissionLockRef.current) return;
+    const nextErr = validateDailyRentalFields();
     if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
     setDailyErrors({});
     submissionLockRef.current = true;
@@ -1315,13 +1353,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   : 'احجز رحلتك الخاصة'}
               </h2>
               <p className="font-label text-[#DFC89B] mt-1">
-                تجربة حجز واضحة · تفاصيل دقيقة · سعر قبل الإرسال
+                تجربة حجز واضحة · تفاصيل دقيقة
               </p>
-              {bookingMode !== 'daily_rental' && (
-                <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-[11px] font-label text-[#DFC89B]">
-                  خطوة {page === 2 ? '٢' : '١'} من ٢
-                </p>
-              )}
+              <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-[11px] font-label text-[#DFC89B]">
+                خطوة {(bookingMode === 'daily_rental' ? dailyPage : page) === 2 ? '٢' : '١'} من ٢
+              </p>
             </div>
           </div>
           <button
@@ -1461,6 +1497,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* DAILY RENTAL — ALEXANDRIA FLOW (PRESERVED)                */
             /* ========================================================= */
             <form onSubmit={handleSubmitDailyRental} noValidate className="aw-booking-metal-form aw-booking-form aw-booking-daily-form space-y-6">
+              {dailyPage === 1 && (
+                <>
               <div>
                 <h3 className="font-subheading text-white">اختر باقة التأجير اليومي داخل الإسكندرية *</h3>
               </div>
@@ -1513,30 +1551,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="daily-date" className="block font-label text-[#DFC89B] mb-1.5">
-                    تاريخ الاستخدام *
-                  </label>
-                  <div className="relative">
-                    <Calendar className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                    <input
-                      id="daily-date"
-                      type="date"
-                      min={getLocalDateInputValue()}
-                      value={dailyUsageDate}
-                      onChange={(e) => {
-                        resetSubmissionBookingId();
-                        setDailyUsageDate(e.target.value);
-                        setDailyErrors((p) => ({ ...p, dailyUsageDate: '' }));
-                      }}
-                      onBlur={(event) => advanceDailyFlow('daily-date', dailyUsageDate, event)}
-                      className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
-                    />
-                  </div>
-                  {dailyUsageDate && !dailyErrors.dailyUsageDate && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
-                      {formatArabicLongDate(dailyUsageDate)}
-                    </p>
-                  )}
+                  <ArabicDateField
+                    id="daily-date"
+                    label="تاريخ الاستخدام *"
+                    hintId="daily-date-spoken"
+                    value={dailyUsageDate}
+                    invalid={Boolean(dailyErrors.dailyUsageDate)}
+                    min={getLocalDateInputValue()}
+                    onChange={(next) => {
+                      resetSubmissionBookingId();
+                      setDailyUsageDate(next);
+                      setDailyErrors((p) => ({ ...p, dailyUsageDate: '' }));
+                    }}
+                    onBlur={(event) => advanceDailyFlow('daily-date', dailyUsageDate, event)}
+                  />
                   {dailyErrors.dailyUsageDate && (
                     <p role="alert" className="mt-1 text-xs text-red-300">
                       {dailyErrors.dailyUsageDate}
@@ -1647,6 +1675,38 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               )}
 
+              <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-[11px] text-[#9A9A96]">{getDailyRentalPackage(dailyPackageId).titleAr}</p>
+                    <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
+                      {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
+                    </p>
+                  </div>
+                  <button
+                    id="daily-next-page"
+                    type="button"
+                    onClick={handleDailyNextPage}
+                    className="shrink-0 min-h-[48px] px-6 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
+                  >
+                    <span>متابعة</span>
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+              </div>
+                </>
+              )}
+
+              {dailyPage === 2 && (
+                <>
+              <button
+                type="button"
+                onClick={() => setDailyPage(1)}
+                className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1.5"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
+                <span>رجوع لتفاصيل الحجز</span>
+              </button>
               {/* The same review the trip flow gives, so the daily rental is not a blind send. */}
               <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-4 space-y-2 text-sm">
                 <h4 className="font-subheading text-white">ملخص طلب التأجير اليومي</h4>
@@ -1654,7 +1714,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   const pkg = getDailyRentalPackage(dailyPackageId);
                   const rows: Array<[string, string]> = [
                     ['الباقة', `${pkg.titleAr} · ${pkg.durationLabelAr}`],
-                    ['التاريخ', dailyUsageDate ? formatReadableDate(dailyUsageDate) : '—'],
+                    ['التاريخ', dailyUsageDate ? formatArabicLongDate(dailyUsageDate) : '—'],
                     ['وقت البدء', dailyStartTime ? formatReadableTime(dailyStartTime) : '—'],
                     ['الاسم', dailyName.trim() || '—'],
                     ['الهاتف', dailyPhone.trim() || '—'],
@@ -1700,6 +1760,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 بضغط «أرسل طلب الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
                 <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
               </p>
+                </>
+              )}
             </form>
           ) : (
             /* ========================================================= */
@@ -1738,7 +1800,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {(formData.tripDate || formData.tripTime) && (
                     <div className="aw-journey-schedule">
                       <Calendar className="w-4 h-4" aria-hidden="true" />
-                      <span>{formData.tripDate ? formatReadableDate(formData.tripDate) : 'التاريخ غير محدد'}</span>
+                      <span>{formData.tripDate ? formatArabicLongDate(formData.tripDate) : 'التاريخ غير محدد'}</span>
                       {formData.tripTime && <><span className="aw-journey-schedule-divider" /><Clock className="w-4 h-4" aria-hidden="true" /><span>{formatReadableTime(formData.tripTime)}</span></>}
                     </div>
                   )}
@@ -1941,33 +2003,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* Date & Time */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="bk-date" className="block font-label text-[#DFC89B] mb-1.5">
-                        تاريخ الرحلة *
-                      </label>
-                      <div className="relative">
-                        <Calendar className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                        <input
-                          id="bk-date"
-                          autoFocus={!formData.tripDate}
-                          type="date"
-                          required
-                          min={getLocalDateInputValue()}
-                          value={formData.tripDate}
-                          onChange={(e) => updateField('tripDate', e.target.value)}
-                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'tripDate')}
-                          onBlur={(event) => advanceToNextRequiredField('tripDate', event)}
-                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:outline-none ${
-                            errors.tripDate
-                              ? 'border-red-400'
-                              : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
-                          }`}
-                        />
-                      </div>
-                      {formData.tripDate && !errors.tripDate && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
-                          {formatArabicLongDate(formData.tripDate)}
-                        </p>
-                      )}
+                      <ArabicDateField
+                        id="bk-date"
+                        label="تاريخ الرحلة *"
+                        hintId="bk-date-spoken"
+                        value={formData.tripDate}
+                        autoFocus={!formData.tripDate}
+                        invalid={Boolean(errors.tripDate)}
+                        min={getLocalDateInputValue()}
+                        onChange={(next) => updateField('tripDate', next)}
+                        onBlur={(event) => advanceToNextRequiredField('tripDate', event)}
+                      />
                       {errors.tripDate && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.tripDate}
@@ -2109,20 +2155,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
-                              <label htmlFor="bk-return-date" className="block font-label text-[#DFC89B] mb-1">
-                                تاريخ العودة *
-                              </label>
-                              <input
+                              <ArabicDateField
                                 id="bk-return-date"
-                                type="date"
-                                min={formData.tripDate || getLocalDateInputValue()}
+                                label="تاريخ العودة *"
+                                hintId="bk-return-date-spoken"
                                 value={formData.returnDate}
-                                onChange={(e) => updateField('returnDate', e.target.value)}
-                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnDate')}
+                                invalid={Boolean(errors.returnDate)}
+                                min={formData.tripDate || getLocalDateInputValue()}
+                                onChange={(next) => updateField('returnDate', next)}
                                 onBlur={(event) => advanceToNextRequiredField('returnDate', event)}
-                                className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
-                                  errors.returnDate ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
-                                }`}
                               />
                               {errors.returnDate && (
                                 <p role="alert" className="mt-1 text-xs text-red-300">
@@ -2724,7 +2765,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-[#DFC89B] font-medium">{formData.tripType}</span>
                         <span className="text-white tabular-nums">
-                          {formatReadableDate(formData.tripDate)} · {formatReadableTime(formData.tripTime)}
+                          {formatArabicLongDate(formData.tripDate)} · {formatReadableTime(formData.tripTime)}
                         </span>
                       </div>
 
@@ -2752,7 +2793,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs text-[#DFC89B] font-semibold">رحلة العودة</span>
                             <span className="text-xs text-white tabular-nums">
-                              {formatReadableDate(formData.returnDate)} ·{' '}
+                              {formatArabicLongDate(formData.returnDate)} ·{' '}
                               {formatReadableTime(formData.returnTime)}
                             </span>
                           </div>
