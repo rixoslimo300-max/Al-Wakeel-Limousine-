@@ -118,6 +118,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
               <div className="relative">
                 <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 z-10 pointer-events-none" />
                 <PlaceAutocomplete
+                  variant="single"
                   id="qb-origin"
                   value={origin}
                   resolvedCity={originCity}
@@ -150,6 +151,7 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
               <div className="relative">
                 <MapPin className="w-4 h-4 text-[#C9A96B] absolute right-3.5 top-3.5 z-10 pointer-events-none" />
                 <PlaceAutocomplete
+                  variant="single"
                   id="qb-destination"
                   value={destination}
                   resolvedCity={destinationCity}

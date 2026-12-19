@@ -33,6 +33,12 @@ export interface PlaceAutocompleteProps {
   excludeAirports?: boolean;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  /**
+   * `single` is the booking form's one box per endpoint: a city, area,
+   * compound or landmark that resolves to the city the price depends on.
+   * `three` keeps the city / area / street fields.
+   */
+  variant?: 'single' | 'three';
 }
 
 const PROVIDER_ERROR_AR =
@@ -100,11 +106,14 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   excludeAirports = false,
   onKeyDown,
   onBlur,
+  variant = 'three',
 }) => {
   const [cityText, setCityText] = useState('');
   const [districtText, setDistrictText] = useState('');
   const [streetText, setStreetText] = useState('');
 
+  const [singleQuery, setSingleQuery] = useState(value);
+  const [singleOpen, setSingleOpen] = useState(false);
   const [openField, setOpenField] = useState<'city' | 'district' | 'street' | null>(null);
   const [cityQuery, setCityQuery] = useState('');
   const [districtQuery, setDistrictQuery] = useState('');
@@ -185,6 +194,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setCityText(parsed.city);
     setDistrictText(parsed.district);
     setStreetText(parsed.street);
+    setSingleQuery(value);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -197,6 +207,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setCityText(parsed.city);
     setDistrictText(parsed.district);
     setStreetText(parsed.street);
+    setSingleQuery(value);
     setOpenField(null);
     setStreetStatus('idle');
     setStreetFeatures([]);
@@ -345,6 +356,149 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     `w-full min-h-[44px] bg-[#101010] border rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
       invalid ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
     }`;
+
+  /**
+   * One box per endpoint. A typed name resolves to the city the price depends
+   * on: a listed city resolves to itself, a listed area resolves to its city,
+   * and anything else (compound, landmark, street) keeps the typed text until
+   * the customer picks a suggestion.
+   */
+  const resolveTypedPlace = (text: string) => {
+    const clean = normalizeDirectoryText(text);
+    if (!clean) return { city: '', area: '', street: '', confirms: false };
+    const match = searchPlaceDirectory(text, { limit: 1 })[0];
+    if (match && normalizeDirectoryText(match.name) === clean) {
+      if (match.kind === 'city') return { city: match.name, area: '', street: '', confirms: true };
+      if (match.kind === 'area') {
+        return {
+          city: match.city,
+          area: match.name,
+          street: '',
+          confirms: areaConfirmsCity(match),
+        };
+      }
+    }
+    return { city: '', area: '', street: text, confirms: false };
+  };
+
+  const handleSingleChange = (next: string) => {
+    setSingleQuery(next);
+    setStreetQuery(next);
+    setSingleOpen(true);
+    const resolved = resolveTypedPlace(next);
+    setCityText(resolved.city);
+    setDistrictText(resolved.area);
+    setStreetText(resolved.street);
+    emit(resolved.city, resolved.area, resolved.street, null, resolved.confirms ? resolved.city : '');
+  };
+
+  const singleRows: SuggestionRow[] = useMemo(() => {
+    if (!singleOpen) return [];
+    const query = singleQuery.trim();
+    const directory = query.length >= 2
+      ? searchPlaceDirectory(query, { limit: 6 })
+      : listAreasForCity(resolvedCity || '').slice(0, 6);
+    const directoryRows: SuggestionRow[] = directory.map((place) => ({
+      key: place.id,
+      title: place.name,
+      subtitle: place.kind === 'city' ? `محافظة ${place.governorate}` : `منطقة · ${place.city}`,
+      onPick: () => {
+        setSingleOpen(false);
+        setSingleQuery(place.kind === 'city' ? place.name : `${place.name}، ${place.city}`);
+        setCityText(place.city);
+        setDistrictText(place.kind === 'city' ? '' : place.name);
+        setStreetText('');
+        setStreetQuery('');
+        emit(place.city, place.kind === 'city' ? '' : place.name, '', null, areaConfirmsCity(place) || place.kind === 'city' ? place.city : '');
+      },
+    }));
+    const placeRows: SuggestionRow[] = streetStatus === 'ready'
+      ? streetFeatures.map((feature) => ({
+        key: feature.id,
+        title: feature.name,
+        subtitle: [feature.city, feature.address].filter(Boolean).join(' · '),
+        onPick: () => {
+          pickExactPlace(feature);
+          setSingleQuery(formatPlaceSelectionLabel(feature, pricingRules));
+          setSingleOpen(false);
+        },
+      }))
+      : [];
+    return [...directoryRows, ...placeRows].slice(0, 8);
+  }, [singleOpen, singleQuery, resolvedCity, streetStatus, streetFeatures, pricingRules]);
+
+  if (variant === 'single') {
+    return (
+      <div className="aw-place-fields" data-place-group={id}>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة أو المنطقة *</label>
+          {cityStatus && (
+            <p
+              id={`${id}-city-status`}
+              role="status"
+              aria-live="polite"
+              title={cityStatus.label}
+              className={`truncate text-[12px] leading-relaxed ${
+                cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
+              }`}
+            >
+              {cityStatus.kind === 'resolved' && <span aria-hidden="true">✓ </span>}
+              {cityStatus.text}
+            </p>
+          )}
+        </div>
+        <div className="relative">
+          <input
+            id={id}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={singleOpen && singleRows.length > 0}
+            aria-controls={`${id}-suggestions`}
+            aria-describedby={cityStatus ? `${id}-city-status` : undefined}
+            autoFocus={autoFocus}
+            autoComplete="off"
+            placeholder={placeholder}
+            value={singleQuery}
+            onFocus={() => { setSingleOpen(true); setStreetQuery(singleQuery); }}
+            onBlur={(event) => { onBlur?.(event); window.setTimeout(() => setSingleOpen(false), 120); }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && singleOpen && singleRows[0]) {
+                event.preventDefault();
+                singleRows[0].onPick();
+                return;
+              }
+              onKeyDown?.(event);
+            }}
+            onChange={(event) => handleSingleChange(event.target.value)}
+            className={`${className} ${className.includes('min-h-') ? '' : 'min-h-[44px]'}`}
+          />
+          {singleOpen && singleRows.length > 0 && (
+            <SuggestionList id={`${id}-suggestions`} rows={singleRows} />
+          )}
+          {singleOpen && streetStatus === 'loading' && (
+            <p className="mt-1 text-[11px] text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
+          )}
+          {singleOpen && streetStatus === 'error' && (
+            <p className="mt-1 text-[11px] text-amber-200" role="status">{streetError}</p>
+          )}
+          {singleOpen && streetStatus === 'ready' && singleRows.length === 0 && (
+            <p className="mt-1 text-[10px] text-[#B7B7B7]/70">{streetAttribution}</p>
+          )}
+        </div>
+        {airportBlocked && (
+          <p className="mt-1 text-xs text-red-300" role="alert">
+            لا يجوز الحجز من مطار إلى مطار؛ اختر مدينة أو عنوانًا غير مطار في الجهة الأخرى.
+          </p>
+        )}
+        {districtNote && (
+          <p className="aw-place-unresolved mt-1 text-[12px] leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
+            {districtNote}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="aw-place-fields space-y-2" data-place-group={id}>

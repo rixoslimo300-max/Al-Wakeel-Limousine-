@@ -164,7 +164,6 @@ export default function App() {
   const [preselectedCategory, setPreselectedCategory] = useState<ServiceCategoryKey | null>(null);
   const [bookingOpenedFromQuickBar, setBookingOpenedFromQuickBar] = useState<boolean>(false);
   const [bookingOpenNonce, setBookingOpenNonce] = useState<number>(0);
-  const [pendingEditReturnStep, setPendingEditReturnStep] = useState<1 | 2 | 3 | null>(null);
 
   const cached = readCatalogCache();
   const [services, setServices] = useState<Service[]>(cached?.services || initialServices);
@@ -438,7 +437,6 @@ export default function App() {
     setPreselectedLuggage(null);
     setPreselectedCategory(null);
     setBookingOpenedFromQuickBar(false);
-    setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -455,7 +453,6 @@ export default function App() {
     setPreselectedPassengers(null);
     setPreselectedCategory(selection.category);
     setBookingOpenedFromQuickBar(false);
-    setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -466,7 +463,6 @@ export default function App() {
     setPreselectedDate(null);
     setPreselectedTime(null);
     setBookingOpenedFromQuickBar(false);
-    setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -483,7 +479,6 @@ export default function App() {
     setPreselectedPassengers(null);
     setPreselectedCategory(null);
     setBookingOpenedFromQuickBar(false);
-    setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -501,7 +496,6 @@ export default function App() {
     setPreselectedPassengers(null);
     setPreselectedCategory(category);
     setBookingOpenedFromQuickBar(false);
-    setPendingEditReturnStep(null);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -523,9 +517,8 @@ export default function App() {
     setIsBookingOpen(true);
   };
 
-  const handleEditPassengersInQuickBar = (fromStep: 2 | 3) => {
+  const handleEditPassengersInQuickBar = (_fromStep: 2 | 3) => {
     setIsBookingOpen(false);
-    setPendingEditReturnStep(fromStep);
     setActiveCategorySlug(null);
     setActiveTab('home');
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
@@ -778,8 +771,6 @@ export default function App() {
                 preselectedCategory={preselectedCategory}
                 openedFromQuickBar={bookingOpenedFromQuickBar}
                 openTriggerNonce={bookingOpenNonce}
-                returnToStepAfterEdit={pendingEditReturnStep}
-                onClearReturnStep={() => setPendingEditReturnStep(null)}
                 onEditPassengersAtEntry={handleEditPassengersInQuickBar}
                 onBookingSubmitted={() => {
                   setActiveTab('my-bookings');

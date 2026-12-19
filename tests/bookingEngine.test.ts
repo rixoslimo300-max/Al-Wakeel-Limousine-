@@ -389,9 +389,6 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   returnTime: '18:30',
   returnPickupLocation: 'مطار برج العرب الدولي',
   returnDropoffLocation: 'الإسكندرية',
-  returnAirline: '',
-  returnFlightNumber: '',
-  returnActualArrivalTime: '',
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
   passengersCount: '2',
@@ -563,9 +560,6 @@ test('stores return trip as structured booking fields and retains a readable leg
   form.airline = 'Air Cairo';
   form.flightNumber = 'SM456';
   form.actualArrivalTime = '09:45';
-  form.returnAirline = 'EgyptAir';
-  form.returnFlightNumber = 'MS123';
-  form.returnActualArrivalTime = '18:10';
   const summary = {
     passengersCount: 2,
     luggageCount: 1,
@@ -584,9 +578,6 @@ test('stores return trip as structured booking fields and retains a readable leg
   assert.equal(record.flightNumber, 'SM456');
   assert.equal(record.actualArrivalTime, '09:45');
   assert.equal(record.returnPickupDateTime, '2026-12-05T18:30');
-  assert.equal(record.returnAirline, 'EgyptAir');
-  assert.equal(record.returnFlightNumber, 'MS123');
-  assert.equal(record.returnActualArrivalTime, '18:10');
   assert.equal(record.outboundPrice, 500);
   assert.equal(record.outboundPricingType, 'fixed');
   assert.equal(record.returnPrice, 650);

@@ -65,9 +65,9 @@ test('selecting airport pickup immediately changes the default route to airport 
 
   await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
 
-  // The airport is the exact place of the pickup group and its city follows.
-  await expect(page.locator('#bk-pickup-street')).toHaveValue('مطار برج العرب الدولي');
-  await expect(pickup).toHaveValue('برج العرب');
+  // One field per endpoint: the airport lands in the pickup box and the other
+  // endpoint becomes the city.
+  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
   await expect(dropoff).toHaveValue('الإسكندرية');
 });
 
@@ -89,8 +89,7 @@ test('restored airport-pickup draft normalizes the route to airport -> customer'
   await page.goto('/book');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#bk-pickup-street')).toHaveValue('مطار برج العرب الدولي');
-  await expect(page.locator('#bk-pickup')).toHaveValue('برج العرب');
+  await expect(page.locator('#bk-pickup')).toHaveValue('مطار برج العرب الدولي');
   await expect(page.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
 });
 
@@ -100,13 +99,12 @@ test('booking dialog stays mounted while the customer types an address', async (
   const pickup = page.locator('#bk-pickup');
 
   await expect(dialog).toBeVisible();
-  const district = page.locator('#bk-pickup-district');
-  await district.fill('كفر عبده رشدي');
-  await expect(district).toHaveValue('كفر عبده رشدي');
+  await pickup.fill('كفر عبده رشدي');
+  await expect(pickup).toHaveValue('كفر عبده رشدي');
   await page.waitForTimeout(700);
 
   await expect(dialog).toBeVisible();
-  await expect(district).toHaveValue('كفر عبده رشدي');
+  await expect(pickup).toHaveValue('كفر عبده رشدي');
   await expect(page).toHaveURL(/\/book\/?$/);
 });
 
@@ -136,8 +134,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
   await expect(page.getByText('ملخص الرحلة')).toBeVisible();
-  const consent = page.locator('label').filter({ hasText: 'أوافق على معالجة بيانات الحجز' }).locator('input[type="checkbox"]');
-  await consent.check();
+  await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'إرسال الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 
@@ -167,8 +164,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.locator('#daily-time').fill('09:30');
   await page.locator('#daily-name').fill('عميل تأجير اختبار');
   await page.locator('#daily-phone').fill('+201000000000');
-  const consent = page.locator('label').filter({ hasText: 'أوافق على معالجة بيانات الحجز' }).locator('input[type="checkbox"]');
-  await consent.check();
+  await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'إرسال الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
@@ -180,11 +176,11 @@ test('inline quick booking form keeps its confirmed endpoints, stays clear of th
   const bar = page.locator('#quick-booking-bar');
   await expect(bar).toBeVisible();
 
-  // The approved three-field layout is still the one on screen.
-  await expect(page.locator('#qb-origin-district')).toBeVisible();
-  await expect(page.locator('#qb-origin-street')).toBeVisible();
-  await expect(page.locator('#qb-destination-district')).toBeVisible();
-  await expect(page.locator('#qb-destination-street')).toBeVisible();
+  // One address box per endpoint.
+  await expect(page.locator('#qb-origin')).toBeVisible();
+  await expect(page.locator('#qb-destination')).toBeVisible();
+  await expect(page.locator('#qb-origin-district')).toHaveCount(0);
+  await expect(page.locator('#qb-origin-street')).toHaveCount(0);
 
   // The app's own defaults are confirmed endpoints: no warning about a missing city.
   await expect(bar.locator('.aw-place-unresolved')).toHaveCount(0);
@@ -213,4 +209,44 @@ test('inline quick booking form keeps its confirmed endpoints, stays clear of th
   await expect(bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' })).toContainText('تم نسخ رابط الاستمارة');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://al-wakeel-limousine.pages.dev/book');
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('one page shows every section, one submit and no consent gate', async ({ page }) => {
+  await page.goto('/book');
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  // Trip details, passengers and car, customer details and the review all
+  // live on the same page: there is no step navigation and no «متابعة».
+  await expect(page.getByRole('heading', { name: 'تفاصيل الرحلة' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'عدد الركاب والحقائب والسيارة' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'بيانات العميل ومراجعة الطلب' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'تقدم الحجز' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /متابعة/ })).toHaveCount(0);
+
+  // One submit, and the notice under it never blocks the booking.
+  await expect(page.locator('#bk-submit')).toHaveCount(1);
+  await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
+  await expect(page.getByText('نستخدم بياناتك لتنفيذ هذه الرحلة')).toBeVisible();
+
+  // One address box per endpoint.
+  await expect(page.locator('#bk-pickup-district')).toHaveCount(0);
+  await expect(page.locator('#bk-pickup-street')).toHaveCount(0);
+  await expect(page.locator('#bk-dropoff-district')).toHaveCount(0);
+  await expect(page.locator('#bk-dropoff-street')).toHaveCount(0);
+});
+
+test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {
+  await page.goto('/book');
+  const pickup = page.locator('#bk-pickup');
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  // Wait for the real autocomplete (not the deferred fallback) before typing.
+  await expect(page.locator('#bk-pickup-city-status')).toBeVisible();
+  await pickup.fill('سموحة');
+  await expect(page.locator('#bk-pickup-city-status')).toHaveClass(/aw-place-resolved/);
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('الإسكندرية');
+
+  await pickup.fill('كومباوند مش مسجل');
+  await expect(page.locator('#bk-pickup-city-status')).toHaveClass(/aw-place-unresolved/);
+  await expect(pickup).toHaveValue('كومباوند مش مسجل');
 });

@@ -19,7 +19,6 @@ import {
   isAirportLocation,
   isAirportToAirportRoute,
   shouldShowAirportFlightFields,
-  shouldShowAirportFlightFieldsForRoute,
   shouldShowOccasionContext,
 } from './bookingEngine';
 
@@ -79,9 +78,6 @@ export interface WhatsAppBookingFormData {
   returnPickupLongitude?: number;
   returnDropoffLatitude?: number;
   returnDropoffLongitude?: number;
-  returnAirline: string;
-  returnFlightNumber: string;
-  returnActualArrivalTime: string;
   returnUseDifferentCategory: boolean;
   returnServiceCategory: ServiceCategoryKey | null;
 
@@ -634,10 +630,6 @@ export function buildStructuredWhatsAppBookingMessage(
     lines.push('إلى: ' + sanitizeText(data.returnDropoffLocation));
     lines.push('الموعد: ' + formatReadableDate(data.returnDate) + ' · ' + formatReadableTime(data.returnTime));
     lines.push('الفئة: ' + returnCategory.titleAr);
-    const returnFlight = shouldShowAirportFlightFieldsForRoute(data.returnPickupLocation)
-      ? buildFlightLine(data.returnAirline, data.returnFlightNumber, data.returnActualArrivalTime)
-      : null;
-    if (returnFlight) lines.push(returnFlight);
   }
 
   lines.push('');
@@ -665,6 +657,7 @@ export function buildStructuredWhatsAppBookingMessage(
   }
 
   lines.push('');
+  lines.push('العنوان التفصيلي (الشارع/المبنى) نأكده معك على واتساب قبل الرحلة.');
   lines.push('بانتظار تأكيدكم لاعتماد الحجز، وسيتواصل معكم فريق المكتب.');
   lines.push('*رحلة تليق بوجهتك.*');
   return lines.join('\n');

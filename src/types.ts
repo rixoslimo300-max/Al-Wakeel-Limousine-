@@ -105,6 +105,7 @@ export interface Booking {
   airline?: string;
   flightNumber?: string;
   actualArrivalTime?: string;
+  // Older documents may still carry these; the form no longer collects them.
   returnAirline?: string;
   returnFlightNumber?: string;
   returnActualArrivalTime?: string;

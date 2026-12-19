@@ -16,8 +16,6 @@ import {
   Car,
   Check,
   AlertCircle,
-  ArrowLeft,
-  ArrowRight,
   ArrowLeftRight,
   Edit3,
   ExternalLink,
@@ -58,9 +56,6 @@ import {
   hasConfirmedPaxAndLuggage,
   isCoreOutboundTripReady,
   normalizeTripType,
-  validateSectionA,
-  validateSectionB,
-  validateSectionC,
   isValidPhoneInput,
   validateWhatsAppBookingForm,
   buildStructuredWhatsAppBookingMessage,
@@ -74,7 +69,6 @@ import {
 } from '../lib/whatsappBooking';
 
 export type BookingFlowMode = 'transfer' | 'daily_rental';
-type WizardStep = 1 | 2 | 3;
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -93,8 +87,6 @@ interface BookingModalProps {
   preselectedCategory?: ServiceCategoryKey | null;
   openedFromQuickBar?: boolean;
   openTriggerNonce?: number;
-  returnToStepAfterEdit?: WizardStep | null;
-  onClearReturnStep?: () => void;
   onEditPassengersAtEntry?: (fromStep: 2 | 3) => void;
   onBookingSubmitted?: () => void;
 }
@@ -133,9 +125,6 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnDropoffLocation: '',
   returnPickupCity: '',
   returnDropoffCity: '',
-  returnAirline: '',
-  returnFlightNumber: '',
-  returnActualArrivalTime: '',
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
   passengersCount: '',
@@ -185,7 +174,7 @@ function normalizeAirportRouteDirection(formData: WhatsAppBookingFormData): What
   };
 }
 
-function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardStep } | null {
+function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
@@ -251,10 +240,7 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData; step: WizardSt
       merged.returnServiceCategory = returnEnforced.effectiveCategory;
     }
 
-    const validStep: WizardStep =
-      parsed.step && [1, 2, 3].includes(parsed.step) ? (parsed.step as WizardStep) : 1;
-
-    return { formData: merged, step: validStep };
+    return { formData: merged };
   } catch {
     return null;
   }
@@ -277,15 +263,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   preselectedCategory,
   openedFromQuickBar = false,
   openTriggerNonce = 0,
-  returnToStepAfterEdit = null,
-  onClearReturnStep,
   onEditPassengersAtEntry,
   onBookingSubmitted,
 }) => {
   const initialDraft = useMemo(() => loadSessionDraft(), []);
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>(initialBookingMode);
-  const [step, setStep] = useState<WizardStep>(initialDraft?.step || 1);
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
@@ -299,8 +282,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [dailyPhone, setDailyPhone] = useState<string>('');
   const [dailyNotes, setDailyNotes] = useState<string>('');
   const [dailyErrors, setDailyErrors] = useState<Record<string, string>>({});
-  const [consentAccepted, setConsentAccepted] = useState(false);
-  const [consentError, setConsentError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submissionLockRef = useRef(false);
@@ -347,11 +328,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, step, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
     } catch {
       // Ignore storage quota errors
     }
-  }, [formData, step]);
+  }, [formData]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -360,7 +341,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       submissionBookingIdRef.current = null;
       try { window.sessionStorage.removeItem(SUBMISSION_STORAGE_KEY); } catch {}
       setFormData(DEFAULT_FORM_DATA);
-      setStep(1);
       setDailyPackageId('daily-rental-8h');
       setDailyUsageDate('');
       setDailyStartTime('');
@@ -377,28 +357,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setBookingMode(initialBookingMode);
     setErrors({});
     setDailyErrors({});
-    setConsentError(null);
-    setConsentAccepted(false);
     setPreparedSubmission(null);
     setIsSubmitting(false);
 
     const hasExplicitRoute = Boolean(preselectedOrigin || preselectedDestination);
-
-    if (openedFromQuickBar && returnToStepAfterEdit) {
-      const nextStep: WizardStep =
-        returnToStepAfterEdit === 3 &&
-        isCoreOutboundTripReady(formData) &&
-        parseStrictInt(formData.luggageCount) !== null
-          ? 3
-          : isCoreOutboundTripReady(formData)
-            ? 2
-            : 1;
-      setStep(nextStep);
-      onClearReturnStep?.();
-    } else {
-      // Every fresh booking opens at the beginning; draft values remain preserved.
-      setStep(1);
-    }
 
     setFormData((prev) => {
       const nextOrigin = preselectedOrigin || prev.pickupLocation || 'الإسكندرية';
@@ -454,7 +416,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     isOpen,
     openTriggerNonce,
     openedFromQuickBar,
-    returnToStepAfterEdit,
     initialBookingMode,
     preselectedDailyPackageId,
     preselectedOrigin,
@@ -470,7 +431,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const bookingScrollRef = useRef<HTMLDivElement>(null);
-  const previousVisibleStepRef = useRef<WizardStep | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -541,30 +501,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) {
-      previousVisibleStepRef.current = null;
       return;
     }
 
     const frame = window.requestAnimationFrame(() => {
-      const container = bookingScrollRef.current;
-      if (!container) return;
-
-      const previousStep = previousVisibleStepRef.current;
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (previousStep === null || step === 1 || bookingMode === 'daily_rental') {
-        container.scrollTo({ top: 0, behavior: 'auto' });
-      } else if (previousStep !== step) {
-        const stage = container.querySelector<HTMLElement>('.aw-booking-stage');
-        if (stage) {
-          const top = Math.max(0, container.scrollTop + stage.getBoundingClientRect().top - container.getBoundingClientRect().top - 12);
-          container.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
-        }
-      }
-      previousVisibleStepRef.current = step;
+      // One page now: every opening starts at the top of the form.
+      bookingScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [isOpen, step, bookingMode]);
+  }, [isOpen, bookingMode]);
 
   const pricingSummary = useMemo(
     () => computeBookingPricingSummary(formData, pricingRules),
@@ -779,40 +725,37 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (preparedSubmission) setPreparedSubmission(null);
   };
 
-  const validateStep = (s: WizardStep): BookingValidationErrors => {
-    if (s === 1) return validateSectionB(formData);
-    if (s === 2) return validateSectionC(formData);
-    return validateSectionA(formData);
-  };
-
   // Required-field keyboard flow across all three booking stages.
   const getRequiredFieldSequence = () => [
-    { key: 'pickupLocation' as const, id: 'bk-pickup', step: 1 as WizardStep },
-    { key: 'dropoffLocation' as const, id: 'bk-dropoff', step: 1 as WizardStep },
-    { key: 'tripDate' as const, id: 'bk-date', step: 1 as WizardStep },
-    { key: 'tripTime' as const, id: 'bk-time', step: 1 as WizardStep },
+    { key: 'pickupLocation' as const, id: 'bk-pickup' },
+    { key: 'dropoffLocation' as const, id: 'bk-dropoff' },
+    { key: 'tripDate' as const, id: 'bk-date' },
+    { key: 'tripTime' as const, id: 'bk-time' },
     ...(formData.hasReturnTrip ? [
-      { key: 'returnDate' as const, id: 'bk-return-date', step: 1 as WizardStep },
-      { key: 'returnTime' as const, id: 'bk-return-time', step: 1 as WizardStep },
-      { key: 'returnPickupLocation' as const, id: 'bk-return-pickup', step: 1 as WizardStep },
-      { key: 'returnDropoffLocation' as const, id: 'bk-return-dropoff', step: 1 as WizardStep },
+      { key: 'returnDate' as const, id: 'bk-return-date' },
+      { key: 'returnTime' as const, id: 'bk-return-time' },
+      { key: 'returnPickupLocation' as const, id: 'bk-return-pickup' },
+      { key: 'returnDropoffLocation' as const, id: 'bk-return-dropoff' },
     ] : []),
     ...(!formData.passengersFromQuickBar ? [
-      { key: 'passengersCount' as const, id: 'bk-passengers', step: 2 as WizardStep },
+      { key: 'passengersCount' as const, id: 'bk-passengers' },
     ] : []),
-    { key: 'luggageCount' as const, id: 'bk-luggage', step: 2 as WizardStep },
-    { key: 'fullName' as const, id: 'bk-fullname', step: 3 as WizardStep },
-    { key: 'phone' as const, id: 'bk-phone', step: 3 as WizardStep },
+    { key: 'luggageCount' as const, id: 'bk-luggage' },
+    { key: 'fullName' as const, id: 'bk-fullname' },
+    { key: 'phone' as const, id: 'bk-phone' },
   ];
 
-  const focusField = (id: string, targetStep: WizardStep) => {
-    if (step !== targetStep) setStep(targetStep);
-    window.setTimeout(() => document.getElementById(id)?.focus(), 60);
+  const focusField = (id: string) => {
+    window.setTimeout(() => {
+      const element = document.getElementById(id);
+      element?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      element?.focus({ preventScroll: true });
+    }, 60);
   };
 
   const focusFirstInvalidBookingField = (validationErrors: BookingValidationErrors) => {
     const firstInvalid = getRequiredFieldSequence().find(({ key }) => Boolean(validationErrors[key]));
-    if (firstInvalid) focusField(firstInvalid.id, firstInvalid.step);
+    if (firstInvalid) focusField(firstInvalid.id);
   };
 
   const advanceToNextRequiredField = (currentKey: keyof WhatsAppBookingFormData) => {
@@ -827,12 +770,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     const nextField = sequence.slice(currentIndex + 1).find(({ key }) => Boolean(validation.errors[key]));
     if (nextField) {
-      focusField(nextField.id, nextField.step);
+      focusField(nextField.id);
       return;
     }
     const nextInSequence = sequence[currentIndex + 1];
-    if (nextInSequence) focusField(nextInSequence.id, nextInSequence.step);
-    else focusField('bk-booking-consent', 3);
+    if (nextInSequence) focusField(nextInSequence.id);
+    else document.getElementById('bk-submit')?.focus();
   };
 
   const handleRequiredFieldEnter = (
@@ -842,62 +785,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (event.key !== 'Enter') return;
     event.preventDefault();
     advanceToNextRequiredField(field);
-  };
-
-  const handleGoToStep = (targetStep: WizardStep) => {
-    if (targetStep < step) {
-      setStep(targetStep);
-      return;
-    }
-
-    for (let s = step; s < targetStep; s++) {
-      const stepErr = validateStep(s as WizardStep);
-      if (Object.keys(stepErr).length > 0) {
-        setErrors((prev) => ({ ...prev, ...stepErr }));
-        setStep(s as WizardStep);
-        const invalidField = getRequiredFieldSequence().find(
-          (field) => field.step === s && Boolean(stepErr[field.key])
-        );
-        if (invalidField) {
-          window.setTimeout(() => {
-            const element = document.getElementById(invalidField.id);
-            element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            element?.focus({ preventScroll: true });
-          }, 100);
-        }
-        return;
-      }
-    }
-
-    if (targetStep === 3) {
-      const err1 = validateSectionB(formData);
-      const err2 = validateSectionC(formData);
-      const combined = { ...err1, ...err2 };
-      if (Object.keys(combined).length > 0) {
-        setErrors(combined);
-        setStep(Object.keys(err1).length > 0 ? 1 : 2);
-        return;
-      }
-    }
-
-    setStep(targetStep);
-    const validation = validateWhatsAppBookingForm(formData);
-    window.setTimeout(() => {
-      const firstForStep = getRequiredFieldSequence().find(
-        (field) => field.step === targetStep && Boolean(validation.errors[field.key])
-      );
-      if (firstForStep) {
-        const field = document.getElementById(firstForStep.id);
-        field?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-        field?.focus({ preventScroll: true });
-      }
-    }, 60);
-  };
-
-  const handleNext = () => {
-    if (step < 3) {
-      handleGoToStep((step + 1) as WizardStep);
-    }
   };
 
   const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
@@ -929,7 +816,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         createdAt,
       });
     }
-    if (!consentAccepted) throw new Error('booking_consent_required');
+    // Sending the form is the customer's consent. The notice under the submit
+    // button says what the data is used for, and it never blocks the booking.
     bookingRecord.privacyConsentAccepted = true;
     bookingRecord.privacyConsentVersion = BOOKING_CONSENT_VERSION;
 
@@ -1046,12 +934,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       focusFirstInvalidBookingField(validation.errors);
       return;
     }
-    if (!consentAccepted) {
-      setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
-      window.setTimeout(() => document.getElementById('bk-booking-consent')?.focus(), 0);
-      return;
-    }
-    setConsentError(null);
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
@@ -1098,11 +980,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || submissionLockRef.current) return;
-    if (!consentAccepted) {
-      setConsentError('يرجى الموافقة على معالجة بيانات الحجز وسياسة الخصوصية للمتابعة.');
-      return;
-    }
-    setConsentError(null);
     const today = getLocalDateInputValue();
     const nextErr: Record<string, string> = {};
     if (!dailyUsageDate.trim()) nextErr.dailyUsageDate = 'حدد تاريخ الاستخدام.';
@@ -1152,12 +1029,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       window.alert(userMessage);
     } finally { releaseSubmissionLock(); }
   };
-
-  const stepMeta: Array<{ num: WizardStep; shortLabel: string }> = [
-    { num: 1, shortLabel: 'تفاصيل الرحلة' },
-    { num: 2, shortLabel: 'الركاب والسيارة' },
-    { num: 3, shortLabel: 'البيانات والمراجعة' },
-  ];
 
   const effectiveCategory =
     pricingSummary.countsConfirmed && pricingSummary.outboundCapacity
@@ -1503,31 +1374,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               </div>
 
-              {/* Privacy & Booking Data Consent — required for daily-rental submissions too */}
-              <div className="pt-1">
-                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
-                  <input
-                    type="checkbox"
-                    checked={consentAccepted}
-                    onChange={(e) => {
-                      setConsentAccepted(e.target.checked);
-                      if (e.target.checked) setConsentError(null);
-                    }}
-                    className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
-                  />
-                  <span>
-                    أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
-                        <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
-                        و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
-                  </span>
-                </label>
-                {consentError && (
-                  <p role="alert" className="mt-1.5 text-xs text-red-300">
-                    {consentError}
-                  </p>
-                )}
-              </div>
-
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
                 <a
                   href={OFFICIAL_TEL_HREF}
@@ -1547,49 +1393,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <span>إرسال الحجز</span>
                 </button>
               </div>
+              <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+                بضغط «إرسال الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
+                <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
+              </p>
             </form>
           ) : (
             /* ========================================================= */
             /* 3-STAGE CONVERSION-OPTIMIZED TRIP BOOKING FLOW            */
             /* ========================================================= */
             <form onSubmit={handleSubmitTripBooking} noValidate className="aw-booking-metal-form aw-booking-form aw-booking-transfer-form space-y-7">
-
-              {/* Simple 3-Stage Progress Indicator */}
-              <div className="aw-booking-progress space-y-3">
-                <div className="grid grid-cols-3 gap-2.5" role="group" aria-label="مراحل الحجز">
-                  {stepMeta.map((item) => {
-                    const isCurrent = step === item.num;
-                    const isCompleted = step > item.num;
-                    return (
-                      <button
-                        key={item.num}
-                        type="button"
-                        onClick={() => handleGoToStep(item.num)}
-                        aria-current={isCurrent ? "step" : undefined}
-                        aria-label={`المرحلة ${item.num} من 3: ${item.shortLabel}`}
-                        className={`aw-booking-step min-h-[52px] py-2.5 px-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all text-center truncate whitespace-nowrap ${
-                          isCurrent
-                            ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
-                            : isCompleted
-                              ? 'bg-[#101010] text-[#C9A96B] border-[#C9A96B]/50 hover:border-[#C9A96B]'
-                              : 'bg-[#101010]/60 text-[#9A9A96] border-[#C9A96B]/20 hover:text-white'
-                        }`}
-                      >
-                        <span className="aw-step-index" aria-hidden="true">
-                          {isCompleted ? <Check className="w-3.5 h-3.5" /> : String(item.num).padStart(2, '0')}
-                        </span>
-                        <span className="aw-step-label">{item.shortLabel}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="w-full h-1.5 bg-[#101010] rounded-full overflow-hidden" role="progressbar" aria-label="تقدم الحجز" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-valuetext={`المرحلة ${step} من 3`}>
-                  <div
-                    className="h-full bg-[#C9A96B] transition-all duration-200 ease-out"
-                    style={{ width: `${(step / 3) * 100}%` }}
-                  />
-                </div>
-              </div>
 
               {(formData.pickupLocation.trim() || formData.dropoffLocation.trim() || formData.tripDate) && (
                 <section className="aw-booking-journey-strip" aria-label="ملخص مسار الرحلة">
@@ -1632,7 +1445,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* ===================================================== */}
               {/* STAGE 1 — TRIP DETAILS (+ SMART RETURN QUESTION)      */}
               {/* ===================================================== */}
-              {step === 1 && (
+              {(  // single page: every section is on screen
                 <div className="aw-booking-stage aw-booking-stage-route space-y-6">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0"><h3 className="font-subheading text-white">تفاصيل الرحلة</h3><p className="aw-booking-stage-intro">ابدأ بمسار الرحلة وموعدها؛ وسنرتّب لك بقية التفاصيل خطوة بخطوة.</p></div>
@@ -1680,6 +1493,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </label>
                       <div className="relative">
                         <PlaceAutocomplete
+                          variant="single"
                           id="bk-pickup"
                           autoFocus={!formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
@@ -1691,7 +1505,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           pricingRules={pricingRules}
-                          placeholder="ابحث عن نقطة التحرك أو اكتب العنوان"
+                          placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
@@ -1725,6 +1539,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </label>
                       <div className="relative">
                         <PlaceAutocomplete
+                          variant="single"
                           id="bk-dropoff"
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
@@ -1736,7 +1551,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           pricingRules={pricingRules}
-                          placeholder="ابحث عن الوجهة أو اكتب العنوان"
+                          placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
@@ -1786,6 +1601,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="flex-1 min-w-0">
                           <label htmlFor={`bk-stop-${index}`} className="block text-xs text-[#DFC89B] mb-1">المحطة {index + 1}</label>
                           <PlaceAutocomplete
+                          variant="single"
                             id={`bk-stop-${index}`}
                             value={stop}
                             searchContextCity={formData.pickupCity}
@@ -1795,7 +1611,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               updateField('additionalStops', nextStops);
                             }}
                             pricingRules={pricingRules}
-                            placeholder="ابحث عن المحطة أو اكتب العنوان"
+                            placeholder="اكتب المحطة أو العنوان"
                             className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                           />
                         </div>
@@ -1998,7 +1814,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 return next;
                               });
                               window.setTimeout(() => {
-                                focusField(formData.passengersFromQuickBar ? 'bk-luggage' : 'bk-passengers', 2);
+                                focusField(formData.passengersFromQuickBar ? 'bk-luggage' : 'bk-passengers');
                               }, 0);
                             }}
                             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
@@ -2013,7 +1829,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             type="button"
                             onClick={() => {
                               updateField('hasReturnTrip', true);
-                              window.setTimeout(() => focusField('bk-return-date', 1), 60);
+                              window.setTimeout(() => focusField('bk-return-date'), 60);
                             }}
                             className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
                               formData.hasReturnTrip
@@ -2093,6 +1909,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 نقطة التحرك (العودة) *
                               </label>
                               <PlaceAutocomplete
+                          variant="single"
                                 id="bk-return-pickup"
                                 value={formData.returnPickupLocation}
                                 resolvedCity={formData.returnPickupCity}
@@ -2104,7 +1921,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnPickupLocation')}
                                 pricingRules={pricingRules}
-                                placeholder="ابحث عن نقطة التحرك للعودة"
+                                placeholder="اكتب مدينة أو منطقة العودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -2121,6 +1938,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 الوجهة (العودة) *
                               </label>
                               <PlaceAutocomplete
+                          variant="single"
                                 id="bk-return-dropoff"
                                 value={formData.returnDropoffLocation}
                                 resolvedCity={formData.returnDropoffCity}
@@ -2132,7 +1950,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={() => advanceToNextRequiredField('returnDropoffLocation')}
                                 pricingRules={pricingRules}
-                                placeholder="ابحث عن وجهة العودة"
+                                placeholder="اكتب وجهة العودة"
                                 className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                                   errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                 }`}
@@ -2148,24 +1966,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
                   )}
-
-                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex justify-end border-t border-[#C9A96B]/15 bg-[#171717]/95 backdrop-blur-md">
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
-                    >
-                      <span>متابعة إلى الركاب والسيارة</span>
-                      <ArrowLeft className="w-4 h-4 shrink-0" />
-                    </button>
-                  </div>
                 </div>
               )}
 
               {/* ===================================================== */}
               {/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
-              {step === 2 && (
+              {(  // single page: every section is on screen
                 <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">
@@ -2584,33 +2391,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                     </div>
                   )}
-
-                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#C9A96B]/15 bg-[#171717]/95 backdrop-blur-md">
-                    <button
-                      type="button"
-                      onClick={() => setStep(1)}
-                      className="w-full sm:w-auto min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                      <span>السابق</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap"
-                    >
-                      <span>متابعة إلى بيانات العميل</span>
-                      <ArrowLeft className="w-4 h-4 shrink-0" />
-                    </button>
-                  </div>
                 </div>
               )}
 
               {/* ===================================================== */}
               {/* STAGE 3 — CUSTOMER DETAILS, SUMMARY & SEND            */}
               {/* ===================================================== */}
-              {step === 3 && (
+              {(  // single page: every section is on screen
                 <div className="aw-booking-stage aw-booking-stage-review space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
@@ -2743,7 +2530,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <span className="font-label text-[#C9A96B] font-semibold">ملخص الرحلة</span>
                         <button
                           type="button"
-                          onClick={() => setStep(1)}
+                          onClick={() => focusField('bk-pickup')}
                           className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -2827,14 +2614,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => {
-                              setStep(2);
-                              if (!formData.passengersFromQuickBar) {
-                                setTimeout(() => {
-                                  document.getElementById('bk-passengers')?.focus();
-                                }, 40);
-                              }
-                            }}
+                            onClick={() => focusField('bk-passengers')}
                             className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -2915,52 +2695,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Primary action area: consent stays visible with the submit button on mobile. */}
-                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
-                    <div className="rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3 py-2.5">
-                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-[#DFC89B] leading-relaxed select-none">
-                        <input
-                          id="bk-booking-consent"
-                          type="checkbox"
-                          checked={consentAccepted}
-                          onChange={(e) => {
-                            setConsentAccepted(e.target.checked);
-                            if (e.target.checked) setConsentError(null);
-                          }}
-                          className="w-4 h-4 mt-0.5 rounded accent-[#C9A96B] shrink-0"
-                        />
-                        <span>
-                          أوافق على معالجة بيانات الحجز للتواصل وتأكيد الخدمة وفقًا لـ
-                          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسة الخصوصية</a>
-                          و<a href="/company-policy" target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()} className="underline underline-offset-2">سياسات الخدمة</a> المعتمدة لدى الوكيل ليموزين.
-                        </span>
-                      </label>
-                      {consentError && (
-                        <p role="alert" className="mt-1.5 text-xs text-red-300">
-                          {consentError}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStep(2)}
-                        className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-sm text-[#9A9A96] hover:text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
-                      >
-                        <ArrowRight className="w-4 h-4" />
-                        <span>السابق</span>
-                      </button>
-
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full sm:w-auto min-h-[50px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
-                      >
-                        <Send className="w-4 h-4 shrink-0" />
-                        <span>إرسال الحجز</span>
-                      </button>
-                    </div>
+                  {/* One submit for the whole form. The notice is a line under
+                      the button, not a gate: sending the form is the consent. */}
+                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                    <button
+                      id="bk-submit"
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full min-h-[52px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
+                    >
+                      <Send className="w-4 h-4 shrink-0" />
+                      <span>إرسال الحجز</span>
+                    </button>
+                    <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+                      بضغط «إرسال الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
+                      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
+                    </p>
                   </div>
                 </div>
               )}
