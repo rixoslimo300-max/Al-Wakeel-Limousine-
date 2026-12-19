@@ -1,4 +1,5 @@
 import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument, normalizeServerLocation } from "./booking-pricing.js";
+import { BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from "../../shared/pricing-fares.js";
 
 const API = "https://firestore.googleapis.com/v1";
 const HOUR = 60 * 60 * 1000;
@@ -215,9 +216,9 @@ export function parseCairoLocal(value) {
   return naive-minutes*60000;
 }
 
-const STANDARD_BOOKING_NOTICE_MINUTES = 120;
-const AIRPORT_BOOKING_NOTICE_MINUTES = 240;
-const RETURN_DEPARTURE_GAP_MINUTES = 120;
+const STANDARD_BOOKING_NOTICE_MINUTES = BOOKING_TIMING_MINUTES.standardNotice;
+const AIRPORT_BOOKING_NOTICE_MINUTES = BOOKING_TIMING_MINUTES.airportNotice;
+const RETURN_DEPARTURE_GAP_MINUTES = BOOKING_TIMING_MINUTES.returnGap;
 
 function isValidCairoDateTime(value) {
   if (typeof value !== "string") return false;
@@ -1369,10 +1370,7 @@ async function submitServerAuthoritativeBooking(request, env) {
     mini_van_premium: { label: "Premium Mini Van — ميني فان فخمة", legacy: "premium-minivan" },
     van: { label: "Van — فان", legacy: "hiace-van" },
   };
-  const dailyPackages = {
-    "daily-rental-8h": { title: "8 ساعات تجمع مشاوير يومك", price: 2800 },
-    "daily-rental-12h": { title: "12 ساعة ليوم طويل من الالتزامات", price: 3600 },
-  };
+  const dailyPackages = DAILY_RENTAL_FARES;
   const customerName = String(record.customerName).trim().slice(0, 120);
   const customerPhone = String(record.customerPhone).trim().slice(0, 35);
   const notes = String(record.notes || "").trim().slice(0, 2000);
@@ -1392,10 +1390,10 @@ async function submitServerAuthoritativeBooking(request, env) {
       privacyConsentVersion: BOOKING_CONSENT_VERSION,
       privacyConsentRecordedAt: createdAt,
       serviceId: "daily-rental",
-      serviceName: "تأجير يومي - " + pkg.title,
+      serviceName: "تأجير يومي - " + pkg.titleAr,
       vehicleCategoryId: "sedan_comfort",
       pickupLocation: "الإسكندرية",
-      dropoffLocation: pkg.title,
+      dropoffLocation: pkg.titleAr,
       pickupDateTime,
       passengersCount: 4,
       luggageCount: 0,
@@ -1405,7 +1403,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       paymentStatus: "unpaid",
       createdAt,
       serviceCategory: "sedan_comfort",
-      serviceCategoryLabel: pkg.title,
+      serviceCategoryLabel: pkg.titleAr,
       pricingType: "fixed",
       assignmentStatus: "unassigned",
     };

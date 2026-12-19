@@ -53,6 +53,9 @@ jobs:
       - name: Run server-authoritative booking pricing tests
         run: npm run test:booking-pricing
 
+      - name: Run single-source pricing tests
+        run: npm run test:pricing-single-source
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 

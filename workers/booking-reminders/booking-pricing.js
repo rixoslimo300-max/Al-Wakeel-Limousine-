@@ -1,10 +1,11 @@
+import { AIRPORT_ROUTE_FARES, DAILY_RENTAL_FARES } from "../../shared/pricing-fares.js";
+
 const CATEGORY_KEYS = ["sedan_comfort", "suv_premium", "mini_van", "mini_van_premium", "van"];
 
-const OFFICIAL_ROUTE_PRICING = [
-  { id: "route-alex-borg", routeName: "الإسكندرية ↔ مطار برج العرب الدولي", origin: "الإسكندرية", destination: "مطار برج العرب الدولي", sedanPrice: 850, suvPrice: 1200, miniVanPrice: null, miniVanPremiumPrice: null, vanPrice: null, isActive: true, bidirectional: true },
-  { id: "route-alex-cairo", routeName: "الإسكندرية ↔ مطار القاهرة الدولي", origin: "الإسكندرية", destination: "مطار القاهرة الدولي", sedanPrice: 1850, suvPrice: 2200, miniVanPrice: null, miniVanPremiumPrice: null, vanPrice: null, isActive: true, bidirectional: true },
-  { id: "route-alex-sphinx", routeName: "الإسكندرية ↔ مطار سفنكس الدولي", origin: "الإسكندرية", destination: "مطار سفنكس الدولي", sedanPrice: 1850, suvPrice: 2200, miniVanPrice: null, miniVanPremiumPrice: null, vanPrice: null, isActive: true, bidirectional: true },
-];
+// Fares come from the one shared file, so the app and the server can never
+// quote different numbers. Operator overrides still arrive from Firestore
+// `pricingRules` and are merged over these fallbacks per category below.
+export const OFFICIAL_ROUTE_PRICING = AIRPORT_ROUTE_FARES;
 
 const LOCATION_ALIASES = [
   { key: "alexandria", values: ["الإسكندرية", "الاسكندرية", "اسكندرية", "إسكندرية", "alexandria", "alex"] },
@@ -166,9 +167,9 @@ export function calculateServerTransferPricing(input, pricingRules) {
 }
 
 export function calculateServerDailyRentalPricing(packageId) {
-  if (packageId === "daily-rental-8h") return { estimatedPrice: 2800, packageId, maxHours: 8, maxKm: 120 };
-  if (packageId === "daily-rental-12h") return { estimatedPrice: 3600, packageId, maxHours: 12, maxKm: 150 };
-  throw new Error("باقة التأجير اليومي غير معتمدة.");
+  const pkg = DAILY_RENTAL_FARES[packageId];
+  if (!pkg) throw new Error("باقة التأجير اليومي غير معتمدة.");
+  return { estimatedPrice: pkg.price, packageId, maxHours: pkg.maxHours, maxKm: pkg.maxKm };
 }
 
 export function firestoreValueToJs(value) {

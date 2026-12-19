@@ -1,4 +1,5 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
+import { AIRPORT_ROUTE_FARES, BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 
 export const OFFICIAL_WHATSAPP_NUMBER = '+201000053774';
 export const OFFICIAL_WHATSAPP_BASE_URL = 'https://wa.me/201000053774';
@@ -30,10 +31,10 @@ export function isValidTimeInput(value: string): boolean {
 }
 
 
-/** Booking notice and return-gap rules are expressed in minutes. */
-export const MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES = 120;
-export const MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES = 240;
-export const MINIMUM_RETURN_DEPARTURE_GAP_MINUTES = 120;
+/** Booking notice and return-gap rules are expressed in minutes; the figures live in shared/pricing-fares.js. */
+export const MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES = BOOKING_TIMING_MINUTES.standardNotice;
+export const MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES = BOOKING_TIMING_MINUTES.airportNotice;
+export const MINIMUM_RETURN_DEPARTURE_GAP_MINUTES = BOOKING_TIMING_MINUTES.returnGap;
 
 const EGYPTIAN_AIRPORT_KEYS = new Set([
   'borg-el-arab-airport',
@@ -210,10 +211,10 @@ export const DAILY_RENTAL_PACKAGES: DailyRentalPackage[] = [
   {
     id: 'daily-rental-8h',
     titleEn: 'Daily Rental – 8 Hours',
-    titleAr: '8 ساعات تجمع مشاوير يومك',
-    priceEgp: 2800,
-    maxHours: 8,
-    maxKm: 120,
+    titleAr: DAILY_RENTAL_FARES['daily-rental-8h'].titleAr,
+    priceEgp: DAILY_RENTAL_FARES['daily-rental-8h'].price,
+    maxHours: DAILY_RENTAL_FARES['daily-rental-8h'].maxHours,
+    maxKm: DAILY_RENTAL_FARES['daily-rental-8h'].maxKm,
     durationLabelAr: 'حتى 8 ساعات',
     distanceLabelAr: 'حتى 120 كم',
     scopeLabelAr: 'داخل الإسكندرية',
@@ -223,10 +224,10 @@ export const DAILY_RENTAL_PACKAGES: DailyRentalPackage[] = [
   {
     id: 'daily-rental-12h',
     titleEn: 'Daily Rental – 12 Hours',
-    titleAr: '12 ساعة ليوم طويل من الالتزامات',
-    priceEgp: 3600,
-    maxHours: 12,
-    maxKm: 150,
+    titleAr: DAILY_RENTAL_FARES['daily-rental-12h'].titleAr,
+    priceEgp: DAILY_RENTAL_FARES['daily-rental-12h'].price,
+    maxHours: DAILY_RENTAL_FARES['daily-rental-12h'].maxHours,
+    maxKm: DAILY_RENTAL_FARES['daily-rental-12h'].maxKm,
     durationLabelAr: 'حتى 12 ساعة',
     distanceLabelAr: 'حتى 150 كم',
     scopeLabelAr: 'داخل الإسكندرية',
@@ -305,55 +306,32 @@ export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
   { id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true },
 ];
 
-export const OFFICIAL_ROUTE_PRICING: PricingRule[] = [
-  {
-    id: 'route-alex-borg',
+/**
+ * Route presentation fields that are not fares. Every figure comes from
+ * shared/pricing-fares.js; only the labels and the legacy category id live here.
+ */
+const OFFICIAL_ROUTE_METADATA: Record<string, { serviceId: string; notes: string }> = {
+  'route-alex-borg': {
     serviceId: 'borg-el-arab-airport',
-    vehicleCategoryId: 'sedan-luxury',
-    routeName: 'الإسكندرية ↔ مطار برج العرب الدولي',
-    origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    baseRate: 850,
-    sedanPrice: 850,
-    suvPrice: 1200,
-    miniVanPrice: null,
-    miniVanPremiumPrice: null,
-    vanPrice: null,
-    isActive: true,
-    bidirectional: true,
     notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
   },
-  {
-    id: 'route-alex-cairo',
+  'route-alex-cairo': {
     serviceId: 'cairo-airport',
-    vehicleCategoryId: 'sedan-luxury',
-    routeName: 'الإسكندرية ↔ مطار القاهرة الدولي',
-    origin: 'الإسكندرية',
-    destination: 'مطار القاهرة الدولي',
-    baseRate: 1850,
-    sedanPrice: 1850,
-    suvPrice: 2200,
-    miniVanPrice: null,
-    isActive: true,
-    bidirectional: true,
     notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
   },
-  {
-    id: 'route-alex-sphinx',
+  'route-alex-sphinx': {
     serviceId: 'sphinx-airport',
-    vehicleCategoryId: 'sedan-luxury',
-    routeName: 'الإسكندرية ↔ مطار سفنكس الدولي',
-    origin: 'الإسكندرية',
-    destination: 'مطار سفنكس الدولي',
-    baseRate: 1850,
-    sedanPrice: 1850,
-    suvPrice: 2200,
-    miniVanPrice: null,
-    isActive: true,
-    bidirectional: true,
     notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
   },
-];
+};
+
+export const OFFICIAL_ROUTE_PRICING: PricingRule[] = AIRPORT_ROUTE_FARES.map((fare) => ({
+  ...fare,
+  serviceId: OFFICIAL_ROUTE_METADATA[fare.id].serviceId,
+  vehicleCategoryId: 'sedan-luxury',
+  baseRate: fare.sedanPrice,
+  notes: OFFICIAL_ROUTE_METADATA[fare.id].notes,
+}));
 
 const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
   {
