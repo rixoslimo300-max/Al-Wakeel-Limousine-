@@ -63,6 +63,9 @@ jobs:
       - name: Run reminders worker health tests
         run: npm run test:worker-health
 
+      - name: Run pending booking queue tests
+        run: npm run test:pending-bookings
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 

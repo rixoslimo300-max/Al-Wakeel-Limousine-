@@ -235,6 +235,22 @@ export default function App() {
     if (isBookingOpen) setHasMountedBooking(true);
   }, [isBookingOpen]);
 
+  // A booking the worker did not accept waits in the local queue; this is the
+  // "next visit" half of the retry, plus the moment the browser comes back.
+  // Loaded on demand so Firebase Auth stays out of the main bundle.
+  useEffect(() => {
+    let cancelled = false;
+    const flush = () => {
+      if (cancelled) return;
+      void import('./lib/pendingBookings')
+        .then((mod) => mod.flushPendingBookings())
+        .catch(() => undefined);
+    };
+    flush();
+    window.addEventListener('online', flush);
+    return () => { cancelled = true; window.removeEventListener('online', flush); };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const unsubscribers: Array<() => void> = [];
