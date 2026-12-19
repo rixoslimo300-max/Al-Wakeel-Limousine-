@@ -172,3 +172,45 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.getByRole('button', { name: 'إرسال الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
+
+test('inline quick booking form keeps its confirmed endpoints, stays clear of the WhatsApp bubble and shares only the blank form', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+
+  const bar = page.locator('#quick-booking-bar');
+  await expect(bar).toBeVisible();
+
+  // The approved three-field layout is still the one on screen.
+  await expect(page.locator('#qb-origin-district')).toBeVisible();
+  await expect(page.locator('#qb-origin-street')).toBeVisible();
+  await expect(page.locator('#qb-destination-district')).toBeVisible();
+  await expect(page.locator('#qb-destination-street')).toBeVisible();
+
+  // The app's own defaults are confirmed endpoints: no warning about a missing city.
+  await expect(bar.locator('.aw-place-unresolved')).toHaveCount(0);
+  await expect(page.locator('#qb-origin-city-status')).toHaveText('✓ الإسكندرية');
+  await expect(page.locator('#qb-destination-city-status')).toHaveText('✓ مطار برج العرب الدولي');
+
+  // The floating bubble steps aside while the form reaches its corner of the
+  // screen instead of covering the passenger, luggage or date controls.
+  const bubble = page.locator('a[aria-label="تواصل معنا عبر واتساب"]');
+  await expect(bubble).not.toHaveAttribute('aria-hidden', 'true');
+  await page.locator('#qb-luggage').scrollIntoViewIfNeeded();
+  await expect(bubble).toHaveAttribute('aria-hidden', 'true');
+  await expect(bubble).toHaveCSS('opacity', '0');
+  await expect(bubble).toHaveAttribute('tabindex', '-1');
+
+  await page.evaluate(() => {
+    const form = document.querySelector('#quick-booking-bar');
+    const rect = form.getBoundingClientRect();
+    window.scrollTo(0, rect.top + window.scrollY + rect.height + 400);
+  });
+  await expect(bubble).not.toHaveAttribute('aria-hidden', 'true');
+  await expect(bubble).toHaveCSS('opacity', '1');
+
+  // Sharing is user-initiated and offers the blank public form only.
+  await bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' }).click();
+  await expect(bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' })).toContainText('تم نسخ رابط الاستمارة');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://al-wakeel-limousine.pages.dev/book');
+  await expect(page).toHaveURL(/\/$/);
+});

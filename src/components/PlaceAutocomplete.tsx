@@ -317,6 +317,30 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     if (feature.precision !== 'approximate') onPlaceSelected?.(feature);
   };
 
+  // One status line per group, next to the field it is about. The parent's
+  // confirmed city is authoritative; when the city field alone names a listed
+  // city in full, that is the same confirmation the input already gives the
+  // form, so the inline entry no longer warns about its own defaults.
+  const trimmedValue = value.trim();
+  const cityTyped = cityText.trim();
+  const districtTyped = districtText.trim();
+  const airportEndpoint = Boolean(trimmedValue) && !districtTyped && isAirportLocation(trimmedValue);
+  const confirmedCity = (resolvedCity || (districtTyped ? '' : exactCityName(cityText))).trim();
+  const cityStatus = !trimmedValue || airportEndpoint
+    ? (airportEndpoint
+      ? { kind: 'resolved' as const, text: trimmedValue, label: 'تم التعرف على المطار' }
+      : null)
+    : confirmedCity
+      ? { kind: 'resolved' as const, text: confirmedCity, label: 'تم التعرف على المدينة' }
+      : (!districtTyped || !cityTyped)
+        ? { kind: 'hint' as const, text: 'اختر المدينة من الاقتراحات', label: 'اكتب اسم المدينة واختره من الاقتراحات لتثبيت سعر المسار.' }
+        : null;
+  const districtNote = districtTyped && cityTyped && !resolvedCity
+    ? (findListedArea(cityText, districtTyped)
+      ? 'المنطقة مسجلة عندنا، وسعر المسار لسه محتاج مراجعة قبل التثبيت.'
+      : 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.')
+    : '';
+
   const fieldClass = (invalid = false) =>
     `w-full min-h-[44px] bg-[#101010] border rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
       invalid ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
@@ -326,7 +350,23 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     <div className="aw-place-fields space-y-2" data-place-group={id}>
       {/* City */}
       <div className="relative">
-        <label htmlFor={id} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">المدينة *</label>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة *</label>
+          {cityStatus && (
+            <p
+              id={`${id}-city-status`}
+              role="status"
+              aria-live="polite"
+              title={cityStatus.label}
+              className={`truncate text-[12px] leading-relaxed ${
+                cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
+              }`}
+            >
+              {cityStatus.kind === 'resolved' && <span aria-hidden="true">✓ </span>}
+              {cityStatus.text}
+            </p>
+          )}
+        </div>
         <input
           id={id}
           type="text"
@@ -334,6 +374,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           aria-autocomplete="list"
           aria-expanded={openField === 'city' && cityRows.length > 0}
           aria-controls={`${id}-city-suggestions`}
+          aria-describedby={cityStatus ? `${id}-city-status` : undefined}
           autoFocus={autoFocus}
           autoComplete="off"
           placeholder="ابحث عن المدينة"
@@ -375,7 +416,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
       {/* District, scoped by the city */}
       <div className="relative">
-        <label htmlFor={`${id}-district`} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">
+        <label htmlFor={`${id}-district`} className="mb-1.5 block text-[12px] font-semibold text-[#DFC89B]">
           المنطقة {cityText ? `· ${cityText}` : '(اختياري)'}
         </label>
         <input
@@ -424,9 +465,15 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         )}
       </div>
 
+      {districtNote && (
+        <p className="aw-place-unresolved -mt-1 text-[12px] leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
+          {districtNote}
+        </p>
+      )}
+
       {/* Optional street or landmark, plus the provider's exact places */}
       <div className="relative">
-        <label htmlFor={`${id}-street`} className="mb-1 block text-[11px] font-medium text-[#DFC89B]">
+        <label htmlFor={`${id}-street`} className="mb-1.5 block text-[12px] font-semibold text-[#DFC89B]">
           الشارع أو العلامة المميزة (اختياري)
         </label>
         <input
@@ -476,20 +523,6 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       {airportBlocked && (
         <p className="text-xs text-red-300" role="alert">
           لا يجوز الحجز من مطار إلى مطار؛ اختر مدينة أو عنوانًا غير مطار في الجهة الأخرى.
-        </p>
-      )}
-      {value.trim() && resolvedCity && (
-        <p className="aw-place-resolved text-[11px] text-[#8FD3A6]" aria-live="polite">
-          <span aria-hidden="true">✓</span> تم التعرف على المدينة · {resolvedCity}
-        </p>
-      )}
-      {value.trim() && !resolvedCity && (
-        <p className="aw-place-unresolved text-[11px] text-[#B7B7B7]" aria-live="polite">
-          {districtText.trim() && cityText.trim()
-            ? findListedArea(cityText, districtText)
-              ? 'المنطقة مسجلة عندنا، وسعر المسار لسه محتاج مراجعة قبل التثبيت.'
-              : 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.'
-            : 'اختر المدينة من الاقتراحات لتثبيت سعرها؛ النص المكتوب لوحده مش كفاية.'}
         </p>
       )}
     </div>
