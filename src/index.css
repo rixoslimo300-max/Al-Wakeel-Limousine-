@@ -468,9 +468,6 @@ body { background:var(--aw-obsidian); color:var(--aw-ivory); }
 #services .luxury-card-surface:hover img,#fleet .luxury-card-surface:hover img { transform:scale(1.045); filter:saturate(1) contrast(1.05); }
 #services .luxury-card-sheen { background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),rgba(214,193,154,.11),transparent 68%); }
 .section-shell h2 { letter-spacing:-.025em; }
-.aw-booking-panel { border:1px solid rgba(214,193,154,.24)!important; border-radius:10px!important; background:linear-gradient(135deg,rgba(38,38,36,.98),rgba(22,22,21,.98))!important; box-shadow:0 22px 64px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.035)!important; }
-.aw-booking-panel input,.aw-booking-panel select { border-radius:6px!important; border-color:rgba(214,193,154,.2)!important; background-color:#151514!important; }
-.aw-booking-panel input:focus,.aw-booking-panel select:focus { border-color:rgba(214,193,154,.75)!important; box-shadow:0 0 0 3px rgba(214,193,154,.08); }
 footer { border-top-color:rgba(214,193,154,.16)!important; }
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline:2px solid rgba(214,193,154,.85); outline-offset:3px; }
 @media (min-width:1024px) {
@@ -566,31 +563,6 @@ body { background: var(--aw-obsidian); }
 .aw-signature-primary { border-radius: 3px; min-height: 54px; }
 .aw-signature-secondary { border-radius: 3px; min-height: 54px; }
 
-/* Booking is the conversion surface: high contrast, clear fields, no visual noise. */
-#quick-booking-bar { padding-top: 0; padding-bottom: clamp(2rem, 4vw, 3.25rem); }
-#quick-booking-bar .aw-booking-panel {
-  border: 1px solid rgba(205,183,141,.27) !important;
-  border-radius: 4px !important;
-  background: linear-gradient(145deg, #282722 0%, #191917 100%) !important;
-  box-shadow: 0 24px 65px rgba(0,0,0,.30), inset 0 1px rgba(255,255,255,.055) !important;
-  padding: clamp(1rem, 2.4vw, 1.65rem) !important;
-}
-#quick-booking-bar label { color: #D2CCBE !important; font-weight: 600; }
-#quick-booking-bar input,
-#quick-booking-bar select {
-  min-height: 48px;
-  border-radius: 3px !important;
-  border-color: rgba(205,183,141,.24) !important;
-  background: #111110 !important;
-  color: #F6F3EB !important;
-}
-#quick-booking-bar input:focus,
-#quick-booking-bar select:focus {
-  border-color: var(--aw-champagne) !important;
-  box-shadow: 0 0 0 3px rgba(205,183,141,.12);
-}
-#quick-booking-bar button[type="submit"] { border-radius: 3px !important; }
-
 /* Dark chapters retain depth and become the visual counterweight. */
 #daily-rental,
 #fleet,
@@ -646,7 +618,6 @@ footer#contact-footer {
   .aw-signature-layout { padding-block: 48px; }
   .aw-signature-picture { height: clamp(450px, 39vw, 570px); }
   .aw-signature-visual { transform: translateY(5px); }
-  #quick-booking-bar { margin-top: -8px; }
 }
 @media (max-width: 767px) {
   .aw-signature-picture { height: clamp(238px, 66vw, 285px); }
@@ -657,8 +628,6 @@ footer#contact-footer {
   .aw-signature-actions { margin-top: 18px !important; }
   .aw-signature-proof { margin-top: 22px !important; padding-top: 16px !important; }
   .aw-signature-proof-item { font-size: 9px; }
-  #quick-booking-bar { padding-bottom: 1.8rem; }
-  #quick-booking-bar .aw-booking-panel { border-radius: 4px !important; }
   .section-shell { padding-top: 2.5rem; padding-bottom: 2.5rem; }
 }
 @media (max-width: 390px) {
@@ -890,13 +859,6 @@ footer#contact-footer {
 #fleet [class*="bg-["] {
   color: #E8E8E6;
 }
-.aw-booking-panel,
-#quick-booking-bar .aw-booking-panel {
-  background: linear-gradient(145deg, #2A2A2A 0%, #1B1B1B 100%) !important;
-  color: #F2F2F0 !important;
-  border-color: rgba(255,255,255,.13) !important;
-}
-
 
 /* FINAL COMPONENT-LEVEL CORRECTION — charcoal cards + gold primary actions.
    This intentionally outranks the older #section .luxury-card-surface ivory rules. */
@@ -1721,22 +1683,6 @@ input[type="submit"] {
   transform: translateY(-3px) !important;
   border-color: rgba(220,196,148,.42) !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 20px 42px rgba(0,0,0,.32) !important;
-}
-.aw-booking-panel,
-#quick-booking-bar .aw-booking-panel {
-  background: linear-gradient(145deg, #292C2C 0%, #202222 64%, #191B1B 100%) !important;
-  border: 1px solid rgba(220,196,148,.26) !important;
-  border-radius: 22px !important;
-  box-shadow: 0 20px 50px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.065) !important;
-}
-#quick-booking-bar .aw-booking-panel label { color: #D7C39B !important; font-weight: 700; }
-#quick-booking-bar .aw-booking-panel button[type="submit"] {
-  min-height: 52px;
-  border-radius: 14px !important;
-  background: linear-gradient(135deg, #E2C995 0%, #C9A96B 58%, #A98243 100%) !important;
-  color: #171715 !important;
-  border: 1px solid rgba(255,235,194,.56) !important;
-  box-shadow: 0 8px 20px rgba(0,0,0,.26), inset 0 1px 0 rgba(255,255,255,.42) !important;
 }
 @media (max-width: 639px) {
   .aw-premium-booking-shell {

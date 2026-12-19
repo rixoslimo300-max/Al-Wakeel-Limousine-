@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { PushForegroundListener, PushNotificationControl } from './components/PushNotificationControl';
 import { Hero } from './components/Hero';
-import { QuickBookingBar, QuickBookingPreset } from './components/QuickBookingBar';
 import { ServicesSection, AirportTransferSelection } from './components/ServicesSection';
 import { DailyRentalSection } from './components/DailyRentalSection';
 import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
@@ -163,7 +162,6 @@ export default function App() {
   const [preselectedPassengers, setPreselectedPassengers] = useState<number | null>(null);
   const [preselectedLuggage, setPreselectedLuggage] = useState<number | null>(null);
   const [preselectedCategory, setPreselectedCategory] = useState<ServiceCategoryKey | null>(null);
-  const [bookingOpenedFromQuickBar, setBookingOpenedFromQuickBar] = useState<boolean>(false);
   const [bookingOpenNonce, setBookingOpenNonce] = useState<number>(0);
 
   const cached = readCatalogCache();
@@ -460,7 +458,6 @@ export default function App() {
     setPreselectedPassengers(null);
     setPreselectedLuggage(null);
     setPreselectedCategory(null);
-    setBookingOpenedFromQuickBar(false);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -476,7 +473,6 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(selection.category);
-    setBookingOpenedFromQuickBar(false);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -486,7 +482,6 @@ export default function App() {
     setPreselectedDailyPackageId(packageId);
     setPreselectedDate(null);
     setPreselectedTime(null);
-    setBookingOpenedFromQuickBar(false);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -502,7 +497,6 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(null);
-    setBookingOpenedFromQuickBar(false);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
   };
@@ -519,45 +513,8 @@ export default function App() {
     setPreselectedTime(null);
     setPreselectedPassengers(null);
     setPreselectedCategory(category);
-    setBookingOpenedFromQuickBar(false);
     setBookingOpenNonce((n) => n + 1);
     setIsBookingOpen(true);
-  };
-
-  const handleQuickBooking = (preset: QuickBookingPreset) => {
-    setBookingMode('transfer');
-    setPreselectedDailyPackageId(null);
-    setPreselectedOrigin(preset.origin || 'الإسكندرية');
-    setPreselectedDestination(preset.destination || 'مطار برج العرب الدولي');
-    setPreselectedOriginCity(preset.originCity || null);
-    setPreselectedDestinationCity(preset.destinationCity || null);
-    setPreselectedDate(preset.travelDate || null);
-    setPreselectedTime(preset.travelTime || null);
-    setPreselectedPassengers(preset.passengersCount || 2);
-    setPreselectedLuggage(preset.luggageCount ?? 0);
-    setPreselectedCategory(preset.serviceCategory || null);
-    setBookingOpenedFromQuickBar(true);
-    setBookingOpenNonce((n) => n + 1);
-    setIsBookingOpen(true);
-  };
-
-  const handleEditPassengersInQuickBar = (_fromStep: 2 | 3) => {
-    setIsBookingOpen(false);
-    setActiveCategorySlug(null);
-    setActiveTab('home');
-    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
-      window.history.pushState({}, '', '/');
-    }
-    setTimeout(() => {
-      const bar = document.getElementById('quick-booking-bar');
-      if (bar) {
-        bar.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      const selectEl = document.getElementById('qb-passengers') as HTMLSelectElement | null;
-      if (selectEl) {
-        selectEl.focus();
-      }
-    }, 80);
   };
 
   const handlePricingRulesUpdated = (updated: PricingRule[]) => {
@@ -669,10 +626,17 @@ export default function App() {
             onOpenBooking={handleOpenBooking}
             onNavigateServices={() => handleNavigateSection('fleet')}
           />
-          <QuickBookingBar
-            pricingRules={customerPricingRules}
-            onStartBooking={handleQuickBooking}
-          />
+          <section className="px-4 sm:px-6 pt-6 pb-8" aria-label="احجز رحلتك الآن">
+            <div className="max-w-3xl mx-auto">
+              <button
+                type="button"
+                onClick={handleOpenBooking}
+                className="w-full min-h-[56px] rounded-2xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-base sm:text-lg tracking-tight shadow-lg shadow-black/30 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1]"
+              >
+                احجز رحلتك الآن
+              </button>
+            </div>
+          </section>
           <ServicesSection
             pricingRules={customerPricingRules}
             onSelectTransfer={handleOpenAirportTransfer}
@@ -793,9 +757,7 @@ export default function App() {
                 preselectedPassengers={preselectedPassengers}
                 preselectedLuggage={preselectedLuggage}
                 preselectedCategory={preselectedCategory}
-                openedFromQuickBar={bookingOpenedFromQuickBar}
                 openTriggerNonce={bookingOpenNonce}
-                onEditPassengersAtEntry={handleEditPassengersInQuickBar}
                 onBookingSubmitted={() => {
                   setActiveTab('my-bookings');
                   window.scrollTo({ top: 0, behavior: 'smooth' });

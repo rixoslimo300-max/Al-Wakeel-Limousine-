@@ -148,9 +148,7 @@ interface BookingModalProps {
   preselectedPassengers?: number | null;
   preselectedLuggage?: number | null;
   preselectedCategory?: ServiceCategoryKey | null;
-  openedFromQuickBar?: boolean;
   openTriggerNonce?: number;
-  onEditPassengersAtEntry?: (fromStep: 2 | 3) => void;
   onBookingSubmitted?: () => void;
 }
 
@@ -189,7 +187,6 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
   passengersCount: '',
-  passengersFromQuickBar: false,
   luggageCount: '',
   serviceCategory: null,
   fullName: '',
@@ -270,7 +267,6 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
         typeof parsed.formData.passengersCount === 'string'
           ? sanitizeIntegerInput(parsed.formData.passengersCount)
           : '',
-      passengersFromQuickBar: Boolean(parsed.formData.passengersFromQuickBar),
       luggageCount:
         typeof parsed.formData.luggageCount === 'string'
           ? sanitizeIntegerInput(parsed.formData.luggageCount)
@@ -317,9 +313,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   preselectedPassengers,
   preselectedLuggage,
   preselectedCategory,
-  openedFromQuickBar = false,
   openTriggerNonce = 0,
-  onEditPassengersAtEntry,
   onBookingSubmitted,
 }) => {
   const initialDraft = useMemo(() => loadSessionDraft(), []);
@@ -437,17 +431,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         ? inferTripTypeFromRoute(nextOrigin, nextDest)
         : prev.tripType;
 
-      const nextFromQuickBar =
-        openTriggerNonce > 0 ? Boolean(openedFromQuickBar) : Boolean(prev.passengersFromQuickBar);
-
-      const nextPaxStr = openedFromQuickBar
-        ? String(preselectedPassengers && preselectedPassengers >= 1 ? preselectedPassengers : 2)
-        : prev.passengersCount;
+      const nextPaxStr =
+        preselectedPassengers && preselectedPassengers >= 1
+          ? String(preselectedPassengers)
+          : prev.passengersCount;
 
       const paxNum = parseStrictInt(nextPaxStr);
       const bagsNum = parseStrictInt(prev.luggageCount);
       let nextCategory: ServiceCategoryKey | null =
-        preselectedCategory ?? (openTriggerNonce > 0 && !openedFromQuickBar ? null : prev.serviceCategory);
+        preselectedCategory ?? (openTriggerNonce > 0 ? null : prev.serviceCategory);
 
       if (paxNum !== null && paxNum >= 1 && bagsNum !== null && bagsNum >= 0) {
         nextCategory = evaluateVehicleCapacity({
@@ -470,7 +462,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         tripTime: preselectedTime || prev.tripTime,
         passengersCount: nextPaxStr,
         luggageCount: preselectedLuggage !== null && preselectedLuggage !== undefined ? String(preselectedLuggage) : prev.luggageCount,
-        passengersFromQuickBar: nextFromQuickBar,
         serviceCategory: nextCategory,
       };
     });
@@ -483,7 +474,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   }, [
     isOpen,
     openTriggerNonce,
-    openedFromQuickBar,
     initialBookingMode,
     preselectedDailyPackageId,
     preselectedOrigin,
@@ -823,9 +813,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       { key: 'returnPickupLocation' as const, id: 'bk-return-pickup' },
       { key: 'returnDropoffLocation' as const, id: 'bk-return-dropoff' },
     ] : []),
-    ...(!formData.passengersFromQuickBar ? [
-      { key: 'passengersCount' as const, id: 'bk-passengers' },
-    ] : []),
+    { key: 'passengersCount' as const, id: 'bk-passengers' },
     { key: 'luggageCount' as const, id: 'bk-luggage' },
     { key: 'fullName' as const, id: 'bk-fullname' },
     { key: 'phone' as const, id: 'bk-phone' },
@@ -2231,46 +2219,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {page === 1 && (
                 <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
-                    <h3 className="font-subheading text-white">
-                      {formData.passengersFromQuickBar
-                        ? 'الحقائب والسيارة المناسبة'
-                        : 'عدد الركاب والحقائب والسيارة'}
-                    </h3>
-                    <p className="font-sub text-[#9A9A96]">
-                      {formData.passengersFromQuickBar
-                        ? 'تم حفظ عدد الركاب؛ حدد عدد الحقائب ليتم اختيار السيارة المناسبة وحساب السعر تلقائيًا.'
-                        : 'حدد عدد الركاب وعدد الحقائب ليتم اختيار السيارة المناسبة وحساب السعر تلقائيًا.'}
-                    </p>
+                    <h3 className="font-subheading text-white">عدد الركاب والحقائب والسيارة</h3>
+                    <p className="font-sub text-[#9A9A96]">حدد عدد الركاب وعدد الحقائب ليتم اختيار السيارة المناسبة وحساب السعر تلقائيًا.</p>
                   </div>
 
-                  {/* Single-Entry Rule: Read-only summary if entered on Homepage QuickBookingBar, otherwise show interactive counter once */}
-                  <div className={`grid grid-cols-1 ${formData.passengersFromQuickBar ? '' : 'sm:grid-cols-2'} gap-4`}>
-                    {formData.passengersFromQuickBar ? (
-                      <div className="bg-[#101010] border border-[#C9A96B]/25 rounded-2xl p-4 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5">
-                          <Users className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                          <div>
-                            <span className="font-label text-[#DFC89B] block">عدد الركاب</span>
-                            <span className="text-base font-bold text-white tabular-nums">
-                              {`${Number(formData.passengersCount)} ${
-                                Number(formData.passengersCount) === 1 ? 'راكب' : 'ركاب'
-                              }`}
-                            </span>
-                          </div>
-                        </div>
-                        {onEditPassengersAtEntry && (
-                          <button
-                            type="button"
-                            onClick={() => onEditPassengersAtEntry(2)}
-                            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#242424] border border-[#C9A96B]/30 text-xs font-medium text-[#C9A96B] hover:border-[#C9A96B] inline-flex items-center gap-1.5 whitespace-nowrap"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>تعديل</span>
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      /* Passengers Counter — First & Only input location when opened directly */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Passengers counter — the only place passengers are entered */}
                       <div className="bg-[#101010] border border-[#C9A96B]/25 rounded-2xl p-4 space-y-2.5">
                         <label htmlFor="bk-passengers" className="block font-label text-[#DFC89B]">
                           عدد الركاب *
@@ -2289,7 +2243,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <Users className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                             <input
                               id="bk-passengers"
-                              autoFocus={!formData.passengersFromQuickBar && !formData.passengersCount}
+                              autoFocus={!formData.passengersCount}
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
@@ -2321,7 +2275,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           </p>
                         )}
                       </div>
-                    )}
 
                     {/* Luggage Counter (allows 0, rejects negative & decimals) */}
                     <div className="bg-[#101010] border border-[#C9A96B]/25 rounded-2xl p-4 space-y-2.5">
@@ -2356,7 +2309,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <Briefcase className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
-                            autoFocus={Boolean(formData.passengersCount) && !formData.luggageCount || (formData.passengersFromQuickBar && !formData.luggageCount)}
+                            autoFocus={Boolean(formData.passengersCount) && !formData.luggageCount}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
@@ -2395,9 +2348,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <div className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 flex items-center gap-3 text-sm text-[#DFC89B]">
                       <Info className="w-4 h-4 text-[#C9A96B] shrink-0" />
                       <span>
-                        {formData.passengersFromQuickBar
-                          ? 'حدد عدد الحقائب أولًا لعرض فئات الخدمة المناسبة والسعر المعتمد.'
-                          : 'حدد عدد الركاب وعدد الحقائب أولًا لعرض فئات الخدمة المناسبة والسعر المعتمد.'}
+                        حدد عدد الركاب وعدد الحقائب أولًا لعرض فئات الخدمة المناسبة والسعر المعتمد.
                       </span>
                     </div>
                   ) : (
@@ -2824,16 +2775,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-label text-[#C9A96B] font-semibold">السيارة والسعة</span>
                         <div className="flex items-center gap-3">
-                          {formData.passengersFromQuickBar && onEditPassengersAtEntry && (
-                            <button
-                              type="button"
-                              onClick={() => onEditPassengersAtEntry(3)}
-                              className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                              <span>تعديل عدد الركاب</span>
-                            </button>
-                          )}
                           <button
                             type="button"
                             onClick={() => { setPage(1); focusField('bk-passengers'); }}
@@ -2841,9 +2782,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>
-                              {formData.passengersFromQuickBar
-                                ? 'تعديل الحقائب والسيارة'
-                                : 'تعديل الركاب والسيارة'}
+                              تعديل الركاب والسيارة
                             </span>
                           </button>
                         </div>

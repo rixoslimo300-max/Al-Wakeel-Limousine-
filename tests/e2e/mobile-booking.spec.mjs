@@ -176,45 +176,23 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
 
-test('inline quick booking form keeps its confirmed endpoints, stays clear of the WhatsApp bubble and shares only the blank form', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('the home page sends every booking through the one booking form', async ({ page }) => {
   await page.goto('/');
 
-  const bar = page.locator('#quick-booking-bar');
-  await expect(bar).toBeVisible();
+  // The inline quick form is gone; the home page offers one clear entry point.
+  await expect(page.locator('#quick-booking-bar')).toHaveCount(0);
+  await expect(page.locator('#qb-origin')).toHaveCount(0);
+  await expect(page.locator('#qb-luggage')).toHaveCount(0);
 
-  // One address box per endpoint.
-  await expect(page.locator('#qb-origin')).toBeVisible();
-  await expect(page.locator('#qb-destination')).toBeVisible();
-  await expect(page.locator('#qb-origin-district')).toHaveCount(0);
-  await expect(page.locator('#qb-origin-street')).toHaveCount(0);
+  const cta = page.getByRole('button', { name: 'احجز رحلتك الآن', exact: true });
+  await expect(cta).toBeVisible();
+  await cta.click();
 
-  // The app's own defaults are confirmed endpoints: no warning about a missing city.
-  await expect(bar.locator('.aw-place-unresolved')).toHaveCount(0);
-  await expect(page.locator('#qb-origin-city-status')).toHaveText('✓ الإسكندرية');
-  await expect(page.locator('#qb-destination-city-status')).toHaveText('✓ مطار برج العرب الدولي');
-
-  // The floating bubble steps aside while the form reaches its corner of the
-  // screen instead of covering the passenger, luggage or date controls.
-  const bubble = page.locator('a[aria-label="تواصل معنا عبر واتساب"]');
-  await expect(bubble).not.toHaveAttribute('aria-hidden', 'true');
-  await page.locator('#qb-luggage').scrollIntoViewIfNeeded();
-  await expect(bubble).toHaveAttribute('aria-hidden', 'true');
-  await expect(bubble).toHaveCSS('opacity', '0');
-  await expect(bubble).toHaveAttribute('tabindex', '-1');
-
-  await page.evaluate(() => {
-    const form = document.querySelector('#quick-booking-bar');
-    const rect = form.getBoundingClientRect();
-    window.scrollTo(0, rect.top + window.scrollY + rect.height + 400);
-  });
-  await expect(bubble).not.toHaveAttribute('aria-hidden', 'true');
-  await expect(bubble).toHaveCSS('opacity', '1');
-
-  // The share button was removed from the customer-facing bar on the owner's
-  // instruction; the blank /book link still opens the form.
-  await expect(bar.getByRole('button', { name: 'مشاركة رابط استمارة الحجز الفاضية' })).toHaveCount(0);
-  await expect(page).toHaveURL(/\/$/);
+  // The same two-page form the header opens, on its first step.
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#bk-pickup')).toBeVisible();
+  await expect(page.locator('#bk-passengers')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
 });
 
 test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {

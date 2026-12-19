@@ -83,7 +83,6 @@ export interface WhatsAppBookingFormData {
 
   // Stage 2 — Passengers, Luggage & Auto Category Allocation (Zero customer model choice)
   passengersCount: string;
-  passengersFromQuickBar?: boolean;
   luggageCount: string;
   serviceCategory: ServiceCategoryKey | null;
 

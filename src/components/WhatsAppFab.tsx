@@ -1,69 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 const WHATSAPP_URL = 'https://wa.me/201000053774';
 
-/**
- * On phones the floating bubble sat on top of the quick booking form and its
- * passenger, luggage and date controls. It steps aside while the form is on
- * screen and comes back as soon as the customer scrolls past it. Desktop keeps
- * the bubble everywhere.
- */
+/** Floating WhatsApp bubble, present on every customer page. */
 export const WhatsAppFab: React.FC = () => {
-  const [yieldsToForm, setYieldsToForm] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const phone = window.matchMedia('(max-width: 639px)');
-    let frame = 0;
-    let retries = 0;
-
-    const update = () => {
-      frame = 0;
-      const form = document.querySelector('#quick-booking-bar');
-      if (!form || !phone.matches) {
-        setYieldsToForm(false);
-        if (!form && retries < 60) {
-          retries += 1;
-          frame = window.requestAnimationFrame(update);
-        }
-        return;
-      }
-      // The bubble owns the bottom-left corner of the screen. It steps aside
-      // only when the form actually reaches that corner.
-      const rect = form.getBoundingClientRect();
-      const bubbleBandTop = window.innerHeight - 96;
-      setYieldsToForm(rect.top < window.innerHeight && rect.bottom > bubbleBandTop);
-    };
-
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    phone.addEventListener('change', schedule);
-
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      phone.removeEventListener('change', schedule);
-    };
-  }, []);
-
   return (
     <a
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="تواصل معنا عبر واتساب"
-      aria-hidden={yieldsToForm || undefined}
-      tabIndex={yieldsToForm ? -1 : undefined}
       title="تواصل معنا عبر واتساب"
-      className={`fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-30 w-14 h-14 rounded-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] border border-[#DFC89B]/60 shadow-xl shadow-black/45 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1] ${
-        yieldsToForm ? 'pointer-events-none opacity-0 translate-y-3' : 'opacity-100 translate-y-0'
-      }`}
+      className="fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-30 w-14 h-14 rounded-full bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] border border-[#DFC89B]/60 shadow-xl shadow-black/45 flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F1]"
     >
       <svg
         viewBox="0 0 24 24"
