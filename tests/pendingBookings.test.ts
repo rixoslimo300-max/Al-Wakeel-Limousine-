@@ -10,6 +10,7 @@ import {
   type PendingBookingStore,
 } from '../src/lib/pendingBookings.ts';
 import { isRetryableRejection, type ServerBookingSubmission } from '../src/lib/bookingApi.ts';
+import { describePendingBookingNotice } from '../src/lib/pendingBookingNotice.ts';
 
 /**
  * A booking the worker did not accept is queued and retried, never written
@@ -144,4 +145,16 @@ test('only a rejection the worker may accept later is queued', () => {
   assert.equal(isRetryableRejection(422, { error: 'booking_consent_required' }), false);
   assert.equal(isRetryableRejection(409, { error: 'booking_id_conflict' }), false, 'the id already exists with other data');
   assert.equal(isRetryableRejection(403, { error: 'origin_not_allowed' }), false);
+});
+
+test('a queued booking tells the customer it will be sent automatically', () => {
+  const notice = describePendingBookingNotice({ abandoned: false });
+  assert.equal(notice.text, 'طلبك محفوظ وسيتم إرساله تلقائياً');
+  assert.equal(notice.promisesAutomaticSend, true);
+});
+
+test('an abandoned booking does not promise an automatic send', () => {
+  const notice = describePendingBookingNotice({ abandoned: true });
+  assert.equal(notice.promisesAutomaticSend, false);
+  assert.ok(!notice.text.includes('تلقائياً'), notice.text);
 });

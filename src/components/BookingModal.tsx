@@ -1,6 +1,40 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { ArabicTimeField } from './ArabicTimeField';
+import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
+
+/**
+ * The customer-visible half of the pending-booking queue. It reports what the
+ * queue already does; it never sends or retries anything itself.
+ */
+function PendingBookingNoticeCard({ entry, onDismiss }: {
+  entry: { abandoned: boolean };
+  onDismiss: () => void;
+}) {
+  const notice = describePendingBookingNotice(entry);
+  return (
+    <div role="status" aria-live="polite" className="rounded-2xl border border-[#C9A96B]/45 bg-[#101010] p-3.5">
+      <div className="flex items-start gap-2.5">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#DFC89B]" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold leading-6 text-[#F6F5F1]">{notice.text}</p>
+          {!notice.promisesAutomaticSend && (
+            <p className="mt-1 text-xs leading-6 text-[#B7B7B7]">
+              لو حابب تطمن، كلّمنا على <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>.
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="mt-2 min-h-[36px] rounded-lg border border-white/10 px-3 text-xs text-[#B7B7B7] hover:text-white"
+          >
+            تجاهل
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
@@ -313,6 +347,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setIsSubmitting(false);
   };
   const [page, setPage] = useState<1 | 2>(1);
+  const [pendingBooking, setPendingBooking] = useState<{ bookingId: string; abandoned: boolean } | null>(null);
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -938,6 +973,48 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }, 0);
   };
 
+  /**
+   * The queue in `pendingBookings` keeps a submission the worker did not take.
+   * This only reflects it to the customer: it never sends anything itself.
+   */
+  const reflectPendingBooking = async (bookingId: string): Promise<boolean> => {
+    const { listPendingBookings } = await import('../lib/pendingBookings');
+    const entry = (await listPendingBookings()).find((item) => item.bookingId === bookingId);
+    if (!entry) return false;
+    setPendingBooking({ bookingId, abandoned: entry.abandoned });
+    return true;
+  };
+
+  const dismissPendingBooking = async () => {
+    if (!pendingBooking) return;
+    const { removePendingBooking } = await import('../lib/pendingBookings');
+    await removePendingBooking(pendingBooking.bookingId);
+    setPendingBooking(null);
+  };
+
+  // While the notice is up, follow the queue: it disappears when the worker
+  // records the booking, and its wording changes if the queue gives up.
+  useEffect(() => {
+    if (!pendingBooking) return;
+    let active = true;
+    const check = async () => {
+      const { listPendingBookings } = await import('../lib/pendingBookings');
+      const entry = (await listPendingBookings()).find((item) => item.bookingId === pendingBooking.bookingId);
+      if (!active) return;
+      if (!entry) setPendingBooking(null);
+      else if (entry.abandoned !== pendingBooking.abandoned) {
+        setPendingBooking({ bookingId: pendingBooking.bookingId, abandoned: entry.abandoned });
+      }
+    };
+    const timer = window.setInterval(() => { void check(); }, 5000);
+    window.addEventListener('online', check);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('online', check);
+    };
+  }, [pendingBooking]);
+
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || submissionLockRef.current) return;
@@ -990,10 +1067,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
-      const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
-        ? error.message
-        : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
-      window.alert(userMessage);
+      if (await reflectPendingBooking(bookingId)) {
+        setPage(2);
+      } else {
+        const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+          ? error.message
+          : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
+        window.alert(userMessage);
+      }
     } finally { releaseSubmissionLock(); }
   };
 
@@ -1043,10 +1124,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
-      const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
-        ? error.message
-        : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
-      window.alert(userMessage);
+      if (await reflectPendingBooking(bookingId)) {
+        // Nothing else to change: the same notice sits above the submit button.
+      } else {
+        const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+          ? error.message
+          : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
+        window.alert(userMessage);
+      }
     } finally { releaseSubmissionLock(); }
   };
 
@@ -1388,6 +1473,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl px-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                 />
               </div>
+
+              {pendingBooking && (
+                <PendingBookingNoticeCard
+                  entry={pendingBooking}
+                  onDismiss={() => void dismissPendingBooking()}
+                />
+              )}
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
                 <a
@@ -2595,6 +2687,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {pendingBooking && (
+                    <PendingBookingNoticeCard
+                      entry={pendingBooking}
+                      onDismiss={() => void dismissPendingBooking()}
+                    />
+                  )}
 
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
