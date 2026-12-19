@@ -17,7 +17,7 @@ function check(name, ok, detail = '') {
 }
 
 const context = await chromium.launchPersistentContext('/tmp/e2e-auth-profile', {
-  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
   headless: true,
   args: ['--no-sandbox'],
   viewport: { width: 400, height: 900 },

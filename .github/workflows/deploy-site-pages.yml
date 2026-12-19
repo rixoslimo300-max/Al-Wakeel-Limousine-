@@ -86,3 +86,28 @@ jobs:
           echo "First 200 characters of the last response:"
           head -c 200 /tmp/live.html 2>/dev/null || echo "(no response body was written)"
           exit 1
+
+  smoke:
+    name: Post-deploy critical paths
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Google sign-in and Web Push reach the live site
+        env:
+          VITE_FIREBASE_VAPID_KEY: BP3cEqIWhulyGiJhY9V1VqlW8zJ7Fz9BIR_HVNghiQGsYx7vTnzNjYdBiUHmIBJojoiJ9FLqsi0ATfpRpKmng9U
+        run: node e2e/live-auth-and-push.mjs
