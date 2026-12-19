@@ -1693,9 +1693,10 @@ describe("Reminders worker health cursor", () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "workerState/booking-scan-cursor"), cursor);
     });
-    await assertSucceeds(getDoc(doc(ownerDb(), "workerState/booking-scan-cursor")));
+    await assertSucceeds(getDoc(doc(verifiedAdminDb(), "workerState/booking-scan-cursor")));
+    await assertFails(getDoc(doc(ownerDb(), "workerState/booking-scan-cursor")));
     await assertFails(getDoc(doc(otherDb(), "workerState/booking-scan-cursor")));
     await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "workerState/booking-scan-cursor")));
-    await assertFails(setDoc(doc(ownerDb(), "workerState/booking-scan-cursor"), cursor));
+    await assertFails(setDoc(doc(verifiedAdminDb(), "workerState/booking-scan-cursor"), cursor));
   });
 });
