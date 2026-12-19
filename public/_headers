@@ -2,7 +2,6 @@
 # The full policy below was observed clean on the home page, the booking flow
 # and the admin gate before it was switched from Report-Only to enforced.
 /*
-  CDN-Cache-Control: no-store
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
