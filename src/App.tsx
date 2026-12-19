@@ -607,7 +607,9 @@ export default function App() {
   return (
     <NotificationProvider>
       <PushForegroundListener />
-      <PushNotificationControl onboardingOnly />
+      {/* The opt-in never stands between a customer and the booking form: a
+          shared /book link opens the form, and the sheet waits until it closes. */}
+      <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
       {pricingAuthorityMessage && (

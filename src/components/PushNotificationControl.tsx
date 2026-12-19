@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { useNotifications } from '../contexts/NotificationContext';
+import { describePushFailure, shouldOpenPushOnboarding } from '../lib/pushOnboarding';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const { user } = useNotifications();
@@ -33,7 +34,14 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
       setEnabled(completed && permissionGranted);
       setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
-      setOnboardingOpen(!suppressOnboarding && (!completed || !permissionGranted) && sessionStorage.getItem(`aw-push-dismissed-${user.uid}`) !== '1');
+      setOnboardingOpen(shouldOpenPushOnboarding({
+        signedIn: true,
+        anonymous: false,
+        completed,
+        permissionGranted,
+        dismissedThisSession: sessionStorage.getItem(`aw-push-dismissed-${user.uid}`) === '1',
+        suppressed: suppressOnboarding,
+      }));
     }
 
     const syncRegistrationState = () => {
@@ -90,7 +98,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       setPermissionDenied(false);
       setOnboardingOpen(false);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر تفعيل إشعارات الهاتف.');
+      // The browser's own wording never reaches a customer; the raw error stays
+      // in the console for whoever is diagnosing the device.
+      console.warn('[Push] Enabling notifications failed:', error);
+      setMessage(describePushFailure(error));
       if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPermissionDenied(true);
     } finally {
       setBusy(false);
@@ -111,7 +122,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       window.dispatchEvent(new Event('aw-push-registration-updated'));
       setMessage('تم إيقاف الإشعارات على هذا الجهاز.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'تعذر إيقاف الإشعارات على هذا الجهاز.');
+      console.warn('[Push] Disabling notifications failed:', error);
+      setMessage(describePushFailure(error));
     } finally {
       setBusy(false);
     }

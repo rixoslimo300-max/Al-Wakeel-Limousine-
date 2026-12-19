@@ -13,6 +13,7 @@ import {
   sanitizeFirestoreId,
   validateNotificationDraft,
 } from '../src/lib/notifications';
+import { describePushFailure, shouldOpenPushOnboarding } from '../src/lib/pushOnboarding';
 import type { UserNotification } from '../src/types';
 
 
@@ -238,7 +239,7 @@ test('uses one global explicit opt-in action and bounds every device-registratio
   assert.match(messagingClient, /setDoc\([\s\S]*?20000/);
   assert.match(pushControl, /await enablePushNotifications\(permission\)/);
   assert.match(pushControl, /تفعيل إشعارات رحلتك/);
-  assert.match(app, /<PushNotificationControl onboardingOnly \/>/);
+  assert.match(app, /<PushNotificationControl onboardingOnly suppressOnboarding=\{isBookingOpen\} \/>/);
   assert.match(notificationCenter, /<PushNotificationControl suppressOnboarding \/>/);
   assert.match(adminNotifications, /<PushNotificationControl compact suppressOnboarding \/>/);
   assert.doesNotMatch(pushControl, /requestAdminPushTest\(/);
@@ -436,4 +437,47 @@ test('recovers a missing initial customer booking inbox and push queue from rece
   assert.match(queue, /markBookingReceiptPushAccepted\(env,accessToken,bookingId/);
   assert.match(queue, /customerReceiptPushAcceptedAt/);
   assert.match(scheduledRun, /ensureRecentCustomerBookingReceipt\(env,token,bookingDoc,recoveryNow\)/);
+});
+
+
+test('the push opt-in never stands in front of a shared booking link', () => {
+  const signedInFirstVisit = {
+    signedIn: true,
+    anonymous: false,
+    completed: false,
+    permissionGranted: false,
+    dismissedThisSession: false,
+    suppressed: false,
+  };
+  assert.equal(shouldOpenPushOnboarding(signedInFirstVisit), true);
+
+  // A shared /book link opens the form, so the sheet is suppressed there.
+  assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, suppressed: true }), false);
+  assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, anonymous: true }), false);
+  assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, signedIn: false }), false);
+  assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, dismissedThisSession: true }), false);
+  assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, completed: true, permissionGranted: true }), false);
+
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.match(pushControl, /shouldOpenPushOnboarding\(/);
+  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+  assert.match(app, /<PushNotificationControl onboardingOnly suppressOnboarding=\{isBookingOpen\} \/>/);
+});
+
+test('a browser push failure reaches the customer in Arabic, never raw', () => {
+  const raw = Object.assign(new Error('Registration failed - push service error'), { name: 'FirebaseError' });
+  const text = describePushFailure(raw);
+  assert.doesNotMatch(text, /Registration failed|push service error/i);
+  assert.match(text, /[\u0600-\u06FF]/);
+
+  const denied = Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' });
+  assert.doesNotMatch(describePushFailure(denied), /Permission denied/i);
+
+  const ownArabic = 'لم يتم منح إذن إشعارات الهاتف.';
+  assert.equal(describePushFailure(new Error(ownArabic)), ownArabic);
+  assert.match(describePushFailure('something odd'), /[\u0600-\u06FF]/);
+
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.doesNotMatch(pushControl, /setMessage\(error instanceof Error \? error\.message/);
+  assert.match(pushControl, /console\.warn\('\[Push\] Enabling notifications failed:'/);
 });
