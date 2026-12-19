@@ -120,6 +120,30 @@ const FIXTURES: RouteFixture[] = [
     expectedPrice: 850,
   },
   {
+    // The town of Borg El Arab is not the airport: the name alone used to
+    // resolve to the airport endpoint and pay the airport fare.
+    label: 'the town of Borg El Arab asks for a price review instead of the airport fare',
+    pickupLocation: 'برج العرب',
+    dropoffLocation: 'مطار برج العرب الدولي',
+    pickupCity: 'برج العرب',
+    dropoffCity: 'برج العرب',
+    expectedOrigin: 'برج العرب',
+    expectedDestination: 'مطار برج العرب الدولي',
+    expectedState: 'quote_required',
+    expectedPrice: null,
+  },
+  {
+    label: 'the town of Borg El Arab is a quote in the return direction too',
+    pickupLocation: 'مطار برج العرب الدولي',
+    dropoffLocation: 'برج العرب',
+    pickupCity: 'برج العرب',
+    dropoffCity: 'برج العرب',
+    expectedOrigin: 'مطار برج العرب الدولي',
+    expectedDestination: 'برج العرب',
+    expectedState: 'quote_required',
+    expectedPrice: null,
+  },
+  {
     label: 'a partial city name never resolves to a priced endpoint',
     pickupLocation: 'الإسكندر',
     dropoffLocation: 'مطار برج العرب الدولي',

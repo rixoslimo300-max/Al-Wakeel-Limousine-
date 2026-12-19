@@ -365,7 +365,6 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     patterns: [
       'مطار برج العرب الدولي',
       'مطار برج العرب',
-      'برج العرب',
       'borg el arab airport',
       'borg el arab international airport',
       'hbe',

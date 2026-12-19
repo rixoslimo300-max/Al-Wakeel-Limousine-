@@ -474,3 +474,51 @@ test("partial Firestore official route retains published Premium fare when only 
   assert.equal(result.requiresPriceReview, false);
   assert.equal(result.matchedOutboundRuleId, "alex-borg-partial-live");
 });
+
+test("the server prices the town of Borg El Arab as an unlisted route, not the airport", () => {
+  const townPickup = calculateServerTransferPricing({
+    pickupLocation: "برج العرب",
+    resolvedPickupEndpoint: "برج العرب",
+    dropoffLocation: "مطار برج العرب الدولي",
+    resolvedDropoffEndpoint: "مطار برج العرب الدولي",
+    passengersCount: 1,
+    luggageCount: 0,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(townPickup.outboundPriceEgp, null);
+  assert.equal(townPickup.outboundPricingType, "quote_required");
+  assert.equal(townPickup.outboundQuoteReason, "unlisted_route");
+
+  const airportPickup = calculateServerTransferPricing({
+    pickupLocation: "مطار برج العرب الدولي",
+    resolvedPickupEndpoint: "مطار برج العرب الدولي",
+    dropoffLocation: "الإسكندرية",
+    resolvedDropoffEndpoint: "الإسكندرية",
+    passengersCount: 1,
+    luggageCount: 0,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(airportPickup.outboundPriceEgp, 850);
+  assert.equal(airportPickup.outboundPricingType, "fixed");
+});
+
+test("a town pickup to Cairo airport is an unlisted route, not an airport transfer", () => {
+  assert.equal(normalizeServerLocation("برج العرب"), "برج العرب");
+  const result = calculateServerTransferPricing({
+    pickupLocation: "برج العرب",
+    resolvedPickupEndpoint: "برج العرب",
+    dropoffLocation: "مطار القاهرة الدولي",
+    resolvedDropoffEndpoint: "مطار القاهرة الدولي",
+    passengersCount: 1,
+    luggageCount: 0,
+    serviceCategory: "sedan_comfort",
+    requireResolvedEndpoints: true,
+    hasReturnTrip: false,
+  }, rules);
+  assert.equal(result.outboundPricingType, "quote_required");
+  assert.equal(result.outboundQuoteReason, "unlisted_route");
+});
