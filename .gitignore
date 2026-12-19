@@ -9,3 +9,8 @@ coverage/
 !.env.example
 .aistudio/
 
+
+# Local probe scripts (never commit)
+fs*.mjs
+probe-*.mjs
+sweep.mjs
