@@ -416,12 +416,13 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   return true;
 }
 
-async function processPushQueue(env, accessToken, tokenIndex) {
+async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId) {
   // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
   const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
+    if (onlyNotificationId && id !== onlyNotificationId) continue;
     const bookingId = String(val(doc,"bookingId")||"");
     const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
@@ -1522,6 +1523,21 @@ async function submitServerAuthoritativeBooking(request, env) {
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
   }
   if (![200, 201].includes(created.status) || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
+  // The confirmation used to wait for the next scheduled run, which could take
+  // up to a minute. Queue it and send it now; the scheduled run stays the retry
+  // and recovery path, and the durable receipt markers keep this from sending
+  // the same notification twice.
+  try {
+    const queued = await ensureRecentCustomerBookingReceipt(env, token, created.data, Date.now());
+    if (queued) {
+      await processPushQueue(env, token, new Map(), "booking_received_" + bookingId);
+    }
+  } catch (error) {
+    console.error("Immediate booking receipt failed; the scheduled run will retry", {
+      bookingId,
+      error: String(error).slice(0, 220)
+    });
+  }
   const savedRecord = decodeFirestoreDocument(created.data);
   return jsonResponse({ ok: true, bookingId, record: savedRecord, pricing: trustedPricing }, 201, cors);
 }
