@@ -747,6 +747,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     updateField('luggageCount', String(nextVal));
   };
 
+  /**
+   * Adding or removing fields must not move the page under the customer's
+   * thumb. Nothing here focuses a field: the modal scroll stays on the element
+   * he was looking at, measured before and after the change.
+   */
+  const keepScrollWhileChanging = (mutate: () => void) => {
+    const beforeScroll = bookingScrollRef.current?.scrollTop ?? 0;
+    const restore = () => {
+      const scroller = bookingScrollRef.current;
+      if (!scroller) return;
+      // Exactly where he was standing: nothing above him moves, and the fields
+      // that appear show up below his thumb instead of pulling the page.
+      scroller.scrollTop = beforeScroll;
+    };
+    mutate();
+    window.requestAnimationFrame(restore);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(restore));
+  };
+
   const handleSwapRoute = () => {
     resetSubmissionBookingId();
     setFormData((prev) => ({
@@ -1660,7 +1679,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <button
                             key={typeOption}
                             type="button"
-                            onClick={() => updateField('tripType', typeOption as TripTypeOption)}
+                            onClick={() => {
+                              // Switching the service adds or removes whole
+                              // sections: hold the page where he is standing.
+                              keepScrollWhileChanging(() => updateField('tripType', typeOption as TripTypeOption));
+                            }}
                             className={`aw-trip-type-option min-h-[46px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors text-center whitespace-nowrap truncate ${
                               active
                                 ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
@@ -1924,7 +1947,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                   {/* Return Trip Question: Revealed ONLY after core outbound details are complete */}
                   {coreOutboundReady && (
-                    <div className="bg-[#101010]/85 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-4">
+                    <div className="aw-booking-return-card bg-[#101010]/85 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-subheading text-white">رحلة العودة</p>
@@ -1937,18 +1960,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             id="bk-return-remove"
                             type="button"
                             onClick={() => {
-                              updateField('hasReturnTrip', false);
-                              setErrors((prev) => {
-                                const next = { ...prev };
-                                delete next.returnDate;
-                                delete next.returnTime;
-                                delete next.returnPickupLocation;
-                                delete next.returnDropoffLocation;
-                                return next;
+                              keepScrollWhileChanging(() => {
+                                updateField('hasReturnTrip', false);
+                                setErrors((prev) => {
+                                  const next = { ...prev };
+                                  delete next.returnDate;
+                                  delete next.returnTime;
+                                  delete next.returnPickupLocation;
+                                  delete next.returnDropoffLocation;
+                                  return next;
+                                });
                               });
-                              window.setTimeout(() => {
-                                focusField(formData.passengersFromQuickBar ? 'bk-luggage' : 'bk-passengers');
-                              }, 0);
                             }}
                             className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border bg-[#242424] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60 whitespace-nowrap"
                           >
@@ -1959,8 +1981,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             id="bk-return-add"
                             type="button"
                             onClick={() => {
-                              updateField('hasReturnTrip', true);
-                              window.setTimeout(() => focusField('bk-return-date'), 60);
+                              keepScrollWhileChanging(() => updateField('hasReturnTrip', true));
                             }}
                             className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold border bg-[#C9A96B] text-[#101010] border-[#C9A96B] whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                           >
@@ -1991,7 +2012,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </label>
                               <input
                                 id="bk-return-date"
-                                autoFocus={!formData.returnDate}
                                 type="date"
                                 min={formData.tripDate || getLocalDateInputValue()}
                                 value={formData.returnDate}
@@ -2015,7 +2035,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 label="وقت العودة *"
                                 hintId="bk-return-time-spoken"
                                 value={formData.returnTime}
-                                autoFocus={Boolean(formData.returnDate) && !formData.returnTime}
                                 invalid={Boolean(errors.returnTime)}
                                 onChange={(next) => updateField('returnTime', next)}
                                 onBlur={() => advanceToNextRequiredField('returnTime')}
