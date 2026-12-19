@@ -16,6 +16,7 @@ import { formatNotificationDateTime, NOTIFICATION_TYPE_LABELS_AR, resolveNotific
 import type { Booking } from '../types';
 import { COMPANY_WHATSAPP_URL } from '../lib/companyContact';
 import { formatDate } from '../lib/formatDate';
+import { describeGoogleAuthFailure } from '../lib/authBrowser';
 
 interface CustomerProfilePageProps {
   onOpenBookings: () => void;
@@ -246,7 +247,7 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
   const login = async () => {
     setError('');
     try { await startGoogleLogin(true); }
-    catch (error) { const authError = error as { code?: string; message?: string }; console.error('[Google Auth] sign-in failed', { code: authError?.code ?? 'unknown', message: authError?.message ?? String(error) }); setError(`تعذر تسجيل الدخول (${authError?.code ?? 'unknown'}). ${authError?.message ?? 'راجع إعدادات Google Authentication.'}`); }
+    catch (error) { const authError = error as { code?: string; message?: string }; console.error('[Google Auth] sign-in failed', { code: authError?.code ?? 'unknown', message: authError?.message ?? String(error) }); setError(describeGoogleAuthFailure(error)); }
   };
 
   const navItems = [

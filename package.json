@@ -23,6 +23,7 @@
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs",
     "test:booking-pricing": "node --test tests/bookingPricingWorker.test.mjs",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
+    "test:auth-browser": "tsx --test tests/authBrowser.test.ts",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs tests/placeSearchAiFunction.test.mjs && tsx --test tests/placeSearchClient.test.ts",
     "test:firebase-boundaries": "node scripts/verify-firebase-boundaries.mjs",
     "test:bundle-budget": "node scripts/verify-bundle-budget.mjs",

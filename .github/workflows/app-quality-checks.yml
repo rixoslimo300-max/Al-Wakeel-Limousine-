@@ -84,5 +84,8 @@ jobs:
       - name: Run Firebase Auth proxy tests
         run: npm run test:auth-proxy
 
+      - name: Auth browser fallbacks
+        run: npm run test:auth-browser
+
       - name: Build production bundle
         run: npm run build

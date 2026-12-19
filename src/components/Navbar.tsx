@@ -4,6 +4,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
 import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { describeGoogleAuthFailure } from '../lib/authBrowser';
 
 
 type GoogleAuthModule = typeof import('../lib/googleAuth');
@@ -150,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 ? `عنوان الموقع (${window.location.hostname}) غير معتمد في إعدادات Firebase Authentication.`
                 : code === 'auth/operation-not-allowed'
                   ? 'تسجيل الدخول باستخدام Google غير مفعّل في إعدادات Firebase.'
-                  : `تعذر تسجيل الدخول باستخدام Google (رمز الخطأ: ${code || 'unknown'}). حاول مرة أخرى.`;
+                  : describeGoogleAuthFailure(error);
         setAuthNotice(message);
         setMobileMenuOpen(false);
         setTimeout(() => setAuthNotice(null), 10000);
@@ -179,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           ? 'أُغلقت نافذة Google قبل اكتمال التبديل إلى الحساب.'
           : code === 'auth/cancelled-popup-request'
             ? 'تم إلغاء طلب التبديل إلى حساب Google.'
-            : `تعذر التبديل إلى حساب Google (رمز الخطأ: ${code || 'unknown'}).`;
+            : describeGoogleAuthFailure(error);
         setAuthNotice(message);
         setMobileMenuOpen(false);
         setTimeout(() => setAuthNotice(null), 10000);

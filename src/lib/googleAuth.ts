@@ -1,12 +1,20 @@
 import { FirebaseError } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import {
+  getRedirectResult,
   linkWithPopup,
+  linkWithRedirect,
   signInWithCredential,
   signInWithPopup,
+  signInWithRedirect,
   GoogleAuthProvider,
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebaseAuth';
+import {
+  detectInAppBrowser,
+  inAppBrowserMessage,
+  shouldRetryWithRedirect,
+} from './authBrowser';
 
 // Whether Firebase has finished restoring the persisted session. Set once, at
 // module load, so a click can decide synchronously whether this is a guest to
@@ -17,6 +25,59 @@ void auth.authStateReady().then(
   () => { authStateSettled = true; },
   () => { authStateSettled = true; }
 );
+
+// An embedded browser (WhatsApp, Facebook, Instagram, an app webview) cannot
+// complete Google's OAuth flow at all. Say so plainly instead of letting
+// Firebase surface auth/internal-error.
+export class InAppBrowserAuthError extends Error {
+  readonly code = 'auth/in-app-browser';
+  constructor(message: string) {
+    super(message);
+    this.name = 'InAppBrowserAuthError';
+  }
+}
+
+const REDIRECT_PENDING_KEY = 'aw-auth-redirect-pending';
+
+function redirectAlreadyPending(): boolean {
+  try {
+    return window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markRedirectPending(): void {
+  try {
+    window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function clearRedirectPending(): void {
+  try {
+    window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+// A reload in the middle of a booking throws the form away, so a redirect is
+// never started while one is open (BookingModal raises this flag).
+function bookingFormOpen(): boolean {
+  try {
+    return window.sessionStorage.getItem('aw-form-open') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function guardInAppBrowser(): void {
+  if (typeof navigator === 'undefined') return;
+  const detected = detectInAppBrowser(navigator.userAgent);
+  if (detected.inApp) throw new InAppBrowserAuthError(inAppBrowserMessage(detected.label));
+}
 
 export class GoogleAuthNotReadyError extends Error {
   readonly code = 'auth/not-ready';
@@ -52,6 +113,14 @@ async function linkAnonymousGoogleAccount(
   try {
     await linkWithPopup(anonymousUser, googleProvider);
   } catch (error) {
+    const popupCode = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
+    if (shouldRetryWithRedirect(popupCode) && !bookingFormOpen() && !redirectAlreadyPending()) {
+      // Keep the guest session's bookings attached by linking through a
+      // redirect instead of starting a separate sign-in.
+      markRedirectPending();
+      await linkWithRedirect(anonymousUser, googleProvider);
+      return;
+    }
     if (
       !(error instanceof FirebaseError) ||
       error.code !== 'auth/credential-already-in-use'
@@ -78,14 +147,49 @@ export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
     await auth.authStateReady();
     throw new GoogleAuthNotReadyError();
   }
+  guardInAppBrowser();
   if (linkAnonymous && currentUser?.isAnonymous) {
     await linkAnonymousGoogleAccount(currentUser);
     return;
   }
-  await signInWithPopup(auth, googleProvider);
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
+    if (!shouldRetryWithRedirect(code) || bookingFormOpen() || redirectAlreadyPending()) throw error;
+    // A blocked or broken popup is the common mobile failure; the redirect
+    // flow survives it and returns to this same page.
+    markRedirectPending();
+    await signInWithRedirect(auth, googleProvider);
+  }
+}
+
+/**
+ * Completes a redirect sign-in when the browser comes back from Google.
+ * A no-op when no redirect is pending, so it is safe to call on every load.
+ */
+export async function completeGoogleRedirect(): Promise<void> {
+  if (!redirectAlreadyPending()) return;
+  try {
+    const result = await getRedirectResult(auth);
+    if (!result) return;
+  } catch (error) {
+    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
+    if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
+      const credential = error instanceof FirebaseError ? GoogleAuthProvider.credentialFromError(error) : null;
+      if (credential) {
+        await signInWithCredential(auth, credential);
+        return;
+      }
+    }
+    console.warn('[Google Auth] redirect sign-in did not complete:', { code: code || 'unknown', error });
+  } finally {
+    clearRedirectPending();
+  }
 }
 
 export async function startGoogleAccountLink(): Promise<void> {
+  guardInAppBrowser();
   const currentUser = auth.currentUser;
   if (!authStateSettled || !currentUser) {
     // Same guard as above: never start a link before the persisted session is
@@ -100,5 +204,13 @@ export async function startGoogleAccountLink(): Promise<void> {
 }
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
-  await signInWithPopup(auth, googleProvider);
+  guardInAppBrowser();
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
+    if (!shouldRetryWithRedirect(code) || bookingFormOpen() || redirectAlreadyPending()) throw error;
+    markRedirectPending();
+    await signInWithRedirect(auth, googleProvider);
+  }
 }
