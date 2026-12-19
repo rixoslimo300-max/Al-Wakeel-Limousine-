@@ -140,7 +140,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-phone').fill('+201000000000');
   await expect(page.getByText('ملخص الرحلة')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
-  await page.getByRole('button', { name: 'إرسال الحجز' }).click();
+  await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 
   const dimensions = await page.evaluate(() => ({
@@ -172,7 +172,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.locator('#daily-name').fill('عميل تأجير اختبار');
   await page.locator('#daily-phone').fill('+201000000000');
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
-  await page.getByRole('button', { name: 'إرسال الحجز' }).click();
+  await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
 

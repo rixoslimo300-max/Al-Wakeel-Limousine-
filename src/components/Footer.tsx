@@ -1,6 +1,6 @@
 import React from 'react';
-import { BookingShareButton } from './BookingShareButton';
 import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
+import { COMPANY_ADDRESS_AR } from '../lib/companyInfo';
 import {
   ALL_SERVICE_SLUGS,
   SERVICE_SEO_CATALOG,
@@ -15,7 +15,6 @@ interface FooterProps {
 }
 
 const WHATSAPP_URL = 'https://wa.me/201000053774';
-const OFFICIAL_ADDRESS_AR = 'أبراج قمراية – رشدي – طريق الجيش – الإسكندرية';
 
 export const Footer: React.FC<FooterProps> = ({
   onNavigate,
@@ -68,7 +67,6 @@ export const Footer: React.FC<FooterProps> = ({
               >
                 ابدأ الحجز <ArrowUpLeft className="w-4 h-4" aria-hidden="true" />
               </button>
-              <BookingShareButton />
             </div>
           </section>
 
@@ -115,7 +113,7 @@ export const Footer: React.FC<FooterProps> = ({
             <ul className="space-y-3 font-sub text-[#B9B8B2]">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#C9A96B] shrink-0 mt-1" aria-hidden="true" />
-                <span className="leading-6">{OFFICIAL_ADDRESS_AR}</span>
+                <span className="leading-6">{COMPANY_ADDRESS_AR}</span>
               </li>
               <li>
                 <a href="tel:+201000053774" className="inline-flex items-center gap-2.5 hover:text-white transition-colors" dir="ltr">

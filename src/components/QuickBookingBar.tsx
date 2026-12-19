@@ -10,7 +10,6 @@ import {
   SERVICE_CATEGORIES,
 } from '../lib/bookingEngine';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
-import { BookingShareButton } from './BookingShareButton';
 
 export interface QuickBookingPreset {
   origin?: string;
@@ -224,13 +223,6 @@ export const QuickBookingBar: React.FC<QuickBookingBarProps> = ({
               </button>
             </div>
 
-          </div>
-
-          <div className="flex flex-col items-stretch gap-1.5 border-t border-[#C9A96B]/15 pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <BookingShareButton variant="inline" />
-            <p className="hidden text-[11px] leading-relaxed text-[#9A9A96] sm:block sm:text-right">
-              يفتح الاستمارة الفاضية على أي جهاز، من غير بيانات حجز.
-            </p>
           </div>
 
           {livePreview && (

@@ -2,6 +2,25 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { ArabicTimeField } from './ArabicTimeField';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
+import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
+
+/**
+ * Two facts a first-time customer needs before pressing send. Payment terms are
+ * deliberately absent: they are not ours to promise in the form.
+ */
+function ReassuranceLines() {
+  const lines = ['السعر شامل رسوم الطريق ودخول المطار', 'العربية خاصة ليكم مش مشاركة'];
+  return (
+    <ul className="space-y-1.5 rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3.5 py-2.5">
+      {lines.map((line) => (
+        <li key={line} className="flex items-start gap-2 text-[11px] leading-relaxed text-[#DFC89B]">
+          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C9A96B]" aria-hidden="true" />
+          <span>{line}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * The customer-visible half of the pending-booking queue. It reports what the
@@ -1175,6 +1194,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <p className="font-label text-[#DFC89B] mt-1">
                 تجربة حجز واضحة · تفاصيل دقيقة · سعر قبل الإرسال
               </p>
+              {bookingMode !== 'daily_rental' && (
+                <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-[11px] font-label text-[#DFC89B]">
+                  خطوة {page === 2 ? '٢' : '١'} من ٢
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -1188,6 +1212,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         </div>
 
         <div className="aw-premium-booking-scroll flex-1 min-h-0 p-4 sm:p-8 space-y-6 overflow-y-auto overscroll-contain scroll-pt-4" ref={bookingScrollRef}>
+
+          {/* Who the customer is dealing with, before anything is asked of him. */}
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-relaxed text-[#9A9A96]">
+            <span className="text-[#DFC89B] font-semibold">{COMPANY_NAME_AR}</span>
+            <span aria-hidden="true">·</span>
+            <span>{COMPANY_ADDRESS_AR}</span>
+            <span aria-hidden="true">·</span>
+            <a href={OFFICIAL_TEL_HREF} className="inline-flex items-center gap-1 text-[#DFC89B] hover:text-white">
+              <Phone className="h-3 w-3" aria-hidden="true" />
+              <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+            </a>
+          </p>
 
           {/* Mode Switcher: Trip Booking vs Daily Rental */}
           <div
@@ -1388,6 +1424,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     id="daily-time"
                     label="وقت البدء *"
                     hintId="daily-time-spoken"
+                    emptyHint="اختر وقت البدء"
                     value={dailyStartTime}
                     invalid={Boolean(dailyErrors.dailyStartTime)}
                     onChange={(next) => {
@@ -1499,11 +1536,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all disabled:opacity-50 whitespace-nowrap"
                 >
                   <Send className="w-4 h-4 shrink-0" />
-                  <span>إرسال الحجز</span>
+                  <span>أرسل طلب الحجز</span>
                 </button>
               </div>
+              <ReassuranceLines />
+              <p className="text-[11px] leading-relaxed text-[#DFC89B]">
+                ده طلب مبدئي، هنراجع التفاصيل ونأكدلك الرحلة على واتساب على نفس الرقم.
+              </p>
               <p className="text-[11px] leading-relaxed text-[#9A9A96]">
-                بضغط «إرسال الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
+                بضغط «أرسل طلب الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
                 <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
               </p>
             </form>
@@ -2108,7 +2149,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             onClick={() => updateField('luggageCount', '0')}
                             className="text-xs text-[#C9A96B] hover:text-[#DFC89B] whitespace-nowrap"
                           >
-                            بدون حقائب (0)
+                            بدون حقائب
                           </button>
                         )}
                       </div>
@@ -2255,7 +2296,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   </div>
 
                                   <div className="pt-2 border-t border-[#C9A96B]/15 w-full flex items-center justify-between text-xs">
-                                    <span className="text-[#9A9A96]">سعر الذهاب:</span>
+                                    <span className="text-[#9A9A96]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                                     <span className="font-bold text-[#C9A96B] tabular-nums">
                                       {catQuote !== null
                                         ? `${catQuote.toLocaleString('en-US')} ج.م`
@@ -2384,7 +2425,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {/* Live Prominent Price Box */}
                       <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 space-y-2 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[#DFC89B]">سعر الذهاب:</span>
+                          <span className="text-[#DFC89B]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                           <span className="font-bold text-white tabular-nums">
                             {pricingSummary.outboundPriceEgp !== null
                               ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2643,7 +2684,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {/* Prominent Pricing Box */}
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[#9A9A96]">سعر الذهاب:</span>
+                        <span className="text-[#9A9A96]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                         <span className="text-white font-semibold tabular-nums">
                           {pricingSummary.outboundPriceEgp !== null
                             ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
@@ -2681,6 +2722,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
                   <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                    <ReassuranceLines />
                     <button
                       id="bk-submit"
                       type="submit"
@@ -2688,10 +2730,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       className="w-full min-h-[52px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 whitespace-nowrap"
                     >
                       <Send className="w-4 h-4 shrink-0" />
-                      <span>إرسال الحجز</span>
+                      <span>أرسل طلب الحجز</span>
                     </button>
+                    <p className="text-[11px] leading-relaxed text-[#DFC89B]">
+                      ده طلب مبدئي، هنراجع التفاصيل ونأكدلك الرحلة على واتساب على نفس الرقم.
+                    </p>
                     <p className="text-[11px] leading-relaxed text-[#9A9A96]">
-                      بضغط «إرسال الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
+                      بضغط «أرسل طلب الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
                       <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
                     </p>
                   </div>

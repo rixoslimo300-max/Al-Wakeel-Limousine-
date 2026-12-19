@@ -13,6 +13,8 @@ interface ArabicTimeFieldProps {
   autoFocus?: boolean;
   onBlur?: () => void;
   className?: string;
+  /** What the helper line says before a time is picked. */
+  emptyHint?: string;
 }
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
@@ -34,6 +36,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
   autoFocus = false,
   onBlur,
   className = '',
+  emptyHint,
 }) => {
   const parsed = splitTimeInto12Hour(value);
   const [hour, setHour] = useState(parsed.hour);
@@ -113,7 +116,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
         </div>
       </div>
       <p id={hintId} role="status" aria-live="polite" className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
-        {formatSpokenTime(value)}
+        {formatSpokenTime(value, emptyHint)}
       </p>
       {/* The real value the form submits, kept for anything reading the field by id. */}
       <input id={id} type="hidden" value={value} readOnly />

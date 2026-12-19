@@ -2,6 +2,7 @@ import { PricingRule, ServiceCategoryKey } from '../types';
 import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
+import { isValidEgyptianMobile } from './phoneRules';
 import {
   CapacityEvaluationResult,
   SERVICE_CATEGORIES,
@@ -461,8 +462,8 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
 
   if (!sanitizeText(data.phone)) {
     errors.phone = 'أدخل رقم الهاتف.';
-  } else if (!isValidPhoneInput(data.phone)) {
-    errors.phone = 'أدخل رقم هاتف صحيحًا.';
+  } else if (!isValidEgyptianMobile(data.phone)) {
+    errors.phone = 'أدخل رقم موبايل مصري صحيح، مثال 01012345678.';
   }
 
   return errors;
@@ -527,12 +528,12 @@ export function compose24HourTime(hour: string, minute: string, period: 'am' | '
  * The Arabic line under a 24-hour time box, so nobody has to guess between
  * AM and PM: «6:45 مساءً».
  */
-export function formatSpokenTime(timeStr: string): string {
+export function formatSpokenTime(timeStr: string, emptyHint = 'اختر وقت الرحلة'): string {
   const clean = sanitizeText(timeStr);
   // Nothing picked yet: the control is three selects, so there is nothing to type.
-  if (!clean) return 'اختر وقت الرحلة';
+  if (!clean) return emptyHint;
   const readable = formatReadableTime(clean);
-  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return 'اختر وقت الرحلة';
+  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return emptyHint;
   return `الوقت المختار: ${readable}`;
 }
 

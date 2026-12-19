@@ -33,7 +33,7 @@
     "test:booking-submit-guard": "tsx --test tests/bookingSubmitGuard.test.ts",
     "test:worker-health": "tsx --test tests/workerHealth.test.ts",
     "test:pending-bookings": "tsx --test tests/pendingBookings.test.ts",
-    "test:arabic-time": "tsx --test tests/arabicTime.test.ts",
+    "test:arabic-time": "tsx --test tests/arabicTime.test.ts tests/phoneRules.test.ts",
     "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs"
   },
   "dependencies": {
