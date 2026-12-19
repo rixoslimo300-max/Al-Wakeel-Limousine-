@@ -195,11 +195,11 @@ test('the home page carries the booking form and the header lifts that same form
 
   // The inline quick form is gone; the booking form itself now sits in the page.
   await expect(page.locator('#quick-booking-bar')).toHaveCount(0);
-  const inline = page.locator('#home-booking');
-  await expect(inline.getByRole('region')).toBeVisible();
+  const inline = page.locator('#home-booking #booking-form-root');
+  await expect(inline).toBeVisible();
   await expect(inline.locator('#bk-pickup')).toBeVisible();
   await expect(inline.locator('#bk-passengers')).toBeVisible();
-  await expect(inline.getByRole('region')).toContainText('خطوة ١ من ٢');
+  await expect(inline).toContainText('خطوة ١ من ٢');
 
   // Step two runs inside the page, without any dialog.
   const tomorrow = localDateAfterDays(1);
@@ -212,7 +212,7 @@ test('the home page carries the booking form and the header lifts that same form
   await page.locator('#bk-luggage').fill('1');
   await page.locator('#bk-luggage').press('Tab');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
-  await expect(inline.getByRole('region')).toContainText('خطوة ٢ من ٢');
+  await expect(inline).toContainText('خطوة ٢ من ٢');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // The header button lifts that very form over the page, on the same step.
@@ -223,7 +223,7 @@ test('the home page carries the booking form and the header lifts that same form
   await expect(page.locator('#bk-fullname')).toBeVisible();
   await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(inline.getByRole('region')).toBeVisible();
+  await expect(inline).toBeVisible();
 });
 
 test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {

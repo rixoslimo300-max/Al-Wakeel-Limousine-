@@ -1343,6 +1343,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           ? 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-[#171717]/85 backdrop-blur-md overflow-y-auto'
           : 'relative w-full aw-booking-inline'
       }
+      id="booking-form-root"
       ref={dialogRef}
       role={dialogMode ? 'dialog' : 'region'}
       aria-modal={dialogMode ? true : undefined}
