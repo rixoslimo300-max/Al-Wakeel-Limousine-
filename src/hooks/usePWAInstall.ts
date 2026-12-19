@@ -1,62 +1,60 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  getInstallPrompt,
+  isRunningInstalled,
+  runInstallPrompt,
+  subscribeToInstallPrompt,
+} from '../lib/pwaInstallPrompt';
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
-}
-
+/**
+ * Reads the install prompt captured for the whole page, so a button that mounts
+ * late (the menu drawer) still opens the browser's own install dialog instead of
+ * the written instructions.
+ */
 export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const [isInstallable, setIsInstallable] = useState(() => getInstallPrompt() !== null);
+  const [isInstalled, setIsInstalled] = useState(() => isRunningInstalled());
   const [isIOS, setIsIOS] = useState(false);
   const [isAndroid, setIsAndroid] = useState(false);
 
   useEffect(() => {
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    setIsInstalled(isStandalone);
+    const sync = () => {
+      setIsInstallable(getInstallPrompt() !== null);
+      setIsInstalled(isRunningInstalled());
+    };
+    sync();
+
+    const unsubscribe = subscribeToInstallPrompt(sync);
 
     const userAgent = navigator.userAgent.toLowerCase();
-    const isAppleMobile =
+    setIsIOS(
       /iphone|ipad|ipod/.test(userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    setIsIOS(isAppleMobile);
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    );
     setIsAndroid(/android/.test(userAgent));
 
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setDeferredPrompt(event as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    let standaloneQuery: MediaQueryList | null = null;
+    try {
+      standaloneQuery = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+      standaloneQuery?.addEventListener?.('change', sync);
+    } catch {
+      standaloneQuery = null;
+    }
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      unsubscribe();
+      try {
+        standaloneQuery?.removeEventListener?.('change', sync);
+      } catch {
+        // Older browsers keep the listener; nothing to undo.
+      }
     };
   }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      return true;
-    }
-    return false;
-  };
+  const install = useCallback(() => runInstallPrompt(), []);
 
   return {
-    isInstallable: Boolean(deferredPrompt),
+    isInstallable,
     isInstalled,
     isIOS,
     isAndroid,
