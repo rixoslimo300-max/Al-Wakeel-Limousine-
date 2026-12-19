@@ -4,7 +4,8 @@
 // Both regressions this guards against actually shipped: a CSP that blocked
 // apis.google.com, and a build without the VAPID key.
 import { readFileSync } from 'node:fs';
-import { chromium } from 'playwright';
+// CI installs @playwright/test; a local checkout may only have playwright.
+const { chromium } = await import('@playwright/test').catch(() => import('playwright'));
 
 const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
 const VAPID = process.env.VITE_FIREBASE_VAPID_KEY || '';
