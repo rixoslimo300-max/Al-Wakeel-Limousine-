@@ -91,8 +91,13 @@ test('lazy booking modal has a one-time reload guard and visible contact fallbac
   assert.ok(app.includes('<LazyBookingModal'));
   assert.ok(boundary.includes('BOOKING_CHUNK_RELOAD_KEY'));
   assert.ok(boundary.includes('window.location.reload()'));
-  assert.ok(boundary.includes('tel:+201000053774'));
-  assert.ok(boundary.includes('https://wa.me/201000053774'));
+  // The contact fallback dials and opens WhatsApp through the one canonical
+  // contact module, so the numbers are never written twice.
+  assert.ok(boundary.includes('COMPANY_TEL_HREF'));
+  assert.ok(boundary.includes('COMPANY_WHATSAPP_URL'));
+  const contact = readFileSync(join(process.cwd(), 'src/lib/companyContact.ts'), 'utf8');
+  assert.ok(contact.includes("'+201000053774'"));
+  assert.ok(contact.includes("'201000053774'"));
   assert.ok(boundary.includes('role="alert"'));
 });
 test('scheduled Worker no longer lists the entire bookings collection', () => {
