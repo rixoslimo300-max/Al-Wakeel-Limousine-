@@ -1535,6 +1535,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <span>أرسل طلب الحجز</span>
                 </button>
               </div>
+              {/* The same review the trip flow gives, so the daily rental is not a blind send. */}
+              <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-4 space-y-2 text-sm">
+                <h4 className="font-subheading text-white">ملخص طلب التأجير اليومي</h4>
+                {(() => {
+                  const pkg = getDailyRentalPackage(dailyPackageId);
+                  const rows: Array<[string, string]> = [
+                    ['الباقة', `${pkg.titleAr} · ${pkg.durationLabelAr}`],
+                    ['التاريخ', dailyUsageDate ? formatReadableDate(dailyUsageDate) : '—'],
+                    ['وقت البدء', dailyStartTime ? formatReadableTime(dailyStartTime) : '—'],
+                    ['الاسم', dailyName.trim() || '—'],
+                    ['الهاتف', dailyPhone.trim() || '—'],
+                  ];
+                  return rows.map(([label, value]) => (
+                    <div key={label} className="flex items-start justify-between gap-3">
+                      <span className="text-[#9A9A96]">{label}</span>
+                      <span className="text-left text-white">{value}</span>
+                    </div>
+                  ));
+                })()}
+                <div className="flex items-center justify-between gap-2 border-t border-[#C9A96B]/25 pt-2">
+                  <span className="font-subheading text-white">السعر</span>
+                  <span className="text-base font-bold text-[#C9A96B] tabular-nums">
+                    {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
+                  </span>
+                </div>
+              </div>
               <ReassuranceLines />
               <p className="text-[11px] leading-relaxed text-[#DFC89B]">
                 ده طلب مبدئي، هنراجع التفاصيل ونأكدلك الرحلة على واتساب على نفس الرقم.
@@ -1631,6 +1657,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                     <p className="mt-2 text-[11px] leading-relaxed text-[#9A9A96]">
                       لو اخترت «استقبال من المطار» الاتجاه بيتقلب لوحده: من المطار إلى وجهتك.
+                    </p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#9A9A96]">
+                      «انتقال داخلي» مشوار من نقطة لنقطة داخل الإسكندرية. «رحلة خاصة أو سياحية» رحلة بترتيبك لوجهة أو مناسبة.
                     </p>
                   </div>
 
@@ -1872,10 +1901,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {coreOutboundReady && (
                     <div className="bg-[#101010]/85 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <p className="font-subheading text-white">هل توجد رحلة عودة؟</p>
-                        <div className="grid grid-cols-2 gap-2 shrink-0 min-w-[170px]">
+                        <div className="min-w-0">
+                          <p className="font-subheading text-white">رحلة العودة</p>
+                          <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+                            محتاج ترجع؟ ضيفها بضغطة وكمّل بياناتها.
+                          </p>
+                        </div>
+                        {formData.hasReturnTrip ? (
                           <button
-                            id="bk-return-no"
+                            id="bk-return-remove"
                             type="button"
                             onClick={() => {
                               updateField('hasReturnTrip', false);
@@ -1891,29 +1925,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 focusField(formData.passengersFromQuickBar ? 'bk-luggage' : 'bk-passengers');
                               }, 0);
                             }}
-                            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
-                              !formData.hasReturnTrip
-                                ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
-                                : 'bg-[#242424] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
-                            }`}
+                            className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border bg-[#242424] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60 whitespace-nowrap"
                           >
-                            لا
+                            إزالة رحلة العودة
                           </button>
+                        ) : (
                           <button
+                            id="bk-return-add"
                             type="button"
                             onClick={() => {
                               updateField('hasReturnTrip', true);
                               window.setTimeout(() => focusField('bk-return-date'), 60);
                             }}
-                            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold border transition-colors whitespace-nowrap ${
-                              formData.hasReturnTrip
-                                ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
-                                : 'bg-[#242424] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60'
-                            }`}
+                            className="shrink-0 min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold border bg-[#C9A96B] text-[#101010] border-[#C9A96B] whitespace-nowrap inline-flex items-center justify-center gap-1.5"
                           >
-                            نعم
+                            <Plus className="w-4 h-4" aria-hidden="true" />
+                            أضف رحلة العودة
                           </button>
-                        </div>
+                        )}
                       </div>
 
                       {formData.hasReturnTrip && (

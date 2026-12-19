@@ -127,7 +127,7 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-time-minute').selectOption('30');
   await page.locator('#bk-time-period').selectOption('am');
   await expect(page.locator('#bk-time-spoken')).toContainText('10:30 صباحاً');
-  await page.getByRole('button', { name: 'لا', exact: true }).click();
+  // No return trip: the form starts without one, so nothing to decline.
   // Choosing no return advances the wizard directly to passenger selection.
   await expect(page.locator('#bk-passengers')).toBeVisible();
   await page.locator('#bk-passengers').fill('2');
