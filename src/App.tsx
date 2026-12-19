@@ -137,14 +137,6 @@ function writeCatalogCache(services: Service[], vehicles: Vehicle[], pricingRule
 }
 
 export default function App() {
-  // A browser that could not open the Google popup continues through a
-  // full-page redirect; this finishes that sign-in when it comes back.
-  useEffect(() => {
-    void import('./lib/googleAuth')
-      .then((module) => module.completeGoogleRedirect())
-      .catch(() => undefined);
-  }, []);
-
   const [activeTab, setActiveTab] = useState<string>(getInitialTab);
   const [activeCategorySlug, setActiveCategorySlug] = useState<ServiceCategorySlug | null>(() => {
     if (typeof window === 'undefined') return null;

@@ -1,20 +1,13 @@
 import { FirebaseError } from 'firebase/app';
 import type { User } from 'firebase/auth';
 import {
-  getRedirectResult,
   linkWithPopup,
-  linkWithRedirect,
   signInWithCredential,
   signInWithPopup,
-  signInWithRedirect,
   GoogleAuthProvider,
 } from 'firebase/auth';
 import { auth, googleProvider } from './firebaseAuth';
-import {
-  detectInAppBrowser,
-  inAppBrowserMessage,
-  shouldRetryWithRedirect,
-} from './authBrowser';
+import { detectInAppBrowser, inAppBrowserMessage } from './authBrowser';
 
 // Whether Firebase has finished restoring the persisted session. Set once, at
 // module load, so a click can decide synchronously whether this is a guest to
@@ -34,42 +27,6 @@ export class InAppBrowserAuthError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'InAppBrowserAuthError';
-  }
-}
-
-const REDIRECT_PENDING_KEY = 'aw-auth-redirect-pending';
-
-function redirectAlreadyPending(): boolean {
-  try {
-    return window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markRedirectPending(): void {
-  try {
-    window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-function clearRedirectPending(): void {
-  try {
-    window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-// A reload in the middle of a booking throws the form away, so a redirect is
-// never started while one is open (BookingModal raises this flag).
-function bookingFormOpen(): boolean {
-  try {
-    return window.sessionStorage.getItem('aw-form-open') === '1';
-  } catch {
-    return false;
   }
 }
 
@@ -113,14 +70,6 @@ async function linkAnonymousGoogleAccount(
   try {
     await linkWithPopup(anonymousUser, googleProvider);
   } catch (error) {
-    const popupCode = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
-    if (shouldRetryWithRedirect(popupCode) && !bookingFormOpen() && !redirectAlreadyPending()) {
-      // Keep the guest session's bookings attached by linking through a
-      // redirect instead of starting a separate sign-in.
-      markRedirectPending();
-      await linkWithRedirect(anonymousUser, googleProvider);
-      return;
-    }
     if (
       !(error instanceof FirebaseError) ||
       error.code !== 'auth/credential-already-in-use'
@@ -152,40 +101,7 @@ export async function startGoogleLogin(linkAnonymous = true): Promise<void> {
     await linkAnonymousGoogleAccount(currentUser);
     return;
   }
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
-    if (!shouldRetryWithRedirect(code) || bookingFormOpen() || redirectAlreadyPending()) throw error;
-    // A blocked or broken popup is the common mobile failure; the redirect
-    // flow survives it and returns to this same page.
-    markRedirectPending();
-    await signInWithRedirect(auth, googleProvider);
-  }
-}
-
-/**
- * Completes a redirect sign-in when the browser comes back from Google.
- * A no-op when no redirect is pending, so it is safe to call on every load.
- */
-export async function completeGoogleRedirect(): Promise<void> {
-  if (!redirectAlreadyPending()) return;
-  try {
-    const result = await getRedirectResult(auth);
-    if (!result) return;
-  } catch (error) {
-    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
-    if (code === 'auth/credential-already-in-use' || code === 'auth/email-already-in-use') {
-      const credential = error instanceof FirebaseError ? GoogleAuthProvider.credentialFromError(error) : null;
-      if (credential) {
-        await signInWithCredential(auth, credential);
-        return;
-      }
-    }
-    console.warn('[Google Auth] redirect sign-in did not complete:', { code: code || 'unknown', error });
-  } finally {
-    clearRedirectPending();
-  }
+  await signInWithPopup(auth, googleProvider);
 }
 
 export async function startGoogleAccountLink(): Promise<void> {
@@ -205,12 +121,5 @@ export async function startGoogleAccountLink(): Promise<void> {
 
 export async function switchToExistingGoogleAccount(): Promise<void> {
   guardInAppBrowser();
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    const code = typeof (error as { code?: unknown })?.code === 'string' ? String((error as { code?: string }).code) : '';
-    if (!shouldRetryWithRedirect(code) || bookingFormOpen() || redirectAlreadyPending()) throw error;
-    markRedirectPending();
-    await signInWithRedirect(auth, googleProvider);
-  }
+  await signInWithPopup(auth, googleProvider);
 }

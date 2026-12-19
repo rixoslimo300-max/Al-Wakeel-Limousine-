@@ -63,15 +63,13 @@ test('every Google failure reaches the customer in Arabic without a raw Firebase
   assert.match(describeGoogleAuthFailure({ code: 'auth/internal-error' }), /كروم/);
 });
 
-test('sign-in paths guard embedded browsers and keep a redirect fallback', () => {
+test('every sign-in entry point refuses embedded browsers before calling Firebase', () => {
   const googleAuth = readFileSync(join(process.cwd(), 'src/lib/googleAuth.ts'), 'utf8');
   assert.match(googleAuth, /guardInAppBrowser\(\)/);
-  assert.match(googleAuth, /signInWithRedirect\(auth, googleProvider\)/);
-  assert.match(googleAuth, /getRedirectResult\(auth\)/);
-  assert.match(googleAuth, /shouldRetryWithRedirect\(code\)/);
-  assert.match(googleAuth, /bookingFormOpen\(\)/);
-  const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
-  assert.match(app, /completeGoogleRedirect\(\)/);
+  assert.match(googleAuth, /signInWithPopup\(auth, googleProvider\)/);
+  // The app deliberately starts popup flows only; a redirect would reload the
+  // page and throw away an open booking form.
+  assert.doesNotMatch(googleAuth, /getRedirectResult|signInWithRedirect/);
 });
 
 test('no screen prints a raw Firebase auth code to the customer', () => {
