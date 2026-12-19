@@ -504,6 +504,25 @@ export function formatReadableDate(dateStr: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+const ARABIC_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const ARABIC_WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+/**
+ * The date the way it is said out loud: «الأحد 20 ديسمبر 2026». A native date
+ * box prints mm/dd/yyyy in English order, which is not how this customer reads
+ * a date.
+ */
+export function formatArabicLongDate(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sanitizeText(dateStr));
+  if (!match) return '';
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return `${ARABIC_WEEKDAYS[date.getUTCDay()]} ${day} ${ARABIC_MONTHS[month - 1]} ${year}`;
+}
+
 /** Split a stored 24-hour time into the 12-hour parts an Arabic control shows. */
 export function splitTimeInto12Hour(value: string): { hour: string; minute: string; period: 'am' | 'pm' } {
   const match = /^(\d{1,2}):(\d{2})$/.exec(sanitizeText(value));

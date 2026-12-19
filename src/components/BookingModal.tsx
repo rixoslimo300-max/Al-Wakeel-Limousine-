@@ -122,6 +122,7 @@ import {
   buildWhatsAppClickToChatUrl,
   buildWhatsAppWebFallbackUrl,
   openWhatsAppSafely,
+  formatArabicLongDate,
   formatReadableDate,
   formatReadableTime,
   inferTripTypeFromRoute,
@@ -1408,6 +1409,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
                     />
                   </div>
+                  {dailyUsageDate && !dailyErrors.dailyUsageDate && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
+                      {formatArabicLongDate(dailyUsageDate)}
+                    </p>
+                  )}
                   {dailyErrors.dailyUsageDate && (
                     <p role="alert" className="mt-1 text-xs text-red-300">
                       {dailyErrors.dailyUsageDate}
@@ -1783,6 +1789,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           }`}
                         />
                       </div>
+                      {formData.tripDate && !errors.tripDate && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
+                          {formatArabicLongDate(formData.tripDate)}
+                        </p>
+                      )}
                       {errors.tripDate && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.tripDate}
