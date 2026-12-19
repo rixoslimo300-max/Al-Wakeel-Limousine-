@@ -419,6 +419,8 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
 async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId, onlyBookingId) {
   // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
   const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
+  let sentCount = 0;
+  let failedCount = 0;
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
@@ -461,6 +463,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
         tokenIndex
       );
       if (isPushDeliveryComplete(result)) {
+        sentCount += 1;
         // Record customer booking-receipt acceptance before deleting the queue.
         // If deletion later fails, the durable booking marker prevents a resend.
         if(isBookingReceipt && bookingId) {
@@ -486,6 +489,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
         nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+      failedCount += 1;
       if (exhausted) console.error("Push queue item gave up after the attempt cap", { id, attempts: retryCount });
     } catch (error) {
       console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
@@ -508,8 +512,35 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
       } catch (retryError) {
         console.error("Could not release failed push queue item", { id, error: String(retryError).slice(0, 240) });
       }
+      failedCount += 1;
     }
   }
+  return { examined: docs.length, sent: sentCount, failed: failedCount };
+}
+
+/**
+ * One small document the dashboard reads: how the last queue pass went and how
+ * much is still waiting. Counts only — never a message body or a token.
+ */
+async function savePushQueueStats(env, token, result, pending) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/push-stats";
+  const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=push-stats";
+  const fields = {
+    updatedAt: strField(new Date().toISOString()),
+    lastRunSent: { integerValue: String(result.sent) },
+    lastRunFailed: { integerValue: String(result.failed) },
+    pending: { integerValue: String(pending) }
+  };
+  const existing = await firestore(env, token, documentPath);
+  if (existing.status === 404) {
+    const created = await firestore(env, token, collectionPath, { method: "POST", body: JSON.stringify({ fields }) });
+    if (created.status === 409) await patchDocument(env, token, documentPath, fields);
+    else if (![200, 201].includes(created.status)) throw new Error("push_stats_create_failed");
+    return;
+  }
+  await patchDocument(env, token, documentPath, fields);
 }
 async function claimAdminNotificationPush(env, token, doc, documentPath) {
   const status = val(doc, "pushStatus");
@@ -1585,7 +1616,13 @@ async function run(env) {
       console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)});
     }
   }
-  await processPushQueue(env,token,tokenIndex);
+  const queueResult = await processPushQueue(env,token,tokenIndex);
+  try {
+    const stillPending = await queryDocumentsByStatuses(env, token, "pushQueue", ["pending", "processing"]);
+    await savePushQueueStats(env, token, queueResult, stillPending.length);
+  } catch (error) {
+    console.error("Could not record push queue stats", String(error).slice(0, 180));
+  }
   console.log("Booking reminders run started", {
     newBookingCount: newBookingDocs.length,
     dueBookingCount: bookingDocs.length - newBookingDocs.length,

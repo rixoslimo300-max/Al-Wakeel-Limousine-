@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { collection, db, onSnapshot, query, where } from '../lib/firebaseFirestore';
+import { collection, db, doc, onSnapshot, query, where } from '../lib/firebaseFirestore';
 import { PushNotificationControl } from './PushNotificationControl';
 import { AdminWorkerHealthBanner } from './AdminWorkerHealthBanner';
 import { AlertTriangle, Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
@@ -32,10 +32,25 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
   // whether the open tab is running the build we just shipped.
   const [buildStamp,setBuildStamp]=useState('');
   const [permissionState,setPermissionState]=useState<string>('unknown');
+  const [queueStats,setQueueStats]=useState<{pending:number;sent:number;failed:number}|null>(null);
   useEffect(()=>{
     const entry=document.querySelector('script[type="module"][src*="/assets/"]') as HTMLScriptElement|null;
     setBuildStamp(entry?.src.split('/').pop()||'');
     setPermissionState(typeof Notification==='undefined'?'unsupported':Notification.permission);
+  },[]);
+  // The Worker records how the last queue pass went; the dashboard shows the
+  // numbers instead of leaving delivery to the Worker log.
+  useEffect(()=>{
+    const unsubscribe=onSnapshot(doc(db,'workerState','push-stats'),(snapshot)=>{
+      const data=snapshot.data();
+      if(!data){setQueueStats(null);return;}
+      setQueueStats({
+        pending:Number(data.pending)||0,
+        sent:Number(data.lastRunSent)||0,
+        failed:Number(data.lastRunFailed)||0
+      });
+    },()=>setQueueStats(null));
+    return ()=>unsubscribe();
   },[]);
   const knownIds=useRef<Set<string>>(new Set());
   const pendingSound=useRef(false);
@@ -112,6 +127,9 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
       <button type="button" onClick={()=>void runPushTest()} disabled={pushTestBusy} className="rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">{pushTestBusy?'جارٍ الاختبار...':'اختبار الإشعار'}</button>
       {pushTestMessage&&<p role="status" aria-live="polite" className={`w-full text-[10px] leading-5 ${pushTestSuccess?'text-emerald-300':'text-[#DFC89B]'}`}>{pushTestSuccess&&<CheckCircle2 size={12} className="ml-1 inline"/>}{pushTestMessage}</p>}
       <p className="w-full text-[10px] leading-5 text-zinc-500" dir="ltr">build: {buildStamp||'—'}</p>
+      <p className="w-full text-[10px] leading-5 text-zinc-400">
+        طابور الإشعارات: {queueStats?`${queueStats.pending} معلّق · آخر دورة أرسلت ${queueStats.sent} وفشلت ${queueStats.failed}`:'لا توجد أرقام بعد'}
+      </p>
       <p className={`w-full text-[10px] leading-5 ${permissionState==='granted'?'text-emerald-300':permissionState==='denied'?'text-red-300':'text-[#DFC89B]'}`}>
         إذن الإشعارات في هذا المتصفح: {permissionState==='granted'?'مسموح':permissionState==='denied'?'مرفوض':permissionState==='default'?'لم يُطلب بعد':permissionState==='unsupported'?'المتصفح لا يدعم الإشعارات':'غير معروف'}
         {permissionState==='denied'&&' — افتح إعدادات الموقع من علامة القفل بجوار العنوان، غيّر «الإشعارات» إلى «السماح»، ثم أعد تحميل الصفحة.'}
