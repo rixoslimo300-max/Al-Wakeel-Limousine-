@@ -19,6 +19,31 @@ function withTimeout<T>(operation: Promise<T>, timeoutMs: number, message: strin
   });
 }
 
+// A device keeps the id of the token document it wrote last, so a rotated
+// token can delete its predecessor instead of leaving a dead registration
+// behind. Firestore refuses to list this collection, so remembering the id is
+// the only way a browser can clean up after itself.
+function rememberedTokenDocumentKey(uid: string): string {
+  return `aw-push-token-doc-${uid}`;
+}
+
+function rememberTokenDocument(uid: string, id: string | null): void {
+  try {
+    if (id) localStorage.setItem(rememberedTokenDocumentKey(uid), id);
+    else localStorage.removeItem(rememberedTokenDocumentKey(uid));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function rememberedTokenDocument(uid: string): string {
+  try {
+    return localStorage.getItem(rememberedTokenDocumentKey(uid)) || '';
+  } catch {
+    return '';
+  }
+}
+
 async function tokenDocumentId(uid: string, token: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const suffix = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -54,6 +79,13 @@ export async function enablePushNotifications(permission: NotificationPermission
   if (!token) throw new Error('لم يتمكن المتصفح من إنشاء رمز الإشعارات.');
 
   const id = await tokenDocumentId(user.uid, token);
+  // A token that Firebase rotated away from can never receive a message again;
+  // removing it here keeps one registration per device instead of one per
+  // rotation.
+  const previousId = rememberedTokenDocument(user.uid);
+  if (previousId && previousId !== id) {
+    try { await deleteDoc(doc(db, 'fcmTokens', previousId)); } catch { /* already gone */ }
+  }
   await withTimeout(
     setDoc(doc(db, 'fcmTokens', id), {
     uid: user.uid,
@@ -64,6 +96,7 @@ export async function enablePushNotifications(permission: NotificationPermission
     20000,
     'لم يؤكد الخادم حفظ تسجيل هذا الجهاز خلال 20 ثانية. لم نعلن اكتمال التفعيل؛ يمكنك المحاولة مرة أخرى.'
   );
+  rememberTokenDocument(user.uid, id);
 }
 
 
@@ -189,5 +222,12 @@ export async function disablePushNotifications(): Promise<void> {
     const id = await tokenDocumentId(user.uid, token);
     await deleteDoc(doc(db, 'fcmTokens', id));
   }
+  // Also remove whatever this device registered before, in case the browser
+  // rotated the token since then.
+  const rememberedId = rememberedTokenDocument(user.uid);
+  if (rememberedId) {
+    try { await deleteDoc(doc(db, 'fcmTokens', rememberedId)); } catch { /* already gone */ }
+  }
+  rememberTokenDocument(user.uid, null);
   await deleteToken(messaging);
 }

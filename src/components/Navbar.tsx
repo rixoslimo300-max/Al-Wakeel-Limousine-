@@ -194,6 +194,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     }
     try {
       setNotificationsOpen(false);
+      // Signing out must stop this device from receiving the account's alerts:
+      // drop the registration while the session still has the right to.
+      try {
+        const { disablePushNotifications } = await import('../lib/firebaseMessaging');
+        await disablePushNotifications();
+      } catch (error) {
+        console.warn('[Push] Removing this device on sign-out failed:', error);
+      }
       const { auth, signOut } = await import('../lib/firebaseAuth');
       await signOut(auth);
       setMobileMenuOpen(false);

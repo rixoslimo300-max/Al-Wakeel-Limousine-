@@ -496,3 +496,20 @@ test('the messaging worker loads the same Firebase SDK version the app ships', (
   assert.ok(loaded.length > 0, 'the messaging worker must load the Firebase SDK');
   for (const version of loaded) assert.equal(version, expected);
 });
+
+test('a rotated or abandoned device token never stays registered', () => {
+  const messaging = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
+  const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
+
+  // The device remembers the document it wrote, deletes it when the token
+  // rotates, and forgets it when the customer turns notifications off.
+  assert.match(messaging, /aw-push-token-doc-/);
+  assert.match(messaging, /previousId !== id[\s\S]*?deleteDoc\(doc\(db, 'fcmTokens', previousId\)\)/);
+  assert.match(messaging, /rememberedId[\s\S]*?deleteDoc\(doc\(db, 'fcmTokens', rememberedId\)\)/);
+  assert.match(messaging, /rememberTokenDocument\(user\.uid, id\)/);
+  assert.match(messaging, /rememberTokenDocument\(user\.uid, null\)/);
+
+  // Signing out removes the registration while the session can still write it.
+  const logout = navbar.slice(navbar.indexOf('const handleLogout'));
+  assert.match(logout.slice(0, 900), /disablePushNotifications\(\)/);
+});
