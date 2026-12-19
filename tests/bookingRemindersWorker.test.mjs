@@ -476,7 +476,7 @@ test('scheduled Worker queries only open operational documents instead of scanni
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /async function queryDocumentsByStatuses/);
   assert.match(worker, /function booleanFieldFilter/);
-  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex(?:, [A-Za-z]+)?\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
+  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex(?:,[^)]*)?\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
   assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending", "processing"\]\)/);
   assert.match(worker, /queryDocumentsByStatuses\(env,token,"scheduledNotificationCampaigns",\["scheduled","processing"\]\)/);
   assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);

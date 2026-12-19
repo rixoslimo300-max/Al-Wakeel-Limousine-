@@ -462,6 +462,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             status: 'pending',
             attempts: 0,
           });
+          // Deliver it now instead of on the next scheduled tick; the queue item
+          // stays the retry path if this call does not land.
+          void import('../lib/firebaseMessaging')
+            .then(({ flushBookingNotification }) => flushBookingNotification(bookingId))
+            .catch((error) => { console.warn('[Push] Immediate status push failed; the queue will retry:', error); });
         }
 
         if (status === 'in_progress' && driverRef && driverSnapshot?.exists()) {

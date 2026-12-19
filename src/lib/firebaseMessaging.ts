@@ -105,6 +105,25 @@ export async function enablePushNotifications(permission: NotificationPermission
  * dashboard can show "قبلت FCM" inside the click instead of waiting for the
  * next scheduled run. The Worker sends only to the caller's own devices.
  */
+/**
+ * Delivers the notification a status change already wrote for this booking,
+ * without waiting for the next scheduled run. The Worker reads the booking and
+ * the queue item from Firestore; nothing about the recipient or the wording
+ * comes from this call.
+ */
+export async function flushBookingNotification(bookingId: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user || !bookingId) return;
+  const idToken = await user.getIdToken();
+  const base = (await import('./bookingApi')).BOOKING_API_URL.replace(/\/api\/bookings\/?$/, '');
+  const response = await fetch(`${base}/api/admin/push-test`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ bookingId }),
+  });
+  if (!response.ok) throw new Error(`تعذر إرسال إشعار تغيير الحالة فورًا (${response.status}).`);
+}
+
 export async function sendAdminPushTestNow(): Promise<{
   devices: number;
   accepted: number;

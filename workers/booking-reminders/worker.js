@@ -416,13 +416,14 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   return true;
 }
 
-async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId) {
+async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId, onlyBookingId) {
   // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
   const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
     if (onlyNotificationId && id !== onlyNotificationId) continue;
+    if (onlyBookingId && String(val(doc, "bookingId") || "") !== onlyBookingId) continue;
     const bookingId = String(val(doc,"bookingId")||"");
     const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
@@ -1755,6 +1756,9 @@ async function handleAdminPushTest(request, env) {
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
   if (origin && !bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
 
+  let body = null;
+  try { body = await request.clone().json(); } catch { body = null; }
+
   const authorization = request.headers.get("Authorization") || "";
   const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
   if (!idToken) return jsonResponse({ error: "missing_id_token" }, 401, cors);
@@ -1790,6 +1794,23 @@ async function handleAdminPushTest(request, env) {
   if (access === "email_unverified") return jsonResponse({ error: "email_unverified" }, 403, cors);
   if (access !== "allowed") return jsonResponse({ error: "not_admin" }, 403, cors);
   if (adminPushTestRateLimited(uid)) return jsonResponse({ error: "rate_limited" }, 429, cors);
+
+  // A booking status change already writes its inbox item and push queue item in
+  // one transaction. Sending a bookingId here only delivers what Firestore
+  // already holds for that booking, to the customer it belongs to: the caller
+  // cannot choose a recipient, a title or a body.
+  const bookingId = String((body && body.bookingId) || "");
+  if (bookingId) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(bookingId)) return jsonResponse({ error: "invalid_booking_id" }, 400, cors);
+    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+    const booking = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/bookings/" + encodeURIComponent(bookingId));
+    if (booking.status !== 200 || !booking.data) return jsonResponse({ error: "booking_not_found" }, 404, cors);
+    const customerId = String(val(booking.data, "customerId") || "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId)) return jsonResponse({ error: "booking_has_no_customer" }, 409, cors);
+    await processPushQueue(env, token, new Map(), null, bookingId);
+    return jsonResponse({ ok: true, bookingId, flushed: true }, 200, cors);
+  }
 
   const devices = await loadFcmTokensForUid(env, token, uid, null);
   if (!devices.length) return jsonResponse({ ok: false, error: "no_registered_device", devices: 0 }, 200, cors);

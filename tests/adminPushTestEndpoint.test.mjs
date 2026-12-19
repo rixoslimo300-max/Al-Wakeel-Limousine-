@@ -43,8 +43,8 @@ const baseClaims = (overrides = {}) => ({
   ...overrides,
 });
 
-function stubFetch({ devices = [], adminDocument = null, fcmOk = true } = {}) {
-  const calls = { fcm: 0 };
+function stubFetch({ devices = [], adminDocument = null, fcmOk = true, booking = null, queue = [] } = {}) {
+  const calls = { fcm: 0, queueQueries: 0 };
   const original = globalThis.fetch;
   globalThis.fetch = async (url, options = {}) => {
     const target = String(url);
@@ -59,7 +59,18 @@ function stubFetch({ devices = [], adminDocument = null, fcmOk = true } = {}) {
       return new Response(JSON.stringify(adminDocument), { status: 200 });
     }
     if (target.includes(':runQuery')) {
-      return new Response(JSON.stringify(devices.map((document) => ({ document }))), { status: 200 });
+      calls.queueQueries += 1;
+      const query = JSON.parse(options.body || '{}');
+      const collection = query?.structuredQuery?.from?.[0]?.collectionId;
+      const rows = collection === 'pushQueue' ? queue : devices;
+      return new Response(JSON.stringify(rows.map((document) => ({ document }))), { status: 200 });
+    }
+    if (target.includes('/documents/pushQueue/') && options.method === 'PATCH') {
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    if (target.includes('/documents/bookings/')) {
+      if (!booking) return new Response(JSON.stringify({ error: { status: 'NOT_FOUND' } }), { status: 404 });
+      return new Response(JSON.stringify(booking), { status: 200 });
     }
     if (target.includes('/messages:send')) {
       calls.fcm += 1;
@@ -166,4 +177,57 @@ test('token claims must belong to this project and be current', () => {
   assert.equal(validateFirebaseIdTokenClaims(baseClaims({ iss: 'https://securetoken.google.com/other' }), PROJECT, nowSeconds()), 'wrong_issuer');
   assert.equal(validateFirebaseIdTokenClaims(baseClaims({ exp: nowSeconds() - 5 }), PROJECT, nowSeconds()), 'expired');
   assert.equal(validateFirebaseIdTokenClaims(baseClaims({ sub: '' }), PROJECT, nowSeconds()), 'missing_subject');
+});
+
+
+test('a booking id flushes only that booking\'s queued notification to its own customer', async () => {
+  const booking = {
+    name: `projects/${PROJECT}/databases/(default)/documents/bookings/booking-1`,
+    fields: { customerId: { stringValue: 'customer-uid' } },
+  };
+  const queueItem = {
+    updateTime: new Date().toISOString(),
+    name: `projects/${PROJECT}/databases/(default)/documents/pushQueue/booking_status_booking-1`,
+    fields: {
+      targetUid: { stringValue: 'customer-uid' },
+      bookingId: { stringValue: 'booking-1' },
+      title: { stringValue: 'تم تحديث حالة الحجز' },
+      body: { stringValue: 'حجزك قيد التنفيذ' },
+      type: { stringValue: 'booking_status' },
+      status: { stringValue: 'pending' },
+      attempts: { integerValue: '0' },
+    },
+    updateTime: new Date().toISOString(),
+  };
+  const stubbed = stubFetch({ booking, queue: [queueItem], devices: [device('customer-uid', 'customer-token')] });
+  try {
+    const idToken = await signIdToken(baseClaims());
+    const response = await worker.fetch(request({ bookingId: 'booking-1' }, { Authorization: `Bearer ${idToken}` }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.flushed, true);
+    assert.equal(stubbed.calls.fcm, 1, 'the queued item must be delivered immediately');
+  } finally {
+    stubbed.restore();
+  }
+
+  const refused = stubFetch({ booking });
+  try {
+    const idToken = await signIdToken(baseClaims({ sub: 'customer-uid', email: 'customer@example.com' }));
+    const response = await worker.fetch(request({ bookingId: 'booking-1' }, { Authorization: `Bearer ${idToken}` }), env);
+    assert.equal(response.status, 403);
+    assert.equal(refused.calls.fcm, 0);
+  } finally {
+    refused.restore();
+  }
+
+  const invalid = stubFetch({ booking });
+  try {
+    const idToken = await signIdToken(baseClaims());
+    const response = await worker.fetch(request({ bookingId: '../etc/passwd' }, { Authorization: `Bearer ${idToken}` }), env);
+    assert.equal(response.status, 400);
+    assert.equal(invalid.calls.fcm, 0);
+  } finally {
+    invalid.restore();
+  }
 });
