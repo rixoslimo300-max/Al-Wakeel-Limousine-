@@ -56,7 +56,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
       onChange(compose24HourTime(next.hour, snappedMinute, next.period));
     }
   }, [value]);
-  const selectClass = `min-h-[48px] w-full rounded-xl border bg-[#101010] px-2 text-sm text-white focus:outline-none ${
+  const selectClass = `min-h-[48px] w-full rounded-xl border bg-[#101010] px-1.5 text-[13px] text-white focus:outline-none ${
     invalid ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
   }`;
 
@@ -88,8 +88,8 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
             onBlur={onBlur}
             className={selectClass}
           >
-            <option value="">—</option>
-            {HOURS.map((option) => <option key={option} value={option}>{option}</option>)}
+            <option value="">ساعة</option>
+            {HOURS.map((option) => <option key={option} value={option}>{option} ساعة</option>)}
           </select>
           <select
             id={`${id}-minute`}
@@ -99,8 +99,8 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
             onBlur={onBlur}
             className={selectClass}
           >
-            <option value="">—</option>
-            {MINUTES.map((option) => <option key={option} value={option}>{option}</option>)}
+            <option value="">دقيقة</option>
+            {MINUTES.map((option) => <option key={option} value={option}>{option} دقيقة</option>)}
           </select>
           <select
             id={`${id}-period`}
