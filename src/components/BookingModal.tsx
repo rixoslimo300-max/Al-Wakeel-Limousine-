@@ -585,24 +585,33 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   // The embedded form opens on the customer's first real choice, not on a
   // default the app filled in for him. The address field mounts late, so the
-  // caret is placed once it exists and re-asserted if a re-render drops it.
+  // caret is placed once it exists and re-asserted if a re-render drops it —
+  // but never after the customer has touched anything himself.
   useEffect(() => {
     if (!isInline || expanded) return;
+    let cancelled = false;
     let attempts = 0;
+    const cancel = () => { cancelled = true; };
+    document.addEventListener('pointerdown', cancel, true);
+    document.addEventListener('keydown', cancel, true);
+    document.addEventListener('touchstart', cancel, true);
     const tick = () => {
+      if (cancelled) return;
       attempts += 1;
       const target = document.getElementById('bk-pickup');
       const active = document.activeElement;
       const free = !active || active === document.body;
-      if (target && (free || active === target)) {
-        if (active !== target) target.focus({ preventScroll: true });
-      } else if (target && active !== target) {
-        return; // the customer is already in another field
-      }
-      if (attempts < 20) window.setTimeout(tick, 150);
+      if (target && free) target.focus({ preventScroll: true });
+      else if (target && active !== target) return;
+      if (attempts < 10) window.setTimeout(tick, 150);
     };
     const frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('pointerdown', cancel, true);
+      document.removeEventListener('keydown', cancel, true);
+      document.removeEventListener('touchstart', cancel, true);
+    };
   }, [isInline, expanded]);
 
   const pricingSummary = useMemo(
