@@ -133,7 +133,8 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await page.locator('#bk-passengers').fill('2');
   await page.locator('#bk-luggage').fill('1');
   await page.locator('#bk-luggage').press('Tab');
-  // Blurring the last required capacity field advances directly to customer details.
+  // Page one ends with «التالي»; page two carries the customer details.
+  await page.getByRole('button', { name: 'التالي', exact: true }).click();
   await expect(page.locator('#bk-fullname')).toBeVisible();
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
