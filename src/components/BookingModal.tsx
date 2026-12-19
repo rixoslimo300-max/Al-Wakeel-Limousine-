@@ -71,7 +71,6 @@ import {
   OFFICIAL_WHATSAPP_NUMBER,
   QUOTE_REVIEW_MESSAGE_AR,
   SERVICE_CATEGORIES,
-  VEHICLE_ALLOCATION_DISCLAIMER_AR,
   DailyRentalPackageId,
   allocateVehicleForTrip,
   getDailyRentalPackage,
@@ -158,7 +157,6 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   occasionDetails: '',
   airline: '',
   flightNumber: '',
-  actualArrivalTime: '',
   hasReturnTrip: false,
   returnDate: '',
   returnTime: '',
@@ -626,7 +624,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         if (value !== 'استقبال من المطار') {
           next.airline = '';
           next.flightNumber = '';
-          next.actualArrivalTime = '';
         }
       }
 
@@ -1750,7 +1747,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
                         <span>بيانات الرحلة الجوية (اختياري)</span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                           <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
                             شركة الطيران
@@ -1778,14 +1775,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                           />
                         </div>
-                        <ArabicTimeField
-                          id="bk-actual-arrival"
-                          label="موعد الوصول الفعلي (اختياري)"
-                          hintId="bk-actual-arrival-spoken"
-                          value={formData.actualArrivalTime}
-                          onChange={(next) => updateField('actualArrivalTime', next)}
-                          className="[&_label]:text-xs [&_label]:text-[#9A9A96]"
-                        />
                       </div>
                     </div>
                   )}
@@ -2387,9 +2376,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <p className="text-sm font-bold text-white">
                                 {effectiveCategoryMeta?.fullLabelAr}
                               </p>
-                              <p className="text-xs text-[#9A9A96] leading-relaxed">
-                                {VEHICLE_ALLOCATION_DISCLAIMER_AR}
-                              </p>
                             </div>
                           </div>
                         </div>
@@ -2554,17 +2540,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </p>
 
                       {formData.tripType === 'استقبال من المطار' &&
-                        (formData.airline.trim() ||
-                          formData.flightNumber.trim() ||
-                          formData.actualArrivalTime.trim()) && (
+                        (formData.airline.trim() || formData.flightNumber.trim()) && (
                           <p className="text-xs text-[#DFC89B]">
                             {[
                               formData.airline.trim() ? `الطيران: ${formData.airline.trim()}` : '',
                               formData.flightNumber.trim()
                                 ? `الرحلة: ${formData.flightNumber.trim()}`
-                                : '',
-                              formData.actualArrivalTime.trim()
-                                ? `الوصول الفعلي: ${formatReadableTime(formData.actualArrivalTime)}`
                                 : '',
                             ]
                               .filter(Boolean)
@@ -2655,9 +2636,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               className="w-full h-full object-cover object-center"
                             />
                           </div>
-                          <p className="text-xs text-[#DFC89B] leading-relaxed">
-                            {VEHICLE_ALLOCATION_DISCLAIMER_AR}
-                          </p>
                         </div>
                       )}
                     </div>

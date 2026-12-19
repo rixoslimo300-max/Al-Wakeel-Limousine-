@@ -64,7 +64,6 @@ export interface WhatsAppBookingFormData {
   occasionDetails: string;
   airline: string;
   flightNumber: string;
-  actualArrivalTime: string;
 
   hasReturnTrip: boolean;
   returnDate: string;
@@ -577,15 +576,10 @@ function formatFareLine(label: string, value: number | null | undefined): string
 
 function buildFlightLine(
   airline: string | undefined,
-  flightNumber: string | undefined,
-  arrivalTime: string | undefined
+  flightNumber: string | undefined
 ): string | null {
-  const parts: string[] = [];
   const carrierAndFlight = [sanitizeText(airline), sanitizeText(flightNumber)].filter(Boolean).join(' ');
-  if (carrierAndFlight) parts.push(carrierAndFlight);
-  const arrival = sanitizeText(arrivalTime);
-  if (arrival) parts.push('الوصول ' + formatReadableTime(arrival));
-  return parts.length ? 'الطيران: ' + parts.join(' · ') : null;
+  return carrierAndFlight ? 'الطيران: ' + carrierAndFlight : null;
 }
 
 /**
@@ -631,7 +625,7 @@ export function buildStructuredWhatsAppBookingMessage(
     ' · ' + bagsCount + ' ' + luggageWord(bagsCount)
   );
   const outboundFlight = shouldShowAirportFlightFields(data.tripType)
-    ? buildFlightLine(data.airline, data.flightNumber, data.actualArrivalTime)
+    ? buildFlightLine(data.airline, data.flightNumber)
     : null;
   if (outboundFlight) lines.push(outboundFlight);
 

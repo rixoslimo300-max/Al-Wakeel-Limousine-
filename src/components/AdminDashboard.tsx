@@ -67,17 +67,16 @@ function resolveBookingCategoryKey(booking: Booking): ServiceCategoryKey {
 }
 
 const BookingFlightDetails: React.FC<{ booking: Booking }> = ({ booking }) => {
-  const hasOutbound = Boolean(booking.airline || booking.flightNumber || booking.actualArrivalTime);
-  const hasReturn = Boolean(booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber || booking.returnActualArrivalTime));
+  const hasOutbound = Boolean(booking.airline || booking.flightNumber);
+  const hasReturn = Boolean(booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber));
   if (!hasOutbound && !hasReturn) return null;
 
-  const renderLeg = (title: string, airline?: string, flightNumber?: string, arrivalTime?: string) => (
+  const renderLeg = (title: string, airline?: string, flightNumber?: string) => (
     <div className="space-y-1.5">
       <p className="text-xs font-bold text-white">{title}</p>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
         {airline && <p><span className="text-[#9A9A96]">شركة الطيران: </span><span className="text-white">{airline}</span></p>}
         {flightNumber && <p><span className="text-[#9A9A96]">رقم الرحلة: </span><span className="text-white" dir="ltr">{flightNumber}</span></p>}
-        {arrivalTime && <p><span className="text-[#9A9A96]">موعد الوصول الفعلي: </span><span className="text-white" dir="ltr">{arrivalTime}</span></p>}
       </div>
     </div>
   );
@@ -85,8 +84,8 @@ const BookingFlightDetails: React.FC<{ booking: Booking }> = ({ booking }) => {
   return (
     <section aria-label="بيانات رحلات الطيران" className="bg-[#101010] p-4 rounded-2xl border border-[#C9A96B]/20 space-y-3">
       <h4 className="text-sm font-bold text-[#C9A96B]">بيانات الطيران</h4>
-      {hasOutbound && renderLeg('رحلة الذهاب', booking.airline, booking.flightNumber, booking.actualArrivalTime)}
-      {hasReturn && <div className="border-t border-white/10 pt-3">{renderLeg('رحلة العودة', booking.returnAirline, booking.returnFlightNumber, booking.returnActualArrivalTime)}</div>}
+      {hasOutbound && renderLeg('رحلة الذهاب', booking.airline, booking.flightNumber)}
+      {hasReturn && <div className="border-t border-white/10 pt-3">{renderLeg('رحلة العودة', booking.returnAirline, booking.returnFlightNumber)}</div>}
     </section>
   );
 };

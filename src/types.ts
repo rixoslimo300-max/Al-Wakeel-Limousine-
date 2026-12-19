@@ -104,11 +104,9 @@ export interface Booking {
   // Structured flight details for outbound and return airport transfers.
   airline?: string;
   flightNumber?: string;
-  actualArrivalTime?: string;
   // Older documents may still carry these; the form no longer collects them.
   returnAirline?: string;
   returnFlightNumber?: string;
-  returnActualArrivalTime?: string;
   // Structured return leg; optional to keep older booking documents compatible.
   hasReturnTrip?: boolean;
   returnPickupLocation?: string;

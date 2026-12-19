@@ -403,9 +403,6 @@ export function normalizeLocationKey(raw: string): string {
 
 export const QUOTE_REVIEW_MESSAGE_AR = 'السعر بعد مراجعة تفاصيل الرحلة';
 
-export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
-  'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
-
 export type MatrixVehicleId =
   | 'soueast-s07'
   | 'mitsubishi-xpander'
@@ -435,7 +432,6 @@ export interface VehicleAllocationResult {
   exceedsStandardVehicles: boolean;
   requiresAdminVehicleReview: boolean;
   noticeAr: string | null;
-  disclaimerAr: string;
 }
 
 const MATRIX_VEHICLE_META: Record<
@@ -589,7 +585,6 @@ export function allocateVehicleForTrip(params: {
       effectiveCategory === 'van' ||
       exceedsStandardVehicles,
     noticeAr,
-    disclaimerAr: VEHICLE_ALLOCATION_DISCLAIMER_AR,
   };
 }
 
