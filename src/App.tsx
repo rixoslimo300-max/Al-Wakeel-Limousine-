@@ -456,7 +456,7 @@ export default function App() {
       setInlineExpanded(true);
       return;
     }
-    presentBooking();
+    setIsBookingOpen(true);
   };
 
   const handleOpenBooking = () => {

@@ -226,6 +226,21 @@ test('the home page carries the booking form and the header lifts that same form
   await expect(inline).toBeVisible();
 });
 
+test('the booking button opens the form on pages that do not carry the inline form', async ({ page }) => {
+  // Regression: the header button used to call itself instead of opening the
+  // dialog on every page without the embedded form, so the click did nothing.
+  for (const path of ['/services/sedan-comfort', '/about']) {
+    await page.goto(path);
+    await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await expect(dialog).toContainText('احجز رحلتك الخاصة');
+    await expect(dialog.locator('#bk-pickup')).toBeVisible();
+    await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
+
 test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {
   await page.goto('/book');
   const pickup = page.locator('#bk-pickup');
