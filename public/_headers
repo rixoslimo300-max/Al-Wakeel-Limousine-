@@ -1,6 +1,6 @@
-# frame-ancestors cannot change how anything renders, so it is enforced now.
-# The full policy below was observed clean on the home page, the booking flow
-# and the admin gate before it was switched from Report-Only to enforced.
+# Generated from config/security-policy.mjs by scripts/generate-headers.mjs.
+# Edit the config, then run `npm run headers:generate`. The build fails when
+# this file and the config disagree.
 /*
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Content-Type-Options: nosniff
@@ -22,7 +22,6 @@
 /index.html
   Cache-Control: no-cache
   CDN-Cache-Control: no-store
-
 
 # The worker that decides what an installed app loads must always be checked.
 /sw.js

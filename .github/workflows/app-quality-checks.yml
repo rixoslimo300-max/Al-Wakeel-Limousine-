@@ -87,5 +87,8 @@ jobs:
       - name: Auth browser fallbacks
         run: npm run test:auth-browser
 
+      - name: Security policy and generated headers
+        run: npm run test:security-policy
+
       - name: Build production bundle
         run: npm run build

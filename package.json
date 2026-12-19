@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs && node scripts/verify-critical-build-env.mjs",
+    "build": "node scripts/generate-headers.mjs && vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs && node scripts/verify-critical-build-env.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
@@ -36,7 +36,9 @@
     "test:pending-bookings": "tsx --test tests/pendingBookings.test.ts",
     "test:arabic-time": "tsx --test tests/arabicTime.test.ts tests/phoneRules.test.ts tests/arabicCounts.test.ts",
     "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs",
-    "test:malformed-pricing": "tsx --test tests/malformedPricingRules.test.ts"
+    "test:malformed-pricing": "tsx --test tests/malformedPricingRules.test.ts",
+    "headers:generate": "node scripts/generate-headers.mjs",
+    "test:security-policy": "node --test tests/securityPolicy.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
