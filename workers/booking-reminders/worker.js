@@ -512,6 +512,14 @@ async function claimAdminNotificationPush(env, token, doc, documentPath) {
   });
   return claimed.status === 200;
 }
+/**
+ * The order reference the customer sees, built exactly like the app builds it
+ * (src/lib/whatsappBooking.ts formatBookingReference): first eight alphanumeric
+ * characters of the booking id, upper case. Kept in step by the worker tests.
+ */
+export function formatBookingReference(bookingId) {
+  return String(bookingId ?? "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 8);
+}
 async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
@@ -1567,7 +1575,7 @@ async function run(env) {
     if(shouldCreateAlert || shouldRetryAdminPush) {
       const lateBookingAlert=now-created>5*60*1000;
       const bookingAlertTitle=lateBookingAlert?"حجز جديد — تنبيه متأخر":"حجز رحلة جديد";
-      const bookingAlertBody="تم تسجيل حجز جديد للعميل "+customer+"\\n"+from+" ← "+to+"\\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
+      const bookingAlertBody="رقم الطلب: "+formatBookingReference(id)+"\n"+"تم تسجيل حجز جديد للعميل "+customer+"\n"+from+" ← "+to+"\nموعد الرحلة: "+(val(doc,"pickupDateTime")||"—")+(lateBookingAlert?"\nملاحظة: وصل التنبيه متأخرًا بسبب تأخر المعالجة.":"");
       let allAdminPushesDelivered=recipients.length>0;
       for(const uid of recipients) {
         const delivery=await createAlert(env,token,uid,id,"booking-created",bookingAlertTitle,bookingAlertBody,tokenIndex);
