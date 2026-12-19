@@ -3,6 +3,7 @@ import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
 import { ArabicTimeField } from './ArabicTimeField';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
+import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
 
 /**
  * Two facts a first-time customer needs before pressing send. Payment terms are
@@ -2703,10 +2704,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-white tabular-nums">
-                          {`${pricingSummary.passengersCount ?? '—'} ${
-                            pricingSummary.passengersCount === 1 ? 'راكب' : 'ركاب'
-                          }`}{' '}
-                          · {pricingSummary.luggageCount ?? '—'} حقائب
+                          {countPassengersAr(pricingSummary.passengersCount)} · {countLuggageAr(pricingSummary.luggageCount)}
                         </span>
                         <span className="text-[#DFC89B] font-bold">
                           {effectiveCategoryMeta?.fullLabelAr || 'بعد المراجعة'}

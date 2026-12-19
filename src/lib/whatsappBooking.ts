@@ -3,6 +3,7 @@ import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDe
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import { isValidEgyptianMobile } from './phoneRules';
+import { countLuggageAr, countPassengersAr } from './arabicCounts';
 import {
   CapacityEvaluationResult,
   SERVICE_CATEGORIES,
@@ -580,11 +581,11 @@ export function formatBookingReference(bookingId: string | null | undefined): st
 }
 
 function passengerWord(count: number): string {
-  return count === 1 ? 'راكب' : 'ركاب';
+  return countPassengersAr(count);
 }
 
 function luggageWord(count: number): string {
-  return count === 1 ? 'حقيبة' : 'حقائب';
+  return countLuggageAr(count);
 }
 
 function formatFareLine(label: string, value: number | null | undefined): string {
@@ -642,8 +643,8 @@ export function buildStructuredWhatsAppBookingMessage(
   lines.push('الموعد: ' + formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime));
   lines.push(
     'الفئة: ' + outboundCategory.titleAr +
-    ' · ' + paxCount + ' ' + passengerWord(paxCount) +
-    ' · ' + bagsCount + ' ' + luggageWord(bagsCount)
+    ' · ' + passengerWord(paxCount) +
+    ' · ' + luggageWord(bagsCount)
   );
   const outboundFlight = shouldShowAirportFlightFields(data.tripType)
     ? buildFlightLine(data.airline, data.flightNumber)

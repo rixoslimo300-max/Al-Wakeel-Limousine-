@@ -73,8 +73,8 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-van-capacity',
     category: 'policies',
     categoryLabelAr: 'سياسة الحجز والانتظار',
-    questionAr: 'ما سعة فئة Van من تويوتا هاي إيس؟',
-    answerAr: 'تمثل فئة Van مركبة Toyota Hiace M55 2027، وتصل سعتها إلى 10 ركاب و10 حقائب. وهي فئة مستقلة عن Mini Van المخصصة للمجموعات الأصغر.',
+    questionAr: 'ما سعة فئة Van؟',
+    answerAr: 'تصل سعة فئة Van إلى 10 ركاب و10 حقائب، وهي فئة مستقلة عن Mini Van المخصصة للمجموعات الأصغر.',
   },
   {
     id: 'faq-luxury-class',
