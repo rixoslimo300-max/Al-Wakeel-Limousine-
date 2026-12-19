@@ -1686,3 +1686,16 @@ describe("Retired internal test collection", () => {
     await assertFails(setDoc(doc(ownerDb(), "test/connection"), { ok: true }));
   });
 });
+
+describe("Reminders worker health cursor", () => {
+  it("lets an admin read the worker cursor and denies everyone else", async () => {
+    const cursor = { lastSuccessfulBookingScanAt: "2026-12-19T12:00:00.000Z" };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "workerState/booking-scan-cursor"), cursor);
+    });
+    await assertSucceeds(getDoc(doc(ownerDb(), "workerState/booking-scan-cursor")));
+    await assertFails(getDoc(doc(otherDb(), "workerState/booking-scan-cursor")));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), "workerState/booking-scan-cursor")));
+    await assertFails(setDoc(doc(ownerDb(), "workerState/booking-scan-cursor"), cursor));
+  });
+});

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { collection, db, onSnapshot, query, where } from '../lib/firebaseFirestore';
 import { PushNotificationControl } from './PushNotificationControl';
+import { AdminWorkerHealthBanner } from './AdminWorkerHealthBanner';
 import { AlertTriangle, Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
 import { requestAdminPushTest } from '../lib/firebaseMessaging';
 
@@ -81,6 +82,7 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     }
   };
   return <section dir="rtl" aria-label="التنبيهات التشغيلية" className="space-y-2">
+    <AdminWorkerHealthBanner />
     <PushNotificationControl compact suppressOnboarding />
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C9A96B]/15 bg-[#202020] px-3 py-2">
       <div className="flex min-w-0 items-center gap-2 text-xs text-zinc-300"><BellRing size={14} className="shrink-0 text-[#DFC89B]"/><span>اختبار وصول الإشعارات لهذا الجهاز</span></div>

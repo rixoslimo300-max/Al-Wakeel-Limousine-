@@ -2,6 +2,9 @@ name: Booking Worker production smoke test
 
 on:
   workflow_dispatch:
+  schedule:
+    # Backstop for the admin banner: if the cron stops, this fails and GitHub mails the owner.
+    - cron: "*/15 * * * *"
   workflow_run:
     workflows: ["Deploy booking Worker to production"]
     types: [completed]
@@ -12,7 +15,7 @@ permissions:
 
 jobs:
   production-endpoint:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -27,6 +30,25 @@ jobs:
           base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
           health="$(curl --fail --silent --show-error "$base/health")"
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
+
+      - name: Verify the reminders cron is still completing runs
+        if: ${{ github.event_name == 'schedule' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
+          health="$(curl --fail --silent --show-error "$base/health")"
+          last="$(echo "$health" | jq -r '.lastSuccessfulBookingScanAt // empty')"
+          if [ -z "$last" ]; then
+            echo "::error::The reminders worker has never recorded a successful run."
+            exit 1
+          fi
+          age=$(( $(date -u +%s) - $(date -u -d "$last" +%s) ))
+          echo "Last successful reminders run: $last (${age}s ago)"
+          if [ "$age" -gt 1200 ]; then
+            echo "::error::The reminders worker has not completed a run for ${age}s (limit 1200s)."
+            exit 1
+          fi
 
       - name: Verify current production-origin CORS preflight
         shell: bash

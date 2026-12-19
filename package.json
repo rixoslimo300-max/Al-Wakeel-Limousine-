@@ -31,6 +31,7 @@
     "test:booking-route-parity": "tsx --test tests/bookingRouteParity.test.ts",
     "test:pricing-single-source": "tsx --test tests/pricingSingleSource.test.ts",
     "test:booking-submit-guard": "tsx --test tests/bookingSubmitGuard.test.ts",
+    "test:worker-health": "tsx --test tests/workerHealth.test.ts",
     "test:google-maps-worker": "node --test tests/googleMapsWorker.test.mjs"
   },
   "dependencies": {

@@ -491,3 +491,11 @@ test('the admin new-booking alert carries the same order reference the customer 
   assert.match(worker, /bookingAlertBody="رقم الطلب: "\+formatBookingReference\(id\)/);
   assert.doesNotMatch(worker, /bookingAlertBody=[^;]*\\\\n/, 'the alert body must use real newlines, not a literal backslash-n');
 });
+
+test('the health endpoint exposes the last successful reminders run', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /async function readBookingScanCursor\(env, token\)/);
+  assert.match(worker, /documents\/workerState\/booking-scan-cursor/);
+  assert.match(worker, /if\(url\.pathname==="\/health"\) return workerHealthResponse\(env\);/);
+  assert.match(worker, /lastSuccessfulBookingScanAt/);
+});

@@ -136,6 +136,28 @@ async function loadBookingScanCursor(env, token, now) {
   return Number.isFinite(value) ? new Date(value).toISOString() : new Date(now - 24 * HOUR).toISOString();
 }
 
+/**
+ * The last successful cron run, or null when the worker has never recorded one.
+ * The admin dashboard and the scheduled health check both read this through
+ * /health so a stopped worker is visible instead of silent.
+ */
+async function readBookingScanCursor(env, token) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
+  const result = await firestore(env, token, documentPath);
+  const value = Date.parse(String(val(result.data, "lastSuccessfulBookingScanAt") || ""));
+  return Number.isFinite(value) ? new Date(value).toISOString() : null;
+}
+async function workerHealthResponse(env) {
+  let lastSuccessfulBookingScanAt = null;
+  try {
+    lastSuccessfulBookingScanAt = await readBookingScanCursor(env, await accessToken(env));
+  } catch (error) {
+    console.error("Health check could not read the booking scan cursor", String(error).slice(0, 180));
+  }
+  return jsonResponse({ ok: true, service: "al-wakeel-booking-reminders", lastSuccessfulBookingScanAt }, 200);
+}
 async function saveBookingScanCursor(env, token, scannedAt) {
   const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -1614,5 +1636,5 @@ async function run(env) {
 }
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
-  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return jsonResponse({ok:true,service:"al-wakeel-booking-reminders"},200); return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); return new Response("Al Wakeel booking reminders worker"); }
 };

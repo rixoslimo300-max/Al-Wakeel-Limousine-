@@ -60,6 +60,9 @@ jobs:
       - name: Run booking submit guard tests
         run: npm run test:booking-submit-guard
 
+      - name: Run reminders worker health tests
+        run: npm run test:worker-health
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 
