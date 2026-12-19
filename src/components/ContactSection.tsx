@@ -1,9 +1,8 @@
 import React from 'react';
 import { PhoneCall, MapPin } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard } from './MotionCard';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
-const OFFICIAL_TEL_HREF = 'tel:+201000053774';
-const OFFICIAL_WHATSAPP_URL = 'https://wa.me/201000053774';
 const OFFICIAL_ADDRESS_AR = 'أبراج قمراية – رشدي – طريق الجيش – الإسكندرية';
 
 const WhatsAppGlyph: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
@@ -57,7 +56,7 @@ export const ContactSection: React.FC = () => {
 
               <div className="pt-3 border-t border-[#C9A96B]/15">
                 <a
-                  href={OFFICIAL_TEL_HREF}
+                  href={COMPANY_TEL_HREF}
                   className="inline-flex items-center gap-2 text-base sm:text-lg font-bold text-[#C9A96B] hover:text-[#DFC89B] transition-colors py-1"
                 >
                   <span>اتصال مباشر بمكتب الحجز</span>
@@ -86,7 +85,7 @@ export const ContactSection: React.FC = () => {
 
               <div className="pt-3 border-t border-[#C9A96B]/15">
                 <a
-                  href={OFFICIAL_WHATSAPP_URL}
+                  href={COMPANY_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="aw-premium-cta w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]"

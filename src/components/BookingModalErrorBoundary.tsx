@@ -1,4 +1,5 @@
 import React from 'react';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 const BOOKING_CHUNK_RELOAD_KEY = 'alwakeel_booking_chunk_reload_attempted_v1';
 
@@ -49,13 +50,13 @@ export class BookingModalErrorBoundary extends React.Component<
           </p>
           <div className="mt-5 grid grid-cols-2 gap-3">
             <a
-              href="tel:+201000053774"
+              href={COMPANY_TEL_HREF}
               className="rounded-xl border border-[#C9A96B]/50 px-3 py-3 text-sm font-bold text-[#E5D2A9]"
             >
               اتصال مباشر
             </a>
             <a
-              href="https://wa.me/201000053774"
+              href={COMPANY_WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="rounded-xl bg-[#C9A96B] px-3 py-3 text-sm font-bold text-[#171717]"

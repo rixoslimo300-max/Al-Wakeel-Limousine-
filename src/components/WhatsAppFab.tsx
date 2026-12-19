@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { COMPANY_WHATSAPP_URL } from '../lib/companyContact';
 
-const WHATSAPP_URL = 'https://wa.me/201000053774';
 
 /**
  * The floating bubble owns the bottom-left corner of the screen. The booking
@@ -47,7 +47,7 @@ export const WhatsAppFab: React.FC = () => {
 
   return (
     <a
-      href={WHATSAPP_URL}
+      href={COMPANY_WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="تواصل معنا عبر واتساب"

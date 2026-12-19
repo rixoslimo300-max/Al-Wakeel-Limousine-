@@ -3,6 +3,7 @@ import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, Chevron
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
+import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 
 type GoogleAuthModule = typeof import('../lib/googleAuth');
@@ -303,11 +304,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
           <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-3 shrink-0">
             <a
-              href="tel:+201000053774"
+              href={COMPANY_TEL_HREF}
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-              <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">+201000053774</span>
+              <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
             </a>
 
             {/* Below the sm breakpoint the install pill would take more room than
@@ -490,14 +491,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 </button>
 
                 <a
-                  href="tel:+201000053774"
+                  href={COMPANY_TEL_HREF}
                   className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/25 px-4 flex items-center justify-between text-sm text-[#F6F5F1]"
                 >
                   <span className="flex items-center gap-2 text-[#B7B7B7]">
                     <PhoneCall className="w-4 h-4 text-[#C9A96B]" />
                     <span>مكتب الحجز</span>
                   </span>
-                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B] tabular-nums">+201000053774</span>
+                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
                 </a>
               </div>
             </div>

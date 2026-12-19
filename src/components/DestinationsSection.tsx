@@ -5,6 +5,7 @@ import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard
 
 import { calculateTripQuote } from '../lib/bookingEngine';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
+import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 interface DestinationsSectionProps {
   services: Service[];
@@ -67,7 +68,6 @@ const CORE_DESTINATIONS: DestinationItem[] = [
   },
 ];
 
-const WHATSAPP_URL = 'https://wa.me/201000053774';
 
 export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
   pricingRules,
@@ -205,7 +205,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                   احجز رحلتك الآن
                 </button>
                 <a
-                  href={WHATSAPP_URL}
+                  href={COMPANY_WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full min-h-[46px] px-5 py-2.5 rounded-xl bg-[#171717] hover:bg-[#101010] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium flex items-center justify-center gap-2 transition-colors"
@@ -216,11 +216,11 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                   <span>تواصل معنا عبر واتساب</span>
                 </a>
                 <a
-                  href="tel:+201000053774"
+                  href={COMPANY_TEL_HREF}
                   className="w-full min-h-[42px] px-4 py-2 rounded-xl text-[#B7B7B7] hover:text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-                  <span dir="ltr" className="font-latin tabular-nums">+201000053774</span>
+                  <span dir="ltr" className="font-latin tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
                 </a>
               </div>
             </div>

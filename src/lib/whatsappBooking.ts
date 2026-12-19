@@ -24,8 +24,11 @@ import {
   shouldShowOccasionContext,
 } from './bookingEngine';
 
-export const WHATSAPP_COMPANY_PHONE_DISPLAY = '+201000053774';
-export const WHATSAPP_COMPANY_PHONE_DIGITS = '201000053774';
+export {
+  COMPANY_WHATSAPP_NUMBER as WHATSAPP_COMPANY_PHONE_DISPLAY,
+  COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS,
+} from './companyContact';
+import { COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS } from './companyContact';
 export const WHATSAPP_CLICK_TO_CHAT_BASE = `https://wa.me/${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 export const WHATSAPP_WEB_FALLBACK_BASE = `https://web.whatsapp.com/send?phone=${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 

@@ -1,9 +1,12 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { AIRPORT_ROUTE_FARES, BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 
-export const OFFICIAL_WHATSAPP_NUMBER = '+201000053774';
-export const OFFICIAL_WHATSAPP_BASE_URL = 'https://wa.me/201000053774';
-export const OFFICIAL_TEL_HREF = 'tel:+201000053774';
+export {
+  COMPANY_WHATSAPP_NUMBER as OFFICIAL_WHATSAPP_NUMBER,
+  COMPANY_WHATSAPP_URL as OFFICIAL_WHATSAPP_BASE_URL,
+  COMPANY_TEL_HREF as OFFICIAL_TEL_HREF,
+} from './companyContact';
+import { COMPANY_WHATSAPP_URL as OFFICIAL_WHATSAPP_BASE_URL } from './companyContact';
 
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
 

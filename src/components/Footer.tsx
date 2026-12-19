@@ -1,6 +1,7 @@
 import React from 'react';
 import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
 import { COMPANY_ADDRESS_AR } from '../lib/companyInfo';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import {
   ALL_SERVICE_SLUGS,
   SERVICE_SEO_CATALOG,
@@ -14,7 +15,6 @@ interface FooterProps {
   onOpenCategoryPage?: (slug: ServiceCategorySlug) => void;
 }
 
-const WHATSAPP_URL = 'https://wa.me/201000053774';
 
 export const Footer: React.FC<FooterProps> = ({
   onNavigate,
@@ -116,13 +116,13 @@ export const Footer: React.FC<FooterProps> = ({
                 <span className="leading-6">{COMPANY_ADDRESS_AR}</span>
               </li>
               <li>
-                <a href="tel:+201000053774" className="inline-flex items-center gap-2.5 hover:text-white transition-colors" dir="ltr">
+                <a href={COMPANY_TEL_HREF} className="inline-flex items-center gap-2.5 hover:text-white transition-colors" dir="ltr">
                   <Phone className="w-4 h-4 text-[#C9A96B] shrink-0" aria-hidden="true" />
                   <span className="font-semibold">اتصال مباشر بمكتب الحجز</span>
                 </a>
               </li>
               <li>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 hover:text-white transition-colors">
+                <a href={COMPANY_WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2.5 hover:text-white transition-colors">
                   <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-[#C9A96B] shrink-0" aria-hidden="true">
                     <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.344 5.016l-1.406 5.141 5.266-1.375c1.484.813 3.141 1.234 4.766 1.234 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.813 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125 0-1.484.781-2.219 1.063-2.516.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.531.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.297.5-.156.172-.313.391-.453.531-.156.156-.313.328-.141.641.172.313.781 1.297 1.672 2.094 1.156 1.031 2.125 1.344 2.438 1.5.313.156.5.125.688-.094.188-.219.797-.938 1.016-1.25.219-.313.422-.266.719-.156.297.109 1.891.891 2.219 1.047.328.156.547.234.625.359.078.125.078.734-.172 1.438z" />
                   </svg>

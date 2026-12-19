@@ -4,6 +4,7 @@ import { buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
+import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 const policyItems: Array<{ number: string; title: string; summary: string; slug: PolicyDetailSlug; icon: React.ElementType }> = [
   { number: '01', title: 'طلب الحجز وتأكيده', summary: 'متى يتحول طلبك إلى حجز مؤكد؟ وما التفاصيل التي نعتمدها قبل تثبيت الرحلة؟', slug: 'booking-confirmation', icon: ClipboardCheck },
@@ -288,7 +289,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       <section className="max-w-5xl mx-auto px-5 sm:px-8 pb-10">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="text-right"><p className="font-card-heading text-white">الوكيل لخدمات الليموزين</p><p className="font-sub text-[#9A9A96] mt-1">للاستفسارات والتواصل المباشر</p></div>
-          <a href="tel:+201000053774" className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#171717] font-bold px-5 py-3"><Phone className="w-4 h-4" /> +201000053774</a>
+          <a href={COMPANY_TEL_HREF} className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#171717] font-bold px-5 py-3"><Phone className="w-4 h-4" /> {COMPANY_WHATSAPP_NUMBER}</a>
         </div>
       </section>
     </main>
