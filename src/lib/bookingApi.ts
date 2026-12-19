@@ -36,15 +36,22 @@ export async function createServerAuthoritativeBooking(
   const user = auth.currentUser;
   if (!user) throw new Error("يلزم إنشاء جلسة عميل آمنة قبل تسجيل الحجز.");
   const idToken = await user.getIdToken();
-  const response = await postBookingRequest(BOOKING_API_URL, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${idToken}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(submission),
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await postBookingRequest(BOOKING_API_URL, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${idToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(submission),
+      cache: "no-store",
+    });
+  } catch (error) {
+    // The worker never answered (timeout or network). Keep the submission.
+    await keepSubmissionForRetry(submission);
+    throw error;
+  }
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.ok !== true || !payload?.record) {
     const message = typeof payload?.message === "string"
@@ -62,7 +69,33 @@ export async function createServerAuthoritativeBooking(
                 : payload?.error === "invalid_customer_or_trip_details"
                   ? "راجع الاسم والهاتف والمسار والموعد، ثم أعد المحاولة."
                   : "تعذر اعتماد سعر الحجز وتسجيله من الخادم. لم يتم إرسال الطلب.";
+    if (isRetryableRejection(response.status, payload)) await keepSubmissionForRetry(submission);
     throw new Error(message);
   }
   return payload as ServerBookingResponse;
+}
+
+/**
+ * A rejection the worker may accept later. A data problem (bad route, consent,
+ * conflicting id, capacity) is the customer's to fix and is not queued.
+ */
+export function isRetryableRejection(status: number, payload: Record<string, unknown> | null): boolean {
+  if (status >= 500 || status === 429) return true;
+  const code = typeof payload?.error === "string" ? payload.error : "";
+  return code === "" || code === "booking_rate_limit_unavailable" || code === "client_identity_unavailable";
+}
+
+/**
+ * The worker is the only writer and prices the trip itself. When it does not
+ * accept the booking, the submission is kept locally and retried, so the
+ * customer's request is not lost and nothing unchecked is written anywhere.
+ * Imported on demand: the queue retries through this same function.
+ */
+async function keepSubmissionForRetry(submission: ServerBookingSubmission): Promise<void> {
+  try {
+    const { enqueuePendingBooking } = await import("./pendingBookings");
+    await enqueuePendingBooking(submission);
+  } catch {
+    /* the original failure is what the customer needs to see */
+  }
 }

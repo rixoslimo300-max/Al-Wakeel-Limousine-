@@ -10,7 +10,7 @@
  * The id is the de-duplication key. A retry reuses the same id, the worker is
  * idempotent on it, and an id that is already queued is never queued twice.
  */
-import { createServerAuthoritativeBooking, type ServerBookingSubmission } from './bookingApi';
+import type { ServerBookingSubmission } from './bookingApi';
 
 export const PENDING_BOOKING_DB_NAME = 'aw-pending-bookings';
 export const PENDING_BOOKING_STORE_NAME = 'submissions';
@@ -151,7 +151,10 @@ export async function flushPendingBookings(options: {
   maxAttempts?: number;
 } = {}): Promise<FlushReport> {
   const store = storeOrDefault(options.store);
-  const submit = options.submit ?? ((submission: ServerBookingSubmission) => createServerAuthoritativeBooking(submission));
+  const submit = options.submit ?? (async (submission: ServerBookingSubmission) => {
+    const bookingApi = await import('./bookingApi');
+    return bookingApi.createServerAuthoritativeBooking(submission);
+  });
   const now = options.now ?? Date.now;
   const maxAttempts = options.maxAttempts ?? PENDING_BOOKING_MAX_ATTEMPTS;
   const report: FlushReport = { attempted: 0, accepted: [], failed: [], abandoned: [], storageUnavailable: false };

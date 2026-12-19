@@ -9,7 +9,7 @@ import {
   type PendingBookingEntry,
   type PendingBookingStore,
 } from '../src/lib/pendingBookings.ts';
-import type { ServerBookingSubmission } from '../src/lib/bookingApi.ts';
+import { isRetryableRejection, type ServerBookingSubmission } from '../src/lib/bookingApi.ts';
 
 /**
  * A booking the worker did not accept is queued and retried, never written
@@ -132,4 +132,16 @@ test('two queued submissions are retried independently', async () => {
   assert.deepEqual(report.failed, ['booking-2']);
   const remaining = await listPendingBookings({ store });
   assert.deepEqual(remaining.map((entry) => entry.bookingId), ['booking-2']);
+});
+
+test('only a rejection the worker may accept later is queued', () => {
+  assert.equal(isRetryableRejection(500, null), true, 'a worker error is worth retrying');
+  assert.equal(isRetryableRejection(429, { error: 'booking_rate_limited' }), true, 'a rate limit clears');
+  assert.equal(isRetryableRejection(503, { error: 'booking_rate_limit_unavailable' }), true);
+  assert.equal(isRetryableRejection(502, { error: 'client_identity_unavailable' }), true);
+  assert.equal(isRetryableRejection(200, null), true, 'a non-JSON body is a failed answer, not a verdict');
+  assert.equal(isRetryableRejection(422, { error: 'pricing_validation_failed' }), false, 'a pricing verdict is not retried');
+  assert.equal(isRetryableRejection(422, { error: 'booking_consent_required' }), false);
+  assert.equal(isRetryableRejection(409, { error: 'booking_id_conflict' }), false, 'the id already exists with other data');
+  assert.equal(isRetryableRejection(403, { error: 'origin_not_allowed' }), false);
 });
