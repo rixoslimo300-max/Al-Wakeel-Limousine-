@@ -375,7 +375,6 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   tripType: 'توصيل إلى المطار',
   pickupLocation: 'الإسكندرية',
   dropoffLocation: 'مطار برج العرب الدولي',
-  additionalStops: [],
   tripDate: '2026-12-01',
   tripTime: '10:00',
   isSpecialOccasionBooking: false,
@@ -396,9 +395,6 @@ const baseTransferForm = (): WhatsAppBookingFormData => ({
   serviceCategory: 'sedan_comfort',
   fullName: 'Test Customer',
   phone: '+201000000000',
-  isCompanyBooking: false,
-  companyName: '',
-  notes: 'Test note',
 });
 
 const pricingRules = [
@@ -1058,7 +1054,7 @@ test('the WhatsApp booking message keeps the approved wording and WhatsApp-legal
     '*رحلة الذهاب*',
     '*رحلة العودة*',
     '*الحساب*',
-    '*ملاحظات العميل*',
+    'العنوان التفصيلي (الشارع/المبنى) نأكده معك على واتساب قبل الرحلة.',
     'بانتظار تأكيدكم لاعتماد الحجز، وسيتواصل معكم فريق المكتب.',
     '*رحلة تليق بوجهتك.*',
   ]) {

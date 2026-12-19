@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { PlaceAutocomplete } from './DeferredPlaceAutocomplete';
+import { ArabicTimeField } from './ArabicTimeField';
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
@@ -10,12 +11,12 @@ import {
   Users,
   Briefcase,
   Phone,
-  Building2,
   User as UserIcon,
   Plane,
   Car,
   Check,
   AlertCircle,
+  ArrowLeft,
   ArrowLeftRight,
   Edit3,
   ExternalLink,
@@ -57,6 +58,8 @@ import {
   isCoreOutboundTripReady,
   normalizeTripType,
   isValidPhoneInput,
+  validateSectionB,
+  validateSectionC,
   validateWhatsAppBookingForm,
   buildStructuredWhatsAppBookingMessage,
   buildWhatsAppClickToChatUrl,
@@ -109,7 +112,6 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   dropoffLocation: 'مطار برج العرب الدولي',
   pickupCity: 'الإسكندرية',
   dropoffCity: 'برج العرب',
-  additionalStops: [],
   tripDate: '',
   tripTime: '',
   isSpecialOccasionBooking: false,
@@ -133,9 +135,6 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   serviceCategory: null,
   fullName: '',
   phone: '',
-  isCompanyBooking: false,
-  companyName: '',
-  notes: '',
 };
 
 function getQuickLocationCity(value: string): string {
@@ -192,9 +191,7 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
     const merged: WhatsAppBookingFormData = {
       ...DEFAULT_FORM_DATA,
       ...parsed.formData,
-      additionalStops: Array.isArray(parsed.formData.additionalStops)
-        ? parsed.formData.additionalStops.filter((stop): stop is string => typeof stop === 'string').slice(0, 3)
-        : [],
+
       // Older drafts predate geocoded city metadata. Infer only from known shortcuts;
       // never carry the defaults onto an unrelated free-text address.
       pickupCity: typeof parsed.formData.pickupCity === 'string'
@@ -315,6 +312,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     setIsSubmitting(false);
   };
+  const [page, setPage] = useState<1 | 2>(1);
   const [preparedSubmission, setPreparedSubmission] = useState<{
     mode: BookingFlowMode;
     bookingId: string;
@@ -355,6 +353,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
 
     setBookingMode(initialBookingMode);
+    setPage(1);
     setErrors({});
     setDailyErrors({});
     setPreparedSubmission(null);
@@ -826,7 +825,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       mode,
       record: bookingRecord,
       ...(mode === 'daily_rental' ? { packageId: dailyPackageId } : {
-        additionalStops: formData.additionalStops,
         places: {
           pickup: formData.pickupLatitude !== undefined && formData.pickupLongitude !== undefined
             ? { latitude: formData.pickupLatitude, longitude: formData.pickupLongitude } : undefined,
@@ -925,12 +923,34 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return savedRecord;
   };
 
+  const handleNextPage = () => {
+    const tripErrors = validateSectionB(formData);
+    const capacityErrors = validateSectionC(formData);
+    const combined = { ...tripErrors, ...capacityErrors };
+    if (Object.keys(combined).length > 0) {
+      setErrors((prev) => ({ ...prev, ...combined }));
+      focusFirstInvalidBookingField(combined);
+      return;
+    }
+    setPage(2);
+    window.setTimeout(() => {
+      bookingScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    }, 0);
+  };
+
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || submissionLockRef.current) return;
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
       setErrors(validation.errors);
+      // A trip or capacity problem sends the customer back to page one.
+      const pageOneKeys: Array<keyof WhatsAppBookingFormData> = [
+        'pickupLocation', 'dropoffLocation', 'tripDate', 'tripTime',
+        'returnDate', 'returnTime', 'returnPickupLocation', 'returnDropoffLocation',
+        'passengersCount', 'luggageCount',
+      ];
+      if (pageOneKeys.some((key) => Boolean(validation.errors[key]))) setPage(1);
       focusFirstInvalidBookingField(validation.errors);
       return;
     }
@@ -1277,23 +1297,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
 
                 <div>
-                  <label htmlFor="daily-time" className="block font-label text-[#DFC89B] mb-1.5">
-                    وقت البدء *
-                  </label>
-                  <div className="relative">
-                    <Clock className="absolute right-3.5 top-3.5 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                    <input
-                      id="daily-time"
-                      type="time"
-                      value={dailyStartTime}
-                      onChange={(e) => {
-                        resetSubmissionBookingId();
-                        setDailyStartTime(e.target.value);
-                        setDailyErrors((p) => ({ ...p, dailyStartTime: '' }));
-                      }}
-                      className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
-                    />
-                  </div>
+                  <ArabicTimeField
+                    id="daily-time"
+                    label="وقت البدء *"
+                    hintId="daily-time-spoken"
+                    value={dailyStartTime}
+                    invalid={Boolean(dailyErrors.dailyStartTime)}
+                    onChange={(next) => {
+                      resetSubmissionBookingId();
+                      setDailyStartTime(next);
+                      setDailyErrors((p) => ({ ...p, dailyStartTime: '' }));
+                    }}
+                  />
                   {dailyErrors.dailyStartTime && (
                     <p role="alert" className="mt-1 text-xs text-red-300">
                       {dailyErrors.dailyStartTime}
@@ -1445,7 +1460,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* ===================================================== */}
               {/* STAGE 1 — TRIP DETAILS (+ SMART RETURN QUESTION)      */}
               {/* ===================================================== */}
-              {(  // single page: every section is on screen
+              {page === 1 && (
                 <div className="aw-booking-stage aw-booking-stage-route space-y-6">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0"><h3 className="font-subheading text-white">تفاصيل الرحلة</h3><p className="aw-booking-stage-intro">ابدأ بمسار الرحلة وموعدها؛ وسنرتّب لك بقية التفاصيل خطوة بخطوة.</p></div>
@@ -1580,58 +1595,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  <section className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3" aria-labelledby="bk-stops-heading">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="space-y-1">
-                        <h4 id="bk-stops-heading" className="text-sm font-bold text-white">محطات إضافية على المسار</h4>
-                        <p className="text-xs text-[#9A9A96]">أضف حتى 3 محطات بالترتيب إذا كانت الرحلة تشمل أكثر من وجهة.</p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={formData.additionalStops.length >= 3}
-                        onClick={() => updateField('additionalStops', [...formData.additionalStops, ''])}
-                        className="min-h-[40px] px-3 py-2 rounded-xl border border-[#C9A96B]/35 text-xs font-bold text-[#DFC89B] hover:border-[#C9A96B] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 shrink-0"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        إضافة محطة
-                      </button>
-                    </div>
-                    {formData.additionalStops.map((stop, index) => (
-                      <div key={index} className="flex items-start gap-2">
-                        <div className="flex-1 min-w-0">
-                          <label htmlFor={`bk-stop-${index}`} className="block text-xs text-[#DFC89B] mb-1">المحطة {index + 1}</label>
-                          <PlaceAutocomplete
-                          variant="single"
-                            id={`bk-stop-${index}`}
-                            value={stop}
-                            searchContextCity={formData.pickupCity}
-                            onChange={(value) => {
-                              const nextStops = [...formData.additionalStops];
-                              nextStops[index] = value;
-                              updateField('additionalStops', nextStops);
-                            }}
-                            pricingRules={pricingRules}
-                            placeholder="اكتب المحطة أو العنوان"
-                            className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          aria-label={`حذف المحطة ${index + 1}`}
-                          onClick={() => updateField('additionalStops', formData.additionalStops.filter((_, stopIndex) => stopIndex !== index))}
-                          className="mt-6 w-10 h-10 rounded-xl border border-white/10 text-[#B7B7B7] hover:text-red-300 hover:border-red-400/40 flex items-center justify-center shrink-0"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
-                    {formData.additionalStops.some((stop) => stop.trim()) && (
-                      <p className="text-xs text-amber-200 leading-relaxed">
-                        الرحلات متعددة المحطات تحتاج مراجعة سعرية قبل اعتماد السعر النهائي؛ لن يُعرض سعر الرحلة المباشرة باعتباره سعرًا مؤكدًا للمسار المعدّل.
-                      </p>
-                    )}
-                  </section>
-
                   {/* Date & Time */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -1665,29 +1628,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
 
                     <div>
-                      <label htmlFor="bk-time" className="block font-label text-[#DFC89B] mb-1.5">
-                        وقت الرحلة *
-                      </label>
-                      <div className="relative">
-                        <Clock className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                        <input
-                          id="bk-time"
-                          autoFocus={Boolean(formData.tripDate) && !formData.tripTime}
-                          type="time"
-                          required
-                          value={formData.tripTime}
-                          onChange={(e) => updateField('tripTime', e.target.value)}
-                          onKeyDown={(e) => handleRequiredFieldEnter(e, 'tripTime')}
-                          onBlur={() => advanceToNextRequiredField('tripTime')}
-                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white focus:outline-none ${
-                            errors.tripTime
-                              ? 'border-red-400'
-                              : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
-                          }`}
-                        />
-                      </div>
+                      <ArabicTimeField
+                        id="bk-time"
+                        label="وقت الرحلة *"
+                        hintId="bk-time-spoken"
+                        value={formData.tripTime}
+                        autoFocus={Boolean(formData.tripDate) && !formData.tripTime}
+                        invalid={Boolean(errors.tripTime)}
+                        onChange={(next) => updateField('tripTime', next)}
+                        onBlur={() => advanceToNextRequiredField('tripTime')}
+                      />
                       {errors.tripTime && (
-                        <p role="alert" className="mt-1.5 text-xs text-red-300">
+                        <p role="alert" className="mt-1 text-xs text-red-300">
                           {errors.tripTime}
                         </p>
                       )}
@@ -1729,18 +1681,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                           />
                         </div>
-                        <div>
-                          <label htmlFor="bk-actual-arrival" className="block text-xs text-[#9A9A96] mb-1">
-                            موعد الوصول الفعلي
-                          </label>
-                          <input
-                            id="bk-actual-arrival"
-                            type="time"
-                            value={formData.actualArrivalTime}
-                            onChange={(e) => updateField('actualArrivalTime', e.target.value)}
-                            className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white focus:border-[#C9A96B] focus:outline-none"
-                          />
-                        </div>
+                        <ArabicTimeField
+                          id="bk-actual-arrival"
+                          label="موعد الوصول الفعلي (اختياري)"
+                          hintId="bk-actual-arrival-spoken"
+                          value={formData.actualArrivalTime}
+                          onChange={(next) => updateField('actualArrivalTime', next)}
+                          className="[&_label]:text-xs [&_label]:text-[#9A9A96]"
+                        />
                       </div>
                     </div>
                   )}
@@ -1882,20 +1830,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             </div>
 
                             <div>
-                              <label htmlFor="bk-return-time" className="block font-label text-[#DFC89B] mb-1">
-                                وقت العودة *
-                              </label>
-                              <input
+                              <ArabicTimeField
                                 id="bk-return-time"
-                                autoFocus={Boolean(formData.returnDate) && !formData.returnTime}
-                                type="time"
+                                label="وقت العودة *"
+                                hintId="bk-return-time-spoken"
                                 value={formData.returnTime}
-                                onChange={(e) => updateField('returnTime', e.target.value)}
-                                onKeyDown={(e) => handleRequiredFieldEnter(e, 'returnTime')}
+                                autoFocus={Boolean(formData.returnDate) && !formData.returnTime}
+                                invalid={Boolean(errors.returnTime)}
+                                onChange={(next) => updateField('returnTime', next)}
                                 onBlur={() => advanceToNextRequiredField('returnTime')}
-                                className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
-                                  errors.returnTime ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
-                                }`}
                               />
                               {errors.returnTime && (
                                 <p role="alert" className="mt-1 text-xs text-red-300">
@@ -1972,7 +1915,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* ===================================================== */}
               {/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
-              {(  // single page: every section is on screen
+              {page === 1 && (
                 <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">
@@ -2357,11 +2300,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                       {/* Live Prominent Price Box */}
                       <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 space-y-2 text-sm">
-                        {formData.additionalStops.some((stop) => stop.trim()) && (
-                          <p className="text-xs text-amber-200 leading-relaxed">
-                            تم تسجيل محطات إضافية؛ سعر الذهاب سيُحدد بعد مراجعة المسار الكامل.
-                          </p>
-                        )}
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[#DFC89B]">سعر الذهاب:</span>
                           <span className="font-bold text-white tabular-nums">
@@ -2394,10 +2332,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               )}
 
+              {page === 1 && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleNextPage}
+                    className="w-full min-h-[52px] px-8 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
+                  >
+                    <span>التالي</span>
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
+                  </button>
+                </div>
+              )}
+
               {/* ===================================================== */}
-              {/* STAGE 3 — CUSTOMER DETAILS, SUMMARY & SEND            */}
+              {/* PAGE 2 — CUSTOMER DETAILS, SUMMARY & SEND             */}
               {/* ===================================================== */}
-              {(  // single page: every section is on screen
+              {page === 2 && (
                 <div className="aw-booking-stage aw-booking-stage-review space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
@@ -2475,51 +2426,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
-                    <div className="sm:col-span-2 aw-company-booking-card">
-                      <label className="aw-company-booking-toggle">
-                        <input
-                          type="checkbox"
-                          checked={formData.isCompanyBooking}
-                          onChange={(event) => {
-                            updateField('isCompanyBooking', event.target.checked);
-                            if (!event.target.checked) updateField('companyName', '');
-                          }}
-                          className="w-4 h-4 rounded accent-[#C9A96B] shrink-0"
-                        />
-                        <span>
-                          <strong>الحجز لصالح شركة أو جهة عمل</strong>
-                          <small>تفعيل الاختيار يضيف اسم الجهة إلى تفاصيل الطلب</small>
-                        </span>
-                      </label>
-                      {formData.isCompanyBooking && (
-                        <div className="relative mt-3">
-                          <Building2 className="absolute right-3.5 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
-                          <input
-                            id="bk-company"
-                            type="text"
-                            autoComplete="organization"
-                            placeholder="اسم الشركة أو جهة العمل"
-                            value={formData.companyName}
-                            onChange={(event) => updateField('companyName', event.target.value)}
-                            className="w-full min-h-[48px] bg-[#101010] border border-[#C9A96B]/30 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label htmlFor="bk-notes" className="block font-label text-[#DFC89B] mb-1.5">
-                        ملاحظات إضافية (اختياري)
-                      </label>
-                      <textarea
-                        id="bk-notes"
-                        rows={2}
-                        placeholder="أي تفاصيل خاصة مثل مقعد أطفال، نقطة انتظار محددة، إلخ..."
-                        value={formData.notes}
-                        onChange={(e) => updateField('notes', e.target.value)}
-                        className="w-full bg-[#101010] border border-[#C9A96B]/30 rounded-xl p-3 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none resize-none"
-                      />
-                    </div>
                   </div>
 
                   {/* Condensed Review Summary + Prominent Vehicle & Price Card */}
@@ -2530,7 +2436,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <span className="font-label text-[#C9A96B] font-semibold">ملخص الرحلة</span>
                         <button
                           type="button"
-                          onClick={() => focusField('bk-pickup')}
+                          onClick={() => { setPage(1); focusField('bk-pickup'); }}
                           className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -2549,11 +2455,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {formData.pickupLocation} <span className="text-[#C9A96B] mx-1">←</span>{' '}
                         {formData.dropoffLocation}
                       </p>
-                      {formData.additionalStops.some((stop) => stop.trim()) && (
-                        <p className="text-xs text-[#DFC89B] leading-relaxed">
-                          المحطات الإضافية: {formData.additionalStops.filter((stop) => stop.trim()).join(' ← ')}
-                        </p>
-                      )}
 
                       {formData.tripType === 'استقبال من المطار' &&
                         (formData.airline.trim() ||
@@ -2614,7 +2515,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           )}
                           <button
                             type="button"
-                            onClick={() => focusField('bk-passengers')}
+                            onClick={() => { setPage(1); focusField('bk-passengers'); }}
                             className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <Edit3 className="w-3.5 h-3.5" />

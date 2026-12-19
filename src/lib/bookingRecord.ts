@@ -51,15 +51,10 @@ export function buildTransferBookingRecord(
   const returnCategory = pricingSummary.returnAllocation?.effectiveCategory || vehicleCategory;
   const returnCategoryMeta = SERVICE_CATEGORIES[returnCategory];
   const notesCombined = [
-    data.notes?.trim(),
     data.airline ? `شركة الطيران: ${data.airline}` : '',
     data.flightNumber ? `رقم الرحلة: ${data.flightNumber}` : '',
     data.actualArrivalTime ? `موعد الوصول الفعلي: ${data.actualArrivalTime}` : '',
     data.hasReturnTrip ? `رحلة عودة: ${data.returnDate} ${data.returnTime} (من ${data.returnPickupLocation} إلى ${data.returnDropoffLocation})` : '',
-    (data.additionalStops || []).some((stop) => stop.trim())
-      ? `محطات إضافية بالترتيب: ${data.additionalStops.filter((stop) => stop.trim()).join(' ← ')}`
-      : '',
-    data.companyName ? `الجهة/الشركة: ${data.companyName}` : '',
   ].filter(Boolean).join(' | ');
 
   return {

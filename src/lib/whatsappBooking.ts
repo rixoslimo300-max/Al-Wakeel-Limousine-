@@ -57,7 +57,6 @@ export interface WhatsAppBookingFormData {
   pickupLongitude?: number;
   dropoffLatitude?: number;
   dropoffLongitude?: number;
-  additionalStops: string[];
   tripDate: string;
   tripTime: string;
   isSpecialOccasionBooking: boolean;
@@ -90,9 +89,6 @@ export interface WhatsAppBookingFormData {
   // Stage 3 — Customer Information & Review
   fullName: string;
   phone: string;
-  isCompanyBooking: boolean;
-  companyName: string;
-  notes?: string;
   consentAccepted?: boolean;
 }
 
@@ -233,7 +229,6 @@ export function computeBookingPricingSummary(
       luggageCount,
       preferredCategory: data.serviceCategory,
       pricingRules,
-      additionalStops: data.additionalStops,
     },
     returning: {
       origin: pricingLocations.returnOrigin,
@@ -328,7 +323,7 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     !isAtLeastMinutesFromNow(
       tripDateVal,
       tripTimeVal,
-      getMinimumBookingNoticeMinutes(pickup, dropoff, ...(data.additionalStops || []))
+      getMinimumBookingNoticeMinutes(pickup, dropoff)
     )
   ) {
     const requiredHours = getMinimumBookingNoticeMinutes(pickup, dropoff) / 60;
@@ -509,6 +504,38 @@ export function formatReadableDate(dateStr: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+/** Split a stored 24-hour time into the 12-hour parts an Arabic control shows. */
+export function splitTimeInto12Hour(value: string): { hour: string; minute: string; period: 'am' | 'pm' } {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(sanitizeText(value));
+  if (!match) return { hour: '', minute: '', period: 'am' };
+  const hours24 = Number(match[1]);
+  if (Number.isNaN(hours24) || hours24 > 23) return { hour: '', minute: '', period: 'am' };
+  const period: 'am' | 'pm' = hours24 >= 12 ? 'pm' : 'am';
+  const hour12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  return { hour: String(hour12), minute: match[2], period };
+}
+
+/** Rebuild the stored 24-hour time from the Arabic 12-hour parts. */
+export function compose24HourTime(hour: string, minute: string, period: 'am' | 'pm'): string {
+  const hour12 = Number(hour);
+  const minuteValue = Number(minute);
+  if (!hour12 || hour12 < 1 || hour12 > 12 || Number.isNaN(minuteValue) || minuteValue < 0 || minuteValue > 59) return '';
+  const hours24 = period === 'pm' ? (hour12 % 12) + 12 : hour12 % 12;
+  return `${String(hours24).padStart(2, '0')}:${String(minuteValue).padStart(2, '0')}`;
+}
+
+/**
+ * The Arabic line under a 24-hour time box, so nobody has to guess between
+ * AM and PM: «6:45 مساءً».
+ */
+export function formatSpokenTime(timeStr: string): string {
+  const clean = sanitizeText(timeStr);
+  if (!clean) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  const readable = formatReadableTime(clean);
+  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  return `الوقت المختار: ${readable}`;
+}
+
 export function formatReadableTime(timeStr: string): string {
   const trimmed = sanitizeText(timeStr);
   if (!trimmed) return '';
@@ -520,8 +547,7 @@ export function formatReadableTime(timeStr: string): string {
   if (Number.isNaN(hours) || hours < 0 || hours > 23 || minuteValue < 0 || minuteValue > 59) return trimmed;
   const period = hours >= 12 ? 'مساءً' : 'صباحاً';
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  const padded12 = String(hour12).padStart(2, '0');
-  return `${padded12}:${minutes} ${period}`;
+  return `${hour12}:${minutes} ${period}`;
 }
 
 
@@ -594,8 +620,6 @@ export function buildStructuredWhatsAppBookingMessage(
   lines.push('*بيانات العميل*');
   lines.push('الاسم: ' + sanitizeText(data.fullName));
   lines.push('الهاتف: ' + sanitizeText(data.phone));
-  const company = data.isCompanyBooking ? sanitizeText(data.companyName) : '';
-  if (company) lines.push('الشركة: ' + company);
   lines.push('');
   lines.push('*رحلة الذهاب*');
   lines.push('من: ' + sanitizeText(data.pickupLocation));
@@ -610,8 +634,6 @@ export function buildStructuredWhatsAppBookingMessage(
     ? buildFlightLine(data.airline, data.flightNumber, data.actualArrivalTime)
     : null;
   if (outboundFlight) lines.push(outboundFlight);
-  const stops = (data.additionalStops || []).map((stop) => sanitizeText(stop)).filter(Boolean);
-  if (stops.length) lines.push('محطات إضافية: ' + stops.join(' · '));
 
   if (data.hasReturnTrip) {
     const returnAllocation =
@@ -637,13 +659,6 @@ export function buildStructuredWhatsAppBookingMessage(
   lines.push(formatFareLine('الذهاب', summary.outboundPriceEgp));
   if (data.hasReturnTrip) lines.push(formatFareLine('العودة', summary.returnPriceEgp));
   lines.push(formatFareLine('الإجمالي', summary.totalPriceEgp));
-
-  const notes = sanitizeText(data.notes);
-  if (notes) {
-    lines.push('');
-    lines.push('*ملاحظات العميل*');
-    lines.push(notes);
-  }
 
   if (data.isSpecialOccasionBooking && shouldShowOccasionContext(data.tripType)) {
     const occasion = [sanitizeText(data.occasionType), sanitizeText(data.occasionDetails)]

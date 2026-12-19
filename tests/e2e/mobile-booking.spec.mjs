@@ -122,7 +122,11 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.getByRole('heading', { name: 'احجز رحلتك الخاصة' })).toBeVisible();
 
   await page.locator('#bk-date').fill(localDateAfterDays(1));
-  await page.locator('#bk-time').fill('10:30');
+  // 12-hour Arabic control: 10:30 صباحاً, never an English AM/PM picker.
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await expect(page.locator('#bk-time-spoken')).toContainText('10:30 صباحاً');
   await page.getByRole('button', { name: 'لا', exact: true }).click();
   // Choosing no return advances the wizard directly to passenger selection.
   await expect(page.locator('#bk-passengers')).toBeVisible();
@@ -158,10 +162,12 @@ test('mobile daily-rental form can submit a booking against the emulator', async
 
   await expect(page.getByText('اختر باقة التأجير اليومي داخل الإسكندرية')).toBeVisible();
   await expect(page.locator('#daily-date')).toBeVisible();
-  await expect(page.locator('#daily-time')).toBeVisible();
+  await expect(page.locator('#daily-time-hour')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
   await page.locator('#daily-date').fill(localDateAfterDays(1));
-  await page.locator('#daily-time').fill('09:30');
+  await page.locator('#daily-time-hour').selectOption('9');
+  await page.locator('#daily-time-minute').selectOption('30');
+  await page.locator('#daily-time-period').selectOption('am');
   await page.locator('#daily-name').fill('عميل تأجير اختبار');
   await page.locator('#daily-phone').fill('+201000000000');
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
@@ -211,30 +217,6 @@ test('inline quick booking form keeps its confirmed endpoints, stays clear of th
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('one page shows every section, one submit and no consent gate', async ({ page }) => {
-  await page.goto('/book');
-  await expect(page.getByRole('dialog')).toBeVisible();
-
-  // Trip details, passengers and car, customer details and the review all
-  // live on the same page: there is no step navigation and no «متابعة».
-  await expect(page.getByRole('heading', { name: 'تفاصيل الرحلة' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'عدد الركاب والحقائب والسيارة' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'بيانات العميل ومراجعة الطلب' })).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: 'تقدم الحجز' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /متابعة/ })).toHaveCount(0);
-
-  // One submit, and the notice under it never blocks the booking.
-  await expect(page.locator('#bk-submit')).toHaveCount(1);
-  await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
-  await expect(page.getByText('نستخدم بياناتك لتنفيذ هذه الرحلة')).toBeVisible();
-
-  // One address box per endpoint.
-  await expect(page.locator('#bk-pickup-district')).toHaveCount(0);
-  await expect(page.locator('#bk-pickup-street')).toHaveCount(0);
-  await expect(page.locator('#bk-dropoff-district')).toHaveCount(0);
-  await expect(page.locator('#bk-dropoff-street')).toHaveCount(0);
-});
-
 test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {
   await page.goto('/book');
   const pickup = page.locator('#bk-pickup');
@@ -249,4 +231,76 @@ test('the single address box resolves a listed area to its city and keeps an unk
   await pickup.fill('كومباوند مش مسجل');
   await expect(page.locator('#bk-pickup-city-status')).toHaveClass(/aw-place-unresolved/);
   await expect(pickup).toHaveValue('كومباوند مش مسجل');
+});
+
+test('the trip time is chosen in Arabic and reads the same way everywhere', async ({ page }) => {
+  await page.goto('/book');
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.locator('#bk-date').fill('2026-12-20');
+  await page.locator('#bk-time-hour').selectOption('6');
+  await page.locator('#bk-time-minute').selectOption('45');
+  await page.locator('#bk-time-period').selectOption('pm');
+
+  // Plain Arabic under the control, no English AM/PM anywhere on the page.
+  await expect(page.locator('#bk-time-spoken')).toContainText('6:45 مساءً');
+  const body = await page.getByRole('dialog').innerText();
+  expect(body).not.toMatch(/\b(AM|PM|am|pm)\b/);
+
+  // The stored value is still the 24-hour time the booking and WhatsApp use.
+  expect(await page.locator('#bk-time').inputValue()).toBe('18:45');
+
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-passengers').press('Tab');
+  await page.locator('#bk-luggage').fill('1');
+  await page.locator('#bk-luggage').press('Tab');
+
+  // The review repeats the same wording.
+  await page.getByRole('button', { name: 'التالي', exact: true }).click();
+  await expect(page.locator('#bk-fullname')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('6:45 مساءً');
+});
+
+test('the company booking option is gone', async ({ page }) => {
+  await page.goto('/book');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#bk-company')).toHaveCount(0);
+  const body = await page.getByRole('dialog').innerText();
+  expect(body).not.toContain('الحجز لصالح شركة');
+  expect(body).not.toContain('اسم الشركة');
+});
+
+test('page one holds the trip and «التالي» opens page two with the review and submit', async ({ page }) => {
+  await page.goto('/book');
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  // Page one: trip, passengers, category, price and the single «التالي».
+  await expect(page.locator('#bk-pickup')).toBeVisible();
+  await expect(page.locator('#bk-passengers')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'التالي', exact: true })).toBeVisible();
+  await expect(page.locator('#bk-fullname')).toHaveCount(0);
+  await expect(page.locator('#bk-submit')).toHaveCount(0);
+  // The stops block, the notes field and the company option are gone.
+  await expect(page.getByText('محطات إضافية على المسار')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'إضافة محطة' })).toHaveCount(0);
+  await expect(page.locator('#bk-notes')).toHaveCount(0);
+  await expect(page.locator('#bk-company')).toHaveCount(0);
+
+  await page.locator('#bk-date').fill('2026-12-20');
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-passengers').press('Tab');
+  await page.locator('#bk-luggage').fill('1');
+  await page.locator('#bk-luggage').press('Tab');
+  await page.getByRole('button', { name: 'التالي', exact: true }).click();
+
+  // Page two: customer details, review, one submit, no consent checkbox.
+  await expect(page.locator('#bk-fullname')).toBeVisible();
+  await expect(page.getByText('ملخص الرحلة')).toBeVisible();
+  await expect(page.locator('#bk-submit')).toHaveCount(1);
+  await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
+  await expect(page.locator('#bk-pickup')).toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
