@@ -513,3 +513,10 @@ test('a rotated or abandoned device token never stays registered', () => {
   const logout = navbar.slice(navbar.indexOf('const handleLogout'));
   assert.match(logout.slice(0, 900), /disablePushNotifications\(\)/);
 });
+
+test('a rotated browser token is re-registered when the app opens', () => {
+  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.match(control, /Notification\.permission === 'granted'/);
+  assert.match(control, /enablePushNotifications\('granted'\)/);
+  assert.match(control, /Background token refresh skipped/);
+});

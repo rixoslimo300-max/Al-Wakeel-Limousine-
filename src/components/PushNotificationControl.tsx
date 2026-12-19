@@ -44,6 +44,17 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       }));
     }
 
+    // A browser can rotate the token while the app is closed. Re-registering on
+    // open keeps exactly one live document per device and retires the old one;
+    // failures stay silent so a background refresh never nags the customer.
+    if (user && !user.isAnonymous && typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted' &&
+        localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done') {
+      void import('../lib/firebaseMessaging')
+        .then(({ enablePushNotifications }) => enablePushNotifications('granted'))
+        .catch((error) => { console.warn('[Push] Background token refresh skipped:', error); });
+    }
+
     const syncRegistrationState = () => {
       if (user && !user.isAnonymous) {
         setEnabled(localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done');
