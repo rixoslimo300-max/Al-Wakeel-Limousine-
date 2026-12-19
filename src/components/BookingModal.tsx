@@ -1522,25 +1522,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               )}
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
-                <a
-                  href={OFFICIAL_TEL_HREF}
-                  className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1.5"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#C9A96B]" />
-                  <span>اتصال مباشر:</span>
-                  <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
-                </a>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all disabled:opacity-50 whitespace-nowrap"
-                >
-                  <Send className="w-4 h-4 shrink-0" />
-                  <span>أرسل طلب الحجز</span>
-                </button>
-              </div>
               {/* The same review the trip flow gives, so the daily rental is not a blind send. */}
               <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-4 space-y-2 text-sm">
                 <h4 className="font-subheading text-white">ملخص طلب التأجير اليومي</h4>
@@ -1566,6 +1547,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
                   </span>
                 </div>
+              </div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#C9A96B]/20">
+                <a
+                  href={OFFICIAL_TEL_HREF}
+                  className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5 text-[#C9A96B]" />
+                  <span>اتصال مباشر:</span>
+                  <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+                </a>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm sm:text-base shadow-lg inline-flex items-center justify-center gap-2 transition-all disabled:opacity-50 whitespace-nowrap"
+                >
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>أرسل طلب الحجز</span>
+                </button>
               </div>
               <ReassuranceLines />
               <p className="text-[11px] leading-relaxed text-[#DFC89B]">
