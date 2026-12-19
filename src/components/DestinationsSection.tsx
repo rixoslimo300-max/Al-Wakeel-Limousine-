@@ -3,7 +3,7 @@ import { Service, PricingRule } from '../types';
 import { MapPin, ArrowUpLeft, PhoneCall } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 
-import { calculateTripQuote } from '../lib/bookingEngine';
+import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
@@ -77,17 +77,6 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
   onOpenBooking,
 }) => {
   const isCatalogSyncBusy = isCatalogRefreshing || isCatalogLoading;
-  const resolveRoutePrice = (origin: string, destination: string) => {
-    const sedanQuote = calculateTripQuote({
-      origin,
-      destination,
-      passengersCount: 2,
-      serviceCategory: 'sedan_comfort',
-      pricingRules,
-    });
-    return sedanQuote.fixedPrice;
-  };
-
   return (
     <>
       {/* Core Destinations & Service Areas */}
@@ -122,7 +111,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5"
           >
             {CORE_DESTINATIONS.map((dest, idx) => {
-              const referencePrice = resolveRoutePrice(dest.origin, dest.destination);
+              const referencePrice = resolveRouteDisplayPrice(dest.origin, dest.destination, 'sedan_comfort', pricingRules);
               return (
                 <RevealBlock key={dest.id} delayMs={idx * 60} className="h-full">
                   <LuxuryTiltCard
