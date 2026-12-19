@@ -58,12 +58,19 @@ jobs:
       - name: Verify the published site answers
         run: |
           set -euo pipefail
+          # The response goes to a file first: piping curl straight into
+          # `grep -q` closes the pipe early, curl exits 23 (SIGPIPE) and a
+          # healthy site would look dead.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if curl --fail --silent --show-error https://al-wakeel-limousine.pages.dev/ | grep -q "الوكيل"; then
+            if curl --fail --silent --show-error --output /tmp/live.html https://al-wakeel-limousine.pages.dev/ \
+              && grep -q "الوكيل" /tmp/live.html; then
               echo "The published site answered on attempt $attempt."
               exit 0
             fi
+            echo "Attempt $attempt did not see the site yet."
             sleep 10
           done
           echo "::error::The published site did not answer after the upload."
+          echo "First 200 characters of the last response:"
+          head -c 200 /tmp/live.html 2>/dev/null || echo "(no response body was written)"
           exit 1
