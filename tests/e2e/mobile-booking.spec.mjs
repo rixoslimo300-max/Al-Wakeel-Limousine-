@@ -190,23 +190,40 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
 });
 
-test('the home page sends every booking through the one booking form', async ({ page }) => {
+test('the home page carries the booking form and the header lifts that same form over it', async ({ page }) => {
   await page.goto('/');
 
-  // The inline quick form is gone; the home page offers one clear entry point.
+  // The inline quick form is gone; the booking form itself now sits in the page.
   await expect(page.locator('#quick-booking-bar')).toHaveCount(0);
-  await expect(page.locator('#qb-origin')).toHaveCount(0);
-  await expect(page.locator('#qb-luggage')).toHaveCount(0);
+  const inline = page.locator('#home-booking');
+  await expect(inline.getByRole('region')).toBeVisible();
+  await expect(inline.locator('#bk-pickup')).toBeVisible();
+  await expect(inline.locator('#bk-passengers')).toBeVisible();
+  await expect(inline.getByRole('region')).toContainText('خطوة ١ من ٢');
 
-  const cta = page.locator('#home-booking-cta');
-  await expect(cta).toBeVisible();
-  await cta.click();
+  // Step two runs inside the page, without any dialog.
+  const tomorrow = localDateAfterDays(1);
+  await pickArabicDate(page, 'bk-date', tomorrow);
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-passengers').press('Tab');
+  await page.locator('#bk-luggage').fill('1');
+  await page.locator('#bk-luggage').press('Tab');
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await expect(inline.getByRole('region')).toContainText('خطوة ٢ من ٢');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  // The same two-page form the header opens, on its first step.
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.locator('#bk-pickup')).toBeVisible();
-  await expect(page.locator('#bk-passengers')).toBeVisible();
-  await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
+  // The header button lifts that very form over the page, on the same step.
+  await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('خطوة ٢ من ٢');
+  await expect(page.locator('#bk-fullname')).toBeVisible();
+  await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(inline.getByRole('region')).toBeVisible();
 });
 
 test('the single address box resolves a listed area to its city and keeps an unknown name', async ({ page }) => {
