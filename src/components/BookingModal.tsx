@@ -1354,7 +1354,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         className={
           dialogMode
             ? 'aw-booking-metal-shell aw-premium-booking-shell relative w-full max-w-4xl h-[94dvh] max-h-[94dvh] flex flex-col bg-[#242424] border-t sm:border border-[#C9A96B]/30 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden sm:my-3 text-right text-[#F6F5F1]'
-            : 'aw-booking-metal-shell aw-premium-booking-shell aw-booking-inline-shell relative w-full flex flex-col bg-[#242424] border border-[#C9A96B]/30 rounded-3xl shadow-2xl overflow-hidden text-right text-[#F6F5F1]'
+            : 'aw-booking-metal-shell aw-booking-inline-shell relative w-full flex flex-col bg-[#242424] border border-[#C9A96B]/30 rounded-3xl shadow-2xl overflow-hidden text-right text-[#F6F5F1]'
         }
       >
 

@@ -1930,3 +1930,15 @@ input[type="date"]::-webkit-clear-button {
 .aw-site-header {
   top: env(safe-area-inset-top);
 }
+
+/* The booking form embedded in the home page grows with its content; only the
+   floating presentation keeps a fixed height and its own scroll. */
+.aw-booking-inline-shell {
+  height: auto !important;
+  max-height: none !important;
+  border-radius: 22px !important;
+}
+.aw-booking-inline-shell .aw-premium-booking-scroll {
+  overflow: visible !important;
+  flex: 0 0 auto !important;
+}
