@@ -447,7 +447,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         },
       }))
       : [];
-    return [...directoryRows, ...placeRows].slice(0, 8);
+    // The place source can return the same place twice (two records, same name
+    // and address). Keep one row per name-and-place, in the order they came.
+    const seenRows = new Set<string>();
+    const uniqueRows = [...directoryRows, ...placeRows].filter((row) => {
+      const key = normalizeSuggestionName(row.title) + '|' + normalizeSuggestionName(row.subtitle || '');
+      if (seenRows.has(key)) return false;
+      seenRows.add(key);
+      return true;
+    });
+    return uniqueRows.slice(0, 8);
   }, [singleOpen, singleQuery, resolvedCity, streetStatus, streetFeatures, pricingRules]);
 
   if (variant === 'single') {
