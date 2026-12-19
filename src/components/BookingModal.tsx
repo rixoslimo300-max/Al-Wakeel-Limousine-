@@ -1718,6 +1718,45 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
                     </div>
 
+                    {/* Flight Fields: Shown ONLY when service is Airport Pickup */}
+                    {formData.tripType === 'استقبال من المطار' && (
+                      <div className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3">
+                        <div className="flex items-center gap-2 font-label text-[#DFC89B]">
+                          <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                          <span>بيانات الرحلة الجوية (اختياري)</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
+                              شركة الطيران
+                            </label>
+                            <input
+                              id="bk-airline"
+                              type="text"
+                              placeholder="مثال: مصر للطيران"
+                              value={formData.airline}
+                              onChange={(e) => updateField('airline', e.target.value)}
+                              className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="bk-flight" className="block text-xs text-[#9A9A96] mb-1">
+                              رقم الرحلة الجوية
+                            </label>
+                            <input
+                              id="bk-flight"
+                              type="text"
+                              dir="ltr"
+                              placeholder="MS 612"
+                              value={formData.flightNumber}
+                              onChange={(e) => updateField('flightNumber', e.target.value)}
+                              className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <div>
                       <label htmlFor="bk-dropoff" className="block font-label text-[#DFC89B] mb-1.5">
                         الوجهة *
@@ -1821,44 +1860,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Flight Fields: Shown ONLY when service is Airport Pickup */}
-                  {formData.tripType === 'استقبال من المطار' && (
-                    <div className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3">
-                      <div className="flex items-center gap-2 font-label text-[#DFC89B]">
-                        <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                        <span>بيانات الرحلة الجوية (اختياري)</span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
-                            شركة الطيران
-                          </label>
-                          <input
-                            id="bk-airline"
-                            type="text"
-                            placeholder="مثال: مصر للطيران"
-                            value={formData.airline}
-                            onChange={(e) => updateField('airline', e.target.value)}
-                            className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label htmlFor="bk-flight" className="block text-xs text-[#9A9A96] mb-1">
-                            رقم الرحلة الجوية
-                          </label>
-                          <input
-                            id="bk-flight"
-                            type="text"
-                            dir="ltr"
-                            placeholder="MS 612"
-                            value={formData.flightNumber}
-                            onChange={(e) => updateField('flightNumber', e.target.value)}
-                            className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
                   {(formData.tripType === 'رحلة خاصة أو سياحية' || formData.tripType === 'انتقال داخلي') && (
                     <section className="aw-booking-occasion-card">
