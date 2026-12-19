@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DIRECTORY_PLACES,
+  areaConfirmsCity,
+  districtSurvivesCityChange,
+  findListedArea,
   GOVERNORATES,
   PLACE_DIRECTORY_VERSION,
   findDirectoryPlaceById,
@@ -13,7 +16,7 @@ import {
 } from '../src/lib/placeDirectory';
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-19');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -109,4 +112,58 @@ test('short queries return nothing instead of the whole list', () => {
   assert.deepEqual(searchPlaceDirectory(''), []);
   assert.deepEqual(searchPlaceDirectory('س'), []);
   assert.deepEqual(searchPlaceDirectory('   '), []);
+});
+
+test('the confirmed missing Alexandria districts are listed, and Ibrahimia stays two options', () => {
+  const bahari = findListedArea('الإسكندرية', 'الإبراهيمية بحري');
+  const qibli = findListedArea('الإسكندرية', 'الإبراهيمية قبلي');
+  assert.ok(bahari, 'Ibrahimia Bahari is missing');
+  assert.ok(qibli, 'Ibrahimia Qibli is missing');
+  assert.notEqual(bahari?.id, qibli?.id);
+  assert.equal(bahari?.governorate, 'الإسكندرية');
+  assert.equal(qibli?.city, 'الإسكندرية');
+  for (const name of ['محطة الرمل', 'المنشية', 'اللبان', 'كوم الدكة', 'أبيس', 'زعربانة', 'أم زغيو']) {
+    assert.ok(findListedArea('الإسكندرية', name), `${name} is missing`);
+  }
+});
+
+test('the confirmed missing Cairo and Giza districts are listed under their city', () => {
+  for (const name of ['النزهة', 'البساتين', 'طره', 'المعصرة', 'السلام', 'منشأة ناصر', 'الوايلي', 'حدائق القبة', 'الأميرية', 'الأزبكية']) {
+    assert.ok(findListedArea('القاهرة', name), `${name} is missing from Cairo`);
+  }
+  for (const name of ['ميدان لبنان', 'ميت عقبة', 'الكيت كات', 'المنيب', 'ساقية مكي']) {
+    assert.ok(findListedArea('الجيزة', name), `${name} is missing from Giza`);
+  }
+});
+
+test('a newly listed area asks for a price review instead of carrying a fare', () => {
+  for (const [city, name] of [['الإسكندرية', 'الإبراهيمية بحري'], ['الإسكندرية', 'محطة الرمل'], ['القاهرة', 'النزهة'], ['الجيزة', 'ميت عقبة']]) {
+    const place = findListedArea(city, name);
+    assert.ok(place);
+    assert.equal(areaConfirmsCity(place!), false, `${name} must not confirm the city for pricing`);
+  }
+  // The areas that already carried a city's fare keep doing it.
+  assert.equal(areaConfirmsCity(findListedArea('الإسكندرية', 'سموحة')!), true);
+  assert.equal(areaConfirmsCity(findListedArea('الإسكندرية', 'العامرية')!), true);
+});
+
+test('popular names reach their official entry', () => {
+  assert.equal(searchPlaceDirectory('هليوبوليس')[0]?.name, 'مصر الجديدة');
+  assert.equal(searchPlaceDirectory('اليكس')[0]?.name, 'الإسكندرية');
+  assert.equal(searchPlaceDirectory('زايد')[0]?.name, 'الشيخ زايد');
+  assert.equal(searchPlaceDirectory('كينج ماريوط')[0]?.name, 'الكينج مريوط');
+});
+
+test('a typed alias never becomes a confirmed city name', () => {
+  // Typing is only allowed to confirm a listed city by its exact listed name.
+  const match = searchPlaceDirectory('اليكس', { limit: 1 }).find((place) => place.kind === 'city');
+  assert.equal(match?.name, 'الإسكندرية');
+  assert.notEqual(normalizeDirectoryText(match!.name), normalizeDirectoryText('اليكس'));
+});
+
+test('a district is dropped when the city changes to one that does not have it', () => {
+  assert.equal(districtSurvivesCityChange('الإسكندرية', 'سموحة'), true);
+  assert.equal(districtSurvivesCityChange('العامرية', 'العامرية'), false);
+  assert.equal(districtSurvivesCityChange('النهضة', 'العامرية'), false);
+  assert.equal(districtSurvivesCityChange('الإسكندرية', ''), true);
 });

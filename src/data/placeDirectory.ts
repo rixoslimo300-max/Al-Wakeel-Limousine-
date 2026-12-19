@@ -21,7 +21,7 @@
  * once anything outside this file refers to them.
  */
 
-export const PLACE_DIRECTORY_VERSION = '2026-12-19';
+export const PLACE_DIRECTORY_VERSION = '2026-12-20';
 
 export type DirectoryPlaceKind = 'city' | 'area';
 
@@ -32,6 +32,13 @@ export interface DirectoryPlace {
   nameEn?: string;
   /** Extra spellings people type. Letter variants are normalised separately. */
   aliases?: string[];
+  /**
+   * Listed so a customer can write the name, but the fare for it is not
+   * approved: picking or typing it must not confirm the city for pricing, so
+   * the route keeps asking for a price review exactly as it did before the
+   * area was listed. Only an approved fare decision clears this.
+   */
+  pricingReview?: true;
   kind: DirectoryPlaceKind;
   city: string;
   governorate: string;
@@ -70,7 +77,7 @@ export const GOVERNORATES: readonly string[] = [
 
 /** Every governorate, city and area the booking form can suggest offline. */
 export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
-  { id: "eg:الإسكندرية:الإسكندرية:الإسكندرية", name: "الإسكندرية", nameEn: "Alexandria", kind: "city", city: "الإسكندرية", governorate: "الإسكندرية" },
+  { id: "eg:الإسكندرية:الإسكندرية:الإسكندرية", name: "الإسكندرية", nameEn: "Alexandria", aliases: ["اليكس", "أليكس", "اسكندريه"], kind: "city", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:برج العرب:برج العرب", name: "برج العرب", nameEn: "Borg El Arab", kind: "city", city: "برج العرب", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:العامرية:العامرية", name: "العامرية", nameEn: "Amreya", kind: "city", city: "العامرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:النهضة:النهضة", name: "النهضة", nameEn: "El Nahda", kind: "city", city: "النهضة", governorate: "الإسكندرية" },
@@ -163,7 +170,7 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الجيزة:٦ أكتوبر:٦ أكتوبر", name: "٦ أكتوبر", nameEn: "6th of October", kind: "city", city: "٦ أكتوبر", governorate: "الجيزة" },
   { id: "eg:الجيزة:حدائق أكتوبر:حدائق أكتوبر", name: "حدائق أكتوبر", nameEn: "Hadayek October", kind: "city", city: "حدائق أكتوبر", governorate: "الجيزة" },
   { id: "eg:الجيزة:أكتوبر الجديدة:أكتوبر الجديدة", name: "أكتوبر الجديدة", nameEn: "New October", kind: "city", city: "أكتوبر الجديدة", governorate: "الجيزة" },
-  { id: "eg:الجيزة:الشيخ زايد:الشيخ زايد", name: "الشيخ زايد", nameEn: "Sheikh Zayed", kind: "city", city: "الشيخ زايد", governorate: "الجيزة" },
+  { id: "eg:الجيزة:الشيخ زايد:الشيخ زايد", name: "الشيخ زايد", nameEn: "Sheikh Zayed", aliases: ["زايد"], kind: "city", city: "الشيخ زايد", governorate: "الجيزة" },
   { id: "eg:الجيزة:حدائق الأهرام:حدائق الأهرام", name: "حدائق الأهرام", nameEn: "Hadayek El Ahram", kind: "city", city: "حدائق الأهرام", governorate: "الجيزة" },
   { id: "eg:الجيزة:البدرشين:البدرشين", name: "البدرشين", nameEn: "Badrashin", kind: "city", city: "البدرشين", governorate: "الجيزة" },
   { id: "eg:الجيزة:العياط:العياط", name: "العياط", nameEn: "Ayat", kind: "city", city: "العياط", governorate: "الجيزة" },
@@ -328,9 +335,27 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الإسكندرية:الإسكندرية:دربالة", name: "دربالة", nameEn: "Darbala", aliases: ["درباله"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:القرداحي", name: "القرداحي", nameEn: "Qardahi", aliases: ["القرداحى"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:سيدي كرير", name: "سيدي كرير", nameEn: "Sidi Kerir", aliases: ["سيدى كرير"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
-  { id: "eg:الإسكندرية:الإسكندرية:الكينج مريوط", name: "الكينج مريوط", nameEn: "King Mariout", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
+  { id: "eg:الإسكندرية:الإسكندرية:الكينج مريوط", name: "الكينج مريوط", nameEn: "King Mariout", aliases: ["كينج ماريوط", "كينج مريوط"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:العامرية", name: "العامرية", nameEn: "Amreya", aliases: ["العامريه"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:النهضة", name: "النهضة", nameEn: "El Nahda", aliases: ["النهضه"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
+  { id: "eg:الإسكندرية:الإسكندرية:الإبراهيمية بحري", name: "الإبراهيمية بحري", nameEn: "Ibrahimia Bahari", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:الإبراهيمية قبلي", name: "الإبراهيمية قبلي", nameEn: "Ibrahimia Qibli", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:محطة الرمل", name: "محطة الرمل", nameEn: "Raml Station", aliases: ["الرمل"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:المنشية", name: "المنشية", nameEn: "Manshiya", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:اللبان", name: "اللبان", nameEn: "El Labban", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:كوم الدكة", name: "كوم الدكة", nameEn: "Kom El Dekka", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:أبيس", name: "أبيس", nameEn: "Abis", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:زعربانة", name: "زعربانة", nameEn: "Zaarabana", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:القصعي", name: "القصعي", nameEn: "El Qusay", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:حجر النواتية", name: "حجر النواتية", nameEn: "Hagar El Nawateya", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:المحروسة", name: "المحروسة", nameEn: "Mahrousa", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:أم زغيو", name: "أم زغيو", nameEn: "Um Zoghio", aliases: ["أم زغبو"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:الكيلو ٢١", name: "الكيلو ٢١", nameEn: "Kilo 21", aliases: ["الكيلو 21"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:شهرزاد", name: "شهرزاد", nameEn: "Shahrazad", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:شاطئ النخيل", name: "شاطئ النخيل", nameEn: "Palm Beach", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:مرغم", name: "مرغم", nameEn: "Margham", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:زاوية عبد القادر", name: "زاوية عبد القادر", nameEn: "Zawiyat Abdel Qader", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:الذراع البحري", name: "الذراع البحري", nameEn: "El Draa El Bahari", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
   { id: "eg:الجيزة:الجيزة:الدقي", name: "الدقي", nameEn: "Dokki", aliases: ["الدقى"], kind: "area", city: "الجيزة", governorate: "الجيزة" },
   { id: "eg:الجيزة:الجيزة:المهندسين", name: "المهندسين", nameEn: "Mohandessin", kind: "area", city: "الجيزة", governorate: "الجيزة" },
   { id: "eg:الجيزة:الجيزة:العجوزة", name: "العجوزة", nameEn: "Agouza", aliases: ["العجوزه"], kind: "area", city: "الجيزة", governorate: "الجيزة" },
@@ -374,7 +399,12 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الجيزة:الشيخ زايد:هايبر وان", name: "هايبر وان", nameEn: "Hyper One", kind: "area", city: "الشيخ زايد", governorate: "الجيزة" },
   { id: "eg:الجيزة:الشيخ زايد:جامعة النيل", name: "جامعة النيل", nameEn: "Nile University", kind: "area", city: "الشيخ زايد", governorate: "الجيزة" },
   { id: "eg:الجيزة:الشيخ زايد:الشيخ زايد الجديدة", name: "الشيخ زايد الجديدة", nameEn: "New Sheikh Zayed", kind: "area", city: "الشيخ زايد", governorate: "الجيزة" },
-  { id: "eg:القاهرة:القاهرة:مصر الجديدة", name: "مصر الجديدة", nameEn: "Heliopolis", kind: "area", city: "القاهرة", governorate: "القاهرة" },
+  { id: "eg:الجيزة:الجيزة:ميدان لبنان", name: "ميدان لبنان", nameEn: "Lebanon Square", kind: "area", city: "الجيزة", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:الجيزة:الجيزة:ميت عقبة", name: "ميت عقبة", nameEn: "Mit Okba", kind: "area", city: "الجيزة", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:الجيزة:الجيزة:الكيت كات", name: "الكيت كات", nameEn: "Kit Kat", kind: "area", city: "الجيزة", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:الجيزة:الجيزة:المنيب", name: "المنيب", nameEn: "El Mounib", kind: "area", city: "الجيزة", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:الجيزة:الجيزة:ساقية مكي", name: "ساقية مكي", nameEn: "Sakiet Mekky", kind: "area", city: "الجيزة", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:مصر الجديدة", name: "مصر الجديدة", nameEn: "Heliopolis", aliases: ["هليوبوليس"], kind: "area", city: "القاهرة", governorate: "القاهرة" },
   { id: "eg:القاهرة:القاهرة:مدينة نصر", name: "مدينة نصر", nameEn: "Nasr City", aliases: ["مدينه نصر"], kind: "area", city: "القاهرة", governorate: "القاهرة" },
   { id: "eg:القاهرة:القاهرة:العباسية", name: "العباسية", nameEn: "Abbasiya", aliases: ["العباسيه"], kind: "area", city: "القاهرة", governorate: "القاهرة" },
   { id: "eg:القاهرة:القاهرة:الزيتون", name: "الزيتون", nameEn: "Zeitoun", kind: "area", city: "القاهرة", governorate: "القاهرة" },
@@ -421,6 +451,16 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:القاهرة:القاهرة الجديدة:القطامية", name: "القطامية", nameEn: "Katameya", aliases: ["القطاميه"], kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة" },
   { id: "eg:القاهرة:القاهرة الجديدة:الشويفات", name: "الشويفات", nameEn: "Choueifat", kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة" },
   { id: "eg:القاهرة:القاهرة الجديدة:الرحاب الجديدة", name: "الرحاب الجديدة", nameEn: "New Rehab", kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة" },
+  { id: "eg:القاهرة:القاهرة:النزهة", name: "النزهة", nameEn: "El Nozha", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:البساتين", name: "البساتين", nameEn: "El Basatin", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:طره", name: "طره", nameEn: "Tora", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:المعصرة", name: "المعصرة", nameEn: "Maasara", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:السلام", name: "السلام", nameEn: "El Salam", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:منشأة ناصر", name: "منشأة ناصر", nameEn: "Manshiyet Nasser", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:الوايلي", name: "الوايلي", nameEn: "El Waili", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:حدائق القبة", name: "حدائق القبة", nameEn: "Hadayek El Kobba", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:الأميرية", name: "الأميرية", nameEn: "Amiriya", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:الأزبكية", name: "الأزبكية", nameEn: "Azbakiya", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:مطروح:الساحل الشمالي:مارينا", name: "مارينا", nameEn: "Marina", aliases: ["مارينا العلمين"], kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },
   { id: "eg:مطروح:الساحل الشمالي:سيدي عبد الرحمن", name: "سيدي عبد الرحمن", nameEn: "Sidi Abdel Rahman", aliases: ["سيدى عبد الرحمن"], kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },
   { id: "eg:مطروح:الساحل الشمالي:مارينا ٥", name: "مارينا ٥", nameEn: "Marina 5", kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },

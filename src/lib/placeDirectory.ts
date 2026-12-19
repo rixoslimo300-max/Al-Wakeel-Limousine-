@@ -140,6 +140,44 @@ export function formatDirectoryPlaceLabel(place: DirectoryPlace): string {
   return `${name}، ${city}`;
 }
 
+/** The listed area of a city with exactly this name, when the directory has one. */
+export function findListedArea(city: string, district: string): DirectoryPlace | undefined {
+  const cityKey = normalizeDirectoryText(city);
+  const nameKey = normalizeDirectoryText(district);
+  if (!cityKey || !nameKey) return undefined;
+  return DIRECTORY_PLACES.find(
+    (place) =>
+      place.kind === 'area' &&
+      normalizeDirectoryText(place.city) === cityKey &&
+      normalizeDirectoryText(place.name) === nameKey
+  );
+}
+
+/**
+ * Whether picking this area may confirm its city for pricing.
+ *
+ * An area listed with `pricingReview` is there so a customer can write the
+ * name, not to carry a fare: the route keeps asking for a price review exactly
+ * as it did before the area was listed.
+ */
+export function areaConfirmsCity(place: DirectoryPlace): boolean {
+  return place.kind === 'area' && place.pricingReview !== true;
+}
+
+/**
+ * Whether a district still belongs to a city after the city changes.
+ *
+ * A district written for another city would otherwise stay on screen next to
+ * the new city, so the field is cleared instead.
+ */
+export function districtSurvivesCityChange(city: string, district: string): boolean {
+  const name = district.trim();
+  if (!name) return true;
+  return listAreasForCity(city).some(
+    (area) => normalizeDirectoryText(area.name) === normalizeDirectoryText(name)
+  );
+}
+
 /** Whether a directory entry is a whole city rather than an area inside one. */
 export function isWholeCity(place: DirectoryPlace): boolean {
   return place.kind === 'city';

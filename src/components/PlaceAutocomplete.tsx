@@ -8,6 +8,9 @@ import {
   searchPlaces,
 } from '../lib/placeSearch';
 import {
+  areaConfirmsCity,
+  districtSurvivesCityChange,
+  findListedArea,
   listAreasForCity,
   normalizeDirectoryText,
   searchPlaceDirectory,
@@ -298,7 +301,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     setDistrictText(place.name);
     setDistrictQuery('');
     setOpenField(null);
-    emit(place.city, place.name, streetText, null);
+    emit(place.city, place.name, streetText, null, areaConfirmsCity(place) ? place.city : '');
   };
 
   const pickExactPlace = (feature: PlaceSearchFeature) => {
@@ -355,7 +358,13 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             // priced endpoint (it did before these fields existed), so the
             // confirmed line must not contradict the fare on screen.
             const confirmed = exactCityName(next);
-            emit(next, districtText, streetText, null, confirmed);
+            // A district typed for the previous city would stay glued to the
+            // new one, so it is dropped as soon as the city is named in full.
+            const nextDistrict = confirmed && !districtSurvivesCityChange(confirmed, districtText)
+              ? ''
+              : districtText;
+            if (nextDistrict !== districtText) setDistrictText(nextDistrict);
+            emit(next, nextDistrict, streetText, null, confirmed);
           }}
           className={fieldClass(!cityText.trim())}
         />
@@ -398,7 +407,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             // route stays a quote exactly as it did before these fields existed.
             const listedDistrict = searchPlaceDirectory(next, { city: cityText, strictCity: Boolean(cityText), limit: 1 })
               .find((place) => place.kind === 'area');
-            emit(cityText, next, streetText, null, next.trim() && !listedDistrict ? '' : exactCityName(cityText));
+            const districtCarriesFare = Boolean(listedDistrict && areaConfirmsCity(listedDistrict));
+            emit(cityText, next, streetText, null, next.trim() && !districtCarriesFare ? '' : exactCityName(cityText));
           }}
           className={fieldClass()}
         />
@@ -476,7 +486,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       {value.trim() && !resolvedCity && (
         <p className="aw-place-unresolved text-[11px] text-[#B7B7B7]" aria-live="polite">
           {districtText.trim() && cityText.trim()
-            ? 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.'
+            ? findListedArea(cityText, districtText)
+              ? 'المنطقة مسجلة عندنا، وسعر المسار لسه محتاج مراجعة قبل التثبيت.'
+              : 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.'
             : 'اختر المدينة من الاقتراحات لتثبيت سعرها؛ النص المكتوب لوحده مش كفاية.'}
         </p>
       )}
