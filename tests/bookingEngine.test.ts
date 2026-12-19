@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
+import { MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES, MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES, allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
 import { evaluateBookingLeg, evaluateBookingTrip, resolveBookingPricingLocations } from '../src/lib/bookingDecision.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
@@ -1074,4 +1074,48 @@ test('the WhatsApp booking message keeps the approved wording and WhatsApp-legal
     assert.ok(source.includes(anchor), 'message anchor missing: ' + anchor);
   }
   assert.ok(!source.includes('YOUR JOURNEY') && !source.includes('FLIGHT DETAILS'), 'English section headers must not return');
+});
+
+test('the town of Borg El Arab is no longer the airport', () => {
+  assert.equal(normalizeLocationKey('برج العرب'), 'برج العرب');
+  assert.equal(isAirportLocation('برج العرب'), false);
+  assert.equal(isAirportToAirportRoute('برج العرب', 'مطار القاهرة الدولي'), false);
+  assert.equal(isAirportLocation('برج العرب الجديدة'), false);
+});
+
+test('every explicit airport form still resolves to the airport', () => {
+  for (const value of [
+    'مطار برج العرب الدولي',
+    'مطار برج العرب',
+    'Borg El Arab Airport',
+    'Borg El Arab International Airport',
+    'HBE',
+  ]) {
+    assert.equal(normalizeLocationKey(value), 'borg-el-arab-airport', value);
+    assert.equal(isAirportLocation(value), true, value);
+  }
+  assert.equal(isAirportToAirportRoute('مطار برج العرب الدولي', 'مطار القاهرة الدولي'), true);
+  assert.equal(isAirportToAirportRoute('مطار برج العرب الدولي', 'برج العرب'), false);
+});
+
+test('the town keeps the standard booking notice instead of the airport one', () => {
+  assert.equal(getMinimumBookingNoticeMinutes('برج العرب'), MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES);
+  assert.equal(getMinimumBookingNoticeMinutes('مطار برج العرب الدولي'), MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES);
+});
+
+test('the client and the booking server agree on the Borg El Arab town and airport', async () => {
+  const server = await import('../workers/booking-reminders/booking-pricing.js');
+  const shared = [
+    'برج العرب',
+    'مطار برج العرب الدولي',
+    'مطار برج العرب',
+    'Borg El Arab Airport',
+    'HBE',
+    'الإسكندرية',
+    'مطار القاهرة الدولي',
+  ];
+  for (const value of shared) {
+    assert.equal(normalizeLocationKey(value), server.normalizeServerLocation(value), value);
+  }
+  assert.equal(server.normalizeServerLocation('برج العرب'), 'برج العرب');
 });
