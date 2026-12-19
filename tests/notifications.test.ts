@@ -484,3 +484,15 @@ test('a browser push failure reaches the customer in Arabic, never raw', () => {
   assert.doesNotMatch(pushControl, /setMessage\(error instanceof Error \? error\.message/);
   assert.match(pushControl, /console\.warn\('\[Push\] Enabling notifications failed:'/);
 });
+
+test('the messaging worker loads the same Firebase SDK version the app ships', () => {
+  const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>;
+  };
+  const expected = String(pkg.dependencies.firebase || '').replace(/^[\^~]/, '');
+  assert.ok(expected.length > 0, 'firebase must be a direct dependency');
+  const worker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
+  const loaded = [...worker.matchAll(/firebasejs\/([0-9]+\.[0-9]+\.[0-9]+)\//g)].map((match) => match[1]);
+  assert.ok(loaded.length > 0, 'the messaging worker must load the Firebase SDK');
+  for (const version of loaded) assert.equal(version, expected);
+});
