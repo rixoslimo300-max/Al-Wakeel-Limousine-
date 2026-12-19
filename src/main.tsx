@@ -21,11 +21,13 @@ if ('serviceWorker' in navigator) {
       window.location.reload();
     });
 
+    let registration: ServiceWorkerRegistration | null = null;
     const registerServiceWorker = () => {
       navigator.serviceWorker
         .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-        .then((registration) => {
-          registration.update().catch(() => {});
+        .then((registered) => {
+          registration = registered;
+          registered.update().catch(() => {});
         })
         .catch((error: unknown) => {
           console.error('[PWA] Service worker registration failed:', error);
@@ -37,6 +39,19 @@ if ('serviceWorker' in navigator) {
     } else {
       window.addEventListener('load', registerServiceWorker, { once: true });
     }
+
+    // An installed app is resumed, not reloaded: Android brings the same page
+    // back to the foreground for days, so a deploy can sit unnoticed behind it.
+    // Ask for the current service worker every time the app comes forward, when
+    // the network returns, and every quarter of an hour while it stays open. A
+    // new worker claims the page and the controllerchange above reloads it.
+    const checkForUpdate = () => {
+      if (document.visibilityState !== 'visible') return;
+      registration?.update().catch(() => {});
+    };
+    document.addEventListener('visibilitychange', checkForUpdate);
+    window.addEventListener('online', checkForUpdate);
+    window.setInterval(checkForUpdate, 15 * 60 * 1000);
   } else {
     const hadDevController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker

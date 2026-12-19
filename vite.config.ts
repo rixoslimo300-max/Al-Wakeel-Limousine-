@@ -455,7 +455,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           importScripts: ['/firebase-messaging-sw.js'],
-          cacheId: 'al-wakeel-limousine-v20261206',
+          cacheId: 'al-wakeel-limousine-v20261219',
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
