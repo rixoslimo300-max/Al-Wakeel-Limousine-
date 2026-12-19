@@ -36,6 +36,7 @@ import {
   SERVICE_CATEGORIES,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
+import { findMalformedPricingRules } from '../lib/pricingRuleParser';
 import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
@@ -112,6 +113,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const structuredRules = extractStructuredRouteRules(pricingRules);
 
+
   // Route Pricing Configuration Form State (Add or Edit)
   const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
   const [ruleRouteName, setRuleRouteName] = useState('');
@@ -186,6 +188,28 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
   const canManageBookings = hasPermission('bookings.manage');
   const canManagePricing = hasPermission('pricing.manage');
+
+  // The catalogue drops documents it cannot read, so they never reach the list
+  // below. The admin sees them here and can remove them.
+  const [rawPricingDocuments, setRawPricingDocuments] = useState<Array<{ id: string; data: Record<string, unknown> }>>([]);
+  useEffect(() => {
+    if (!canManagePricing) {
+      setRawPricingDocuments([]);
+      return;
+    }
+    const unsubscribe = onSnapshot(
+      collection(db, 'pricingRules'),
+      (snapshot) => {
+        const documents: Array<{ id: string; data: Record<string, unknown> }> = [];
+        snapshot.forEach((document) => documents.push({ id: document.id, data: document.data() as Record<string, unknown> }));
+        setRawPricingDocuments(documents);
+      },
+      () => setRawPricingDocuments([])
+    );
+    return () => unsubscribe();
+  }, [canManagePricing]);
+
+  const malformedRules = findMalformedPricingRules(rawPricingDocuments);
   const canManageFleet = hasPermission('fleet.manage');
   const canManageDrivers = hasPermission('drivers.manage');
   const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
@@ -1286,6 +1310,57 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {/* Tab 2: Administrator Route Pricing Configuration */}
         {activeTab === 'pricing' && canManagePricing && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            {malformedRules.length > 0 && (
+              <div className="lg:col-span-3 bg-[#242424] border border-red-400/30 rounded-3xl p-5 sm:p-6 space-y-3 text-right">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-5 h-5 text-red-300" aria-hidden="true" />
+                  <h3 className="font-card-heading text-white">قواعد ناقصة البيانات</h3>
+                  <span className="text-xs text-red-200">{malformedRules.length}</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#9A9A96]">
+                  مستندات في مجموعة قواعد الأسعار لا يستطيع الموقع قراءتها، فبيتجاهلها في التسعير. راجعها واحذفها لو مالهاش لازمة.
+                </p>
+                <ul className="space-y-2">
+                  {malformedRules.map((rule) => (
+                    <li key={rule.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-400/20 bg-[#1A1A1A] px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <p className="font-label text-sm text-white" dir="ltr">{rule.id}</p>
+                        <p className="text-xs text-red-200">{rule.reason}</p>
+                      </div>
+                      {confirmDeleteRuleId === rule.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePricingRule(rule.id)}
+                            className="bg-red-500/20 text-red-300 border border-red-500/40 px-2.5 py-1.5 rounded-lg text-xs font-semibold"
+                          >
+                            تأكيد
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteRuleId(null)}
+                            className="bg-[#101010] text-[#9A9A96] px-2 py-1.5 rounded-lg text-xs"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteRuleId(rule.id)}
+                          className="p-2 rounded-xl bg-[#101010] border border-[#C9A96B]/25 text-[#C9A96B] hover:text-white"
+                          title="حذف القاعدة الناقصة"
+                          aria-label={`حذف القاعدة الناقصة ${rule.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             
             <div className="bg-[#242424] border border-[#C9A96B]/20 rounded-3xl p-6 sm:p-8 space-y-5 text-right shadow-xl">
               <div className="flex items-center justify-between gap-2">

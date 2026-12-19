@@ -57,6 +57,9 @@ jobs:
       - name: Run single-source pricing tests
         run: npm run test:pricing-single-source
 
+      - name: Check malformed pricing documents are listed for the admin
+        run: npm run test:malformed-pricing
+
       - name: Run booking submit guard tests
         run: npm run test:booking-submit-guard
 
