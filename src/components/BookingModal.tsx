@@ -1192,7 +1192,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   : 'احجز رحلتك الخاصة'}
               </h2>
               <p className="font-label text-[#DFC89B] mt-1">
-                سعرك معروف قبل ما ترسل · تفاصيل واضحة · تأكيد على واتساب
+                تجربة حجز واضحة · تفاصيل دقيقة · سعر قبل الإرسال
               </p>
               {bookingMode !== 'daily_rental' && (
                 <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-[11px] font-label text-[#DFC89B]">
