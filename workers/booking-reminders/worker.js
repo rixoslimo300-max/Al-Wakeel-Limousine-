@@ -1650,7 +1650,187 @@ async function run(env) {
     completedAt: new Date().toISOString()
   });
 }
+
+/* ---------------------------------------------------------------------------
+ * Admin push test: POST /api/admin/push-test
+ *
+ * The dashboard needs an answer from FCM inside the click instead of waiting
+ * for the next scheduled run. The route is deliberately narrow:
+ *   - it verifies a Firebase ID token's RS256 signature against Google's
+ *     public keys for this project (no new secret to hold),
+ *   - it only ever sends to the caller's own registered devices,
+ *   - it refuses anyone who is not the super admin or an active admin,
+ *   - it allows five calls a minute per account.
+ * ------------------------------------------------------------------------- */
+
+const ADMIN_PUSH_TEST_LIMIT = 5;
+const ADMIN_PUSH_TEST_WINDOW_MS = 60 * 1000;
+const adminPushTestHits = new Map();
+
+function base64UrlToBytes(value) {
+  const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function base64UrlToText(value) {
+  return new TextDecoder().decode(base64UrlToBytes(value));
+}
+
+export function validateFirebaseIdTokenClaims(payload, projectId, nowSeconds) {
+  if (!payload || typeof payload !== "object") return "invalid_token";
+  if (payload.aud !== projectId) return "wrong_audience";
+  if (payload.iss !== "https://securetoken.google.com/" + projectId) return "wrong_issuer";
+  if (typeof payload.sub !== "string" || !payload.sub) return "missing_subject";
+  if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return "expired";
+  if (Number.isFinite(payload.iat) && payload.iat > nowSeconds + 120) return "issued_in_the_future";
+  return "";
+}
+
+export function decideAdminPushTestAccess({ uid, emailVerified, superAdminUid, adminDocument }) {
+  if (!uid) return "not_admin";
+  if (uid === superAdminUid) return emailVerified ? "allowed" : "email_unverified";
+  const active = adminDocument && val(adminDocument, "active") === true;
+  const emailMatches = adminDocument &&
+    String(val(adminDocument, "email") || "").toLowerCase() === String(emailVerified || "").toLowerCase();
+  if (!active || !emailMatches) return "not_admin";
+  return "allowed";
+}
+
+async function verifyFirebaseIdToken(env, idToken) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) return { error: "invalid_token" };
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(base64UrlToText(parts[0]));
+    payload = JSON.parse(base64UrlToText(parts[1]));
+  } catch {
+    return { error: "invalid_token" };
+  }
+  if (header.alg !== "RS256" || !header.kid) return { error: "invalid_token" };
+  const claimError = validateFirebaseIdTokenClaims(payload, env.FIREBASE_PROJECT_ID, Math.floor(Date.now() / 1000));
+  if (claimError) return { error: claimError };
+  const keyResponse = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  if (!keyResponse.ok) return { error: "key_fetch_failed" };
+  const keySet = await keyResponse.json();
+  const jwk = Array.isArray(keySet.keys) ? keySet.keys.find((key) => key.kid === header.kid) : null;
+  if (!jwk) return { error: "unknown_key" };
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    base64UrlToBytes(parts[2]),
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  );
+  if (!valid) return { error: "bad_signature" };
+  return { payload };
+}
+
+function adminPushTestRateLimited(uid) {
+  const now = Date.now();
+  const hits = (adminPushTestHits.get(uid) || []).filter((at) => now - at < ADMIN_PUSH_TEST_WINDOW_MS);
+  if (hits.length >= ADMIN_PUSH_TEST_LIMIT) {
+    adminPushTestHits.set(uid, hits);
+    return true;
+  }
+  hits.push(now);
+  adminPushTestHits.set(uid, hits);
+  return false;
+}
+
+async function handleAdminPushTest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = bookingCors(origin);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
+  if (origin && !bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
+
+  const authorization = request.headers.get("Authorization") || "";
+  const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!idToken) return jsonResponse({ error: "missing_id_token" }, 401, cors);
+
+  let verification;
+  try {
+    verification = await verifyFirebaseIdToken(env, idToken);
+  } catch (error) {
+    console.error("Admin push test could not verify the ID token", String(error).slice(0, 180));
+    return jsonResponse({ error: "verification_failed" }, 401, cors);
+  }
+  if (!verification.payload) return jsonResponse({ error: verification.error || "invalid_token" }, 401, cors);
+
+  const uid = verification.payload.sub;
+  const email = String(verification.payload.email || "");
+  const emailVerified = verification.payload.email_verified === true;
+  const token = await accessToken(env);
+  let adminDocument = null;
+  try {
+    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+    const document = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/adminUsers/" + encodeURIComponent(uid));
+    adminDocument = document.data || null;
+  } catch {
+    adminDocument = null;
+  }
+  const access = decideAdminPushTestAccess({
+    uid,
+    emailVerified: emailVerified ? email : "",
+    superAdminUid: env.SUPER_ADMIN_UID,
+    adminDocument
+  });
+  if (access === "email_unverified") return jsonResponse({ error: "email_unverified" }, 403, cors);
+  if (access !== "allowed") return jsonResponse({ error: "not_admin" }, 403, cors);
+  if (adminPushTestRateLimited(uid)) return jsonResponse({ error: "rate_limited" }, 429, cors);
+
+  const devices = await loadFcmTokensForUid(env, token, uid, null);
+  if (!devices.length) return jsonResponse({ ok: false, error: "no_registered_device", devices: 0 }, 200, cors);
+
+  const results = [];
+  for (const device of devices) {
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: val(device, "token"),
+          data: {
+            type: "push_test",
+            title: "الوكيل | اختبار الإشعارات",
+            body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
+            url: "/admin"
+          },
+          webpush: { headers: { Urgency: "high" } }
+        }
+      })
+    });
+    const body = await response.json().catch(() => ({}));
+    results.push({
+      accepted: response.ok,
+      status: response.status,
+      messageId: response.ok ? String(body.name || "") : "",
+      error: response.ok ? "" : String(body?.error?.status || body?.error?.message || "").slice(0, 120)
+    });
+  }
+  const accepted = results.filter((result) => result.accepted).length;
+  return jsonResponse({
+    ok: accepted > 0,
+    devices: devices.length,
+    accepted,
+    failed: devices.length - accepted,
+    results
+  }, 200, cors);
+}
+
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
-  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
 };

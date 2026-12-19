@@ -100,6 +100,42 @@ export async function enablePushNotifications(permission: NotificationPermission
 }
 
 
+/**
+ * Sends the test notification right now and returns FCM's own answer, so the
+ * dashboard can show "قبلت FCM" inside the click instead of waiting for the
+ * next scheduled run. The Worker sends only to the caller's own devices.
+ */
+export async function sendAdminPushTestNow(): Promise<{
+  devices: number;
+  accepted: number;
+  failed: number;
+  results: Array<{ accepted: boolean; status: number; messageId: string; error: string }>;
+}> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('سجّل الدخول بحساب الإدارة أولًا.');
+  const idToken = await user.getIdToken();
+  const base = (await import('./bookingApi')).BOOKING_API_URL.replace(/\/api\/bookings\/?$/, '');
+  const response = await fetch(`${base}/api/admin/push-test`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: '{}',
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (response.status === 401) throw new Error('انتهت جلسة الدخول. سجّل الدخول من جديد ثم أعد الاختبار.');
+  if (response.status === 403) throw new Error('الحساب الحالي مش حساب إدارة مفعّل، فمش قادر يبعت اختبار إشعار.');
+  if (response.status === 429) throw new Error('محاولات كتير في وقت قصير. استنى دقيقة وحاول تاني.');
+  if (!response.ok) throw new Error(`خدمة الإشعارات ردّت بحالة ${response.status}. حاول بعد قليل.`);
+  if (payload?.error === 'no_registered_device') {
+    throw new Error('مفيش أي جهاز مسجّل على هذا الحساب. فعّل الإشعارات على هذا الجهاز الأول.');
+  }
+  return {
+    devices: Number(payload?.devices) || 0,
+    accepted: Number(payload?.accepted) || 0,
+    failed: Number(payload?.failed) || 0,
+    results: Array.isArray(payload?.results) ? payload.results : [],
+  };
+}
+
 export async function requestAdminPushTest(onStage?: (message: string) => void): Promise<'displayed' | 'accepted'> {
   const user = auth.currentUser;
   if (!user) throw new Error('سجّل الدخول بحساب الإدارة أولًا.');

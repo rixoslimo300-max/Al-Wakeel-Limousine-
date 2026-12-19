@@ -81,6 +81,20 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     setPushTestMessage('بدء اختبار هذا الجهاز...');
     setPushTestSuccess(false);
     try {
+      // Ask the Worker for FCM's answer inside the click. The queued path below
+      // stays as the fallback for an older deployment that has no endpoint yet.
+      try {
+        const { sendAdminPushTestNow } = await import('../lib/firebaseMessaging');
+        const report = await sendAdminPushTestNow();
+        setPushTestSuccess(report.accepted > 0);
+        setPushTestMessage(report.accepted > 0
+          ? `قبلت FCM الرسالة الآن: ${report.accepted} من ${report.devices} جهاز.${report.failed > 0 ? ` فشل ${report.failed}.` : ''}`
+          : `FCM رفض الرسالة على ${report.devices} جهاز${report.results[0]?.error ? ` (${report.results[0].error})` : ''}.`);
+        return;
+      } catch (directError) {
+        console.warn('[Push] Direct admin test failed; falling back to the queue:', directError);
+        setPushTestMessage(directError instanceof Error ? directError.message : 'تعذر إرسال الاختبار مباشرة؛ جارٍ تجربة الطابور.');
+      }
       const result=await requestAdminPushTest(setPushTestMessage);
       setPushTestSuccess(true);
       setPushTestMessage(result==='displayed'?'تم إرسال الإشعار التجريبي وعرضه على هذا الجهاز بنجاح.':'قبلت Firebase الإشعار، لكن المتصفح لم يؤكد عرضه خلال المهلة.');
