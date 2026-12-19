@@ -1702,7 +1702,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 />
               )}
 
-              <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+              <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-[11px] text-[#9A9A96]">{getDailyRentalPackage(dailyPackageId).titleAr}</p>
@@ -2665,7 +2665,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               )}
 
               {page === 1 && (
-                <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] text-[#9A9A96]">
@@ -2927,7 +2927,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
-                  <div className="sticky bottom-0 z-20 -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md">
+                  <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                     <ReassuranceLines />
                     <button
                       id="bk-submit"
