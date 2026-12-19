@@ -1,12 +1,17 @@
 name: Deploy site to Cloudflare Pages
 
-# The Cloudflare Pages Git integration stopped building at 16:05 on 2026-12-19
-# and its build log needs dashboard access to read. This workflow publishes the
-# same commit with the token the Worker deploy already uses, so a merge reaches
-# the site without waiting for that integration.
+# One publishing path: this workflow.
 #
-# When the integration is fixed, keep exactly one of the two: set this workflow
-# to workflow_dispatch only, or disable the integration's automatic builds.
+# The Cloudflare Pages Git integration stopped building at 16:05 on 2026-12-19,
+# so this workflow publishes the commit itself with the token the Worker deploy
+# already uses. Checked on 2026-12-19 23:36: the "Cloudflare Pages" status on a
+# commit points at the very same deployment this job creates (commit b0edc21 ->
+# deployment 2bdbdef0), so a push reaches the site exactly once. The build needs
+# no environment variables: the Firebase configuration ships in
+# firebase-applet-config.json.
+#
+# If the integration is ever switched back on, stop this job first (or set it to
+# workflow_dispatch only) so a push cannot publish twice.
 
 on:
   push:
