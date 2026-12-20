@@ -175,7 +175,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'sedan-interior',
         titleAr: 'أجواء المقصورة الداخلية',
-        captionAr: 'مقصورة مرتبة وهادئة تخضع للتجهيز والنظافة قبل كل رحلة.',
+        captionAr: 'لقطة للمقصورة الداخلية في المركبة المعروضة؛ يحدد التخصيص الفعلي وفق التوافر.',
         altAr: 'أجواء المقصورة الداخلية لفئة سيدان مريحة',
         imageUrl: sedanInterior,
         aspect: '4:3',
@@ -276,7 +276,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'premium-seating',
         titleAr: 'تجربة الجلوس والرحابة',
-        captionAr: 'مقاعد جلدية مطرزة بمساحة أرجل واسعة وسقف بانورامي مضيء.',
+        captionAr: 'صورة للمقاعد والمقصورة في المركبة المعروضة؛ وقد تختلف السيارة الفعلية وفق التوافر والاتفاق.',
         altAr: 'تجربة الجلوس والمساحة الرحبة في فئة بريميوم',
         imageUrl: premiumSeating,
         aspect: '4:3',
@@ -286,7 +286,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       {
         id: 'premium-interior',
         titleAr: 'أجواء المقصورة الداخلية',
-        captionAr: 'خامات جلدية وتفاصيل داخلية منتقاة تضيف طابعًا راقيًا إلى الرحلة.',
+        captionAr: 'تفاصيل المقصورة كما تظهر في الصورة المرجعية، وليست مواصفات مضمونة لكل سيارة ضمن الفئة.',
         altAr: 'أجواء المقصورة الداخلية لفئة بريميوم',
         imageUrl: premiumInterior,
         aspect: '4:3',
@@ -481,7 +481,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     heroSubtitleAr:
       'فئة ضيافة مستقلة للانتقالات الخاصة واستقبال الضيوف، بسعة 3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة كحد أقصى. أرسل تفاصيل المسار والموعد لمراجعة السعر والتوافر.',
     heroImageUrl: carnivalHero,
-    heroImageAltAr: 'فئة ميني فان فخمة الفاخرة من الوكيل لخدمات الليموزين',
+    heroImageAltAr: 'فئة ميني فان فخمة من الوكيل لخدمات الليموزين',
     capacitySummaryAr: '3 ركاب أو أقل مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة كحد أقصى',
     luggageSummaryAr: 'حتى 5 حقائب كحد أقصى',
     capacityRuleSummaryAr:
