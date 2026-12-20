@@ -331,3 +331,20 @@ test('page one holds the trip and «متابعة» opens page two with the revie
   await expect(page.locator('#bk-pickup')).toHaveCount(0);
   await expect(page.getByRole('progressbar')).toHaveCount(0);
 });
+
+test('a destination page opens the booking form with no category preselected', async ({ page }) => {
+  for (const slug of ['alexandria-borg-el-arab-airport', 'alexandria-cairo-city']) {
+    await page.goto(`/destinations/${slug}`);
+    await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    // Page one of the trip form, empty pickup, and the price still under review:
+    // the destination page must not hand the form a chosen service category.
+    await expect(dialog.locator('#bk-pickup')).toBeVisible();
+    await expect(dialog.locator('#bk-pickup')).toHaveValue('');
+    await expect(dialog).toContainText('السعر بعد مراجعة تفاصيل الرحلة');
+    await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+});
