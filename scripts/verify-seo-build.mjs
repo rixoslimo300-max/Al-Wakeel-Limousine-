@@ -307,26 +307,3 @@ for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookin
   assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
 }
 console.log('SEO production artifact verification passed: all 22 public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
-, 'm'), 'robots.txt sitemap URL must match the canonical origin');
-
-const bookingHtml = readDistFile('book/index.html');
-assert.match(bookingHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'Booking form must be noindex,follow');
-for (const slug of ['admin', 'profile', 'my-bookings']) {
-  const privateHtml = readDistFile(slug + '/index.html');
-  assert.match(privateHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i, slug + ' must be noindex,nofollow before JavaScript');
-}
-const headers = readDistFile('_headers');
-assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i, 'Hashed Vite assets must use immutable long-lived caching');
-for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
-  assert.match(headers, new RegExp('\\/\\*\\.' + extension + '[\s\\S]*?Cache-Control:\s*public,\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
-}
-assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
-assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
-for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
-  assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
-  const start = headers.indexOf(route);
-  const nextRule = headers.indexOf('\n/', start + route.length);
-  const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
-  assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
-}
-console.log('SEO production artifact verification passed: all 22 public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
