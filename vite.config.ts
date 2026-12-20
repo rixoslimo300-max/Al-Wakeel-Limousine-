@@ -485,7 +485,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
 
 function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): string {
   const pageUrl = `${siteOrigin}/destinations/`;
-  const ogImageUrl = `${siteOrigin}${entry.ogImagePath}`;
+  const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
   let html = baseHtml;
   html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(DESTINATIONS_HUB.title)}</title>`);
   html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(DESTINATIONS_HUB.description)}" />`);
@@ -553,7 +553,7 @@ function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): str
 function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, siteOrigin: string): string {
   const entry = DESTINATION_PAGES[slug];
   const pageUrl = `${siteOrigin}/destinations/${slug}/`;
-  const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
+  const ogImageUrl = `${siteOrigin}${entry.ogImagePath}`;
 
   let html = baseHtml;
   html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(entry.title)}</title>`);
