@@ -313,9 +313,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
           <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-3 shrink-0">
-            {/* WhatsApp and the booking office sit next to each other. Below
-                480px they live in the menu instead: the brand name keeps its
-                full width there and must never be truncated. */}
+            {/* On a phone the call button stays in the header: the audience is
+                mobile and reaching a person must be one tap. WhatsApp keeps the
+                same slot from 480px up, and the menu carries both below that. */}
+            <a
+              href={COMPANY_TEL_HREF}
+              aria-label="اتصل بمكتب الحجز"
+              title={COMPANY_WHATSAPP_NUMBER}
+              className="aw-header-contact min-[480px]:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#C9A96B]/45 bg-[#C9A96B]/10 text-[#C9A96B] hover:bg-[#C9A96B]/20 transition-colors shrink-0"
+            >
+              <PhoneCall className="w-4 h-4" aria-hidden="true" />
+            </a>
             <a
               href={COMPANY_WHATSAPP_URL}
               aria-label="تواصل معنا على واتساب"
@@ -356,7 +364,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <span className="hidden sm:inline">احجز رحلتك</span>
             </button>
 
-            {/* Notification Bell — always visible; the drawer guides guests to sign in. */}
+            {/* Notification Bell — from 480px up. Below that the slot goes to the
+                call button, and the drawer still opens the notification centre. */}
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
@@ -365,7 +374,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   ? `مركز الإشعارات (${unreadCount} غير مقروءة)`
                   : 'فتح مركز الإشعارات'
               }
-              className="relative flex h-10 w-10 min-w-[40px] min-h-[40px] items-center justify-center rounded-xl border border-[#C9A96B]/30 bg-[#252525] text-[#F6F5F1] hover:border-[#C9A96B]/65 transition-colors shrink-0"
+              className="hidden min-[480px]:flex relative h-10 w-10 min-w-[40px] min-h-[40px] items-center justify-center rounded-xl border border-[#C9A96B]/30 bg-[#252525] text-[#F6F5F1] hover:border-[#C9A96B]/65 transition-colors shrink-0"
             >
               <Bell className="w-4 h-4 text-[#C9A96B]" />
               {unreadCount > 0 && (

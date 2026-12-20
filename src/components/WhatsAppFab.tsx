@@ -20,7 +20,9 @@ export const WhatsAppFab: React.FC = () => {
       // Two places the bubble must never cover: the hero's booking button and
       // the booking form itself. Both are taller than the bubble, so any part
       // of them on screen is enough to make it step aside.
-      const blockers = [document.querySelector('.aw-home-hero-actions')];
+      // The whole hero, not just its button: the bubble must never sit over
+      // readable copy. The form is the same case further down the page.
+      const blockers = [document.querySelector('.aw-home-hero')];
       if (phone.matches) blockers.push(document.querySelector('#home-booking'));
       const overlaps = blockers.some((element) => {
         if (!element) return false;
