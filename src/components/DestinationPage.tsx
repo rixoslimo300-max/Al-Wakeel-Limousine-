@@ -25,6 +25,7 @@ export const DestinationPage: React.FC<{
   const origin = 'https://al-wakeel-limousine.pages.dev';
   const pageUrl = `${origin}/destinations/${slug}/`;
   const approved = approvedFareForRoute(entry.routeId);
+  const lastReviewedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -135,7 +136,7 @@ export const DestinationPage: React.FC<{
         <div className="rounded-2xl border border-[#C9A96B]/15 bg-[#171717] p-5">
           <h2 className="font-card-heading text-white text-base mb-3">مصادر المعلومات</h2>
           <p className="font-body text-xs leading-6 text-[#9A9A96] mb-3">
-            المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ 20 ديسمبر 2026.
+            المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ {lastReviewedOn}.
           </p>
           <ul className="space-y-2">
             {entry.sources.map((source) => (
