@@ -152,8 +152,12 @@ for (const route of publicRoutes) {
       .trim();
     const wordCount = (visibleText.match(/[\p{L}\p{N}]+/gu) || []).length;
     assert.ok(wordCount >= 275, route.path + ': destination landing copy must exceed the 274-word content threshold; found ' + wordCount);
+    assert.match(html, /مصادر المعلومات/, route.path + ': destination guide must expose its source references');
+    assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
   }
   if (route.path === '/el-alamein-airport/') {
+    assert.match(html, /مصادر المعلومات/, 'DBB landing page must expose source references');
+    assert.match(html, /href="https?:\/\//, 'DBB landing page must link to at least one source');
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
     const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
@@ -192,6 +196,17 @@ for (const route of publicRoutes) {
 }
 
 const homeCanonical = canonicalByRoute.get('/');
+const homeHtml = readDistFile('index.html');
+const homepageDestinationLinks = [
+  '/destinations/alexandria-borg-el-arab-airport/',
+  '/destinations/alexandria-cairo-airport/',
+  '/destinations/alexandria-sphinx-airport/',
+  '/el-alamein-airport/',
+  '/destinations/alexandria-north-coast-marina/',
+];
+for (const href of homepageDestinationLinks) {
+  assert.match(homeHtml, new RegExp('href="' + href.replaceAll('/', '\\/') + '"'), 'Homepage destination card must link directly to its dedicated guide: ' + href);
+}
 for (const canonical of canonicalByRoute.values()) {
   assert.equal(canonical.origin, homeCanonical.origin, 'All public routes must use one canonical site origin');
 }
