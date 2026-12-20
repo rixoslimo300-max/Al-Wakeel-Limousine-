@@ -275,30 +275,9 @@ export const PushForegroundListener: React.FC = () => {
         }
         const toastId = typeof payload.data?.eventId === 'string' ? payload.data.eventId : `${Date.now()}`;
         setForegroundToast({ id: toastId, title, body, url: targetUrl });
-        let displaySucceeded = false;
-        try {
-          const registration = await navigator.serviceWorker.ready;
-          if (!active) return;
-          await registration.showNotification(title, {
-            body,
-            icon: '/pwa-192x192.png',
-            badge: '/brand-app-icon.svg',
-            tag: typeof payload.data?.eventId === 'string' ? payload.data.eventId : 'alwakeel-notification',
-            data: { url: targetUrl },
-          });
-          displaySucceeded = true;
-        } catch (error) {
-          console.error('[Push] Foreground notification display failed:', error);
-        }
-
-        if (displaySucceeded && typeof payload.data?.receiptRequestId === 'string' && typeof payload.data?.receiptNonce === 'string') {
-          try {
-            const { acknowledgePushDisplay } = await import('../lib/firebaseMessaging');
-            await acknowledgePushDisplay(payload.data.receiptRequestId, payload.data.receiptNonce, 'foreground');
-          } catch (error) {
-            console.error('[Push] Foreground display receipt failed:', error);
-          }
-        }
+        // Displaying and acknowledging are the notification context's single job.
+        // This control only raises the in-page toast, so one push never shows two
+        // system notifications and never writes two receipts.
       });
       if (active) unsubscribe = stop;
       else stop();

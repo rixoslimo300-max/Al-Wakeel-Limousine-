@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { clearSyncedAccountCache } from '../lib/syncedAccountCache';
+import { shouldDisplaySystemNotification } from '../lib/pushDisplay';
 import type { UserNotification } from '../types';
 
 export interface NotificationContextValue {
@@ -179,6 +180,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const unsubscribe = await listenForForegroundPush(async (payload) => {
         if (!active || typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('serviceWorker' in navigator)) return;
         const data = payload.data || {};
+        // While the app is visible the inbox and its toast already show this
+        // message; a system notification would be a second copy to dismiss.
+        if (!shouldDisplaySystemNotification({ type: data.type, visibilityState: document.visibilityState })) return;
         const title = payload.notification?.title || data.title || 'الوكيل لخدمات الليموزين';
         const body = payload.notification?.body || data.body || 'لديك تحديث جديد';
         try {
