@@ -47,7 +47,7 @@ import { syncPageSeoAndSchema } from './lib/seoAndShare';
 
 
 
-import { DestinationPage } from './components/DestinationPage';
+import { DestinationPage, DestinationsHubPage } from './components/DestinationPage';
 const LazyServiceCategoryPage = React.lazy(() =>
   import('./components/ServiceCategoryPage').then((mod) => ({
     default: mod.ServiceCategoryPage,
@@ -152,6 +152,10 @@ export default function App() {
     );
   });
   const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/book';
+  const [destinationsHubOpen, setDestinationsHubOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.replace(/\/+$/, '') === '/destinations';
+  });
   const [activeDestinationSlug, setActiveDestinationSlug] = useState<DestinationPageSlug | null>(() => {
     if (typeof window === 'undefined') return null;
     return parseDestinationSlugFromLocation(window.location.pathname);
@@ -198,6 +202,7 @@ export default function App() {
       );
       setActiveCategorySlug(slug);
       setActiveDestinationSlug(parseDestinationSlugFromLocation(window.location.pathname));
+      setDestinationsHubOpen(window.location.pathname.replace(/\/+$/, '') === '/destinations');
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
       if (COMPANY_PAGE_PATHS[path]) setActiveTab(COMPANY_PAGE_PATHS[path]);
       else if (path === '/profile' || path === '/my-bookings' || path === '/admin') setActiveTab(path.slice(1));
@@ -238,10 +243,10 @@ export default function App() {
     // metadata and WebPage/Breadcrumb schema. Do not reset these to the homepage.
     if (COMPANY_PAGE_TABS.has(activeTab)) return;
     // A destination landing page owns its own metadata for the same reason.
-    if (activeDestinationSlug) return;
+    if (activeDestinationSlug || destinationsHubOpen) return;
 
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
-  }, [activeTab, activeCategorySlug, activeDestinationSlug, isStandaloneBookingPage]);
+  }, [activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen, isStandaloneBookingPage]);
 
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);
@@ -649,6 +654,12 @@ export default function App() {
         />
       )}
 
+      {!isStandaloneBookingPage && activeTab === 'home' && destinationsHubOpen && !activeDestinationSlug && (
+        <DestinationsHubPage
+          onNavigateHome={() => { setDestinationsHubOpen(false); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
+        />
+      )}
+
       {!isStandaloneBookingPage && activeTab === 'home' && activeDestinationSlug && (
         <DestinationPage
           slug={activeDestinationSlug}
@@ -675,7 +686,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && !activeDestinationSlug && (
+      {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && !activeDestinationSlug && !destinationsHubOpen && (
         <main>
           <Hero
             onOpenBooking={handleOpenBooking}

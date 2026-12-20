@@ -337,3 +337,18 @@ export function approvedFareForRoute(routeId: string | null): { sedanPrice: numb
   if (!fare) return null;
   return { sedanPrice: fare.sedanPrice ?? null, suvPrice: fare.suvPrice ?? null };
 }
+
+/** The destinations hub: one index for every landing page and category page. */
+export const DESTINATIONS_HUB = {
+  title: 'وجهات الليموزين من الإسكندرية | الوكيل',
+  description:
+    'دليل وجهات الليموزين من الإسكندرية: المطارات والساحل الشمالي والقاهرة، مع الأسعار المعتمدة لكل مسار والفئات المتاحة وروابط الحجز.',
+  ogTitle: 'وجهات الليموزين من الإسكندرية | الوكيل',
+  ogDescription:
+    'كل مسارات الليموزين من الإسكندرية في صفحة واحدة: المطارات، الساحل الشمالي، والقاهرة، بأسعار معتمدة أو عرض سعر.',
+  h1: 'وجهات الليموزين من الإسكندرية',
+  intro:
+    'اختر وجهتك لتعرف المسار والفئات المتاحة والسعر المعتمد إن وُجد. المسارات التي ليس لها سعر معتمد تُعرض كعرض سعر بعد مراجعة تفاصيل الرحلة.',
+} as const;
+
+export const DESTINATION_HUB_PATH = '/destinations';

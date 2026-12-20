@@ -19,6 +19,7 @@ import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_W
 import {
   DESTINATION_PAGES,
   DESTINATION_PAGE_SLUGS,
+  DESTINATIONS_HUB,
   QUOTE_LINE_AR,
   approvedFareForRoute,
   type DestinationPageSlug,
@@ -380,6 +381,71 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<ul>' + fareLines + '</ul>' +
     sections + faqs +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
+  );
+}
+
+function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): string {
+  const pageUrl = `${siteOrigin}/destinations/`;
+  const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
+  let html = baseHtml;
+  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(DESTINATIONS_HUB.title)}</title>`);
+  html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(DESTINATIONS_HUB.description)}" />`);
+  html = replaceTagAttr(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtmlAttr(pageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtmlAttr(DESTINATIONS_HUB.ogTitle)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtmlAttr(DESTINATIONS_HUB.ogDescription)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeHtmlAttr(pageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeHtmlAttr(DESTINATIONS_HUB.h1)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtmlAttr(DESTINATIONS_HUB.ogTitle)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(DESTINATIONS_HUB.ogDescription)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
+
+  const homeSchema = buildHomeSchemaGraph(siteOrigin);
+  const homeGraph = Array.isArray(homeSchema['@graph']) ? homeSchema['@graph'] as Array<Record<string, unknown>> : [];
+  const itemList = DESTINATION_PAGE_SLUGS.map((slug, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: DESTINATION_PAGES[slug].h1,
+    url: `${siteOrigin}/destinations/${slug}/`,
+  }));
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
+      {
+        '@type': 'WebPage',
+        '@id': `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: DESTINATIONS_HUB.title,
+        description: DESTINATIONS_HUB.description,
+        inLanguage: 'ar-EG',
+        isPartOf: { '@id': `${siteOrigin}/#website` },
+        about: { '@id': `${siteOrigin}/#organization` },
+        breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+          { '@type': 'ListItem', position: 2, name: 'الوجهات', item: pageUrl },
+        ],
+      },
+      { '@type': 'ItemList', '@id': `${pageUrl}#destinations`, itemListElement: itemList },
+    ],
+  };
+  const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
+  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
+    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i, schemaTag);
+  } else {
+    throw new Error('Destinations hub prerender could not find the shared JSON-LD script in index.html');
+  }
+  const links = DESTINATION_PAGE_SLUGS
+    .map((slug) => '<li><a href="/destinations/' + slug + '/">' + escapeHtmlText(DESTINATION_PAGES[slug].h1) + '</a></li>')
+    .join('') + '<li><a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a></li>';
+  return injectStaticSeoContent(
+    html,
+    '<h1>' + escapeHtmlText(DESTINATIONS_HUB.h1) + '</h1><p>' + escapeHtmlText(DESTINATIONS_HUB.intro) + '</p><nav aria-label="صفحات الوجهات"><ul>' + links + '</ul></nav>'
   );
 }
 
@@ -764,6 +830,17 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               injectCompanySeoHtml(baseHtml, slug, siteOrigin),
+              'utf-8'
+            );
+          }
+
+          // Destinations hub: one index document for every destination page.
+          {
+            const hubDir = path.resolve(distDir, 'destinations');
+            fs.mkdirSync(hubDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(hubDir, 'index.html'),
+              injectDestinationsHubSeoHtml(baseHtml, siteOrigin),
               'utf-8'
             );
           }

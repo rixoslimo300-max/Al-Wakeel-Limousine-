@@ -1,7 +1,10 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, ArrowLeftRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
+  DESTINATION_HUB_PATH,
+  DESTINATIONS_HUB,
   DESTINATION_PAGES,
+  DESTINATION_PAGE_SLUGS,
   QUOTE_LINE_AR,
   approvedFareForRoute,
   type DestinationPageSlug,
@@ -145,6 +148,90 @@ export const DestinationPage: React.FC<{
             </li>
           ))}
         </ul>
+      </section>
+    </main>
+  );
+};
+
+export const DestinationsHubPage: React.FC<{
+  onNavigateHome: () => void;
+}> = ({ onNavigateHome }) => {
+  const origin = 'https://al-wakeel-limousine.pages.dev';
+  const pageUrl = `${origin}${DESTINATION_HUB_PATH}/`;
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = DESTINATIONS_HUB.title;
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    const previousCanonical = canonical.href;
+    canonical.href = pageUrl;
+    let description = document.head.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    if (!description) {
+      description = document.createElement('meta');
+      description.name = 'description';
+      document.head.appendChild(description);
+    }
+    const previousDescription = description.content;
+    description.content = DESTINATIONS_HUB.description;
+    return () => {
+      document.title = previousTitle;
+      if (previousCanonical) canonical!.href = previousCanonical;
+      description!.content = previousDescription;
+    };
+  }, [pageUrl]);
+
+  return (
+    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-8 sm:pt-12 text-right">
+        <p className="font-label text-[#C9A96B] text-xs tracking-[0.18em]">AL WAKEEL LIMOUSINE</p>
+        <h1 className="font-card-heading text-2xl sm:text-3xl leading-snug mt-2">{DESTINATIONS_HUB.h1}</h1>
+        <p className="font-body text-[#B7B7B7] leading-8 mt-4">{DESTINATIONS_HUB.intro}</p>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="صفحات الوجهات">
+        <h2 className="font-card-heading text-white text-lg mb-3">الوجهات</h2>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {DESTINATION_PAGE_SLUGS.map((slug) => {
+            const entry = DESTINATION_PAGES[slug];
+            return (
+              <li key={slug}>
+                <a href={`/destinations/${slug}/`} className="block rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-4 hover:border-[#C9A96B]">
+                  <span className="font-subheading text-[#F6F5F1] text-sm">{entry.h1}</span>
+                  <span className="mt-1 block text-xs leading-6 text-[#9A9A96]">{entry.description}</span>
+                </a>
+              </li>
+            );
+          })}
+          <li>
+            <a href="/el-alamein-airport/" className="block rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-4 hover:border-[#C9A96B]">
+              <span className="font-subheading text-[#F6F5F1] text-sm">مطار العلمين الدولي (DBB)</span>
+              <span className="mt-1 block text-xs leading-6 text-[#9A9A96]">انتقالات من وإلى مطار العلمين الدولي DBB — يُسعّر بعد مراجعة تفاصيل الرحلة.</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="فئات الخدمة">
+        <h2 className="font-card-heading text-white text-lg mb-3">فئات الخدمة</h2>
+        <ul className="flex flex-wrap gap-2">
+          {[
+            { href: '/services/sedan-comfort/', label: 'سيدان مريحة' },
+            { href: '/services/premium/', label: 'بريميوم' },
+            { href: '/services/mini-van/', label: 'ميني فان' },
+            { href: '/services/mini-van-premium/', label: 'ميني فان فخمة' },
+            { href: '/services/van/', label: 'فان' },
+          ].map((link) => (
+            <li key={link.href}>
+              <a href={link.href} className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">{link.label}</a>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={onNavigateHome} className="mt-6 text-xs text-[#9A9A96] hover:text-[#DFC89B]">العودة إلى الرئيسية</button>
       </section>
     </main>
   );

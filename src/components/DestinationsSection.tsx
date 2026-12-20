@@ -106,6 +106,12 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
 
           <CatalogRefreshBar active={isCatalogSyncBusy} className="mb-5" />
 
+          <p className="mb-4 text-sm">
+            <a href="/destinations/" className="inline-flex items-center gap-1.5 text-[#C9A96B] hover:text-[#DFC89B] underline-offset-4 hover:underline">
+              استعرض كل صفحات الوجهات
+            </a>
+          </p>
+
           <div
             aria-busy={isCatalogSyncBusy}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-5"
