@@ -1,6 +1,7 @@
 import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
 import { COMPANY_SEO } from '../lib/companyInfo';
+import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -322,6 +323,34 @@ export function buildOrganizationNode(
   return node;
 }
 
+/**
+ * Daily rental is sold from the home page, not from its own route, so it has no
+ * page to describe it. This Service node carries the published packages and the
+ * exact figures from shared/pricing-fares.js: no price is written here.
+ */
+export function buildDailyRentalServiceNode(siteOriginInput?: string | null): Record<string, unknown> {
+  const origin = resolveSiteOrigin(siteOriginInput);
+  const packages = Object.values(DAILY_RENTAL_FARES);
+  return {
+    '@type': 'Service',
+    '@id': `${origin}/#daily-rental`,
+    name: 'تأجير يومي بسيارة وسائق داخل الإسكندرية',
+    serviceType: 'Private chauffeur daily rental',
+    description:
+      'سيارة واحدة بسائق داخل الإسكندرية لمدة محددة ومسافة محددة لكل باقة، بسعر الباقة المعلن قبل إرسال الطلب.',
+    provider: { '@id': `${origin}/#organization` },
+    areaServed: { '@type': 'City', name: 'الإسكندرية' },
+    offers: packages.map((pkg) => ({
+      '@type': 'Offer',
+      name: pkg.titleAr,
+      price: pkg.price,
+      priceCurrency: 'EGP',
+      url: `${origin}/`,
+      description: `حتى ${pkg.maxHours} ساعات ومسافة حتى ${pkg.maxKm} كم داخل الإسكندرية.`,
+    })),
+  };
+}
+
 export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<string, unknown> {
   const origin = resolveSiteOrigin(siteOriginInput);
   const businessId = `${origin}/#organization`;
@@ -330,7 +359,11 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      buildOrganizationNode(origin, { withOfferCatalog: true }),
+      {
+        ...buildOrganizationNode(origin, { withOfferCatalog: true }),
+        makesOffer: { '@id': `${origin}/#daily-rental` },
+      },
+      buildDailyRentalServiceNode(origin),
       {
         '@type': 'WebSite',
         '@id': websiteId,
