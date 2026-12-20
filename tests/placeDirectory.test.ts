@@ -16,7 +16,7 @@ import {
 } from '../src/lib/placeDirectory';
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.3');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.4');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -180,6 +180,10 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['الإسكندرية', 'كوبري ستانلي', 'Stanley Bridge'],
   ['الإسكندرية', 'عمود السواري', "Pompey's Pillar"],
   ['الإسكندرية', 'مكتبة الإسكندرية', 'Bibliotheca Alexandrina'],
+  ['الإسكندرية', 'المسرح الروماني', 'Roman Amphitheatre'],
+  ['الإسكندرية', 'مقابر كوم الشقافة', 'Catacombs of Kom El Shoqafa'],
+  ['الإسكندرية', 'المتحف اليوناني الروماني', 'Graeco-Roman Museum'],
+  ['الإسكندرية', 'متحف المجوهرات الملكية', 'Royal Jewelry Museum'],
   ['القاهرة الجديدة', 'ميفيدا', 'Mivida'],
   ['القاهرة الجديدة', 'هايد بارك', 'Hyde Park'],
   ['القاهرة الجديدة', 'كايرو فستيفال سيتي', 'Cairo Festival City'],

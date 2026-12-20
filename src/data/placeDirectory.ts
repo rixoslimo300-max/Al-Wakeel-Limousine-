@@ -22,7 +22,7 @@
  * day keeps the date and adds a suffix (2026-12-20.2).
  */
 
-export const PLACE_DIRECTORY_VERSION = '2026-12-20.3';
+export const PLACE_DIRECTORY_VERSION = '2026-12-20.4';
 
 export type DirectoryPlaceKind = 'city' | 'area';
 
@@ -368,6 +368,10 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الإسكندرية:الإسكندرية:كوبري ستانلي", name: "كوبري ستانلي", nameEn: "Stanley Bridge", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
   { id: "eg:الإسكندرية:الإسكندرية:عمود السواري", name: "عمود السواري", nameEn: "Pompey's Pillar", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
   { id: "eg:الإسكندرية:الإسكندرية:مكتبة الإسكندرية", name: "مكتبة الإسكندرية", nameEn: "Bibliotheca Alexandrina", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:المسرح الروماني", name: "المسرح الروماني", nameEn: "Roman Amphitheatre", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:مقابر كوم الشقافة", name: "مقابر كوم الشقافة", nameEn: "Catacombs of Kom El Shoqafa", aliases: ["Kom El Shoqafa"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:المتحف اليوناني الروماني", name: "المتحف اليوناني الروماني", nameEn: "Graeco-Roman Museum", aliases: ["Greco-Roman Museum"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
+  { id: "eg:الإسكندرية:الإسكندرية:متحف المجوهرات الملكية", name: "متحف المجوهرات الملكية", nameEn: "Royal Jewelry Museum", aliases: ["Royal Jewellery Museum"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
   { id: "eg:الجيزة:الجيزة:الدقي", name: "الدقي", nameEn: "Dokki", aliases: ["الدقى"], kind: "area", city: "الجيزة", governorate: "الجيزة" },
   { id: "eg:الجيزة:الجيزة:المهندسين", name: "المهندسين", nameEn: "Mohandessin", kind: "area", city: "الجيزة", governorate: "الجيزة" },
   { id: "eg:الجيزة:الجيزة:العجوزة", name: "العجوزة", nameEn: "Agouza", aliases: ["العجوزه"], kind: "area", city: "الجيزة", governorate: "الجيزة" },
