@@ -171,7 +171,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.getByRole('button', { name: 'التأجير اليومي بالإسكندرية' }).click();
 
   await expect(page.getByText('اختر باقة التأجير اليومي داخل الإسكندرية')).toBeVisible();
-  await expect(page.locator('#daily-date-day')).toBeVisible();
+  await expect(page.locator('#daily-date-picker')).toBeVisible();
   await expect(page.locator('#daily-time-hour')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
@@ -338,10 +338,10 @@ test('a destination page opens the booking form with no category preselected', a
     await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 15_000 });
-    // Page one of the trip form, empty pickup, and the price still under review:
-    // the destination page must not hand the form a chosen service category.
+    // The destination CTA supplies the Alexandria origin and airport destination,
+    // but must not preselect a vehicle/service category.
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
-    await expect(dialog.locator('#bk-pickup')).toHaveValue('');
+    await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
     await expect(dialog).toContainText('السعر بعد مراجعة تفاصيل الرحلة');
     await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
     await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
