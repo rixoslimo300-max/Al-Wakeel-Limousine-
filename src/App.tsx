@@ -657,6 +657,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleNavigateDestinations = () => {
+    setInlineExpanded(false);
+    setActiveCategorySlug(null);
+    setActiveDestinationSlug(null);
+    setActiveTab('home');
+    setDestinationsHubOpen(true);
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname.replace(/\/+$/, '') !== '/destinations') {
+        window.history.pushState({}, '', '/destinations/');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   // One set of props for the one form, wherever it is shown.
   const bookingFormProps = {
     pricingRules: customerPricingRules,
@@ -699,6 +713,8 @@ export default function App() {
           activeTab={activeTab}
           onNavigateSection={handleNavigateSection}
           onNavigatePage={handleNavigatePage}
+          onNavigateDestinations={handleNavigateDestinations}
+          isDestinationsOpen={destinationsHubOpen || Boolean(activeDestinationSlug)}
           onOpenBooking={handleOpenBooking}
         />
       )}
