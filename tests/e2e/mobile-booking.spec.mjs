@@ -171,7 +171,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.getByRole('button', { name: 'التأجير اليومي بالإسكندرية' }).click();
 
   await expect(page.getByText('اختر باقة التأجير اليومي داخل الإسكندرية')).toBeVisible();
-  await expect(page.locator('#daily-date-day')).toBeVisible();
+  await expect(page.locator('#daily-date-picker')).toBeVisible();
   await expect(page.locator('#daily-time-hour')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
   await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
