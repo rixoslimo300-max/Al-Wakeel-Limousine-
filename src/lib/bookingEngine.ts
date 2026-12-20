@@ -695,7 +695,7 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allowed.includes('suv_premium'),
-        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 4 ركاب و1–3 حقائب، أو 5 ركاب وحقيبة واحدة.'),
         maxPassengers: 5,
         maxLuggage: 4,
       },

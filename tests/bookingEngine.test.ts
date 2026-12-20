@@ -1104,3 +1104,14 @@ test('the client and the booking server agree on the Borg El Arab town and airpo
   }
   assert.equal(server.normalizeServerLocation('برج العرب'), 'برج العرب');
 });
+
+test('the premium capacity wording states every approved combination', () => {
+  const source = readFileSync(new URL('../src/lib/bookingEngine.ts', import.meta.url), 'utf8');
+  const premiumLine = source.split('\n').find((line) => line.includes("unavailable('suv_premium'"));
+  assert.ok(premiumLine, 'the premium capacity reason must exist');
+  assert.match(premiumLine!, /3 ركاب و4 حقائب/);
+  assert.match(premiumLine!, /4 ركاب و1–3 حقائب/);
+  assert.match(premiumLine!, /5 ركاب وحقيبة واحدة/);
+  // The wording change must not move the capacity limits themselves.
+  assert.match(source, /suv_premium: \{[\s\S]*?maxPassengers: 5,\s*\n\s*maxLuggage: 4,/);
+});
