@@ -58,7 +58,7 @@ const CORE_DESTINATIONS: DestinationItem[] = [
     id: 'dest-alamein-airport',
     titleAr: 'مطار العلمين الدولي · الضبعة · DBB',
     subtitleAr: 'المطار يقع في مدينة الضبعة بمحافظة مطروح. حدّد هل وجهتك المطار نفسه أم مدينة أو منتجعًا آخر على الساحل.',
-    href: '/el-alamein-airport/',
+    href: '/destinations/alexandria-alamein-airport/',
     origin: 'الإسكندرية',
     destination: 'مطار العلمين الدولي (DBB)',
     serviceId: 'el-alamein-airport',
