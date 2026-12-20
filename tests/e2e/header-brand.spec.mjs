@@ -12,7 +12,9 @@ for (const width of [320, 360, 390]) {
     const brand = width < 400
       ? page.locator('header').getByText('الوكيل لليموزين', { exact: true })
       : page.locator('header').getByText('الوكيل لخدمات الليموزين', { exact: true });
-    const latin = page.locator('header').getByText('Al Wakeel Limousine · Since 2014', { exact: true });
+    const latin = width < 400
+      ? page.locator('header').getByText('Al Wakeel · Since 2014', { exact: true })
+      : page.locator('header').getByText('Al Wakeel Limousine · Since 2014', { exact: true });
     await expect(brand).toBeVisible();
     await expect(latin).toBeVisible();
 
