@@ -353,9 +353,39 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
   };
 }
 
+export interface FaqEntry {
+  question: string;
+  answer: string;
+}
+
+/**
+ * The page's visible questions, published as FAQPage structured data.
+ *
+ * The caller passes the exact strings the page renders, so the markup and the
+ * page cannot drift apart. No question is written here.
+ */
+export function buildFaqPageNode(pageUrl: string, items: FaqEntry[]): Record<string, unknown> | null {
+  const cleaned = items
+    .map((item) => ({ question: String(item.question || '').trim(), answer: String(item.answer || '').trim() }))
+    .filter((item) => item.question && item.answer);
+  if (!cleaned.length) return null;
+  return {
+    '@type': 'FAQPage',
+    '@id': `${pageUrl}#faq`,
+    inLanguage: 'ar-EG',
+    isPartOf: { '@id': `${pageUrl}#webpage` },
+    mainEntity: cleaned.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
 export function buildServiceCategorySchemaGraph(
   slug: ServiceCategorySlug,
-  siteOriginInput?: string | null
+  siteOriginInput?: string | null,
+  faqs: FaqEntry[] = []
 ): Record<string, unknown> {
   const origin = resolveSiteOrigin(siteOriginInput);
   const entry = SERVICE_SEO_CATALOG[slug];
@@ -377,6 +407,7 @@ export function buildServiceCategorySchemaGraph(
     areaServed: ['الإسكندرية', 'مطار برج العرب الدولي', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
   };
 
+  const faqNode = buildFaqPageNode(pageUrl, faqs);
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -398,6 +429,7 @@ export function buildServiceCategorySchemaGraph(
         isPartOf: { '@id': websiteId },
         mainEntity: { '@id': `${pageUrl}#service` },
         breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+        ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
       },
       {
         '@type': 'BreadcrumbList',
@@ -418,6 +450,7 @@ export function buildServiceCategorySchemaGraph(
         ],
       },
       serviceNode,
+      ...(faqNode ? [faqNode] : []),
     ],
   };
 }

@@ -10,10 +10,12 @@ import {
   SERVICE_SEO_CATALOG,
   ServiceCategorySlug,
   buildHomeSchemaGraph,
+  buildFaqPageNode,
   buildServiceCategorySchemaGraph,
   parseServiceSlugFromLocation,
   resolveSiteOrigin,
 } from './src/data/seoCatalog.ts';
+import { SERVICE_FAQ_ITEMS } from './src/data/serviceFaqs.ts';
 import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
 import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_WORKER_PATH } from './src/lib/pwa';
 import {
@@ -155,8 +157,9 @@ function injectServiceCategorySeoHtml(
   const entry = SERVICE_SEO_CATALOG[slug];
   const pageUrl = `${siteOrigin}${entry.path}/`;
   const ogImageUrl = `${siteOrigin}${entry.ogImagePath}`;
+  const faqs = (SERVICE_FAQ_ITEMS[slug] || []).map((item) => ({ question: item.questionAr, answer: item.answerAr }));
   const schemaJson = JSON.stringify(
-    buildServiceCategorySchemaGraph(slug, siteOrigin),
+    buildServiceCategorySchemaGraph(slug, siteOrigin, faqs),
     null,
     2
   );
@@ -476,6 +479,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
         ...(approved.suvPrice !== null ? [{ '@type': 'Offer', name: 'بريميوم', price: approved.suvPrice, priceCurrency: 'EGP', url: pageUrl }] : []),
       ]
     : [];
+  const faqNode = buildFaqPageNode(pageUrl, entry.faqs);
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -502,6 +506,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
         about: { '@id': `${siteOrigin}/#organization` },
         mainEntity: { '@id': `${pageUrl}#service` },
         breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+        ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
       },
       {
         '@type': 'BreadcrumbList',
@@ -512,6 +517,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
           { '@type': 'ListItem', position: 3, name: entry.h1, item: pageUrl },
         ],
       },
+      ...(faqNode ? [faqNode] : []),
     ],
   };
   const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;

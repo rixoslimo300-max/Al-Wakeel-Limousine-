@@ -1,3 +1,4 @@
+import { SERVICE_FAQ_ITEMS } from '../data/serviceFaqs';
 import {
   DEFAULT_PUBLIC_SITE_URL,
   HOME_SEO,
@@ -110,7 +111,9 @@ export function syncPageSeoAndSchema(activeSlug: ServiceCategorySlug | null): vo
   upsertMetaTag('name', 'twitter:description', entry.ogDescription);
   upsertMetaTag('name', 'twitter:image', ogImage);
 
-  upsertJsonLdScript(buildServiceCategorySchemaGraph(activeSlug, origin));
+  // The visible questions on this page, published as FAQPage markup.
+  const faqs = (SERVICE_FAQ_ITEMS[activeSlug] || []).map((item) => ({ question: item.questionAr, answer: item.answerAr }));
+  upsertJsonLdScript(buildServiceCategorySchemaGraph(activeSlug, origin, faqs));
 }
 
 export interface ShareResult {
