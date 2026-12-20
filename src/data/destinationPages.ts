@@ -97,7 +97,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ],
     sources: [
       { label: "بيانات مبنى الركاب الأول والثاني وسعة المطار ومواقف السيارات", publisher: "الهيئة العامة للاستعلامات – نقلًا عن بيانات وزارة الطيران المدني", href: "https://sis.gov.eg/en/media-center/news/prime-minister-madbouly-surveys-borg-el-arab-international-airport-expansion/", checkedOn: '2026-12-20' },
-      { label: "بطاقة مطار الإسكندرية الدولي – المدرج والكاونترات والسيور", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/8", checkedOn: '2026-12-20' }
+      { label: "بطاقة مطار الإسكندرية الدولي – المدرج والكاونترات والسيور", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/8", checkedOn: '2026-12-20' },
       { label: "حصاد الشركة القابضة للمطارات والملاحة الجوية لعام 2025 – تطوير مطار الإسكندرية", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624", checkedOn: '2026-12-20' },
       { label: "تقدير المسافة البرية من محطة سيدي جابر إلى مطار برج العرب", publisher: "Rome2Rio – تقدير مسار غير رسمي", href: "https://www.rome2rio.com/s/Sidi-Gaber-Station/Borg-El-Arab-Airport-HBE", checkedOn: '2026-12-20' },
       { label: 'إعلان تغيير الاسم الرسمي للمطار', publisher: 'بوابة الأهرام نقلًا عن بيان محافظة الإسكندرية', href: 'https://gate.ahram.org.eg/News/5270181.aspx', checkedOn: '2026-12-20' },
@@ -202,7 +202,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ],
     sources: [
       { label: "القطار الآلي داخل مطار القاهرة – المسار والطاقة التشغيلية", publisher: "شركة ميناء القاهرة الجوي", href: "https://www.cairo-airport.com/en-us/Automated-People-Mover", checkedOn: '2026-12-20' },
-      { label: "قائمة شركات الطيران ومباني الركاب", publisher: "شركة ميناء القاهرة الجوي", href: "https://www.cairo-airport.com/en-us/Airlines-Companies", checkedOn: '2026-12-20' }
+      { label: "قائمة شركات الطيران ومباني الركاب", publisher: "شركة ميناء القاهرة الجوي", href: "https://www.cairo-airport.com/en-us/Airlines-Companies", checkedOn: '2026-12-20' },
 { label: "بطاقة مطار القاهرة الدولي – الطاقة والممرات والكاونترات والسيور", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/1", checkedOn: '2026-12-20' },
       { label: "دليل مطار القاهرة ومباني الركاب والخدمات الداخلية", publisher: "شركة ميناء القاهرة الجوي", href: "https://www.cairo-airport.com/", checkedOn: '2026-12-20' },
       { label: "حصاد الشركة القابضة للمطارات والملاحة الجوية لعام 2025 – مطار القاهرة", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624", checkedOn: '2026-12-20' },
@@ -310,7 +310,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       },
     ],
     sources: [
-      { label: "وزارة الطيران المدني: بيانات تطوير مطار سفنكس ومؤشرات الحركة خلال 2025", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1590", checkedOn: '2026-12-20' }
+      { label: "وزارة الطيران المدني: بيانات تطوير مطار سفنكس ومؤشرات الحركة خلال 2025", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1590", checkedOn: '2026-12-20' },
 { label: "مطار سفنكس: مؤشرات التشغيل وأعمال التطوير خلال 2025", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1590", checkedOn: '2026-12-20' },
       { label: "بطاقة مطار سفنكس الدولي وبياناته المنشورة", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/22", checkedOn: '2026-12-20' },
       { label: "حصاد الشركة القابضة للمطارات والملاحة الجوية لعام 2025 – مطار سفنكس", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624", checkedOn: '2026-12-20' },
@@ -416,7 +416,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       },
     ],
     sources: [
-      { label: "مارينا العلمين الأثرية: الموقع وتاريخ الاكتشاف والعناصر المعمارية", publisher: "وزارة السياحة والآثار المصرية", href: "https://www.mota.gov.eg/ar/الأخبار-2-1-1/وزير-السياحة-والآثار-يتفقد-منطقة-مارينا-العلمين-الأثرية-لمتابعة-مستجدات-مشروع-تطويرها/", checkedOn: '2026-12-20' }
+      { label: "مارينا العلمين الأثرية: الموقع وتاريخ الاكتشاف والعناصر المعمارية", publisher: "وزارة السياحة والآثار المصرية", href: "https://www.mota.gov.eg/ar/الأخبار-2-1-1/وزير-السياحة-والآثار-يتفقد-منطقة-مارينا-العلمين-الأثرية-لمتابعة-مستجدات-مشروع-تطويرها/", checkedOn: '2026-12-20' },
 { label: "بطاقة مطار العلمين الدولي – الموقع والمرافق والطاقة التشغيلية", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/41", checkedOn: '2026-12-20' },
       { label: "مشروع مدينة العلمين الجديدة – المساحة والمكونات والقطاعات", publisher: "رئاسة الجمهورية المصرية", href: "https://www.presidency.eg/المشاريع-القومية/مشروع-مدينة-العلمين-الجديدة-1/", checkedOn: '2026-12-20' },
       { label: "مدينة العلمين الجديدة – القطاعات والمرافق والمكونات العمرانية", publisher: "الهيئة العامة للاستعلامات المصرية", href: "https://sis.gov.eg/en/egypt/tourism/landmarks/new-alamein-city/", checkedOn: '2026-12-20' },
@@ -528,7 +528,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     sources: [
       { label: "المناطق الإدارية والأحياء والحدود والمعالم الرسمية", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/areas/", checkedOn: '2026-12-20' },
       { label: "تفاصيل المنطقة الغربية ومعالمها الرسمية", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/areas/west-area/", checkedOn: '2026-12-20' },
-      { label: "تفاصيل المنطقة الشرقية ومعالمها الرسمية", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/areas/east-area/", checkedOn: '2026-12-20' }
+      { label: "تفاصيل المنطقة الشرقية ومعالمها الرسمية", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/areas/east-area/", checkedOn: '2026-12-20' },
 { label: "توزيع السكان حسب المناطق الجغرافية – يناير 2026 (بيان أبريل 2026)", publisher: "محافظة القاهرة / الجهاز المركزي للتعبئة العامة والإحصاء", href: "https://www.cairo.gov.eg/media/ekwaqf3c/cairo-s_population-_-areas.pdf", checkedOn: '2026-12-20' },
       { label: "القاهرة في سطور – السكان والمساحة والتقسيم الإداري والقاهرة الكبرى", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/about-governorate/cairo-in-lines/", checkedOn: '2026-12-20' },
       { label: "أحياء محافظة القاهرة ومناطقها الأربع", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/neighborhoods/", checkedOn: '2026-12-20' },
