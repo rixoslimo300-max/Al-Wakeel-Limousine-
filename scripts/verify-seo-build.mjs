@@ -20,6 +20,14 @@ const destinationOgImages = {
   'alexandria-cairo-city': 'og/destination-alexandria-cairo-city.jpg',
 };
 
+const destinationFactMarkers = {
+  'alexandria-borg-el-arab-airport': ['ALY', 'HEAX'],
+  'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3'],
+  'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير'],
+  'alexandria-north-coast-marina': ['94 و106', 'البوابة أو المرحلة'],
+  'alexandria-cairo-city': ['القاهرة الكبرى', 'محافظة الجيزة'],
+};
+
 const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
@@ -154,6 +162,10 @@ for (const route of publicRoutes) {
     assert.ok(wordCount >= 275, route.path + ': destination landing copy must exceed the 274-word content threshold; found ' + wordCount);
     assert.match(html, /مصادر المعلومات/, route.path + ': destination guide must expose its source references');
     assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
+    const destinationSlug = route.path.split('/')[2];
+    for (const fact of destinationFactMarkers[destinationSlug] || []) {
+      assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
+    }
   }
   if (route.path === '/el-alamein-airport/') {
     assert.match(html, /مصادر المعلومات/, 'DBB landing page must expose source references');
