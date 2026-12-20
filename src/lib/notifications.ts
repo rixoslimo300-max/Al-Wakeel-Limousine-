@@ -184,6 +184,18 @@ export function buildAssignmentNotificationPayload(params: {
   };
 }
 
+/**
+ * The lock screen is a public surface: a phone lying on a table shows its
+ * notifications to anyone nearby. The in-app inbox keeps the full sentence; the
+ * device push carries only the booking reference and what changed, never a
+ * name, a phone number, a pickup point or a destination.
+ */
+export function buildPushSafeBody(params: { bookingId: string; summary: string }): string {
+  const shortRef = String(params.bookingId || '').slice(0, 8);
+  const summary = String(params.summary || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+  return `حجزك رقم #${shortRef}: ${summary}. التفاصيل في «حجوزاتي».`.slice(0, 180);
+}
+
 export function deduplicateAndSortNotifications(items: UserNotification[]): UserNotification[] {
   const byKey = new Map<string, UserNotification>();
   for (const item of items) {

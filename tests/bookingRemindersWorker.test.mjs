@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { bookingOriginAllowed, strictOriginAllowed, loadPricingRules, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, loadPricingRules, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -649,4 +649,18 @@ test('every notification link opens a route without a redirect', () => {
   assert.doesNotMatch(worker, /url:\s*"\/admin"/);
   assert.doesNotMatch(worker, /url:\s*"\/my-bookings"/);
   assert.doesNotMatch(worker, /url:get\("targetRoute"\)==="my-bookings"\?"\/my-bookings"/);
+});
+
+test('a booking push carries a reference, never the route or the customer', () => {
+  const pushBody = bookingReceiptPushBody('bk_1234567890abcdef');
+  assert.match(pushBody, /#bk_12345/);
+  assert.ok(pushBody.length <= 180);
+  // The sentence the inbox keeps must not be reused for the device push.
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const pushBody=bookingReceiptPushBody\(bookingId\)/);
+  assert.match(worker, /body:strField\(pushBody\)/);
+  const queueStart = worker.indexOf('await createDocumentIfMissing(env,token,queuePath,{');
+  assert.ok(queueStart > 0, 'the queue write must exist');
+  const queueWrite = worker.slice(queueStart, queueStart + 400);
+  assert.doesNotMatch(queueWrite, /body:strField\(body\)/, 'the queue item must not carry the full inbox sentence');
 });

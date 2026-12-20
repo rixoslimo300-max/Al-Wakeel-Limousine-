@@ -41,6 +41,7 @@ import {
   buildAssignmentNotificationPayload,
   buildBookingStatusNotificationPayload,
   buildDeterministicOperationalNotificationId,
+  buildPushSafeBody,
 } from '../lib/notifications';
 
 interface AdminDashboardProps {
@@ -455,7 +456,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             targetUid: customerId,
             bookingId,
             title: notificationPayload.title,
-            body: notificationPayload.body,
+            body: buildPushSafeBody({ bookingId, summary: notificationPayload.title }),
             type: notificationPayload.type || 'booking_status',
             targetRoute: notificationPayload.targetRoute || 'my-bookings',
             createdAt: now,
@@ -801,7 +802,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               targetUid: currentBooking.customerId,
               bookingId,
               title: notificationPayload.title,
-              body: notificationPayload.body,
+              body: buildPushSafeBody({ bookingId, summary: notificationPayload.title }),
               type: notificationPayload.type || 'booking_status',
               targetRoute: notificationPayload.targetRoute || 'my-bookings',
               createdAt: now,

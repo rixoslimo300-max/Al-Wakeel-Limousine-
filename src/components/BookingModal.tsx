@@ -106,6 +106,7 @@ import {
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
+import { buildPushSafeBody } from '../lib/notifications';
 import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
@@ -1142,7 +1143,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     try {
       const pushRef = doc(db, 'pushQueue', notificationId);
       await setDoc(pushRef, {
-        targetUid: customerId, bookingId, title: 'تم استلام طلب الحجز', body: notificationBody,
+        targetUid: customerId, bookingId, title: 'تم استلام طلب الحجز',
+        // The full receipt (name, route, price) stays in the inbox; the lock
+        // screen gets a reference only.
+        body: buildPushSafeBody({ bookingId, summary: 'تم استلام طلب الحجز' }),
         type: 'booking_received', targetRoute: 'my-bookings', createdAt, status: 'pending', attempts: 0,
       });
     } catch (error) { console.warn('Booking saved, but push queue failed:', error); }

@@ -393,6 +393,13 @@ async function markBookingReceiptPushAccepted(env,token,bookingId,acceptedAt) {
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{customerReceiptPushAcceptedAt:strField(acceptedAt)}})});
 }
 
+// A lock screen is a public surface. Push text carries the booking reference
+// and what happened; names, phones, pickup points and destinations stay inside
+// the app.
+export function bookingReceiptPushBody(bookingId) {
+  return ("حجزك رقم #" + String(bookingId).slice(0, 8) + ": تم استلام طلب الحجز. التفاصيل في «حجوزاتي».").slice(0, 180);
+}
+
 async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   const bookingId=String(bookingDoc.name?.split("/").pop()||"");
   const customerId=String(val(bookingDoc,"customerId")||"");
@@ -409,6 +416,9 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   const dropoff=String(val(bookingDoc,"dropoffLocation")||"");
   const body=("تم استلام طلب رحلتك من "+pickup+" إلى "+dropoff+
     ". رقم الطلب: "+bookingId.slice(0,8)+". يمكنك متابعة حالته من حسابك.").slice(0,2000);
+  // The inbox keeps the full sentence. The device push does not: a lock screen
+  // is public, so it carries the booking reference only.
+  const pushBody=bookingReceiptPushBody(bookingId);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(customerId)+"/inbox?documentId="+encodeURIComponent(notificationId);
@@ -424,7 +434,7 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   });
   await createDocumentIfMissing(env,token,queuePath,{
     targetUid:strField(customerId),bookingId:strField(bookingId),
-    title:strField(title),body:strField(body),type:strField("booking_received"),
+    title:strField(title),body:strField(pushBody),type:strField("booking_received"),
     targetRoute:strField("my-bookings"),createdAt:strField(new Date(createdAt).toISOString()),
     status:strField("pending"),attempts:{integerValue:"0"}
   });

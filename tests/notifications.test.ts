@@ -14,6 +14,7 @@ import {
   validateNotificationDraft,
 } from '../src/lib/notifications';
 import { describePushFailure, shouldOpenPushOnboarding } from '../src/lib/pushOnboarding';
+import { buildPushSafeBody } from '../src/lib/notifications';
 import type { UserNotification } from '../src/types';
 
 
@@ -519,4 +520,18 @@ test('a rotated browser token is re-registered when the app opens', () => {
   assert.match(control, /Notification\.permission === 'granted'/);
   assert.match(control, /enablePushNotifications\('granted'\)/);
   assert.match(control, /Background token refresh skipped/);
+});
+
+test('a device push never carries a name, a phone, a pickup point or a destination', () => {
+  const body = buildPushSafeBody({ bookingId: 'booking_1234567890', summary: 'تحديث حالة الحجز' });
+  assert.match(body, /#booking_/);
+  assert.ok(body.length <= 180);
+  assert.doesNotMatch(body, /الإسكندرية|مطار|01[0-9]{9}/);
+
+  const modal = readFileSync(join(process.cwd(), 'src/components/BookingModal.tsx'), 'utf8');
+  assert.match(modal, /body: buildPushSafeBody\(\{ bookingId, summary: 'تم استلام طلب الحجز' \}\)/);
+  const admin = readFileSync(join(process.cwd(), 'src/components/AdminDashboard.tsx'), 'utf8');
+  const safeWrites = admin.match(/body: buildPushSafeBody\(\{ bookingId, summary: notificationPayload\.title \}\)/g) || [];
+  assert.equal(safeWrites.length, 2, 'both admin push writes must use the safe body');
+  assert.doesNotMatch(admin, /body: notificationPayload\.body,/);
 });
