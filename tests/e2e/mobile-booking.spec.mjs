@@ -261,7 +261,7 @@ test('the trip time is chosen in Arabic and reads the same way everywhere', asyn
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  await pickArabicDate(page, 'bk-date', '2026-12-20');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('6');
   await page.locator('#bk-time-minute').selectOption('45');
   await page.locator('#bk-time-period').selectOption('pm');
