@@ -12,6 +12,14 @@ const destinationSlugs = [
   'alexandria-cairo-city',
 ];
 
+const destinationOgImages = {
+  'alexandria-borg-el-arab-airport': 'og/destination-alexandria-borg-el-arab-airport.jpg',
+  'alexandria-cairo-airport': 'og/destination-alexandria-cairo-airport.jpg',
+  'alexandria-sphinx-airport': 'og/destination-alexandria-sphinx-airport.jpg',
+  'alexandria-north-coast-marina': 'og/destination-alexandria-north-coast-marina.jpg',
+  'alexandria-cairo-city': 'og/destination-alexandria-cairo-city.jpg',
+};
+
 const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
@@ -158,6 +166,16 @@ for (const route of publicRoutes) {
   assert.equal(imageUrl.origin, canonical.origin, route.path + ': OG image must use the canonical site origin');
   const imagePath = imageUrl.pathname.replace(/^\/+/, '');
   assert.ok(existsSync(join(dist, imagePath)), route.path + ': OG image is missing from production output: ' + imagePath);
+  if (route.kind === 'destination' && route.path !== '/destinations/') {
+    const slug = route.path.split('/')[2];
+    assert.equal(imagePath, destinationOgImages[slug], route.path + ': must use its own destination-specific OG image');
+    const imageAlt = findTags(html, 'meta', 'property', 'og:image:alt');
+    assert.equal(imageAlt.length, 1, route.path + ': exactly one descriptive OG image alt is required');
+    assert.ok(getAttribute(imageAlt[0], 'content').trim(), route.path + ': OG image alt must not be empty');
+    const twitterImages = findTags(html, 'meta', 'name', 'twitter:image');
+    assert.equal(twitterImages.length, 1, route.path + ': exactly one Twitter image is required');
+    assert.equal(getAttribute(twitterImages[0], 'content'), getAttribute(ogImages[0], 'content'), route.path + ': Twitter and Open Graph must use the same destination image');
+  }
 }
 
 const homeCanonical = canonicalByRoute.get('/');
