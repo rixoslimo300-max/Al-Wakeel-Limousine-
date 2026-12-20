@@ -22,7 +22,7 @@
  * day keeps the date and adds a suffix (2026-12-20.2).
  */
 
-export const PLACE_DIRECTORY_VERSION = '2026-12-20.2';
+export const PLACE_DIRECTORY_VERSION = '2026-12-20.3';
 
 export type DirectoryPlaceKind = 'city' | 'area';
 
@@ -279,6 +279,7 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الإسكندرية:الإسكندرية:كفر عبده", name: "كفر عبده", nameEn: "Kafr Abdo", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:رشدي", name: "رشدي", nameEn: "Roushdy", aliases: ["رشدى"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:ستانلي", name: "ستانلي", nameEn: "Stanley", aliases: ["ستانلى"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
+  { id: "eg:الإسكندرية:الإسكندرية:قمراية رشدي", name: "قمراية رشدي", nameEn: "Qamaraya Roshdy", aliases: ["كامريت رشدي", "Qamaraya Roshdy", "Kamarayet Roushdy"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية", pricingReview: true },
   { id: "eg:الإسكندرية:الإسكندرية:بولكلي", name: "بولكلي", nameEn: "Bulkley", aliases: ["بولكلى"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:فلمنج", name: "فلمنج", nameEn: "Fleming", aliases: ["فليمنج"], kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },
   { id: "eg:الإسكندرية:الإسكندرية:جليم", name: "جليم", nameEn: "Gleem", kind: "area", city: "الإسكندرية", governorate: "الإسكندرية" },

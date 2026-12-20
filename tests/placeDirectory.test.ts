@@ -16,7 +16,7 @@ import {
 } from '../src/lib/placeDirectory';
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.2');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.3');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -254,4 +254,17 @@ test('the new compounds and landmarks ask for a price review instead of carrying
     assert.equal(areaConfirmsCity(place!), false, `${name} must not confirm the city for pricing`);
     assert.equal(place!.pricingReview, true, `${name} must carry the price review label`);
   }
+});
+
+test('قمراية رشدي is listed in Alexandria and found by the common misspelling and the English name', () => {
+  const place = findListedArea('الإسكندرية', 'قمراية رشدي');
+  assert.ok(place, 'قمراية رشدي is missing from Alexandria');
+  assert.equal(place!.pricingReview, true);
+  assert.equal(areaConfirmsCity(place!), false, 'قمراية رشدي must not confirm the city for pricing');
+  for (const typed of ['قمراية رشدي', 'قمرايه رشدي', 'كامريت رشدي', 'Qamaraya Roshdy', 'Kamarayet Roushdy']) {
+    assert.equal(searchPlaceDirectory(typed)[0]?.name, 'قمراية رشدي', `typing ${typed}`);
+  }
+  assert.deepEqual(searchPlaceDirectory('قمراية رشدي', { city: 'القاهرة الجديدة', strictCity: true }), []);
+  const nearStanley = searchPlaceDirectory('قمراية', { city: 'الإسكندرية', limit: 5 });
+  assert.equal(nearStanley[0]?.name, 'قمراية رشدي');
 });
