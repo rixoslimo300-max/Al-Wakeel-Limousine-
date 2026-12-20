@@ -140,6 +140,19 @@ for (const route of publicRoutes) {
       assert.ok(html.includes(question.name), route.path + ': the FAQ question text must also be visible on the page');
     }
   }
+  if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
+    const staticStart = html.indexOf('<noscript><div class="aw-static-seo-content');
+    assert.notEqual(staticStart, -1, route.path + ': crawlable static content must exist');
+    const staticEnd = html.indexOf('</noscript>', staticStart);
+    assert.notEqual(staticEnd, -1, route.path + ': crawlable static content must close');
+    const visibleText = html.slice(staticStart, staticEnd)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&(?:nbsp|amp|quot|#39|lt|gt);/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const wordCount = (visibleText.match(/[\p{L}\p{N}]+/gu) || []).length;
+    assert.ok(wordCount >= 275, route.path + ': destination landing copy must exceed the 274-word content threshold; found ' + wordCount);
+  }
   if (route.path === '/el-alamein-airport/') {
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');

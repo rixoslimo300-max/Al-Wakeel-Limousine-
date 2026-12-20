@@ -273,7 +273,7 @@ function injectPrivateRouteRobotsHtml(baseHtml: string): string {
 type CompanySeoEntry = { title: string; description: string };
 const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
-  'el-alamein-airport': { title: 'ليموزين مطار العلمين الدولي DBB من وإلى الإسكندرية | الوكيل', description: 'انتقالات خاصة من وإلى مطار العلمين الدولي DBB بمنطقة الضبعة. أرسل مسار الرحلة والموعد والركاب والحقائب لعرض سعر قبل التأكيد.' },
+  'el-alamein-airport': { title: 'ليموزين مطار العلمين الدولي (الضبعة) DBB من وإلى الإسكندرية | الوكيل', description: 'انتقالات خاصة من وإلى مطار العلمين الدولي المعروف بمطار الضبعة (DBB). حدد المسار والموعد والركاب والحقائب لمراجعة عرض السعر قبل التأكيد.' },
   vision: { title: 'رؤيتنا ورسالتنا | الوكيل لخدمات الليموزين', description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
   'privacy-policy': { title: 'سياسة الخصوصية | الوكيل لخدمات الليموزين', description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
   'company-policy': { title: 'سياسة الشركة وشروط الخدمة | الوكيل', description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
@@ -432,12 +432,12 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
         '@type': 'Service',
         '@id': `${pageUrl}#service`,
         name: 'ليموزين مطار العلمين الدولي DBB',
-        alternateName: 'El Alamein International Airport Private Transfer',
+        alternateName: ['مطار الضبعة', 'El Alamein International Airport Private Transfer'],
         serviceType: 'Airport transfer and private chauffeur service',
         description: entry.description,
         url: pageUrl,
         provider: { '@id': `${siteOrigin}/#organization` },
-        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
+        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', alternateName: 'مطار الضبعة', iataCode: 'DBB', icaoCode: 'HEAL' },
       }] : []),
       { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
