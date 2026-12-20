@@ -4,6 +4,14 @@ import { join } from 'node:path';
 
 const dist = join(process.cwd(), 'dist');
 const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
+const destinationSlugs = [
+  'alexandria-borg-el-arab-airport',
+  'alexandria-cairo-airport',
+  'alexandria-sphinx-airport',
+  'alexandria-north-coast-marina',
+  'alexandria-cairo-city',
+];
+
 const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
@@ -14,6 +22,7 @@ const publicRoutes = [
   { path: '/', file: 'index.html', kind: 'home' },
   ...serviceSlugs.map((slug) => ({ path: '/services/' + slug + '/', file: 'services/' + slug + '/index.html', kind: 'service' })),
   ...companySlugs.map((slug) => ({ path: '/' + slug + '/', file: slug + '/index.html', kind: 'company' })),
+  ...destinationSlugs.map((slug) => ({ path: '/destinations/' + slug + '/', file: 'destinations/' + slug + '/index.html', kind: 'destination' })),
 ];
 
 function readDistFile(relativePath) {

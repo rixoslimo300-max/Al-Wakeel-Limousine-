@@ -1,0 +1,151 @@
+import React, { useEffect } from 'react';
+import { ArrowLeft, ArrowLeftRight, CheckCircle2, ShieldCheck } from 'lucide-react';
+import {
+  DESTINATION_PAGES,
+  QUOTE_LINE_AR,
+  approvedFareForRoute,
+  type DestinationPageSlug,
+} from '../data/destinationPages';
+import type { ServiceCategoryKey } from '../types';
+
+const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; routeId: string }> = [
+  { key: 'sedan_comfort', labelAr: 'سيدان مريحة', routeId: 'sedanPrice' },
+  { key: 'suv_premium', labelAr: 'بريميوم', routeId: 'suvPrice' },
+];
+
+export const DestinationPage: React.FC<{
+  slug: DestinationPageSlug;
+  onNavigateHome: () => void;
+  onBookCategory: (category: ServiceCategoryKey) => void;
+}> = ({ slug, onNavigateHome, onBookCategory }) => {
+  const entry = DESTINATION_PAGES[slug];
+  const origin = 'https://al-wakeel-limousine.pages.dev';
+  const pageUrl = `${origin}/destinations/${slug}/`;
+  const approved = approvedFareForRoute(entry.routeId);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = entry.title;
+    const setMeta = (selector: string, attribute: string, value: string) => {
+      let tag = document.head.querySelector(selector) as HTMLMetaElement | null;
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attribute === 'property' ? 'property' : 'name', selector.split('"')[1]);
+        document.head.appendChild(tag);
+      }
+      tag.setAttribute('content', value);
+    };
+    let canonical = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    const previousCanonical = canonical.href;
+    canonical.href = pageUrl;
+    setMeta('meta[name="description"]', 'name', entry.description);
+    setMeta('meta[property="og:title"]', 'property', entry.ogTitle);
+    setMeta('meta[property="og:description"]', 'property', entry.ogDescription);
+    setMeta('meta[property="og:url"]', 'property', pageUrl);
+    return () => {
+      document.title = previousTitle;
+      if (previousCanonical) canonical!.href = previousCanonical;
+    };
+  }, [entry, pageUrl]);
+
+  return (
+    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+      <div className="bg-[#171717]/85 border-b border-[#C9A96B]/15">
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 py-3 flex items-center gap-2 text-xs text-[#9A9A96]">
+          <button type="button" onClick={onNavigateHome} className="hover:text-[#DFC89B]">الرئيسية</button>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#DFC89B]">الوجهات</span>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#F6F5F1]">{entry.h1}</span>
+        </div>
+      </div>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-8 sm:pt-12 text-right">
+        <p className="font-label text-[#C9A96B] text-xs tracking-[0.18em]">AL WAKEEL LIMOUSINE</p>
+        <h1 className="font-card-heading text-2xl sm:text-3xl leading-snug mt-2">{entry.h1}</h1>
+        <p className="font-body text-[#B7B7B7] leading-8 mt-4">{entry.intro}</p>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
+        <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-5 sm:p-6">
+          <div className="flex items-center gap-2 text-[#C9A96B] font-label">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>الفئات على هذا المسار</span>
+          </div>
+          <ul className="mt-4 divide-y divide-[#C9A96B]/15">
+            {PRICED_CATEGORIES.map((category) => {
+              const price = approved ? approved[category.routeId as 'sedanPrice' | 'suvPrice'] : null;
+              return (
+                <li key={category.key} className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-sm text-[#F6F5F1]">{category.labelAr}</span>
+                  <span className="font-bold text-[#C9A96B] tabular-nums text-sm">
+                    {price !== null && price !== undefined ? `${price.toLocaleString('en-US')} ج.م` : QUOTE_LINE_AR}
+                  </span>
+                </li>
+              );
+            })}
+            <li className="flex items-center justify-between gap-3 py-3">
+              <span className="text-sm text-[#F6F5F1]">ميني فان · ميني فان فخمة · فان</span>
+              <span className="font-bold text-[#C9A96B] text-sm">{QUOTE_LINE_AR}</span>
+            </li>
+          </ul>
+          <p className="mt-4 text-xs leading-6 text-[#9A9A96]">
+            الأسعار المعروضة هي الأسعار المعتمدة لهذا المسار فقط. أي فئة أو مسار آخر يُعرض كعرض سعر بعد مراجعة تفاصيل الرحلة.
+          </p>
+        </div>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 space-y-4" aria-label="تفاصيل الخدمة">
+        {entry.sections.map((section) => (
+          <article key={section.heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
+            <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="أسئلة شائعة">
+        <h2 className="font-card-heading text-white text-lg mb-3">أسئلة شائعة</h2>
+        <div className="space-y-3">
+          {entry.faqs.map((faq) => (
+            <article key={faq.question} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+              <h3 className="font-subheading text-[#DFC89B] text-sm">{faq.question}</h3>
+              <p className="font-body text-[#B7B7B7] leading-8 mt-2 text-sm">{faq.answer}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
+        <button
+          type="button"
+          onClick={() => onBookCategory('sedan_comfort')}
+          className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+        >
+          <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+          <span>احجز هذه الرحلة</span>
+        </button>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="صفحات ذات صلة">
+        <h2 className="font-card-heading text-white text-base mb-3">صفحات ذات صلة</h2>
+        <ul className="flex flex-wrap gap-2">
+          {entry.related.map((link) => (
+            <li key={link.href}>
+              <a href={link.href} className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                {link.label}
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+};

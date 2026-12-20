@@ -35,6 +35,10 @@ import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/booking
 import { parsePricingRule, parsePricingRules } from './lib/pricingRuleParser';
 import { getPricingAuthorityMessage, resolveCustomerPricingRules, type PricingAuthority } from './lib/catalogAuthority';
 import {
+  parseDestinationSlugFromLocation,
+  type DestinationPageSlug,
+} from './data/destinationPages';
+import {
   ServiceCategorySlug,
   parseServiceSlugFromLocation,
   getServiceCategoryPath,
@@ -43,6 +47,7 @@ import { syncPageSeoAndSchema } from './lib/seoAndShare';
 
 
 
+import { DestinationPage } from './components/DestinationPage';
 const LazyServiceCategoryPage = React.lazy(() =>
   import('./components/ServiceCategoryPage').then((mod) => ({
     default: mod.ServiceCategoryPage,
@@ -147,6 +152,10 @@ export default function App() {
     );
   });
   const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/book';
+  const [activeDestinationSlug, setActiveDestinationSlug] = useState<DestinationPageSlug | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseDestinationSlugFromLocation(window.location.pathname);
+  });
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
   const [inlineExpanded, setInlineExpanded] = useState<boolean>(false);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
@@ -188,6 +197,7 @@ export default function App() {
         window.location.hash
       );
       setActiveCategorySlug(slug);
+      setActiveDestinationSlug(parseDestinationSlugFromLocation(window.location.pathname));
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
       if (COMPANY_PAGE_PATHS[path]) setActiveTab(COMPANY_PAGE_PATHS[path]);
       else if (path === '/profile' || path === '/my-bookings' || path === '/admin') setActiveTab(path.slice(1));
@@ -227,9 +237,11 @@ export default function App() {
     // CompanyPage owns its route-specific title, description, canonical, social
     // metadata and WebPage/Breadcrumb schema. Do not reset these to the homepage.
     if (COMPANY_PAGE_TABS.has(activeTab)) return;
+    // A destination landing page owns its own metadata for the same reason.
+    if (activeDestinationSlug) return;
 
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
-  }, [activeTab, activeCategorySlug, isStandaloneBookingPage]);
+  }, [activeTab, activeCategorySlug, activeDestinationSlug, isStandaloneBookingPage]);
 
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);
@@ -637,7 +649,15 @@ export default function App() {
         />
       )}
 
-      {!isStandaloneBookingPage && activeTab === 'home' && activeCategorySlug && (
+      {!isStandaloneBookingPage && activeTab === 'home' && activeDestinationSlug && (
+        <DestinationPage
+          slug={activeDestinationSlug}
+          onNavigateHome={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
+          onBookCategory={(category) => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBookingWithCategory(category); }}
+        />
+      )}
+
+      {!isStandaloneBookingPage && activeTab === 'home' && !activeDestinationSlug && activeCategorySlug && (
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center bg-[#171717] text-[#C9A96B] text-sm">
@@ -655,7 +675,7 @@ export default function App() {
         </Suspense>
       )}
 
-      {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && (
+      {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && !activeDestinationSlug && (
         <main>
           <Hero
             onOpenBooking={handleOpenBooking}
