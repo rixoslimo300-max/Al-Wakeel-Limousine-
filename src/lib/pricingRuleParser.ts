@@ -68,3 +68,34 @@ export function parsePricingRules(values: unknown): PricingRule[] {
     .map((value) => parsePricingRule(value))
     .filter((rule): rule is PricingRule => rule !== null);
 }
+
+
+export interface MalformedPricingRuleDocument {
+  id: string;
+  reason: string;
+  raw: Record<string, unknown>;
+}
+
+/**
+ * Pricing documents the app cannot use: no id, no origin, no destination or
+ * no readable prices. They are the ones the catalogue quietly drops, so the
+ * admin panel lists them by name and lets an admin remove them.
+ */
+export function findMalformedPricingRules(
+  documents: Array<{ id: string; data: Record<string, unknown> }>
+): MalformedPricingRuleDocument[] {
+  const malformed: MalformedPricingRuleDocument[] = [];
+  for (const document of documents) {
+    const parsed = parsePricingRule(document.data, document.id);
+    if (parsed) continue;
+    const missing: string[] = [];
+    if (!nonEmptyString(document.data.origin)) missing.push('نقطة الانطلاق');
+    if (!nonEmptyString(document.data.destination)) missing.push('الوجهة');
+    malformed.push({
+      id: document.id,
+      reason: missing.length ? `ناقص: ${missing.join(' و')}` : 'بيانات غير صالحة',
+      raw: document.data,
+    });
+  }
+  return malformed;
+}

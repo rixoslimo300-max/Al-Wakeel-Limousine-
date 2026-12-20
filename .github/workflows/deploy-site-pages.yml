@@ -1,12 +1,18 @@
 name: Deploy site to Cloudflare Pages
 
-# The Cloudflare Pages Git integration stopped building at 16:05 on 2026-12-19
-# and its build log needs dashboard access to read. This workflow publishes the
-# same commit with the token the Worker deploy already uses, so a merge reaches
-# the site without waiting for that integration.
+# One publishing path: this workflow.
 #
-# When the integration is fixed, keep exactly one of the two: set this workflow
-# to workflow_dispatch only, or disable the integration's automatic builds.
+# The Cloudflare Pages Git integration stopped building at 16:05 on 2026-12-19,
+# so this workflow publishes the commit itself with the token the Worker deploy
+# already uses. Checked on 2026-12-19 23:36: the "Cloudflare Pages" status on a
+# commit points at the very same deployment this job creates (commit b0edc21 ->
+# deployment 2bdbdef0), so a push reaches the site exactly once. The Firebase
+# configuration ships in firebase-applet-config.json, but values inlined at build
+# time (the Web Push VAPID key) do not: the build fails if the published bundle
+# is missing one, see scripts/verify-critical-build-env.mjs.
+#
+# If the integration is ever switched back on, stop this job first (or set it to
+# workflow_dispatch only) so a push cannot publish twice.
 
 on:
   push:
@@ -36,9 +42,15 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-fund
 
       - name: Build the production site
+        # The Web Push public VAPID key is a public value that ships to the
+        # browser; it is inlined at build time, so it must be present here or
+        # the notification control stays disabled in the published bundle.
+        env:
+          VITE_FIREBASE_VAPID_KEY: BP3cEqIWhulyGiJhY9V1VqlW8zJ7Fz9BIR_HVNghiQGsYx7vTnzNjYdBiUHmIBJojoiJ9FLqsi0ATfpRpKmng9U
+          REQUIRE_PRODUCTION_ENV: "1"
         run: npm run build
 
       - name: Publish to Cloudflare Pages
@@ -58,12 +70,45 @@ jobs:
       - name: Verify the published site answers
         run: |
           set -euo pipefail
+          # The response goes to a file first: piping curl straight into
+          # `grep -q` closes the pipe early, curl exits 23 (SIGPIPE) and a
+          # healthy site would look dead.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            if curl --fail --silent --show-error https://al-wakeel-limousine.pages.dev/ | grep -q "الوكيل"; then
+            if curl --fail --silent --show-error --output /tmp/live.html https://al-wakeel-limousine.pages.dev/ \
+              && grep -q "الوكيل" /tmp/live.html; then
               echo "The published site answered on attempt $attempt."
               exit 0
             fi
+            echo "Attempt $attempt did not see the site yet."
             sleep 10
           done
           echo "::error::The published site did not answer after the upload."
+          echo "First 200 characters of the last response:"
+          head -c 200 /tmp/live.html 2>/dev/null || echo "(no response body was written)"
           exit 1
+
+  smoke:
+    name: Post-deploy critical paths
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci --no-fund
+
+      - name: Install the browser driver
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Live sign-in, headers and bundle checks
+        run: node e2e/live-smoke.mjs

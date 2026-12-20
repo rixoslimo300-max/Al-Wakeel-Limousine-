@@ -28,6 +28,8 @@ export interface PlaceAutocompleteProps {
   pricingRules: PricingRule[];
   placeholder: string;
   className: string;
+  /** Sits inside the field, in the same slot as every other field icon. */
+  icon?: React.ReactNode;
   autoComplete?: string;
   autoFocus?: boolean;
   excludeAirports?: boolean;
@@ -43,6 +45,17 @@ export interface PlaceAutocompleteProps {
 
 const PROVIDER_ERROR_AR =
   'تعذر البحث في الخرائط الآن. النص اللي كتبته محفوظ، ويمكنك تكملة العنوان يدويًا.';
+
+/** Two sources spell the same area differently: compare them without the noise. */
+function normalizeSuggestionName(value: string): string {
+  return value
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[\s\u00A0·،,.\-–—_/()]+/g, '')
+    .trim();
+}
 
 interface SuggestionRow {
   key: string;
@@ -101,6 +114,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   pricingRules,
   placeholder,
   className,
+  icon,
   autoComplete = 'street-address',
   autoFocus = false,
   excludeAirports = false,
@@ -401,7 +415,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const directoryRows: SuggestionRow[] = directory.map((place) => ({
       key: place.id,
       title: place.name,
-      subtitle: place.kind === 'city' ? `محافظة ${place.governorate}` : `منطقة · ${place.city}`,
+      subtitle: place.kind === 'city'
+        ? `محافظة · ${place.city}`
+        : `منطقة · ${place.city}`,
       onPick: () => {
         setSingleOpen(false);
         setSingleQuery(place.kind === 'city' ? place.name : `${place.name}، ${place.city}`);
@@ -412,11 +428,21 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         emit(place.city, place.kind === 'city' ? '' : place.name, '', null, areaConfirmsCity(place) || place.kind === 'city' ? place.city : '');
       },
     }));
+    // One shape for every suggestion: «النوع · المدينة», then the street when it
+    // adds something. The same place must not appear twice because the directory
+    // and the place search both know it.
+    const directoryNames = new Set(directoryRows.map((row) => normalizeSuggestionName(row.title)));
     const placeRows: SuggestionRow[] = streetStatus === 'ready'
-      ? streetFeatures.map((feature) => ({
+      ? streetFeatures
+        .filter((feature) => !directoryNames.has(normalizeSuggestionName(feature.name)))
+        .map((feature) => ({
         key: feature.id,
         title: feature.name,
-        subtitle: [feature.city, feature.address].filter(Boolean).join(' · '),
+        subtitle: [
+          'مكان',
+          feature.city,
+          feature.address && feature.address !== feature.city ? feature.address : '',
+        ].filter(Boolean).join(' · '),
         onPick: () => {
           pickExactPlace(feature);
           setSingleQuery(formatPlaceSelectionLabel(feature, pricingRules));
@@ -424,7 +450,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         },
       }))
       : [];
-    return [...directoryRows, ...placeRows].slice(0, 8);
+    // The place source can return the same place twice (two records, same name
+    // and address). Keep one row per name-and-place, in the order they came.
+    const seenRows = new Set<string>();
+    const uniqueRows = [...directoryRows, ...placeRows].filter((row) => {
+      const key = normalizeSuggestionName(row.title) + '|' + normalizeSuggestionName(row.subtitle || '');
+      if (seenRows.has(key)) return false;
+      seenRows.add(key);
+      return true;
+    });
+    return uniqueRows.slice(0, 8);
   }, [singleOpen, singleQuery, resolvedCity, streetStatus, streetFeatures, pricingRules]);
 
   if (variant === 'single') {
@@ -448,6 +483,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           )}
         </div>
         <div className="relative">
+          {icon}
           <input
             id={id}
             type="text"

@@ -1,5 +1,16 @@
 import { Service, Vehicle, PricingRule } from '../types';
 import { OFFICIAL_ROUTE_PRICING, DAILY_RENTAL_PACKAGES } from '../lib/bookingEngine';
+import { AIRPORT_ROUTE_FARES } from '../../shared/pricing-fares.js';
+
+// The published airport fares live in shared/pricing-fares.js only; a service
+// card reads the same figure the customer is quoted.
+const airportFare = (routeId: string): number => {
+  const fare = AIRPORT_ROUTE_FARES.find((candidate) => candidate.id === routeId);
+  if (!fare || typeof fare.sedanPrice !== 'number') {
+    throw new Error(`The shared fares are missing ${routeId}.`);
+  }
+  return fare.sedanPrice;
+};
 
 export const initialServices: Service[] = [
   {
@@ -9,7 +20,7 @@ export const initialServices: Service[] = [
     descriptionAr: 'خدمة انتقال خاصة من نقطة إلى نقطة بين الإسكندرية ومطار برج العرب الدولي بأسعار ثابتة وواضحة.',
     descriptionEn: 'Private point-to-point pickup and drop-off service between Alexandria and Borg El Arab International Airport.',
     category: 'airport',
-    basePrice: 850,
+    basePrice: airportFare('route-alex-borg'),
     imageUrl: '',
     popular: true
   },
@@ -20,7 +31,7 @@ export const initialServices: Service[] = [
     descriptionAr: 'خدمة انتقال مباشرة بالاتجاهين بين الإسكندرية ومطار القاهرة الدولي بخصوصية كاملة وأسعار ثابتة.',
     descriptionEn: 'Direct private transfers between Alexandria and Cairo International Airport.',
     category: 'airport',
-    basePrice: 1850,
+    basePrice: airportFare('route-alex-cairo'),
     imageUrl: '',
     popular: true
   },
@@ -31,7 +42,7 @@ export const initialServices: Service[] = [
     descriptionAr: 'رحلات مباشرة ومنظمة بالاتجاهين بين الإسكندرية ومطار سفنكس الدولي بأسعار ثابتة وواضحة.',
     descriptionEn: 'Organized direct transfers between Alexandria and Sphinx International Airport with fixed fares.',
     category: 'airport',
-    basePrice: 1850,
+    basePrice: airportFare('route-alex-sphinx'),
     imageUrl: '',
     popular: true
   },

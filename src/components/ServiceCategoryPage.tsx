@@ -23,7 +23,6 @@ import {
   OFFICIAL_WHATSAPP_BASE_URL,
   OFFICIAL_WHATSAPP_NUMBER,
   QUOTE_REVIEW_MESSAGE_AR,
-  calculateTripQuote,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 import {
@@ -36,6 +35,7 @@ import {
 } from '../data/seoCatalog';
 import { shareServiceCategory } from '../lib/seoAndShare';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
+import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
@@ -104,19 +104,6 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
     if (result.status !== 'cancelled') {
       window.setTimeout(() => setShareFeedback(null), 4000);
     }
-  };
-
-  const resolveRoutePrice = (origin: string, destination: string) => {
-    const paxForQuote = spec.categoryKey === 'van' ? 7 : spec.categoryKey === 'mini_van' ? 3 : 2;
-    const quote = calculateTripQuote({
-      origin,
-      destination,
-      passengersCount: paxForQuote,
-      luggageCount: 0,
-      serviceCategory: spec.categoryKey,
-      pricingRules: effectiveRules,
-    });
-    return quote.fixedPrice;
   };
 
   return (
@@ -426,7 +413,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 {spec.supportsAirportFixedPricing ? (
                   <div className="divide-y divide-[#C9A96B]/15 border border-[#C9A96B]/20 rounded-xl overflow-hidden bg-[#101010]/70">
                     {AIRPORT_TRANSFER_ROUTES.map((route) => {
-                      const price = resolveRoutePrice(route.origin, route.destination);
+                      const price = resolveRouteDisplayPrice(route.origin, route.destination, spec.categoryKey, effectiveRules);
                       return (
                         <button
                           key={route.id}

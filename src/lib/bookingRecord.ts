@@ -53,7 +53,6 @@ export function buildTransferBookingRecord(
   const notesCombined = [
     data.airline ? `شركة الطيران: ${data.airline}` : '',
     data.flightNumber ? `رقم الرحلة: ${data.flightNumber}` : '',
-    data.actualArrivalTime ? `موعد الوصول الفعلي: ${data.actualArrivalTime}` : '',
     data.hasReturnTrip ? `رحلة عودة: ${data.returnDate} ${data.returnTime} (من ${data.returnPickupLocation} إلى ${data.returnDropoffLocation})` : '',
   ].filter(Boolean).join(' | ');
 
@@ -84,7 +83,6 @@ export function buildTransferBookingRecord(
     tripType: data.tripType,
     ...(data.airline.trim() ? { airline: data.airline.trim() } : {}),
     ...(data.flightNumber.trim() ? { flightNumber: data.flightNumber.trim() } : {}),
-    ...(data.actualArrivalTime.trim() ? { actualArrivalTime: data.actualArrivalTime.trim() } : {}),
     serviceCategory: vehicleCategory,
     serviceCategoryLabel: categoryMeta?.fullLabelAr || 'فئة الخدمة',
     pricingType: pricingSummary.totalPriceEgp !== null ? ('fixed' as const) : ('quote_required' as const),

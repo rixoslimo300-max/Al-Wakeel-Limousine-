@@ -8,6 +8,9 @@ const BOOKING_CONSENT_VERSION = "booking-consent-v1";
 // stop. With the 60-minute backoff cap this is roughly a day of retries; after
 // that the item is marked failed so a cron run stops paying for it.
 const MAX_PUSH_ATTEMPTS = 24;
+// A comfort sedan carries up to three passengers; the booking form and the
+// category page both state the same limit.
+const COMFORT_SEDAN_CAPACITY = 3;
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -252,10 +255,14 @@ function isValidCairoDateTime(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function isAirportBookingLocation(value) {
+// One airport vocabulary for every check: the booking-notice rule and the
+// reverse-geocoder identity check must agree on what an airport is.
+const AIRPORT_LABEL_PATTERN = /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i;
+
+export function isAirportBookingLocation(value) {
   const normalized = normalizeServerLocation(value);
   return normalized.endsWith("-airport") ||
-    /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(String(value ?? ""));
+    AIRPORT_LABEL_PATTERN.test(String(value ?? ""));
 }
 
 export function validateServerBookingSchedule(record, now = Date.now()) {
@@ -416,12 +423,16 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   return true;
 }
 
-async function processPushQueue(env, accessToken, tokenIndex) {
+async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId, onlyBookingId) {
   // Read only open queue states; claimPushQueueItem rejects healthy processing leases.
   const docs = await queryDocumentsByStatuses(env, accessToken, "pushQueue", ["pending", "processing"]);
+  let sentCount = 0;
+  let failedCount = 0;
   for (const doc of docs) {
     const uid = val(doc, "targetUid");
     const id = doc.name.split("/").pop();
+    if (onlyNotificationId && id !== onlyNotificationId) continue;
+    if (onlyBookingId && String(val(doc, "bookingId") || "") !== onlyBookingId) continue;
     const bookingId = String(val(doc,"bookingId")||"");
     const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
@@ -459,6 +470,7 @@ async function processPushQueue(env, accessToken, tokenIndex) {
         tokenIndex
       );
       if (isPushDeliveryComplete(result)) {
+        sentCount += 1;
         // Record customer booking-receipt acceptance before deleting the queue.
         // If deletion later fails, the durable booking marker prevents a resend.
         if(isBookingReceipt && bookingId) {
@@ -484,6 +496,7 @@ async function processPushQueue(env, accessToken, tokenIndex) {
         nextAttemptAt: strField(new Date(Date.now() + delayMinutes * 60 * 1000).toISOString()),
         lastDeliveryCount: { integerValue: "0" }
       });
+      failedCount += 1;
       if (exhausted) console.error("Push queue item gave up after the attempt cap", { id, attempts: retryCount });
     } catch (error) {
       console.error("Push queue item processing failed", { id, error: String(error).slice(0, 240) });
@@ -506,8 +519,35 @@ async function processPushQueue(env, accessToken, tokenIndex) {
       } catch (retryError) {
         console.error("Could not release failed push queue item", { id, error: String(retryError).slice(0, 240) });
       }
+      failedCount += 1;
     }
   }
+  return { examined: docs.length, sent: sentCount, failed: failedCount };
+}
+
+/**
+ * One small document the dashboard reads: how the last queue pass went and how
+ * much is still waiting. Counts only — never a message body or a token.
+ */
+async function savePushQueueStats(env, token, result, pending) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/push-stats";
+  const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=push-stats";
+  const fields = {
+    updatedAt: strField(new Date().toISOString()),
+    lastRunSent: { integerValue: String(result.sent) },
+    lastRunFailed: { integerValue: String(result.failed) },
+    pending: { integerValue: String(pending) }
+  };
+  const existing = await firestore(env, token, documentPath);
+  if (existing.status === 404) {
+    const created = await firestore(env, token, collectionPath, { method: "POST", body: JSON.stringify({ fields }) });
+    if (created.status === 409) await patchDocument(env, token, documentPath, fields);
+    else if (![200, 201].includes(created.status)) throw new Error("push_stats_create_failed");
+    return;
+  }
+  await patchDocument(env, token, documentPath, fields);
 }
 async function claimAdminNotificationPush(env, token, doc, documentPath) {
   const status = val(doc, "pushStatus");
@@ -982,7 +1022,7 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
     const to=String(val(event,"dropoffLocation")||"");
     const tripAt=String(val(event,"pickupDateTime")||"");
     const title="إلغاء طلب حجز";
-    const body="ألغى العميل "+customer+(phone?" ("+phone+")":"")+" طلب الحجز رقم "+bookingId+"\\n"+from+" ← "+to+(tripAt?"\\nموعد الرحلة: "+tripAt:"");
+    const body="ألغى العميل "+customer+(phone?" ("+phone+")":"")+" طلب الحجز رقم "+bookingId+"\n"+from+" ← "+to+(tripAt?"\nموعد الرحلة: "+tripAt:"");
     try {
       for(const uid of recipients) await createAlert(env,token,uid,bookingId,"booking-cancelled",title,body,tokenIndex);
       await patchDocument(env,token,eventPath,{
@@ -1134,6 +1174,7 @@ const VERIFIED_AIRPORTS = [
   { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", latitude: 30.91806, longitude: 29.69583, identityRadiusMeters: 3000, names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
   { key: "cairo-airport", endpoint: "مطار القاهرة الدولي", city: "القاهرة", names: ["Cairo International Airport", "Cairo Airport", "مطار القاهرة الدولي", "مطار القاهرة"] },
   { key: "sphinx-airport", endpoint: "مطار سفنكس الدولي", city: "الجيزة", names: ["Sphinx International Airport", "Sphinx Airport", "مطار سفنكس الدولي", "مطار سفنكس"] },
+  { key: "el-alamein-airport", endpoint: "مطار العلمين الدولي", city: "الضبعة", names: ["El Alamein International Airport", "Alamein International Airport", "مطار العلمين الدولي", "مطار العلمين", "DBB", "HEAL"] },
 ];
 
 function distanceMetersBetweenCoordinates(lat1, lon1, lat2, lon2) {
@@ -1180,7 +1221,7 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
   }
   const canonical = normalizeServerLocation(clean);
   const expectedAirport = VERIFIED_AIRPORTS.find(airport => airport.key === canonical) || null;
-  const labelLooksLikeAirport = /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX)\b)/i.test(clean) || Boolean(expectedAirport);
+  const labelLooksLikeAirport = AIRPORT_LABEL_PATTERN.test(clean) || Boolean(expectedAirport);
   const url = new URL("https://photon.komoot.io/reverse");
   url.searchParams.set("lat", String(latitude));
   url.searchParams.set("lon", String(longitude));
@@ -1405,6 +1446,12 @@ async function submitServerAuthoritativeBooking(request, env) {
   const customerPhone = String(record.customerPhone).trim().slice(0, 35);
   const notes = String(record.notes || "").trim().slice(0, 2000);
   const createdAt = new Date().toISOString();
+  // The customer's own count, checked against the category's capacity instead of
+  // being replaced by a fixed number.
+  const requestedDailyPassengers = Number(record.passengersCount);
+  const dailyPassengersCount = Number.isInteger(requestedDailyPassengers) && requestedDailyPassengers > 0
+    ? Math.min(requestedDailyPassengers, 99)
+    : 1;
   let authoritativeRecord;
   if (mode === "daily_rental") {
     const pkg = dailyPackages[payload.packageId];
@@ -1421,11 +1468,12 @@ async function submitServerAuthoritativeBooking(request, env) {
       privacyConsentRecordedAt: createdAt,
       serviceId: "daily-rental",
       serviceName: "تأجير يومي - " + pkg.titleAr,
-      vehicleCategoryId: "sedan_comfort",
+      // Same category id the transfer path records for a comfort sedan.
+      vehicleCategoryId: categoryMeta.sedan_comfort.legacy,
       pickupLocation: "الإسكندرية",
       dropoffLocation: pkg.titleAr,
       pickupDateTime,
-      passengersCount: 4,
+      passengersCount: dailyPassengersCount,
       luggageCount: 0,
       notes,
       status: "pending_review",
@@ -1436,6 +1484,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       serviceCategoryLabel: pkg.titleAr,
       pricingType: "fixed",
       assignmentStatus: "unassigned",
+      ...(dailyPassengersCount > COMFORT_SEDAN_CAPACITY ? { requiresCapacityReview: true } : {}),
     };
   } else {
     const categoryKey = trustedPricing.serviceCategory || "sedan_comfort";
@@ -1522,6 +1571,21 @@ async function submitServerAuthoritativeBooking(request, env) {
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
   }
   if (![200, 201].includes(created.status) || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
+  // The confirmation used to wait for the next scheduled run, which could take
+  // up to a minute. Queue it and send it now; the scheduled run stays the retry
+  // and recovery path, and the durable receipt markers keep this from sending
+  // the same notification twice.
+  try {
+    const queued = await ensureRecentCustomerBookingReceipt(env, token, created.data, Date.now());
+    if (queued) {
+      await processPushQueue(env, token, new Map(), "booking_received_" + bookingId);
+    }
+  } catch (error) {
+    console.error("Immediate booking receipt failed; the scheduled run will retry", {
+      bookingId,
+      error: String(error).slice(0, 220)
+    });
+  }
   const savedRecord = decodeFirestoreDocument(created.data);
   return jsonResponse({ ok: true, bookingId, record: savedRecord, pricing: trustedPricing }, 201, cors);
 }
@@ -1568,7 +1632,13 @@ async function run(env) {
       console.error('Customer booking receipt recovery failed',{bookingId:bookingDoc.name?.split('/').pop(),error:String(error).slice(0,220)});
     }
   }
-  await processPushQueue(env,token,tokenIndex);
+  const queueResult = await processPushQueue(env,token,tokenIndex);
+  try {
+    const stillPending = await queryDocumentsByStatuses(env, token, "pushQueue", ["pending", "processing"]);
+    await savePushQueueStats(env, token, queueResult, stillPending.length);
+  } catch (error) {
+    console.error("Could not record push queue stats", String(error).slice(0, 180));
+  }
   console.log("Booking reminders run started", {
     newBookingCount: newBookingDocs.length,
     dueBookingCount: bookingDocs.length - newBookingDocs.length,
@@ -1634,7 +1704,207 @@ async function run(env) {
     completedAt: new Date().toISOString()
   });
 }
+
+/* ---------------------------------------------------------------------------
+ * Admin push test: POST /api/admin/push-test
+ *
+ * The dashboard needs an answer from FCM inside the click instead of waiting
+ * for the next scheduled run. The route is deliberately narrow:
+ *   - it verifies a Firebase ID token's RS256 signature against Google's
+ *     public keys for this project (no new secret to hold),
+ *   - it only ever sends to the caller's own registered devices,
+ *   - it refuses anyone who is not the super admin or an active admin,
+ *   - it allows five calls a minute per account.
+ * ------------------------------------------------------------------------- */
+
+const ADMIN_PUSH_TEST_LIMIT = 5;
+const ADMIN_PUSH_TEST_WINDOW_MS = 60 * 1000;
+const adminPushTestHits = new Map();
+
+function base64UrlToBytes(value) {
+  const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+function base64UrlToText(value) {
+  return new TextDecoder().decode(base64UrlToBytes(value));
+}
+
+export function validateFirebaseIdTokenClaims(payload, projectId, nowSeconds) {
+  if (!payload || typeof payload !== "object") return "invalid_token";
+  if (payload.aud !== projectId) return "wrong_audience";
+  if (payload.iss !== "https://securetoken.google.com/" + projectId) return "wrong_issuer";
+  if (typeof payload.sub !== "string" || !payload.sub) return "missing_subject";
+  if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return "expired";
+  if (Number.isFinite(payload.iat) && payload.iat > nowSeconds + 120) return "issued_in_the_future";
+  return "";
+}
+
+export function decideAdminPushTestAccess({ uid, emailVerified, superAdminUid, adminDocument }) {
+  if (!uid) return "not_admin";
+  if (uid === superAdminUid) return emailVerified ? "allowed" : "email_unverified";
+  const active = adminDocument && val(adminDocument, "active") === true;
+  const emailMatches = adminDocument &&
+    String(val(adminDocument, "email") || "").toLowerCase() === String(emailVerified || "").toLowerCase();
+  if (!active || !emailMatches) return "not_admin";
+  return "allowed";
+}
+
+async function verifyFirebaseIdToken(env, idToken) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) return { error: "invalid_token" };
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(base64UrlToText(parts[0]));
+    payload = JSON.parse(base64UrlToText(parts[1]));
+  } catch {
+    return { error: "invalid_token" };
+  }
+  if (header.alg !== "RS256" || !header.kid) return { error: "invalid_token" };
+  const claimError = validateFirebaseIdTokenClaims(payload, env.FIREBASE_PROJECT_ID, Math.floor(Date.now() / 1000));
+  if (claimError) return { error: claimError };
+  const keyResponse = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  if (!keyResponse.ok) return { error: "key_fetch_failed" };
+  const keySet = await keyResponse.json();
+  const jwk = Array.isArray(keySet.keys) ? keySet.keys.find((key) => key.kid === header.kid) : null;
+  if (!jwk) return { error: "unknown_key" };
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const valid = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    base64UrlToBytes(parts[2]),
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  );
+  if (!valid) return { error: "bad_signature" };
+  return { payload };
+}
+
+function adminPushTestRateLimited(uid) {
+  const now = Date.now();
+  const hits = (adminPushTestHits.get(uid) || []).filter((at) => now - at < ADMIN_PUSH_TEST_WINDOW_MS);
+  if (hits.length >= ADMIN_PUSH_TEST_LIMIT) {
+    adminPushTestHits.set(uid, hits);
+    return true;
+  }
+  hits.push(now);
+  adminPushTestHits.set(uid, hits);
+  return false;
+}
+
+async function handleAdminPushTest(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = bookingCors(origin);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
+  if (origin && !bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
+
+  let body = null;
+  try { body = await request.clone().json(); } catch { body = null; }
+
+  const authorization = request.headers.get("Authorization") || "";
+  const idToken = authorization.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+  if (!idToken) return jsonResponse({ error: "missing_id_token" }, 401, cors);
+
+  let verification;
+  try {
+    verification = await verifyFirebaseIdToken(env, idToken);
+  } catch (error) {
+    console.error("Admin push test could not verify the ID token", String(error).slice(0, 180));
+    return jsonResponse({ error: "verification_failed" }, 401, cors);
+  }
+  if (!verification.payload) return jsonResponse({ error: verification.error || "invalid_token" }, 401, cors);
+
+  const uid = verification.payload.sub;
+  const email = String(verification.payload.email || "");
+  const emailVerified = verification.payload.email_verified === true;
+  const token = await accessToken(env);
+  let adminDocument = null;
+  try {
+    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+    const document = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/adminUsers/" + encodeURIComponent(uid));
+    adminDocument = document.data || null;
+  } catch {
+    adminDocument = null;
+  }
+  const access = decideAdminPushTestAccess({
+    uid,
+    emailVerified: emailVerified ? email : "",
+    superAdminUid: env.SUPER_ADMIN_UID,
+    adminDocument
+  });
+  if (access === "email_unverified") return jsonResponse({ error: "email_unverified" }, 403, cors);
+  if (access !== "allowed") return jsonResponse({ error: "not_admin" }, 403, cors);
+  if (adminPushTestRateLimited(uid)) return jsonResponse({ error: "rate_limited" }, 429, cors);
+
+  // A booking status change already writes its inbox item and push queue item in
+  // one transaction. Sending a bookingId here only delivers what Firestore
+  // already holds for that booking, to the customer it belongs to: the caller
+  // cannot choose a recipient, a title or a body.
+  const bookingId = String((body && body.bookingId) || "");
+  if (bookingId) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(bookingId)) return jsonResponse({ error: "invalid_booking_id" }, 400, cors);
+    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+    const booking = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/bookings/" + encodeURIComponent(bookingId));
+    if (booking.status !== 200 || !booking.data) return jsonResponse({ error: "booking_not_found" }, 404, cors);
+    const customerId = String(val(booking.data, "customerId") || "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId)) return jsonResponse({ error: "booking_has_no_customer" }, 409, cors);
+    await processPushQueue(env, token, new Map(), null, bookingId);
+    return jsonResponse({ ok: true, bookingId, flushed: true }, 200, cors);
+  }
+
+  const devices = await loadFcmTokensForUid(env, token, uid, null);
+  if (!devices.length) return jsonResponse({ ok: false, error: "no_registered_device", devices: 0 }, 200, cors);
+
+  const results = [];
+  for (const device of devices) {
+    const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: val(device, "token"),
+          data: {
+            type: "push_test",
+            title: "الوكيل | اختبار الإشعارات",
+            body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
+            url: "/admin"
+          },
+          webpush: { headers: { Urgency: "high" } }
+        }
+      })
+    });
+    const body = await response.json().catch(() => ({}));
+    results.push({
+      accepted: response.ok,
+      status: response.status,
+      messageId: response.ok ? String(body.name || "") : "",
+      error: response.ok ? "" : String(body?.error?.status || body?.error?.message || "").slice(0, 120)
+    });
+  }
+  const accepted = results.filter((result) => result.accepted).length;
+  return jsonResponse({
+    ok: accepted > 0,
+    devices: devices.length,
+    accepted,
+    failed: devices.length - accepted,
+    results
+  }, 200, cors);
+}
+
 export default {
   async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
-  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
 };

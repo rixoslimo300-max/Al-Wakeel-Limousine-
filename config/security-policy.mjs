@@ -1,0 +1,140 @@
+// One source for the browser security policy and for the values a published
+// build cannot go without. The headers file, the build gate and the tests all
+// read this module, so adding a source is a one-line change here.
+export const CONTENT_SECURITY_POLICY = {
+  'default-src': ["'self'"],
+  'base-uri': ["'self'"],
+  'object-src': ["'none'"],
+  'frame-ancestors': ["'none'"],
+  'form-action': ["'self'"],
+  'manifest-src': ["'self'"],
+  'worker-src': ["'self'", 'blob:'],
+  // Google sign-in runs inside a popup served from firebaseapp.com and loads
+  // its helper script from apis.google.com; blocking either one makes Firebase
+  // Auth fail with auth/internal-error.
+  'frame-src': ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com', 'https://www.google.com'],
+  'script-src': ["'self'", 'https://www.gstatic.com', 'https://static.cloudflareinsights.com', 'https://apis.google.com'],
+  'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+  'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+  'img-src': ["'self'", 'data:', 'blob:', 'https:'],
+  'media-src': ["'self'", 'blob:', 'https:'],
+  'connect-src': [
+    "'self'",
+    'https://fonts.googleapis.com',
+    'https://fonts.gstatic.com',
+    'https://www.gstatic.com',
+    'https://*.googleapis.com',
+    'https://*.firebaseio.com',
+    'https://*.firebaseapp.com',
+    'wss://*.firebaseio.com',
+    'https://fcmregistrations.googleapis.com',
+    'https://cloudflareinsights.com',
+    'https://al-wakeel-booking-reminders.rixos-limo300.workers.dev',
+    'https://al-wakeel-place-search.rixos-limo300.workers.dev',
+  ],
+};
+
+export function renderContentSecurityPolicy() {
+  return Object.entries(CONTENT_SECURITY_POLICY)
+    .map(([directive, sources]) => `${directive} ${sources.join(' ')}`)
+    .join('; ');
+}
+
+// Values the published bundle must contain. The build gate looks for each
+// needle inside dist/, so a missing variable fails the publishing build instead
+// of shipping a site that cannot sign people in or enable notifications.
+export const CRITICAL_BUILD_VALUES = [
+  {
+    name: 'Web Push VAPID key',
+    env: 'VITE_FIREBASE_VAPID_KEY',
+    needle: 'BP[A-Za-z0-9_-]{70,}',
+    detail: 'the bundle must inline VITE_FIREBASE_VAPID_KEY so the notification control can enable',
+  },
+  {
+    name: 'booking API endpoint',
+    needle: 'al-wakeel-booking-reminders.rixos-limo300.workers.dev',
+    detail: 'the bundle must reach the booking worker',
+  },
+  {
+    name: 'public site origin',
+    needle: 'https://al-wakeel-limousine.pages.dev',
+    detail: 'canonical URLs, sitemap and share cards must point at the live origin',
+  },
+];
+
+const CACHE_AND_ROBOTS_RULES = `
+# Hashed build output can live in the browser and at the edge forever.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  CDN-Cache-Control: public, max-age=31536000, immutable
+
+# The document shell is revalidated on every open, and never held at the edge,
+# so an installed app always starts from the deployment that is live now.
+/
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+/index.html
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+# The worker that decides what an installed app loads must always be checked.
+/sw.js
+  Cache-Control: no-store
+
+/sw-20261219.js
+  Cache-Control: no-store
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/*.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/*.png
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/*.jpg
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/*.svg
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/*.mp4
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/book
+  X-Robots-Tag: noindex, follow
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+/book/*
+  X-Robots-Tag: noindex, follow
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/profile
+  X-Robots-Tag: noindex, nofollow
+/profile/*
+  X-Robots-Tag: noindex, nofollow
+/my-bookings
+  X-Robots-Tag: noindex, nofollow
+/my-bookings/*
+  X-Robots-Tag: noindex, nofollow
+`;
+
+export function renderHeadersFile() {
+  return `# Generated from config/security-policy.mjs by scripts/generate-headers.mjs.
+# Edit the config, then run \`npm run headers:generate\`. The build fails when
+# this file and the config disagree.
+/*
+  Cross-Origin-Embedder-Policy: unsafe-none
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: ${renderContentSecurityPolicy()}
+${CACHE_AND_ROBOTS_RULES}`;
+}

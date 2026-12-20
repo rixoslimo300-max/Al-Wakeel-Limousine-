@@ -178,7 +178,10 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   assert.match(messagingWorker, /onBackgroundMessage/);
   assert.match(bookingWorker, /firebase\.messaging/);
   assert.match(bookingWorker, /messages:send/);
-  assert.match(pwaConfig, /firebase-messaging-sw\.js/);
+  // The messaging worker's path lives in one place and the build config reads it.
+  const pwaIdentity = readFileSync(join(process.cwd(), 'src/lib/pwa.ts'), 'utf8');
+  assert.match(pwaIdentity, /PWA_MESSAGING_WORKER_PATH = '\/firebase-messaging-sw\.js'/);
+  assert.match(pwaConfig, /PWA_MESSAGING_WORKER_PATH/);
 
   assert.doesNotMatch(messagingWorker, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
   assert.doesNotMatch(messagingClient, /private_key|FIREBASE_SERVICE_ACCOUNT_JSON/);
@@ -480,4 +483,40 @@ test('a browser push failure reaches the customer in Arabic, never raw', () => {
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
   assert.doesNotMatch(pushControl, /setMessage\(error instanceof Error \? error\.message/);
   assert.match(pushControl, /console\.warn\('\[Push\] Enabling notifications failed:'/);
+});
+
+test('the messaging worker loads the same Firebase SDK version the app ships', () => {
+  const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
+    dependencies: Record<string, string>;
+  };
+  const expected = String(pkg.dependencies.firebase || '').replace(/^[\^~]/, '');
+  assert.ok(expected.length > 0, 'firebase must be a direct dependency');
+  const worker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
+  const loaded = [...worker.matchAll(/firebasejs\/([0-9]+\.[0-9]+\.[0-9]+)\//g)].map((match) => match[1]);
+  assert.ok(loaded.length > 0, 'the messaging worker must load the Firebase SDK');
+  for (const version of loaded) assert.equal(version, expected);
+});
+
+test('a rotated or abandoned device token never stays registered', () => {
+  const messaging = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
+  const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
+
+  // The device remembers the document it wrote, deletes it when the token
+  // rotates, and forgets it when the customer turns notifications off.
+  assert.match(messaging, /aw-push-token-doc-/);
+  assert.match(messaging, /previousId !== id[\s\S]*?deleteDoc\(doc\(db, 'fcmTokens', previousId\)\)/);
+  assert.match(messaging, /rememberedId[\s\S]*?deleteDoc\(doc\(db, 'fcmTokens', rememberedId\)\)/);
+  assert.match(messaging, /rememberTokenDocument\(user\.uid, id\)/);
+  assert.match(messaging, /rememberTokenDocument\(user\.uid, null\)/);
+
+  // Signing out removes the registration while the session can still write it.
+  const logout = navbar.slice(navbar.indexOf('const handleLogout'));
+  assert.match(logout.slice(0, 900), /disablePushNotifications\(\)/);
+});
+
+test('a rotated browser token is re-registered when the app opens', () => {
+  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.match(control, /Notification\.permission === 'granted'/);
+  assert.match(control, /enablePushNotifications\('granted'\)/);
+  assert.match(control, /Background token refresh skipped/);
 });

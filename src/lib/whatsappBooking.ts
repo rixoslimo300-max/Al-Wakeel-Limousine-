@@ -2,6 +2,8 @@ import { PricingRule, ServiceCategoryKey } from '../types';
 import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
+import { isValidEgyptianMobile } from './phoneRules';
+import { countLuggageAr, countPassengersAr } from './arabicCounts';
 import {
   CapacityEvaluationResult,
   SERVICE_CATEGORIES,
@@ -22,8 +24,11 @@ import {
   shouldShowOccasionContext,
 } from './bookingEngine';
 
-export const WHATSAPP_COMPANY_PHONE_DISPLAY = '+201000053774';
-export const WHATSAPP_COMPANY_PHONE_DIGITS = '201000053774';
+export {
+  COMPANY_WHATSAPP_NUMBER as WHATSAPP_COMPANY_PHONE_DISPLAY,
+  COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS,
+} from './companyContact';
+import { COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS } from './companyContact';
 export const WHATSAPP_CLICK_TO_CHAT_BASE = `https://wa.me/${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 export const WHATSAPP_WEB_FALLBACK_BASE = `https://web.whatsapp.com/send?phone=${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 
@@ -64,7 +69,6 @@ export interface WhatsAppBookingFormData {
   occasionDetails: string;
   airline: string;
   flightNumber: string;
-  actualArrivalTime: string;
 
   hasReturnTrip: boolean;
   returnDate: string;
@@ -82,7 +86,6 @@ export interface WhatsAppBookingFormData {
 
   // Stage 2 — Passengers, Luggage & Auto Category Allocation (Zero customer model choice)
   passengersCount: string;
-  passengersFromQuickBar?: boolean;
   luggageCount: string;
   serviceCategory: ServiceCategoryKey | null;
 
@@ -462,8 +465,8 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
 
   if (!sanitizeText(data.phone)) {
     errors.phone = 'أدخل رقم الهاتف.';
-  } else if (!isValidPhoneInput(data.phone)) {
-    errors.phone = 'أدخل رقم هاتف صحيحًا.';
+  } else if (!isValidEgyptianMobile(data.phone)) {
+    errors.phone = 'أدخل رقم موبايل مصري صحيح، مثال 01012345678.';
   }
 
   return errors;
@@ -504,6 +507,25 @@ export function formatReadableDate(dateStr: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+const ARABIC_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const ARABIC_WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+/**
+ * The date the way it is said out loud: «الأحد 20 ديسمبر 2026». A native date
+ * box prints mm/dd/yyyy in English order, which is not how this customer reads
+ * a date.
+ */
+export function formatArabicLongDate(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sanitizeText(dateStr));
+  if (!match) return '';
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return `${ARABIC_WEEKDAYS[date.getUTCDay()]} ${day} ${ARABIC_MONTHS[month - 1]} ${year}`;
+}
+
 /** Split a stored 24-hour time into the 12-hour parts an Arabic control shows. */
 export function splitTimeInto12Hour(value: string): { hour: string; minute: string; period: 'am' | 'pm' } {
   const match = /^(\d{1,2}):(\d{2})$/.exec(sanitizeText(value));
@@ -528,11 +550,12 @@ export function compose24HourTime(hour: string, minute: string, period: 'am' | '
  * The Arabic line under a 24-hour time box, so nobody has to guess between
  * AM and PM: «6:45 مساءً».
  */
-export function formatSpokenTime(timeStr: string): string {
+export function formatSpokenTime(timeStr: string, emptyHint = 'اختر وقت الرحلة'): string {
   const clean = sanitizeText(timeStr);
-  if (!clean) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  // Nothing picked yet: the control is three selects, so there is nothing to type.
+  if (!clean) return emptyHint;
   const readable = formatReadableTime(clean);
-  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return 'اكتب الوقت بنظام ٢٤ ساعة، مثال 18:45';
+  if (!/^\d{1,2}:\d{2} (صباحاً|مساءً)$/.test(readable)) return emptyHint;
   return `الوقت المختار: ${readable}`;
 }
 
@@ -560,11 +583,11 @@ export function formatBookingReference(bookingId: string | null | undefined): st
 }
 
 function passengerWord(count: number): string {
-  return count === 1 ? 'راكب' : 'ركاب';
+  return countPassengersAr(count);
 }
 
 function luggageWord(count: number): string {
-  return count === 1 ? 'حقيبة' : 'حقائب';
+  return countLuggageAr(count);
 }
 
 function formatFareLine(label: string, value: number | null | undefined): string {
@@ -577,15 +600,10 @@ function formatFareLine(label: string, value: number | null | undefined): string
 
 function buildFlightLine(
   airline: string | undefined,
-  flightNumber: string | undefined,
-  arrivalTime: string | undefined
+  flightNumber: string | undefined
 ): string | null {
-  const parts: string[] = [];
   const carrierAndFlight = [sanitizeText(airline), sanitizeText(flightNumber)].filter(Boolean).join(' ');
-  if (carrierAndFlight) parts.push(carrierAndFlight);
-  const arrival = sanitizeText(arrivalTime);
-  if (arrival) parts.push('الوصول ' + formatReadableTime(arrival));
-  return parts.length ? 'الطيران: ' + parts.join(' · ') : null;
+  return carrierAndFlight ? 'الطيران: ' + carrierAndFlight : null;
 }
 
 /**
@@ -627,11 +645,11 @@ export function buildStructuredWhatsAppBookingMessage(
   lines.push('الموعد: ' + formatReadableDate(data.tripDate) + ' · ' + formatReadableTime(data.tripTime));
   lines.push(
     'الفئة: ' + outboundCategory.titleAr +
-    ' · ' + paxCount + ' ' + passengerWord(paxCount) +
-    ' · ' + bagsCount + ' ' + luggageWord(bagsCount)
+    ' · ' + passengerWord(paxCount) +
+    ' · ' + luggageWord(bagsCount)
   );
   const outboundFlight = shouldShowAirportFlightFields(data.tripType)
-    ? buildFlightLine(data.airline, data.flightNumber, data.actualArrivalTime)
+    ? buildFlightLine(data.airline, data.flightNumber)
     : null;
   if (outboundFlight) lines.push(outboundFlight);
 

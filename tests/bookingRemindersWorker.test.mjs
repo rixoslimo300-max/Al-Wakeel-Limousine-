@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -91,8 +91,13 @@ test('lazy booking modal has a one-time reload guard and visible contact fallbac
   assert.ok(app.includes('<LazyBookingModal'));
   assert.ok(boundary.includes('BOOKING_CHUNK_RELOAD_KEY'));
   assert.ok(boundary.includes('window.location.reload()'));
-  assert.ok(boundary.includes('tel:+201000053774'));
-  assert.ok(boundary.includes('https://wa.me/201000053774'));
+  // The contact fallback dials and opens WhatsApp through the one canonical
+  // contact module, so the numbers are never written twice.
+  assert.ok(boundary.includes('COMPANY_TEL_HREF'));
+  assert.ok(boundary.includes('COMPANY_WHATSAPP_URL'));
+  const contact = readFileSync(join(process.cwd(), 'src/lib/companyContact.ts'), 'utf8');
+  assert.ok(contact.includes("'+201000053774'"));
+  assert.ok(contact.includes("'201000053774'"));
   assert.ok(boundary.includes('role="alert"'));
 });
 test('scheduled Worker no longer lists the entire bookings collection', () => {
@@ -471,7 +476,7 @@ test('scheduled Worker queries only open operational documents instead of scanni
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /async function queryDocumentsByStatuses/);
   assert.match(worker, /function booleanFieldFilter/);
-  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
+  assert.match(worker, /processPushQueue\(env, accessToken, tokenIndex(?:,[^)]*)?\)[\s\S]*?queryDocumentsByStatuses\(env, accessToken, "pushQueue", \["pending", "processing"\]\)/);
   assert.match(worker, /processAdminPushTestRequests\(env, token, tokenIndex\)[\s\S]*?queryDocumentsByStatuses\(env, token, "adminPushTestRequests", \["pending", "processing"\]\)/);
   assert.match(worker, /queryDocumentsByStatuses\(env,token,"scheduledNotificationCampaigns",\["scheduled","processing"\]\)/);
   assert.match(worker, /queryDocumentsByStatuses\(env,token,"bookingCancellationEvents",\["pending","processing"\]\)/);
@@ -498,4 +503,42 @@ test('the health endpoint exposes the last successful reminders run', () => {
   assert.match(worker, /documents\/workerState\/booking-scan-cursor/);
   assert.match(worker, /if\(url\.pathname==="\/health"\) return workerHealthResponse\(env\);/);
   assert.match(worker, /lastSuccessfulBookingScanAt/);
+});
+
+test('the cancellation alert to managers carries real line breaks', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const line = worker.split('\n').find((row) => row.includes('طلب الحجز رقم "+bookingId'));
+  assert.ok(line, 'the cancellation alert body must exist');
+  assert.doesNotMatch(line, /\\\\n/, 'the alert body must not contain a literal backslash-n');
+  assert.match(line, /"\\n"/);
+});
+
+test('a daily rental records the same category id and the customer\'s own passenger count', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const daily = worker.slice(worker.indexOf('if (mode === "daily_rental")'), worker.indexOf('} else {\n    const categoryKey'));
+  assert.match(daily, /vehicleCategoryId: categoryMeta\.sedan_comfort\.legacy/,
+    'the daily rental must record the same category id the transfer path uses');
+  assert.match(daily, /passengersCount: dailyPassengersCount/);
+  assert.doesNotMatch(daily, /passengersCount: 4,/);
+  assert.match(worker, /const dailyPassengersCount = Number\.isInteger\(requestedDailyPassengers\)/);
+  assert.match(worker, /dailyPassengersCount > COMFORT_SEDAN_CAPACITY \? \{ requiresCapacityReview: true \}/);
+  assert.match(worker, /const COMFORT_SEDAN_CAPACITY = 3;/);
+  // The transfer path already records the legacy id for the same category.
+  assert.match(worker, /vehicleCategoryId: category\.legacy,/);
+});
+
+test('every airport check recognises El Alamein by name, DBB and HEAL', () => {
+  assert.equal(isAirportBookingLocation('مطار العلمين الدولي'), true);
+  assert.equal(isAirportBookingLocation('DBB'), true);
+  assert.equal(isAirportBookingLocation('HEAL'), true);
+  assert.equal(isAirportBookingLocation('el-alamein-airport'), true);
+  assert.equal(isAirportBookingLocation('الإسكندرية'), false);
+  // The reverse-geocoder identity list must contain the same airport.
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /key: "el-alamein-airport"/);
+  assert.match(worker, /"DBB", "HEAL"/);
+  // One shared pattern instead of two different regexes.
+  assert.match(worker, /const AIRPORT_LABEL_PATTERN = \/\(\?:مطار/);
+  const labelCheck = worker.split('\n').find((line) => line.includes('labelLooksLikeAirport ='));
+  assert.ok(labelCheck && labelCheck.includes('AIRPORT_LABEL_PATTERN'));
 });

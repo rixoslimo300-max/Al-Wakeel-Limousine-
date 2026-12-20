@@ -533,26 +533,24 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                     </div>
                   )}
 
-                  {(booking.airline || booking.flightNumber || booking.actualArrivalTime || (booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber || booking.returnActualArrivalTime))) && (
+                  {(booking.airline || booking.flightNumber || (booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber))) && (
                     <section aria-label="بيانات رحلات الطيران" className="bg-[#171717]/80 border border-[#C6A66B]/25 rounded-2xl p-4 sm:p-5 space-y-4">
                       <h4 className="text-sm font-bold text-[#C6A66B]">بيانات الطيران المرتبطة بالحجز</h4>
-                      {(booking.airline || booking.flightNumber || booking.actualArrivalTime) && (
+                      {(booking.airline || booking.flightNumber) && (
                         <div className="space-y-2">
                           <p className="text-xs font-bold text-white">رحلة الذهاب</p>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                             {booking.airline && <div><span className="text-[#9A9A96] block mb-1">شركة الطيران</span><span className="text-white font-medium">{booking.airline}</span></div>}
                             {booking.flightNumber && <div><span className="text-[#9A9A96] block mb-1">رقم الرحلة</span><span className="text-white font-medium" dir="ltr">{booking.flightNumber}</span></div>}
-                            {booking.actualArrivalTime && <div><span className="text-[#9A9A96] block mb-1">موعد الوصول الفعلي</span><span className="text-white font-medium" dir="ltr">{booking.actualArrivalTime}</span></div>}
                           </div>
                         </div>
                       )}
-                      {booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber || booking.returnActualArrivalTime) && (
+                      {booking.hasReturnTrip && (booking.returnAirline || booking.returnFlightNumber) && (
                         <div className="space-y-2 border-t border-white/10 pt-3">
                           <p className="text-xs font-bold text-white">رحلة العودة</p>
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                             {booking.returnAirline && <div><span className="text-[#9A9A96] block mb-1">شركة الطيران</span><span className="text-white font-medium">{booking.returnAirline}</span></div>}
                             {booking.returnFlightNumber && <div><span className="text-[#9A9A96] block mb-1">رقم الرحلة</span><span className="text-white font-medium" dir="ltr">{booking.returnFlightNumber}</span></div>}
-                            {booking.returnActualArrivalTime && <div><span className="text-[#9A9A96] block mb-1">موعد الوصول الفعلي</span><span className="text-white font-medium" dir="ltr">{booking.returnActualArrivalTime}</span></div>}
                           </div>
                         </div>
                       )}

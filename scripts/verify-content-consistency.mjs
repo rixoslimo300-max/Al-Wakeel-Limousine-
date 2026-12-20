@@ -44,7 +44,20 @@ requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium e
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
 requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
 requireText('categories', '3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة', 'Mini Van capacity summary');
-requireText('faq', 'Toyota Hiace M55 2027', 'current Van representative model year');
+// Customers buy a category, not a model: no model name may appear in the copy
+// the customer reads. The internal fleet map stays the only place with names.
+for (const [file, label] of [
+  ['faq', 'FAQ'],
+  ['categories', 'service category pages'],
+  ['seo', 'SEO catalog'],
+  ['policies', 'company pages'],
+  ['bookingModal', 'booking form'],
+]) {
+  for (const model of ['Toyota Hiace', 'Soueast S07', 'Mitsubishi Xpander', 'Kia Carnival', 'Hyundai Elantra']) {
+    forbidText(file, model, `${model} model name in customer copy (${label})`);
+  }
+}
+requireText('faq', 'تصل سعة فئة Van إلى 10 ركاب و10 حقائب', 'Van capacity statement without a model name');
 requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر السيارة أو تثبيت موعد التنفيذ', 'booking confirmation distinction');
 
 

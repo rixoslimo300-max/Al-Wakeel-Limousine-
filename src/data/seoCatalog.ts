@@ -1,4 +1,6 @@
 import { ServiceCategoryKey } from '../types.ts';
+import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
+import { COMPANY_SEO } from '../lib/companyInfo';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -261,12 +263,12 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
       {
         '@type': 'LocalBusiness',
         '@id': businessId,
-        name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
+        name: COMPANY_SEO.fullName,
         url: `${origin}/`,
         image: `${origin}${HOME_SEO.ogImagePath}`,
         description:
           'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
-        telephone: '+201000053774',
+        telephone: COMPANY_WHATSAPP_NUMBER,
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
@@ -302,7 +304,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
         '@type': 'WebSite',
         '@id': websiteId,
         url: `${origin}/`,
-        name: 'Al Wakeel Limousine',
+        name: COMPANY_SEO.nameEn,
         inLanguage: 'ar-EG',
         publisher: { '@id': businessId },
       },
@@ -350,9 +352,9 @@ export function buildServiceCategorySchemaGraph(
       {
         '@type': 'LocalBusiness',
         '@id': businessId,
-        name: 'Al Wakeel Limousine | الوكيل لخدمات الليموزين',
+        name: COMPANY_SEO.fullName,
         url: `${origin}/`,
-        telephone: '+201000053774',
+        telephone: COMPANY_WHATSAPP_NUMBER,
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
@@ -364,7 +366,7 @@ export function buildServiceCategorySchemaGraph(
         '@type': 'WebSite',
         '@id': websiteId,
         url: `${origin}/`,
-        name: 'Al Wakeel Limousine',
+        name: COMPANY_SEO.nameEn,
         inLanguage: 'ar-EG',
       },
       {

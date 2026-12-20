@@ -3,6 +3,8 @@ import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, Chevron
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
+import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { describeGoogleAuthFailure } from '../lib/authBrowser';
 
 
 type GoogleAuthModule = typeof import('../lib/googleAuth');
@@ -149,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 ? `عنوان الموقع (${window.location.hostname}) غير معتمد في إعدادات Firebase Authentication.`
                 : code === 'auth/operation-not-allowed'
                   ? 'تسجيل الدخول باستخدام Google غير مفعّل في إعدادات Firebase.'
-                  : `تعذر تسجيل الدخول باستخدام Google (رمز الخطأ: ${code || 'unknown'}). حاول مرة أخرى.`;
+                  : describeGoogleAuthFailure(error);
         setAuthNotice(message);
         setMobileMenuOpen(false);
         setTimeout(() => setAuthNotice(null), 10000);
@@ -178,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           ? 'أُغلقت نافذة Google قبل اكتمال التبديل إلى الحساب.'
           : code === 'auth/cancelled-popup-request'
             ? 'تم إلغاء طلب التبديل إلى حساب Google.'
-            : `تعذر التبديل إلى حساب Google (رمز الخطأ: ${code || 'unknown'}).`;
+            : describeGoogleAuthFailure(error);
         setAuthNotice(message);
         setMobileMenuOpen(false);
         setTimeout(() => setAuthNotice(null), 10000);
@@ -192,6 +194,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     }
     try {
       setNotificationsOpen(false);
+      // Signing out must stop this device from receiving the account's alerts:
+      // drop the registration while the session still has the right to.
+      try {
+        const { disablePushNotifications } = await import('../lib/firebaseMessaging');
+        await disablePushNotifications();
+      } catch (error) {
+        console.warn('[Push] Removing this device on sign-out failed:', error);
+      }
       const { auth, signOut } = await import('../lib/firebaseAuth');
       await signOut(auth);
       setMobileMenuOpen(false);
@@ -303,11 +313,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
           <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-3 shrink-0">
             <a
-              href="tel:+201000053774"
+              href={COMPANY_TEL_HREF}
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-              <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">+201000053774</span>
+              <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
             </a>
 
             {/* Below the sm breakpoint the install pill would take more room than
@@ -490,14 +500,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 </button>
 
                 <a
-                  href="tel:+201000053774"
+                  href={COMPANY_TEL_HREF}
                   className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/25 px-4 flex items-center justify-between text-sm text-[#F6F5F1]"
                 >
                   <span className="flex items-center gap-2 text-[#B7B7B7]">
                     <PhoneCall className="w-4 h-4 text-[#C9A96B]" />
                     <span>مكتب الحجز</span>
                   </span>
-                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B] tabular-nums">+201000053774</span>
+                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
                 </a>
               </div>
             </div>

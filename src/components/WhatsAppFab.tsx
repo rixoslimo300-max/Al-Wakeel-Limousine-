@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { COMPANY_WHATSAPP_URL } from '../lib/companyContact';
 
-const WHATSAPP_URL = 'https://wa.me/201000053774';
 
 /**
- * On phones the floating bubble sat on top of the quick booking form and its
- * passenger, luggage and date controls. It steps aside while the form is on
- * screen and comes back as soon as the customer scrolls past it. Desktop keeps
- * the bubble everywhere.
+ * The floating bubble owns the bottom-left corner of the screen. The booking
+ * form now sits inside the home page, so on phones the bubble steps aside
+ * while that form reaches the corner instead of covering its buttons.
  */
 export const WhatsAppFab: React.FC = () => {
   const [yieldsToForm, setYieldsToForm] = useState(false);
@@ -15,24 +14,18 @@ export const WhatsAppFab: React.FC = () => {
     if (typeof window === 'undefined') return;
     const phone = window.matchMedia('(max-width: 639px)');
     let frame = 0;
-    let retries = 0;
 
     const update = () => {
       frame = 0;
-      const form = document.querySelector('#quick-booking-bar');
+      const form = document.querySelector('#home-booking');
       if (!form || !phone.matches) {
         setYieldsToForm(false);
-        if (!form && retries < 60) {
-          retries += 1;
-          frame = window.requestAnimationFrame(update);
-        }
         return;
       }
-      // The bubble owns the bottom-left corner of the screen. It steps aside
-      // only when the form actually reaches that corner.
       const rect = form.getBoundingClientRect();
-      const bubbleBandTop = window.innerHeight - 96;
-      setYieldsToForm(rect.top < window.innerHeight && rect.bottom > bubbleBandTop);
+      // The form is taller than the screen, so any part of it on screen can sit
+      // under the bubble: step aside while it is visible at all.
+      setYieldsToForm(rect.top < window.innerHeight && rect.bottom > 0);
     };
 
     const schedule = () => {
@@ -54,7 +47,7 @@ export const WhatsAppFab: React.FC = () => {
 
   return (
     <a
-      href={WHATSAPP_URL}
+      href={COMPANY_WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="تواصل معنا عبر واتساب"

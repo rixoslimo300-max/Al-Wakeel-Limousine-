@@ -1,14 +1,8 @@
 import React from 'react';
-import { UserCheck, Clock, ShieldCheck, Route, Receipt } from 'lucide-react';
+import { UserCheck, ShieldCheck, Route, Receipt } from 'lucide-react';
 import { RevealBlock, CinematicSectionIntro } from './MotionCard';
 
 const PILLARS = [
-  {
-    id: 'airport-waiting',
-    icon: Clock,
-    titleAr: 'وقت انتظار معلن',
-    descriptionAr: 'في استقبال رحلات الوصول بالمطار، تتاح 45 دقيقة انتظار مجانية، و30 دقيقة للرحلات العادية.',
-  },
   {
     id: 'route-cost',
     icon: Receipt,

@@ -18,13 +18,13 @@ import {
   OFFICIAL_ROUTE_PRICING,
   OFFICIAL_WHATSAPP_BASE_URL,
   SERVICE_CATEGORIES,
-  calculateTripQuote,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 import { shareServiceCategory } from '../lib/seoAndShare';
 
+import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import {
   ServiceCategorySlug,
   CATEGORY_KEY_TO_SLUG,
@@ -85,20 +85,6 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     headline: spec.cardHeadlineAr,
     summary: spec.cardSummaryAr,
   }));
-
-  const resolvePrice = (origin: string, destination: string, category: ServiceCategoryKey) => {
-    const passengersCount =
-      category === 'van' ? 7 : category === 'mini_van' || category === 'mini_van_premium' ? 3 : 2;
-    const result = calculateTripQuote({
-      origin,
-      destination,
-      passengersCount,
-      luggageCount: 0,
-      serviceCategory: category,
-      pricingRules: effectiveRules,
-    });
-    return result.fixedPrice;
-  };
 
   return (
     <section
@@ -193,7 +179,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
 
                         <div className="divide-y divide-[#C9A96B]/15">
                           {AIRPORT_TRANSFER_ROUTES.map((route) => {
-                            const price = resolvePrice(route.origin, route.destination, item.key);
+                            const price = resolveRouteDisplayPrice(route.origin, route.destination, item.key, effectiveRules);
                             return (
                               <button
                                 key={route.id}

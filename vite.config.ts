@@ -15,6 +15,7 @@ import {
   resolveSiteOrigin,
 } from './src/data/seoCatalog.ts';
 import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
+import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_WORKER_PATH } from './src/lib/pwa';
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -406,6 +407,10 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
+        // A new path is the only way out for a device whose old worker still
+        // controls navigation: the browser never asks the old worker about a
+        // URL it never saw, it fetches this file from the network.
+        filename: PWA_WORKER_FILE,
         includeAssets: ['brand-emblem.webp', 'brand-mark.svg', 'brand-app-icon.svg', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'robots.txt'],
         manifest: {
           id: '/',
@@ -454,14 +459,22 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
-          importScripts: ['/firebase-messaging-sw.js'],
-          cacheId: 'al-wakeel-limousine-v20261206',
+          importScripts: [PWA_MESSAGING_WORKER_PATH, PWA_CLEANUP_SCRIPT_PATH],
+          cacheId: PWA_CACHE_ID,
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,ico,svg,woff,woff2}'],
+          // Admin-only screens are never opened offline, and precaching them
+          // made every installation download them up front. They stay lazy
+          // chunks fetched on demand, so a customer installs a smaller app.
+          globIgnores: [
+            '**/AdminDashboard-*.js',
+            '**/AdminAnalyticsPanel-*.js',
+            '**/CustomerBookings-*.js',
+          ],
           runtimeCaching: [
             {
               // Large fleet/gallery images are cached after first use, not downloaded on PWA installation.

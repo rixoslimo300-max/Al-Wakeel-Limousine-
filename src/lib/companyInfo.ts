@@ -1,0 +1,21 @@
+/**
+ * The office details a customer sees in more than one place. Kept together so
+ * the form, the footer and the WhatsApp message never drift apart.
+ */
+export const COMPANY_NAME_AR = 'الوكيل لخدمات الليموزين';
+export const COMPANY_ADDRESS_AR = 'أبراج قمراية – رشدي – طريق الجيش – الإسكندرية';
+export const COMPANY_SINCE_AR = 'منذ 2014';
+
+/**
+ * The brand as it appears in titles, structured data and share cards. One
+ * spelling, so the site never shows two versions of its own name.
+ */
+export const COMPANY_NAME_EN = 'Al Wakeel Limousine';
+export const COMPANY_SEO = {
+  nameAr: COMPANY_NAME_AR,
+  nameEn: COMPANY_NAME_EN,
+  /** "Al Wakeel Limousine | الوكيل لخدمات الليموزين" */
+  fullName: `${COMPANY_NAME_EN} | ${COMPANY_NAME_AR}`,
+  /** Suffix used by every page title that ends with the brand. */
+  titleSuffix: COMPANY_NAME_EN,
+} as const;

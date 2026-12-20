@@ -59,7 +59,7 @@ test('the worker prices exactly the fares the app shows', () => {
 });
 
 test('no fare is copied back into the app or the worker', () => {
-  for (const path of ['../src/lib/bookingEngine.ts', '../workers/booking-reminders/booking-pricing.js']) {
+  for (const path of ['../src/lib/bookingEngine.ts', '../src/data/mockData.ts', '../workers/booking-reminders/booking-pricing.js']) {
     const source = readSource(path);
     const match = source.match(FARE_LITERALS);
     assert.equal(match, null, `${path} hardcodes the fare ${match?.[0]}; read it from shared/pricing-fares.js`);

@@ -1,9 +1,12 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { AIRPORT_ROUTE_FARES, BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 
-export const OFFICIAL_WHATSAPP_NUMBER = '+201000053774';
-export const OFFICIAL_WHATSAPP_BASE_URL = 'https://wa.me/201000053774';
-export const OFFICIAL_TEL_HREF = 'tel:+201000053774';
+export {
+  COMPANY_WHATSAPP_NUMBER as OFFICIAL_WHATSAPP_NUMBER,
+  COMPANY_WHATSAPP_URL as OFFICIAL_WHATSAPP_BASE_URL,
+  COMPANY_TEL_HREF as OFFICIAL_TEL_HREF,
+} from './companyContact';
+import { COMPANY_WHATSAPP_URL as OFFICIAL_WHATSAPP_BASE_URL } from './companyContact';
 
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
 
@@ -135,7 +138,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium',
     fullLabelAr: 'Premium — بريميوم',
     descriptionAr:
-      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب بسيارة سوايست S07، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
+      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
     maxPassengers: 5,
@@ -179,10 +182,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
 };
 
 export const AIRPORT_TRANSFER_ADVANTAGES: string[] = [
-  '45 دقيقة انتظار مجانية عند استقبال رحلات المطار.',
-  '30 دقيقة انتظار مجانية للرحلات العادية.',
   'رسوم الطريق ودخول المطار مشمولة في السعر.',
-  'لا توجد رسوم مسبقة عند الحجز.',
   'إمكانية التعديل أو الإلغاء وفق سياسة الحجز.',
   'رحلة خاصة وخصوصية كاملة دون مشاركة السيارة مع أي راكب آخر.',
   'مراجعة سريعة لطلب الحجز وتأكيد التفاصيل بعد الاتفاق.',
@@ -403,9 +403,6 @@ export function normalizeLocationKey(raw: string): string {
 
 export const QUOTE_REVIEW_MESSAGE_AR = 'السعر بعد مراجعة تفاصيل الرحلة';
 
-export const VEHICLE_ALLOCATION_DISCLAIMER_AR =
-  'الصورة التمثيلية لا تمثل تعهدًا بتخصيص السيارة نفسها للعميل، بل تمثل الفئة المخصصة فقط، وتحتفظ الشركة بحق تخصيص السيارة الفعلية المتاحة من الفئة نفسها عند تأكيد الحجز وتنفيذ الرحلة.';
-
 export type MatrixVehicleId =
   | 'soueast-s07'
   | 'mitsubishi-xpander'
@@ -435,7 +432,6 @@ export interface VehicleAllocationResult {
   exceedsStandardVehicles: boolean;
   requiresAdminVehicleReview: boolean;
   noticeAr: string | null;
-  disclaimerAr: string;
 }
 
 const MATRIX_VEHICLE_META: Record<
@@ -589,7 +585,6 @@ export function allocateVehicleForTrip(params: {
       effectiveCategory === 'van' ||
       exceedsStandardVehicles,
     noticeAr,
-    disclaimerAr: VEHICLE_ALLOCATION_DISCLAIMER_AR,
   };
 }
 
@@ -700,7 +695,7 @@ export function evaluateVehicleCapacity(params: {
       },
       suv_premium: {
         allowed: allowed.includes('suv_premium'),
-        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('suv_premium', 'السعة المعتمدة: حتى 3 ركاب و4 حقائب، أو 4 ركاب و1–3 حقائب، أو 5 ركاب وحقيبة واحدة.'),
         maxPassengers: 5,
         maxLuggage: 4,
       },

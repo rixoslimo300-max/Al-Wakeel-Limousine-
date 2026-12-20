@@ -2,17 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { collection, db, onSnapshot } from '../lib/firebaseFirestore';
 import { mergeCustomerRecipients, type CustomerRecipient } from '../lib/customerRecipients';
 import type { Booking } from '../types';
+import { formatDate } from '../lib/formatDate';
 
 interface AdminMembersPanelProps {
   customerBookings: Booking[];
   canReadBookings: boolean;
 }
 
-const formatDate = (value?: string) => {
-  if (!value) return '—';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('ar-EG');
-};
 
 const formatMoney = (value: number) =>
   new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(value) + ' ج.م';
@@ -119,7 +115,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
                 </div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3 text-xs">
                   <span className="text-zinc-400">{canReadBookings ? trips.length + ' رحلة مسجلة' : 'تفاصيل الرحلات تتطلب صلاحية bookings.read'}</span>
-                  {canReadBookings && <span className="text-zinc-500">{latest ? 'آخر حجز: ' + formatDate(latest.createdAt) : 'لا توجد حجوزات'}</span>}
+                  {canReadBookings && <span className="text-zinc-500">{latest ? 'آخر حجز: ' + formatDate(latest.createdAt, { withTime: true }) : 'لا توجد حجوزات'}</span>}
                 </div>
               </button>
             );
@@ -165,7 +161,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
                     <strong className="text-sm text-white">{booking.pickupLocation} ← {booking.dropoffLocation}</strong>
                     <span className="text-[10px] text-[#DFC89B]">{booking.status}</span>
                   </div>
-                  <p className="mt-2 text-xs text-zinc-400">{formatDate(booking.pickupDateTime)} · {booking.passengersCount} ركاب · {booking.luggageCount} حقائب</p>
+                  <p className="mt-2 text-xs text-zinc-400">{formatDate(booking.pickupDateTime, { withTime: true })} · {booking.passengersCount} ركاب · {booking.luggageCount} حقائب</p>
                   <p className="mt-1 text-xs text-zinc-500">السعر: {booking.finalAgreedPrice ?? booking.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {booking.assignedVehicleModel || 'غير مخصصة'} · السائق: {booking.assignedDriverName || 'غير محدد'}</p>
                 </article>
               ))}
