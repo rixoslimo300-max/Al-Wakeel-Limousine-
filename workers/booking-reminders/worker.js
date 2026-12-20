@@ -1015,7 +1015,7 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
     const to=String(val(event,"dropoffLocation")||"");
     const tripAt=String(val(event,"pickupDateTime")||"");
     const title="إلغاء طلب حجز";
-    const body="ألغى العميل "+customer+(phone?" ("+phone+")":"")+" طلب الحجز رقم "+bookingId+"\\n"+from+" ← "+to+(tripAt?"\\nموعد الرحلة: "+tripAt:"");
+    const body="ألغى العميل "+customer+(phone?" ("+phone+")":"")+" طلب الحجز رقم "+bookingId+"\n"+from+" ← "+to+(tripAt?"\nموعد الرحلة: "+tripAt:"");
     try {
       for(const uid of recipients) await createAlert(env,token,uid,bookingId,"booking-cancelled",title,body,tokenIndex);
       await patchDocument(env,token,eventPath,{

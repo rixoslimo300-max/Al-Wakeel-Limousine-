@@ -504,3 +504,11 @@ test('the health endpoint exposes the last successful reminders run', () => {
   assert.match(worker, /if\(url\.pathname==="\/health"\) return workerHealthResponse\(env\);/);
   assert.match(worker, /lastSuccessfulBookingScanAt/);
 });
+
+test('the cancellation alert to managers carries real line breaks', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const line = worker.split('\n').find((row) => row.includes('طلب الحجز رقم "+bookingId'));
+  assert.ok(line, 'the cancellation alert body must exist');
+  assert.doesNotMatch(line, /\\\\n/, 'the alert body must not contain a literal backslash-n');
+  assert.match(line, /"\\n"/);
+});
