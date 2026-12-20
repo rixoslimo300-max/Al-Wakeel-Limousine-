@@ -18,6 +18,9 @@ const files = {
   categoryPage: read('src/components/ServiceCategoryPage.tsx'),
   airportRoutes: read('src/data/airportRoutes.ts'),
   destinations: read('src/components/DestinationsSection.tsx'),
+  destinationPages: read('src/data/destinationPages.ts'),
+  objections: read('src/data/objectionFaqs.ts'),
+  serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
 const failures = [];
@@ -27,6 +30,17 @@ const requireText = (file, text, label) => {
 const forbidText = (file, text, label) => {
   if (files[file].includes(text)) failures.push(`Obsolete or conflicting ${label} remains in ${file}`);
 };
+/**
+ * Forbid a claim unless every line that carries it is a denial or a question.
+ * The site asks "هل فيه وقت انتظار مجاني؟" and answers that none is published;
+ * that question must not read as an offer.
+ */
+const forbidClaim = (file, pattern, label) => {
+  const lines = files[file].split('\n');
+  const offending = lines.filter((line) => pattern.test(line) && !/لا توجد|لا يوجد|غير متاح|؟/.test(line));
+  if (offending.length) failures.push(`Unapproved ${label} in ${file}: ${offending[0].trim().slice(0, 90)}`);
+};
+const COPY_FILES = ['categories', 'destinationPages', 'policies', 'faq', 'objections', 'serviceFaqs'];
 
 // Keep canonical SEO identity aligned with the approved production domain.
 requireText('seo', "DEFAULT_PUBLIC_SITE_URL = 'https://al-wakeel-limousine.pages.dev'", 'approved production origin');
@@ -85,6 +99,17 @@ forbidText('faq', 'Toyota Hiace M55 2026', 'outdated Hiace model year');
 forbidText('categories', '0–5 حقائب', 'overbroad Mini Van capacity statement');
 forbidText('categories', 'كحد أقصى كحد أقصى', 'duplicated capacity wording');
 forbidText('booking', 'حجز وتأكيد سريع عبر واتساب', 'automatic-confirmation implication');
+
+// Copy rules the company set: no child seats, no free waiting, no
+// airport-to-airport promise. These are product rules, not style preferences.
+for (const file of COPY_FILES) {
+  forbidText(file, 'كرسي أطفال', 'child-seat offer');
+  forbidText(file, 'كراسي أطفال', 'child-seat offer');
+  forbidText(file, 'مقعد أطفال', 'child-seat offer');
+  forbidText(file, 'child seat', 'child-seat offer');
+  forbidClaim(file, /انتظار مجاني|وقت انتظار مجانية|مجانًا|مجانا/, 'free-waiting claim');
+  forbidClaim(file, /مطار إلى مطار|مطار لمطار|من مطار إلى مطار/, 'airport-to-airport promise');
+}
 
 if (failures.length) {
   console.error('Content consistency verification failed:');
