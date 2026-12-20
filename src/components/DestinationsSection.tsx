@@ -98,7 +98,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 وجهات الليموزين من الإسكندرية إلى المطارات والساحل الشمالي
               </h2>
               <p className="font-body text-[#9A9A96]">
-                اختر وجهتك لرحلة ليموزين خاصة من الإسكندرية: مطار الإسكندرية الدولي (برج العرب سابقًا)، أو القاهرة، أو سفنكس، أو مطار العلمين الدولي (DBB)، أو مدن الساحل الشمالي. يظهر السعر للمسارات المعتمدة، ويمكنك طلب عرض سعر للمسارات غير المدرجة.
+                اختيار اسم الوجهة وحده لا يكفي دائمًا: مطار القاهرة له مبانٍ متعددة، وسفنكس يختلف عن مطار القاهرة، ومطار العلمين هو مطار الضبعة، والساحل يحتاج اسم القرية والبوابة. افتح دليل وجهتك لتعرف البيانات التي تجعل طلبك واضحًا من البداية.
               </p>
             </CinematicSectionIntro>
             <CatalogRefreshNotice
@@ -114,7 +114,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
 
           <p className="mb-4 text-sm">
             <a href="/destinations/" className="inline-flex items-center gap-1.5 text-[#C9A96B] hover:text-[#DFC89B] underline-offset-4 hover:underline">
-              استعرض كل صفحات الوجهات
+              قارن تفاصيل الوجهات قبل الحجز
             </a>
           </p>
 

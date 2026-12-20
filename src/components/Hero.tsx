@@ -27,10 +27,10 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
         </div>
         <p className="aw-home-hero-eyebrow" dir="ltr">PRIVATE AIRPORT TRANSFERS · EXECUTIVE MOBILITY</p>
         <h1 id="welcome-title">ليموزين خاص من الإسكندرية للمطارات<span>.</span></h1>
-        <p className="aw-home-hero-description">الوصول له أسلوبه. انتقال خاص إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي، وإلى الساحل الشمالي. اختار فئة تناسب عدد الركاب والحقائب، واعرف السعر المعتمد للمسار قبل إرسال طلبك.</p>
+        <p className="aw-home-hero-description">من عنوانك في الإسكندرية إلى المطار أو وجهتك الخاصة: اختر فئة تستوعب عدد الركاب والحقائب، وراجع السعر المعتمد للمسارات المسعّرة. وإذا كانت رحلتك خارجها، نراجع تفاصيلها ونوضح عرض السعر قبل التأكيد.</p>
         <div className="aw-home-hero-actions">
           <button type="button" onClick={onOpenBooking} className="aw-home-hero-primary">ابدأ حجز رحلتك <ArrowLeft aria-hidden="true" size={18} /></button>
-          <button type="button" onClick={onNavigateServices} className="aw-home-hero-secondary">استكشف فئات الخدمة</button>
+          <button type="button" onClick={onNavigateServices} className="aw-home-hero-secondary">قارن فئات السيارات</button>
         </div>
         <div className="aw-home-hero-proof">
           <div><Plane aria-hidden="true" /><span>انتقالات المطارات</span></div>

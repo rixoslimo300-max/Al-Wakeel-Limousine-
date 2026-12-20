@@ -174,7 +174,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       description,
       inLanguage: 'ar-EG',
       isPartOf: { '@id': `${origin}/#website` },
-      about: { '@id': `${origin}/#organization` },
+      about: slug === 'el-alamein-airport' ? { '@id': `${pageUrl}#airport` } : { '@id': `${origin}/#organization` },
       breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
     };
     if (isPolicyIndex) {
@@ -192,19 +192,30 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     }
     const pageEntities: Array<Record<string, unknown>> = [];
     if (slug === 'el-alamein-airport') {
+      const airportId = `${pageUrl}#airport`;
       const airportServiceId = `${pageUrl}#service`;
       pageNode.mainEntity = { '@id': airportServiceId };
-      pageEntities.push({
-        '@type': 'Service',
-        '@id': airportServiceId,
-        name: 'ليموزين مطار العلمين الدولي DBB',
-        alternateName: 'El Alamein International Airport Private Transfer',
-        serviceType: 'Airport transfer and private chauffeur service',
-        description,
-        url: pageUrl,
-        provider: { '@id': `${origin}#organization` },
-        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
-      });
+      pageEntities.push(
+        {
+          '@type': 'Airport',
+          '@id': airportId,
+          name: 'مطار العلمين الدولي',
+          alternateName: ['مطار الضبعة', 'El Alamein International Airport'],
+          iataCode: 'DBB',
+          icaoCode: 'HEAL',
+        },
+        {
+          '@type': 'Service',
+          '@id': airportServiceId,
+          name: 'ليموزين مطار العلمين الدولي DBB',
+          alternateName: 'El Alamein International Airport Private Transfer',
+          serviceType: 'Airport transfer and private chauffeur service',
+          description,
+          url: pageUrl,
+          provider: { '@id': `${origin}#organization` },
+          areaServed: { '@id': airportId },
+        },
+      );
     }
     const homeSchema = buildHomeSchemaGraph(origin);
     const homeGraph = Array.isArray(homeSchema['@graph'])
