@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -525,4 +525,20 @@ test('a daily rental records the same category id and the customer\'s own passen
   assert.match(worker, /const COMFORT_SEDAN_CAPACITY = 3;/);
   // The transfer path already records the legacy id for the same category.
   assert.match(worker, /vehicleCategoryId: category\.legacy,/);
+});
+
+test('every airport check recognises El Alamein by name, DBB and HEAL', () => {
+  assert.equal(isAirportBookingLocation('مطار العلمين الدولي'), true);
+  assert.equal(isAirportBookingLocation('DBB'), true);
+  assert.equal(isAirportBookingLocation('HEAL'), true);
+  assert.equal(isAirportBookingLocation('el-alamein-airport'), true);
+  assert.equal(isAirportBookingLocation('الإسكندرية'), false);
+  // The reverse-geocoder identity list must contain the same airport.
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /key: "el-alamein-airport"/);
+  assert.match(worker, /"DBB", "HEAL"/);
+  // One shared pattern instead of two different regexes.
+  assert.match(worker, /const AIRPORT_LABEL_PATTERN = \/\(\?:مطار/);
+  const labelCheck = worker.split('\n').find((line) => line.includes('labelLooksLikeAirport ='));
+  assert.ok(labelCheck && labelCheck.includes('AIRPORT_LABEL_PATTERN'));
 });

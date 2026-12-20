@@ -255,10 +255,14 @@ function isValidCairoDateTime(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function isAirportBookingLocation(value) {
+// One airport vocabulary for every check: the booking-notice rule and the
+// reverse-geocoder identity check must agree on what an airport is.
+const AIRPORT_LABEL_PATTERN = /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i;
+
+export function isAirportBookingLocation(value) {
   const normalized = normalizeServerLocation(value);
   return normalized.endsWith("-airport") ||
-    /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX|DBB|HEAL)\b)/i.test(String(value ?? ""));
+    AIRPORT_LABEL_PATTERN.test(String(value ?? ""));
 }
 
 export function validateServerBookingSchedule(record, now = Date.now()) {
@@ -1170,6 +1174,7 @@ const VERIFIED_AIRPORTS = [
   { key: "borg-el-arab-airport", endpoint: "مطار برج العرب الدولي", city: "برج العرب", latitude: 30.91806, longitude: 29.69583, identityRadiusMeters: 3000, names: ["Borg El Arab International Airport", "Borg El Arab Airport", "مطار برج العرب الدولي", "مطار برج العرب"] },
   { key: "cairo-airport", endpoint: "مطار القاهرة الدولي", city: "القاهرة", names: ["Cairo International Airport", "Cairo Airport", "مطار القاهرة الدولي", "مطار القاهرة"] },
   { key: "sphinx-airport", endpoint: "مطار سفنكس الدولي", city: "الجيزة", names: ["Sphinx International Airport", "Sphinx Airport", "مطار سفنكس الدولي", "مطار سفنكس"] },
+  { key: "el-alamein-airport", endpoint: "مطار العلمين الدولي", city: "الضبعة", names: ["El Alamein International Airport", "Alamein International Airport", "مطار العلمين الدولي", "مطار العلمين", "DBB", "HEAL"] },
 ];
 
 function distanceMetersBetweenCoordinates(lat1, lon1, lat2, lon2) {
@@ -1216,7 +1221,7 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
   }
   const canonical = normalizeServerLocation(clean);
   const expectedAirport = VERIFIED_AIRPORTS.find(airport => airport.key === canonical) || null;
-  const labelLooksLikeAirport = /(?:مطار|\bairport\b|\b(?:HBE|CAI|SPX)\b)/i.test(clean) || Boolean(expectedAirport);
+  const labelLooksLikeAirport = AIRPORT_LABEL_PATTERN.test(clean) || Boolean(expectedAirport);
   const url = new URL("https://photon.komoot.io/reverse");
   url.searchParams.set("lat", String(latitude));
   url.searchParams.set("lon", String(longitude));
