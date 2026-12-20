@@ -7,6 +7,7 @@ import {
   PlaceSearchFeature,
   searchPlaces,
 } from '../lib/placeSearch';
+import { refineProviderSuggestions } from '../lib/placeSuggestions';
 import {
   areaConfirmsCity,
   districtSurvivesCityChange,
@@ -461,19 +462,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       },
     }));
     // One shape for every suggestion: «النوع · المدينة», then the street when it
-    // adds something. The same place must not appear twice because the directory
-    // and the place search both know it.
-    const directoryNames = new Set(directoryRows.map((row) => normalizeSuggestionName(row.title)));
+    // adds something. The directory answers first; the provider only adds what
+    // the list does not already carry, from the governorate being discussed.
     const placeRows: SuggestionRow[] = streetStatus === 'ready'
-      ? streetFeatures
-        .filter((feature) => !directoryNames.has(normalizeSuggestionName(feature.name)))
-        .map((feature) => ({
+      ? refineProviderSuggestions(directory, streetFeatures).map(({ feature, cityLabel }) => ({
         key: feature.id,
         title: feature.name,
         subtitle: [
           'مكان',
-          feature.city,
-          feature.address && feature.address !== feature.city ? feature.address : '',
+          cityLabel,
+          feature.address && feature.address !== cityLabel ? feature.address : '',
         ].filter(Boolean).join(' · '),
         onPick: () => {
           pickExactPlace(feature);
