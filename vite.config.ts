@@ -467,6 +467,9 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   ]
     .map((link) => '<li><a href="' + escapeHtmlAttr(link.href) + '">' + escapeHtmlText(link.label) + '</a></li>')
     .join('');
+  const sources = entry.sources
+    .map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>')
+    .join('');
   const approved = approvedFareForRoute(entry.routeId);
   const fareLines = approved
     ? [
@@ -479,6 +482,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
     '<ul>' + fareLines + '</ul>' +
     sections + faqs +
+    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
 }
