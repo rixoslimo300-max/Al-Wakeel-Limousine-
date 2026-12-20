@@ -16,6 +16,13 @@ import {
 } from './src/data/seoCatalog.ts';
 import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
 import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_WORKER_PATH } from './src/lib/pwa';
+import {
+  DESTINATION_PAGES,
+  DESTINATION_PAGE_SLUGS,
+  QUOTE_LINE_AR,
+  approvedFareForRoute,
+  type DestinationPageSlug,
+} from './src/data/destinationPages';
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -349,6 +356,107 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
   return injectStaticSeoContent(html, buildCompanyStaticSeoContent(slug, entry));
 }
 
+function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
+  const entry = DESTINATION_PAGES[slug];
+  const sections = entry.sections
+    .map((section) => '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
+    .join('');
+  const faqs = entry.faqs
+    .map((faq) => '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
+    .join('');
+  const links = entry.related
+    .map((link) => '<li><a href="' + escapeHtmlAttr(link.href) + '">' + escapeHtmlText(link.label) + '</a></li>')
+    .join('');
+  const approved = approvedFareForRoute(entry.routeId);
+  const fareLines = approved
+    ? [
+        '<li>سيدان مريحة: ' + (approved.sedanPrice !== null ? approved.sedanPrice + ' ج.م' : escapeHtmlText(QUOTE_LINE_AR)) + '</li>',
+        '<li>بريميوم: ' + (approved.suvPrice !== null ? approved.suvPrice + ' ج.م' : escapeHtmlText(QUOTE_LINE_AR)) + '</li>',
+      ].join('')
+    : '<li>' + escapeHtmlText(QUOTE_LINE_AR) + '</li>';
+  return (
+    '<h1>' + escapeHtmlText(entry.h1) + '</h1>' +
+    '<p>' + escapeHtmlText(entry.intro) + '</p>' +
+    '<ul>' + fareLines + '</ul>' +
+    sections + faqs +
+    '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
+  );
+}
+
+function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, siteOrigin: string): string {
+  const entry = DESTINATION_PAGES[slug];
+  const pageUrl = `${siteOrigin}/destinations/${slug}/`;
+  const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
+
+  let html = baseHtml;
+  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(entry.title)}</title>`);
+  html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(entry.description)}" />`);
+  html = replaceTagAttr(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, `<link rel="canonical" href="${escapeHtmlAttr(pageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:title" content="${escapeHtmlAttr(entry.ogTitle)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtmlAttr(entry.ogDescription)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeHtmlAttr(pageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeHtmlAttr(entry.h1)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtmlAttr(entry.ogTitle)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(entry.ogDescription)}" />`);
+  html = replaceTagAttr(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
+
+  const homeSchema = buildHomeSchemaGraph(siteOrigin);
+  const homeGraph = Array.isArray(homeSchema['@graph']) ? homeSchema['@graph'] as Array<Record<string, unknown>> : [];
+  const approved = approvedFareForRoute(entry.routeId);
+  const offers = approved
+    ? [
+        ...(approved.sedanPrice !== null ? [{ '@type': 'Offer', name: 'سيدان مريحة', price: approved.sedanPrice, priceCurrency: 'EGP', url: pageUrl }] : []),
+        ...(approved.suvPrice !== null ? [{ '@type': 'Offer', name: 'بريميوم', price: approved.suvPrice, priceCurrency: 'EGP', url: pageUrl }] : []),
+      ]
+    : [];
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
+      {
+        '@type': 'Service',
+        '@id': `${pageUrl}#service`,
+        name: entry.h1,
+        serviceType: 'Private chauffeur transfer',
+        description: entry.description,
+        url: pageUrl,
+        provider: { '@id': `${siteOrigin}/#organization` },
+        areaServed: entry.h1,
+        ...(offers.length ? { offers } : {}),
+      },
+      {
+        '@type': 'WebPage',
+        '@id': `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: entry.title,
+        description: entry.description,
+        inLanguage: 'ar-EG',
+        isPartOf: { '@id': `${siteOrigin}/#website` },
+        about: { '@id': `${siteOrigin}/#organization` },
+        mainEntity: { '@id': `${pageUrl}#service` },
+        breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${pageUrl}#breadcrumb`,
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+          { '@type': 'ListItem', position: 2, name: 'الوجهات', item: `${siteOrigin}/destinations/` },
+          { '@type': 'ListItem', position: 3, name: entry.h1, item: pageUrl },
+        ],
+      },
+    ],
+  };
+  const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
+  if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
+    html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i, schemaTag);
+  } else {
+    throw new Error('Destination SEO prerender could not find the shared JSON-LD script in index.html');
+  }
+  return injectStaticSeoContent(html, buildDestinationStaticSeoContent(slug));
+}
+
 // index.html carries static metadata for the no-JS shell and for local dev, and
 // the build below rewrites it from src/data/seoCatalog.ts. The two drifted before
 // (the committed title did not match HOME_SEO), so fail the build on any mismatch
@@ -656,6 +764,18 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               injectCompanySeoHtml(baseHtml, slug, siteOrigin),
+              'utf-8'
+            );
+          }
+
+          // Destination landing pages: one prerendered document per route, with
+          // its own canonical, share metadata and Service/Breadcrumb schema.
+          for (const destinationSlug of DESTINATION_PAGE_SLUGS) {
+            const routeDir = path.resolve(distDir, 'destinations', destinationSlug);
+            fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(routeDir, 'index.html'),
+              injectDestinationSeoHtml(baseHtml, destinationSlug, siteOrigin),
               'utf-8'
             );
           }
