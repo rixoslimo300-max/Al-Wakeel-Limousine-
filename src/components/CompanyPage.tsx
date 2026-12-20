@@ -95,6 +95,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
      : currentCmsContent?.intro || detail?.intro || general?.intro || '';
   const description = currentCmsContent?.seo || detail?.seo || intro;
   const sections = currentCmsContent?.sections.length ? currentCmsContent.sections : detail?.sections || general?.sections || [];
+  const pageSources = slug === 'el-alamein-airport' ? pageContent['el-alamein-airport'].sources : [];
   // The page's own eyebrow wins: the airport page used to fall through to the
   // privacy label even though its content carries its own line.
   const pageEyebrow = currentCmsContent?.eyebrow || general?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
@@ -282,6 +283,20 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
               </article>
             ))}
           </div>
+          {pageSources.length > 0 && (
+            <section className="mt-8 rounded-2xl border border-[#C9A96B]/20 bg-[#101010] p-5 sm:p-7 text-right" aria-label="مصادر معلومات المطار">
+              <h2 className="font-card-heading text-white mb-3">مصادر المعلومات</h2>
+              <p className="font-body text-xs leading-6 text-[#9A9A96] mb-3">المعلومات التعريفية عن المطار وموقعه روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ 20 ديسمبر 2026.</p>
+              <ul className="space-y-2">
+                {pageSources.map((source) => (
+                  <li key={source.href}>
+                    <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-xs leading-6 text-[#DFC89B] underline underline-offset-4 hover:text-white">{source.label}</a>
+                    <span className="text-xs text-[#9A9A96]"> — {source.publisher}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {detail && (
             <a href="/company-policy/" className="inline-flex items-center gap-2 mt-7 text-sm text-[#C9A96B] hover:text-[#DFC89B]"><ArrowRight className="w-4 h-4" /> العودة إلى جميع بنود السياسة</a>
           )}
