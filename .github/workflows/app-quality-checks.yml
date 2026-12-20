@@ -96,5 +96,8 @@ jobs:
       - name: Stale chunk recovery
         run: npm run test:chunk-reload
 
+      - name: Visible copy interpolation
+        run: npm run test:visible-copy
+
       - name: Build production bundle
         run: npm run build
