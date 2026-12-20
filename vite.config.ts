@@ -94,8 +94,12 @@ function buildHomeStaticSeoContent(): string {
     'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
     'الموقع مخصص لإرسال طلب الحجز ومراجعته، ولا يجمع مدفوعات إلكترونية مقدمة حاليًا. يبدأ التأكيد بعد مراجعة الشركة للطلب والاتفاق على تفاصيل التنفيذ.'
   ].map((p) => '<p>' + escapeHtmlText(p) + '</p>').join('');
-  const airportLink = '<p>للتعرف على انتقالات <a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a> من وإلى الإسكندرية والساحل الشمالي، راجع تفاصيل المسار واطلب عرض سعر مسبقًا.</p>';
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + airportLink + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  const destinationLinks = DESTINATION_PAGE_SLUGS.map((slug) => {
+    const entry = DESTINATION_PAGES[slug];
+    return '<li><a href="/destinations/' + escapeHtmlAttr(slug) + '/">' + escapeHtmlText(entry.h1) + '</a><p>' + escapeHtmlText(entry.description) + '</p></li>';
+  }).join('') + '<li><a href="/el-alamein-airport/">' + escapeHtmlText(pageContent['el-alamein-airport'].title) + '</a><p>' + escapeHtmlText(pageContent['el-alamein-airport'].intro) + '</p></li>';
+  const destinations = '<section><h2>دليل الوجهات والمسارات</h2><ul>' + destinationLinks + '</ul></section>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
