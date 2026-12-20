@@ -130,6 +130,9 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const sectionHtml = sections.map(([heading, body]) =>
     '<section><h2>' + escapeHtmlText(heading) + '</h2><p>' + escapeHtmlText(body) + '</p></section>'
   ).join('');
+  const sources = slug === 'el-alamein-airport'
+    ? '<section aria-label="مصادر معلومات المطار"><h2>مصادر المعلومات</h2><ul>' + pageContent['el-alamein-airport'].sources.map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>').join('') + '</ul></section>'
+    : '';
   const policySections = isPolicyIndex
     ? Object.entries(COMPANY_SEO)
         .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport'].includes(key))
@@ -139,7 +142,7 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const links = Object.entries(COMPANY_SEO).filter(([key]) => key !== slug).map(([key, item]) =>
     '<li><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></li>'
   ).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + sources + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
 function replaceTagAttr(
