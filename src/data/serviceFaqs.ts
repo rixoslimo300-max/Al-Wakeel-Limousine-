@@ -9,13 +9,22 @@
  * The visible text and the structured data are the same strings by construction:
  * the page renders these items and the schema serializes these items.
  */
+import { OBJECTION_FAQ_ITEMS } from './objectionFaqs';
+
 export interface CategoryFaqItem {
   questionAr: string;
   answerAr: string;
 }
 
+// Every category also answers the three pre-booking questions, from the same
+// approved policy text the pages link to.
+const withObjections = (items: CategoryFaqItem[]): CategoryFaqItem[] => [
+  ...items,
+  ...OBJECTION_FAQ_ITEMS.map((item) => ({ questionAr: item.question, answerAr: item.answer })),
+];
+
 export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
-  'sedan-comfort': [
+  'sedan-comfort': withObjections([
       {
         questionAr: 'كم راكبًا وحقيبة تستوعب فئة سيدان مريحة؟',
         answerAr:
@@ -31,8 +40,8 @@ export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
         answerAr:
           'يختار العميل فئة الخدمة (سيدان مريحة)، وتتولى شركة الوكيل لخدمات الليموزين تخصيص السيارة الفعلية الأحدث والمتاحة من نفس المستوى وفق تفاصيل الرحلة.',
       },
-    ],
-  'premium': [
+    ]),
+  'premium': withObjections([
       {
         questionAr: 'متى أختار فئة بريميوم لرحلتي؟',
         answerAr:
@@ -48,8 +57,8 @@ export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
         answerAr:
           'يعرض التطبيق السعر المعتمد للمسار المختار قبل إرسال الحجز. رحلة العودة تُسعّر بصورة مستقلة، وأي مسار غير مدرج يظهر له طلب عرض سعر.',
       },
-    ],
-  'mini-van': [
+    ]),
+  'mini-van': withObjections([
       {
         questionAr: 'ما السعة المعتمدة لفئة Mini Van؟',
         answerAr:
@@ -65,8 +74,8 @@ export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
         answerAr:
           'يُحدد السعر بعد مراجعة تفاصيل المسار والموعد والحمولة، ثم يظهر لك قبل تأكيد الحجز.',
       },
-    ],
-  'van': [
+    ]),
+  'van': withObjections([
       {
         questionAr: 'ما الفرق بين Van وMini Van؟',
         answerAr:
@@ -82,8 +91,8 @@ export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
         answerAr:
           'يظهر السعر بعد مراجعة المسار والموعد وعدد الركاب والحقائب، ولا يتم افتراض سعر غير مسجل.',
       },
-    ],
-  'mini-van-premium': [
+    ]),
+  'mini-van-premium': withObjections([
       {
         questionAr: 'ما شروط أهلية حجز فئة ميني فان فخمة؟',
         answerAr:
@@ -99,5 +108,5 @@ export const SERVICE_FAQ_ITEMS: Record<string, CategoryFaqItem[]> = {
         answerAr:
           'أدخل نقطة التحرك والوجهة والتاريخ والوقت، ثم عدد الركاب والحقائب ضمن الحد الأقصى للفئة. راجع السعر الذي يظهر بعد مراجعة التفاصيل، ثم أرسل طلب الحجز لتأكيده مع الإدارة.',
       },
-    ],
+    ]),
 };

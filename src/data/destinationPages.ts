@@ -1,4 +1,5 @@
 import { AIRPORT_ROUTE_FARES } from '../../shared/pricing-fares.js';
+import { OBJECTION_FAQ_ITEMS } from './objectionFaqs';
 
 // One entry per destination landing page. Prices are never written here: the
 // page reads the approved fares from shared/pricing-fares.js and shows the
@@ -79,6 +80,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         answer:
           'إرسال الطلب يبدأ المراجعة ولا يثبت السيارة أو الموعد تلقائيًا. يصبح الحجز مؤكدًا بعد قبول الشركة للطلب والاتفاق على السعر وتفاصيل التنفيذ.',
       },
+      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       { href: '/services/sedan-comfort/', label: 'فئة سيدان مريحة' },
@@ -135,6 +137,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         answer:
           'بعد قبول الشركة للطلب والاتفاق على السعر وتفاصيل التنفيذ، وليس بمجرد إرسال الطلب.',
       },
+      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       { href: '/destinations/alexandria-cairo-city/', label: 'الانتقال إلى القاهرة مدينة' },
@@ -190,6 +193,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         question: 'متى يصبح الحجز مؤكدًا؟',
         answer: 'بعد قبول الشركة للطلب والاتفاق على السعر وتفاصيل التنفيذ.',
       },
+      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       { href: '/services/sedan-comfort/', label: 'فئة سيدان مريحة' },
@@ -247,6 +251,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         answer:
           'نعم، اكتب اسم المنتجع أو القرية أو العنوان بدقة، ولا تكتفِ بعبارة «الساحل الشمالي» إذا كانت لديك وجهة محددة.',
       },
+      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       { href: '/services/mini-van/', label: 'فئة ميني فان' },
@@ -304,6 +309,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         answer:
           'اذكر التوقف في تفاصيل الطلب. إمكانية إضافته وتأثيرها على السعر تُراجع قبل التأكيد.',
       },
+      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       { href: '/destinations/alexandria-cairo-airport/', label: 'مطار القاهرة الدولي' },
