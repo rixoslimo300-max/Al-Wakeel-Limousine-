@@ -3,6 +3,7 @@ import test from 'node:test';
 import { generateKeyPairSync, webcrypto } from 'node:crypto';
 import worker, {
   decideAdminPushTestAccess,
+  decideBookingPushTestAccess,
   validateFirebaseIdTokenClaims,
 } from '../workers/booking-reminders/worker.js';
 
@@ -229,5 +230,90 @@ test('a booking id flushes only that booking\'s queued notification to its own c
     assert.equal(invalid.calls.fcm, 0);
   } finally {
     invalid.restore();
+  }
+});
+
+const limitedAdminDocument = (permissions) => ({
+  fields: {
+    active: { booleanValue: true },
+    email: { stringValue: 'ops@example.com' },
+    permissions: { arrayValue: { values: permissions.map((value) => ({ stringValue: value })) } },
+  },
+});
+
+test('flushing a booking queue needs booking access, not only an active admin record', async () => {
+  const booking = {
+    name: `projects/${PROJECT}/databases/(default)/documents/bookings/booking-1`,
+    fields: { customerId: { stringValue: 'customer-uid' } },
+  };
+  const queueItem = {
+    updateTime: new Date().toISOString(),
+    name: `projects/${PROJECT}/databases/(default)/documents/pushQueue/booking_status_booking-1`,
+    fields: {
+      targetUid: { stringValue: 'customer-uid' },
+      bookingId: { stringValue: 'booking-1' },
+      title: { stringValue: 'تم تحديث حالة الحجز' },
+      body: { stringValue: 'حجزك قيد التنفيذ' },
+      type: { stringValue: 'booking_status' },
+      status: { stringValue: 'pending' },
+      attempts: { integerValue: '0' },
+    },
+  };
+
+  // A manager whose permissions do not cover bookings cannot push a booking's queue.
+  const refused = stubFetch({ booking, queue: [queueItem], devices: [device('customer-uid', 'customer-token')], adminDocument: limitedAdminDocument(['inbox.read']) });
+  try {
+    const idToken = await signIdToken(baseClaims({ sub: 'ops-uid', email: 'ops@example.com' }));
+    const response = await worker.fetch(request({ bookingId: 'booking-1' }, { Authorization: `Bearer ${idToken}` }), env);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error, 'missing_booking_permission');
+    assert.equal(refused.calls.fcm, 0, 'an admin without booking access must never reach FCM');
+  } finally {
+    refused.restore();
+  }
+
+  // The same admin with bookings.read may flush it.
+  const allowed = stubFetch({ booking, queue: [queueItem], devices: [device('customer-uid', 'customer-token')], adminDocument: limitedAdminDocument(['bookings.read']) });
+  try {
+    const idToken = await signIdToken(baseClaims({ sub: 'ops-uid', email: 'ops@example.com' }));
+    const response = await worker.fetch(request({ bookingId: 'booking-1' }, { Authorization: `Bearer ${idToken}` }), env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).flushed, true);
+    assert.equal(allowed.calls.fcm, 1);
+  } finally {
+    allowed.restore();
+  }
+
+  // Without a bookingId the endpoint only pushes to the caller's own devices,
+  // so the booking permission is not required.
+  assert.equal(decideBookingPushTestAccess({
+    uid: 'ops-uid', emailVerified: 'ops@example.com', superAdminUid: SUPER_ADMIN_UID,
+    adminDocument: limitedAdminDocument(['inbox.read']), bookingId: '',
+  }), 'allowed');
+  assert.equal(decideBookingPushTestAccess({
+    uid: 'ops-uid', emailVerified: 'ops@example.com', superAdminUid: SUPER_ADMIN_UID,
+    adminDocument: limitedAdminDocument(['inbox.read']), bookingId: 'booking-1',
+  }), 'missing_booking_permission');
+  assert.equal(decideBookingPushTestAccess({
+    uid: SUPER_ADMIN_UID, emailVerified: 'admin@example.com', superAdminUid: SUPER_ADMIN_UID,
+    adminDocument: null, bookingId: 'booking-1',
+  }), 'allowed');
+});
+
+test('a preview deployment origin cannot reach the admin push endpoint', async () => {
+  const stubbed = stubFetch({ devices: [device(SUPER_ADMIN_UID, 'token-value-1')] });
+  try {
+    const idToken = await signIdToken(baseClaims());
+    const previewRequest = new Request('https://worker.example/api/admin/push-test', {
+      method: 'POST',
+      headers: { Origin: 'https://feature-branch.al-wakeel-limousine.pages.dev', 'content-type': 'application/json', Authorization: `Bearer ${idToken}` },
+      body: JSON.stringify({}),
+    });
+    const response = await worker.fetch(previewRequest, env);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).error, 'origin_not_allowed');
+    assert.equal(stubbed.calls.fcm, 0);
+  } finally {
+    stubbed.restore();
   }
 });

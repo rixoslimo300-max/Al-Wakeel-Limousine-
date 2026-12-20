@@ -1061,6 +1061,12 @@ export function bookingOriginAllowed(origin) {
   // Browser callers must present an explicitly trusted production, preview, or local development origin.
   return BOOKING_CORS_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);
 }
+// A preview hostname is a wildcard subdomain that anyone who can open a pull
+// request can occupy, so a preview origin must never reach an admin endpoint or
+// a booking write. Those paths accept only the exact origins listed above.
+export function strictOriginAllowed(origin) {
+  return BOOKING_CORS_ORIGINS.has(origin);
+}
 function bookingCors(origin) {
   return origin && bookingOriginAllowed(origin) ? {
     "access-control-allow-origin": origin,
@@ -1334,10 +1340,10 @@ async function submitServerAuthoritativeBooking(request, env) {
   const origin = request.headers.get("Origin") || "";
   const cors = bookingCors(origin);
   if (request.method === "OPTIONS") {
-    if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
+    if (!strictOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
     return new Response(null, { status: 204, headers: cors });
   }
-  if (!bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
+  if (!strictOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 24000) return jsonResponse({ error: "request_too_large" }, 413, cors);
@@ -1754,6 +1760,29 @@ export function decideAdminPushTestAccess({ uid, emailVerified, superAdminUid, a
   return "allowed";
 }
 
+// val() reads scalar fields only; permissions is a Firestore array field.
+function stringArrayField(doc, key) {
+  const values = doc?.fields?.[key]?.arrayValue?.values;
+  if (!Array.isArray(values)) return [];
+  return values.map((entry) => String(entry?.stringValue ?? "")).filter(Boolean);
+}
+
+// Flushing a booking's queued notification delivers a customer message about a
+// booking, so an admin needs booking access for it, not only an active admin
+// record. The super admin keeps full access.
+export const BOOKING_PUSH_TEST_PERMISSIONS = ["bookings.manage", "bookings.read"];
+
+export function decideBookingPushTestAccess({ uid, emailVerified, superAdminUid, adminDocument, bookingId }) {
+  const base = decideAdminPushTestAccess({ uid, emailVerified, superAdminUid, adminDocument });
+  if (base !== "allowed") return base;
+  if (!bookingId) return "allowed";
+  if (uid === superAdminUid) return "allowed";
+  const granted = stringArrayField(adminDocument, "permissions");
+  return granted.some((permission) => BOOKING_PUSH_TEST_PERMISSIONS.includes(permission))
+    ? "allowed"
+    : "missing_booking_permission";
+}
+
 async function verifyFirebaseIdToken(env, idToken) {
   const parts = String(idToken || "").split(".");
   if (parts.length !== 3) return { error: "invalid_token" };
@@ -1807,7 +1836,7 @@ async function handleAdminPushTest(request, env) {
   const cors = bookingCors(origin);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
-  if (origin && !bookingOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
+  if (origin && !strictOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403, cors);
 
   let body = null;
   try { body = await request.clone().json(); } catch { body = null; }
@@ -1838,21 +1867,23 @@ async function handleAdminPushTest(request, env) {
   } catch {
     adminDocument = null;
   }
-  const access = decideAdminPushTestAccess({
-    uid,
-    emailVerified: emailVerified ? email : "",
-    superAdminUid: env.SUPER_ADMIN_UID,
-    adminDocument
-  });
-  if (access === "email_unverified") return jsonResponse({ error: "email_unverified" }, 403, cors);
-  if (access !== "allowed") return jsonResponse({ error: "not_admin" }, 403, cors);
-  if (adminPushTestRateLimited(uid)) return jsonResponse({ error: "rate_limited" }, 429, cors);
-
   // A booking status change already writes its inbox item and push queue item in
   // one transaction. Sending a bookingId here only delivers what Firestore
   // already holds for that booking, to the customer it belongs to: the caller
   // cannot choose a recipient, a title or a body.
   const bookingId = String((body && body.bookingId) || "");
+  const access = decideBookingPushTestAccess({
+    uid,
+    emailVerified: emailVerified ? email : "",
+    superAdminUid: env.SUPER_ADMIN_UID,
+    adminDocument,
+    bookingId
+  });
+  if (access === "email_unverified") return jsonResponse({ error: "email_unverified" }, 403, cors);
+  if (access === "missing_booking_permission") return jsonResponse({ error: "missing_booking_permission" }, 403, cors);
+  if (access !== "allowed") return jsonResponse({ error: "not_admin" }, 403, cors);
+  if (adminPushTestRateLimited(uid)) return jsonResponse({ error: "rate_limited" }, 429, cors);
+
   if (bookingId) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(bookingId)) return jsonResponse({ error: "invalid_booking_id" }, 400, cors);
     const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");

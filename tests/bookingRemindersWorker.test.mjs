@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, strictOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -427,8 +427,11 @@ test('booking API rejects the retired alternate production origin', () => {
 
 test('booking API preflight is checked against explicit trusted origins', async () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /if \(request\.method === "OPTIONS"\) \{\s*if \(!bookingOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
-  assert.match(worker, /if \(!bookingOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
+  // A booking write must use the exact-origin check: the preview wildcard is not
+  // enough, because a preview hostname is not a trusted deployment.
+  assert.match(worker, /if \(request\.method === "OPTIONS"\) \{\s*if \(!strictOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
+  assert.match(worker, /if \(!strictOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
+  assert.doesNotMatch(worker, /if \(!bookingOriginAllowed\(origin\)\) return jsonResponse\(\{ error: "origin_not_allowed" \}, 403\);/);
 });
 
 
@@ -541,4 +544,24 @@ test('every airport check recognises El Alamein by name, DBB and HEAL', () => {
   assert.match(worker, /const AIRPORT_LABEL_PATTERN = \/\(\?:مطار/);
   const labelCheck = worker.split('\n').find((line) => line.includes('labelLooksLikeAirport ='));
   assert.ok(labelCheck && labelCheck.includes('AIRPORT_LABEL_PATTERN'));
+});
+
+test('a preview deployment origin cannot submit a booking', async () => {
+  const worker = (await import('../workers/booking-reminders/worker.js')).default;
+  const body = JSON.stringify({ trip: {}, customer: {} });
+  const previewOrigin = 'https://some-branch.al-wakeel-limousine.pages.dev';
+  const previewRequest = new Request('https://worker.example/api/bookings', {
+    method: 'POST',
+    headers: { Origin: previewOrigin, 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.20' },
+    body,
+  });
+  const response = await worker.fetch(previewRequest, {});
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, 'origin_not_allowed');
+
+  assert.equal(strictOriginAllowed(previewOrigin), false);
+  assert.equal(strictOriginAllowed('https://al-wakeel-limousine.pages.dev'), true);
+  assert.equal(strictOriginAllowed('http://localhost:5173'), true);
+  // The public-read helper keeps the preview wildcard; the strict one does not.
+  assert.equal(bookingOriginAllowed(previewOrigin), true);
 });
