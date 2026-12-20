@@ -297,7 +297,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     return pool.map((place) => ({
       key: place.id,
       title: place.name,
-      subtitle: place.city,
+      subtitle: place.address ?? place.city,
       onPick: () => pickDistrict(place),
     }));
   }, [openField, districtQuery, cityText]);
@@ -415,9 +415,11 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const directoryRows: SuggestionRow[] = directory.map((place) => ({
       key: place.id,
       title: place.name,
+      // A place the owner gave an address for shows that address, so the
+      // customer recognises it; the name itself never changes.
       subtitle: place.kind === 'city'
         ? `محافظة · ${place.city}`
-        : `منطقة · ${place.city}`,
+        : `منطقة · ${place.address ?? place.city}`,
       onPick: () => {
         setSingleOpen(false);
         setSingleQuery(place.kind === 'city' ? place.name : `${place.name}، ${place.city}`);

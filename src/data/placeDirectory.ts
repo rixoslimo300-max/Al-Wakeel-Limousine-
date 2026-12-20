@@ -22,7 +22,7 @@
  * day keeps the date and adds a suffix (2026-12-20.2).
  */
 
-export const PLACE_DIRECTORY_VERSION = '2026-12-20.4';
+export const PLACE_DIRECTORY_VERSION = '2026-12-20.5';
 
 export type DirectoryPlaceKind = 'city' | 'area';
 
@@ -40,6 +40,12 @@ export interface DirectoryPlace {
    * area was listed. Only an approved fare decision clears this.
    */
   pricingReview?: true;
+  /**
+   * A short address the owner confirmed, shown under the name in the
+   * suggestions so the customer recognises the place. Text only: it is never
+   * a coordinate, never a fare and never a pickup point.
+   */
+  address?: string;
   kind: DirectoryPlaceKind;
   city: string;
   governorate: string;
@@ -500,7 +506,7 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:القاهرة:القاهرة:قلعة صلاح الدين", name: "قلعة صلاح الدين", nameEn: "Saladin Citadel", aliases: ["قلعة الجبل", "Citadel"], kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة:الجامع الأزهر", name: "الجامع الأزهر", nameEn: "Al-Azhar Mosque", aliases: ["الأزهر", "Al Azhar"], kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة:المتحف المصري", name: "المتحف المصري", nameEn: "Egyptian Museum", aliases: ["متحف التحرير"], kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
-  { id: "eg:القاهرة:القاهرة:سيتي ستارز", name: "سيتي ستارز", nameEn: "City Stars", aliases: ["ستارز سيتي", "Citystars"], kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:سيتي ستارز", name: "سيتي ستارز", nameEn: "City Stars", aliases: ["ستارز سيتي", "Citystars"], address: "٢ عمر بن الخطاب، مساكن المهندسين، مدينة نصر، محافظة القاهرة", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:مطروح:الساحل الشمالي:مارينا", name: "مارينا", nameEn: "Marina", aliases: ["مارينا العلمين"], kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },
   { id: "eg:مطروح:الساحل الشمالي:سيدي عبد الرحمن", name: "سيدي عبد الرحمن", nameEn: "Sidi Abdel Rahman", aliases: ["سيدى عبد الرحمن"], kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },
   { id: "eg:مطروح:الساحل الشمالي:مارينا ٥", name: "مارينا ٥", nameEn: "Marina 5", kind: "area", city: "الساحل الشمالي", governorate: "مطروح" },

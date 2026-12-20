@@ -16,7 +16,7 @@ import {
 } from '../src/lib/placeDirectory';
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.4');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.5');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -271,4 +271,18 @@ test('قمراية رشدي is listed in Alexandria and found by the common miss
   assert.deepEqual(searchPlaceDirectory('قمراية رشدي', { city: 'القاهرة الجديدة', strictCity: true }), []);
   const nearStanley = searchPlaceDirectory('قمراية', { city: 'الإسكندرية', limit: 5 });
   assert.equal(nearStanley[0]?.name, 'قمراية رشدي');
+});
+
+test('City Stars keeps its name and carries the address the owner confirmed', () => {
+  const place = findListedArea('القاهرة', 'سيتي ستارز');
+  assert.ok(place);
+  assert.equal(place!.name, 'سيتي ستارز');
+  assert.equal(place!.address, '٢ عمر بن الخطاب، مساكن المهندسين، مدينة نصر، محافظة القاهرة');
+  assert.equal(formatDirectoryPlaceLabel(place!), 'سيتي ستارز، القاهرة');
+  assert.equal(place!.pricingReview, true);
+  assert.equal(areaConfirmsCity(place!), false);
+  // The address is text only: no coordinates and no fare anywhere on the entry.
+  for (const forbidden of ['latitude', 'longitude', 'lat', 'lon', 'price', 'tariff']) {
+    assert.ok(!(forbidden in place!), `${forbidden} must not be stored`);
+  }
 });
