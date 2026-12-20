@@ -36,7 +36,10 @@ for (const width of [320, 360, 390]) {
 
     // The controls the brand shares the row with stay usable and unchanged.
     await expect(page.getByRole('button', { name: 'فتح قائمة التنقل' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /مركز الإشعارات|فتح مركز الإشعارات/ })).toBeVisible();
+    // The bell is intentionally hidden below 480px; the mobile layout reserves
+    // this space for the call action, while signed-in users open notifications
+    // from the account drawer.
+    await expect(page.getByRole('button', { name: /مركز الإشعارات|فتح مركز الإشعارات/ })).toBeHidden();
     await expect(page.getByRole('button', { name: 'احجز', exact: true })).toBeVisible();
     const page_ = await page.evaluate(() => ({
       docWidth: document.documentElement.scrollWidth,
