@@ -24,7 +24,7 @@ const destinationFactMarkers = {
   'alexandria-borg-el-arab-airport': ['ALY', 'HEAX'],
   'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3'],
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير'],
-  'alexandria-north-coast-marina': ['94 و106', 'البوابة أو المرحلة'],
+  'alexandria-north-coast-marina': ['100 كيلومتر غرب مدينة الإسكندرية', 'البوابة أو المرحلة'],
   'alexandria-cairo-city': ['القاهرة الكبرى', 'محافظة الجيزة'],
 };
 
