@@ -571,7 +571,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'ليموزين مطار العلمين الدولي DBB (الضبعة) من الإسكندرية | الوكيل',
     ogDescription:
       'دليل الانتقال من الإسكندرية إلى مطار العلمين الدولي في الضبعة: موقع المطار ورمزه والتمييز بينه وبين مطار برج العرب، وبيانات طلب الرحلة.',
-    ogImagePath: '/og/al-wakeel-home.jpg',
+    ogImagePath: '/og/destination-alexandria-alamein-airport.png',
     ogImageAltAr: 'خدمة انتقال خاص من الإسكندرية إلى مطار العلمين الدولي DBB — الوكيل ليموزين',
     h1: 'ليموزين الإسكندرية ومطار العلمين الدولي (الضبعة) DBB',
     intro:
