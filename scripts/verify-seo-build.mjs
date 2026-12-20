@@ -46,14 +46,14 @@ function readDistFile(relativePath) {
   return readFileSync(fullPath, 'utf8');
 }
 function findTags(html, tagName, attribute, value) {
-  const tags = html.match(new RegExp('<' + tagName + '\b[^>]*>', 'gi')) || [];
+  const tags = html.match(new RegExp('<' + tagName + '\\b[^>]*>', 'gi')) || [];
   return tags.filter((tag) => {
-    const match = tag.match(new RegExp("\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
+    const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
     return match && match[1] === value;
   });
 }
 function getAttribute(tag, attribute) {
-  const match = tag.match(new RegExp("\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
+  const match = tag.match(new RegExp("\\b" + attribute + "=['\"]([^'\"]*)['\"]", "i"));
   return match ? match[1] : '';
 }
 function getJsonLd(html, id) {
@@ -140,7 +140,7 @@ for (const route of publicRoutes) {
       assert.ok(html.includes(question.name), route.path + ': the FAQ question text must also be visible on the page');
     }
   }
-  if (route.kind === 'destination' && route.path !== '/destinations/' || route.path === '/el-alamein-airport/') {
+  if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
     const staticContent = html.match(/<noscript><div class=["'][^"']*aw-static-seo-content[^"']*["']>([\s\S]*?)<\/noscript>/i);
     assert.ok(staticContent, route.path + ': crawlable static content must be measurable');
     const visibleText = staticContent[1]
@@ -210,8 +210,8 @@ const robotsTxt = readDistFile('robots.txt');
 assert.match(robotsTxt, /^User-agent:\s*\*/m, 'robots.txt must declare the global crawler policy');
 assert.match(robotsTxt, /^Allow:\s*\/$/m, 'Global crawler policy must allow public pages');
 assert.doesNotMatch(robotsTxt, /^User-agent:\s*(?:GPTBot|OAI-SearchBot|ChatGPT-User|Google-Extended|PerplexityBot|ClaudeBot)\s*\nDisallow:\s*\/\s*$/im, 'robots.txt must not block major AI crawlers from the public site');
-const escapedOrigin = homeCanonical.origin.replaceAll('.', '\.');
-assert.match(robotsTxt, new RegExp('^Sitemap:\s*' + escapedOrigin + '/sitemap\.xml$', 'm'), 'robots.txt sitemap URL must match the canonical origin');
+const escapedOrigin = homeCanonical.origin.replaceAll('.', '\\.');
+assert.match(robotsTxt, new RegExp('^Sitemap:\\s*' + escapedOrigin + '/sitemap\\.xml$', 'm'), 'robots.txt sitemap URL must match the canonical origin');
 
 const bookingHtml = readDistFile('book/index.html');
 assert.match(bookingHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'Booking form must be noindex,follow');
@@ -222,7 +222,7 @@ for (const slug of ['admin', 'profile', 'my-bookings']) {
 const headers = readDistFile('_headers');
 assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i, 'Hashed Vite assets must use immutable long-lived caching');
 for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
-  assert.match(headers, new RegExp('\/\*\.' + extension + '[\s\S]*?Cache-Control:\s*public,\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
+  assert.match(headers, new RegExp('\\/\\*\\.' + extension + '[\\s\\S]*?Cache-Control:\\s*public,\\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
 }
 const homeHtml = readDistFile('index.html');
 assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
