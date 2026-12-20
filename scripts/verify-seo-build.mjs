@@ -283,8 +283,8 @@ const robotsTxt = readDistFile('robots.txt');
 assert.match(robotsTxt, /^User-agent:\s*\*/m, 'robots.txt must declare the global crawler policy');
 assert.match(robotsTxt, /^Allow:\s*\/$/m, 'Global crawler policy must allow public pages');
 assert.doesNotMatch(robotsTxt, /^User-agent:\s*(?:GPTBot|OAI-SearchBot|ChatGPT-User|Google-Extended|PerplexityBot|ClaudeBot)\s*\nDisallow:\s*\/\s*$/im, 'robots.txt must not block major AI crawlers from the public site');
-const escapedOrigin = homeCanonical.origin.replaceAll('.', String.raw\`\\.\`);
-assert.match(robotsTxt, new RegExp(String.raw\`^Sitemap:\\s*\${escapedOrigin}/sitemap\\.xml$\`, 'm'), 'robots.txt sitemap URL must match the canonical origin');
+const escapedOrigin = homeCanonical.origin.replaceAll('.', String.raw`\.`);
+assert.match(robotsTxt, new RegExp(String.raw`^Sitemap:\s*${escapedOrigin}/sitemap\.xml$`, 'm'), 'robots.txt sitemap URL must match the canonical origin');
 
 const bookingHtml = readDistFile('book/index.html');
 assert.match(bookingHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'Booking form must be noindex,follow');
@@ -295,7 +295,7 @@ for (const slug of ['admin', 'profile', 'my-bookings']) {
 const headers = readDistFile('_headers');
 assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/i, 'Hashed Vite assets must use immutable long-lived caching');
 for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
-  assert.match(headers, new RegExp(String.raw\`\\/\\*\\.\${extension}[\\s\\S]*?Cache-Control:\\s*public,\\s*max-age=2592000\`, 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
+  assert.match(headers, new RegExp(String.raw`\/\*\.${extension}[\s\S]*?Cache-Control:\s*public,\s*max-age=2592000`, 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
 }
 assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
 assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
