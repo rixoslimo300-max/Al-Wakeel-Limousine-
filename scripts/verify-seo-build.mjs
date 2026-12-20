@@ -10,6 +10,7 @@ const destinationSlugs = [
   'alexandria-sphinx-airport',
   'alexandria-north-coast-marina',
   'alexandria-cairo-city',
+  'alexandria-alamein-airport',
 ];
 
 const destinationOgImages = {
@@ -18,6 +19,7 @@ const destinationOgImages = {
   'alexandria-sphinx-airport': 'og/destination-alexandria-sphinx-airport.jpg',
   'alexandria-north-coast-marina': 'og/destination-alexandria-north-coast-marina.jpg',
   'alexandria-cairo-city': 'og/destination-alexandria-cairo-city.jpg',
+  'alexandria-alamein-airport': 'og/destination-alexandria-alamein-airport.png',
 };
 
 const destinationFactMarkers = {
@@ -26,10 +28,11 @@ const destinationFactMarkers = {
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير'],
   'alexandria-north-coast-marina': ['100 كيلومتر غرب مدينة الإسكندرية', 'البوابة أو المرحلة'],
   'alexandria-cairo-city': ['القاهرة الكبرى', 'محافظة الجيزة'],
+  'alexandria-alamein-airport': ['DBB', 'مدينة الضبعة', 'مطار برج العرب'],
 };
 
 const companySlugs = [
-  'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
+  'about', 'vision', 'privacy-policy', 'company-policy', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
   'changes-cancellation', 'waiting-emergencies', 'payment',
   'customer-responsibilities', 'communication-complaints', 'terms-updates',
@@ -188,6 +191,7 @@ for (const route of publicRoutes) {
       'alexandria-borg-el-arab-airport': { name: 'مطار الإسكندرية الدولي', iataCode: 'ALY', icaoCode: 'HEAX' },
       'alexandria-cairo-airport': { name: 'مطار القاهرة الدولي', iataCode: 'CAI' },
       'alexandria-sphinx-airport': { name: 'مطار سفنكس الدولي', iataCode: 'SPX' },
+      'alexandria-alamein-airport': { name: 'مطار العلمين الدولي', iataCode: 'DBB' },
     };
     if (expectedAirports[slug]) {
       const airport = nodes.find((node) => hasType(node, 'Airport') && node['@id'] === canonical.href + '#airport');
@@ -259,7 +263,7 @@ const homepageDestinationLinks = [
   '/destinations/alexandria-borg-el-arab-airport/',
   '/destinations/alexandria-cairo-airport/',
   '/destinations/alexandria-sphinx-airport/',
-  '/el-alamein-airport/',
+  '/destinations/alexandria-alamein-airport/',
   '/destinations/alexandria-north-coast-marina/',
 ];
 for (const href of homepageDestinationLinks) {
