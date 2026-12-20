@@ -586,6 +586,14 @@ export default {
     }
 
     const googlePaths = ['/places/autocomplete', '/places/details', '/routes/compute'];
+    // No caller in src/ or in .github/workflows posts to these three paths: the
+    // app calls POST /places/search, which never leaves this Worker. They proxy
+    // the paid Google Places and Routes APIs with the Worker's provider key, so
+    // they stay closed until something needs them. The handler below is kept
+    // intact for that day; nothing reaches it while this returns 410.
+    if (googlePaths.includes(url.pathname)) {
+      return json({ error: 'gone' }, 410, cors);
+    }
     if (request.method === 'POST' && googlePaths.includes(url.pathname)) {
       if (!env.SEARCH_COORDINATOR) return json({ error: 'service_not_configured' }, 503, cors);
       const contentLength = Number(request.headers.get('content-length') ?? 0);

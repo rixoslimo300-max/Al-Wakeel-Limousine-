@@ -614,3 +614,19 @@ test('an explicitly named city is never overridden by a venue in another city', 
     globalThis.fetch = originalFetch;
   }
 });
+
+test('the Google provider proxy paths are closed while nothing calls them', async () => {
+  // src/lib/placeSearch.ts posts to /places/search only; these three proxy the
+  // paid Google APIs with the Worker's provider key.
+  for (const path of ['/places/autocomplete', '/places/details', '/routes/compute']) {
+    const response = await worker.fetch(new Request(`https://place.example${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Origin: 'https://al-wakeel-limousine.pages.dev' },
+      body: JSON.stringify({ input: 'cairo' }),
+    }), {});
+    assert.equal(response.status, 410, `${path} must be gone, not proxied`);
+    assert.equal((await response.json()).error, 'gone');
+  }
+  const health = await worker.fetch(new Request('https://place.example/health', { headers: { Origin: 'https://al-wakeel-limousine.pages.dev' } }), {});
+  assert.equal(health.status, 200, 'health checks must keep working');
+});
