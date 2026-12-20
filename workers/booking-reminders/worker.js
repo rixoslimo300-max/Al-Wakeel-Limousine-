@@ -8,6 +8,9 @@ const BOOKING_CONSENT_VERSION = "booking-consent-v1";
 // stop. With the 60-minute backoff cap this is roughly a day of retries; after
 // that the item is marked failed so a cron run stops paying for it.
 const MAX_PUSH_ATTEMPTS = 24;
+// A comfort sedan carries up to three passengers; the booking form and the
+// category page both state the same limit.
+const COMFORT_SEDAN_CAPACITY = 3;
 
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : input;
@@ -1438,6 +1441,12 @@ async function submitServerAuthoritativeBooking(request, env) {
   const customerPhone = String(record.customerPhone).trim().slice(0, 35);
   const notes = String(record.notes || "").trim().slice(0, 2000);
   const createdAt = new Date().toISOString();
+  // The customer's own count, checked against the category's capacity instead of
+  // being replaced by a fixed number.
+  const requestedDailyPassengers = Number(record.passengersCount);
+  const dailyPassengersCount = Number.isInteger(requestedDailyPassengers) && requestedDailyPassengers > 0
+    ? Math.min(requestedDailyPassengers, 99)
+    : 1;
   let authoritativeRecord;
   if (mode === "daily_rental") {
     const pkg = dailyPackages[payload.packageId];
@@ -1454,11 +1463,12 @@ async function submitServerAuthoritativeBooking(request, env) {
       privacyConsentRecordedAt: createdAt,
       serviceId: "daily-rental",
       serviceName: "تأجير يومي - " + pkg.titleAr,
-      vehicleCategoryId: "sedan_comfort",
+      // Same category id the transfer path records for a comfort sedan.
+      vehicleCategoryId: categoryMeta.sedan_comfort.legacy,
       pickupLocation: "الإسكندرية",
       dropoffLocation: pkg.titleAr,
       pickupDateTime,
-      passengersCount: 4,
+      passengersCount: dailyPassengersCount,
       luggageCount: 0,
       notes,
       status: "pending_review",
@@ -1469,6 +1479,7 @@ async function submitServerAuthoritativeBooking(request, env) {
       serviceCategoryLabel: pkg.titleAr,
       pricingType: "fixed",
       assignmentStatus: "unassigned",
+      ...(dailyPassengersCount > COMFORT_SEDAN_CAPACITY ? { requiresCapacityReview: true } : {}),
     };
   } else {
     const categoryKey = trustedPricing.serviceCategory || "sedan_comfort";

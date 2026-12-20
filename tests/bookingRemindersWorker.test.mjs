@@ -512,3 +512,17 @@ test('the cancellation alert to managers carries real line breaks', () => {
   assert.doesNotMatch(line, /\\\\n/, 'the alert body must not contain a literal backslash-n');
   assert.match(line, /"\\n"/);
 });
+
+test('a daily rental records the same category id and the customer\'s own passenger count', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const daily = worker.slice(worker.indexOf('if (mode === "daily_rental")'), worker.indexOf('} else {\n    const categoryKey'));
+  assert.match(daily, /vehicleCategoryId: categoryMeta\.sedan_comfort\.legacy/,
+    'the daily rental must record the same category id the transfer path uses');
+  assert.match(daily, /passengersCount: dailyPassengersCount/);
+  assert.doesNotMatch(daily, /passengersCount: 4,/);
+  assert.match(worker, /const dailyPassengersCount = Number\.isInteger\(requestedDailyPassengers\)/);
+  assert.match(worker, /dailyPassengersCount > COMFORT_SEDAN_CAPACITY \? \{ requiresCapacityReview: true \}/);
+  assert.match(worker, /const COMFORT_SEDAN_CAPACITY = 3;/);
+  // The transfer path already records the legacy id for the same category.
+  assert.match(worker, /vehicleCategoryId: category\.legacy,/);
+});
