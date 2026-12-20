@@ -603,7 +603,15 @@ export default function App() {
       }
       const element = document.getElementById(target === 'fleet' ? 'services' : target);
       if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        element.scrollIntoView({ behavior: attempt === 0 ? 'smooth' : 'auto', block: 'start' });
+        // The page keeps growing while images and sections settle, so a single
+        // smooth scroll can stop short. Re-aim until the section is at the top.
+        if (attempt < 4) {
+          setTimeout(() => {
+            const rect = element.getBoundingClientRect();
+            if (Math.abs(rect.top) > 120) scrollTarget(attempt + 1);
+          }, 450);
+        }
         return;
       }
       // The section may not be mounted yet when another screen was on top of
