@@ -790,7 +790,7 @@ export default function App() {
           path="/airport-transfers"
           eyebrow="AIRPORT TRANSFERS"
           title="انتقالات المطارات من الإسكندرية"
-          description="انتقال خاص بين الإسكندرية ومطارات برج العرب والقاهرة وسفنكس والعلمين في الاتجاهين، بفئات محددة السعة وسعر معتمد لكل فئة قبل إرسال الطلب."
+          description="انتقالات خاصة من الإسكندرية إلى مطارات الإسكندرية والقاهرة وسفنكس والعلمين. اختر المطار والاتجاه والفئة، وراجع السعر المعتمد أو اطلب عرض سعر."
         >
           <ServicesSection
             pricingRules={customerPricingRules}
@@ -806,7 +806,7 @@ export default function App() {
           path="/services"
           eyebrow="SERVICE CATEGORIES"
           title="فئات خدمة الليموزين"
-          description="سيدان وبريميوم وميني فان وفان عائلي: كل فئة بسعتها وسعرها المعتمد، تختارها حسب عدد الركاب والحقائب."
+          description="قارن فئات سيدان وبريميوم وميني فان وميني فان فخمة وفان وفق عدد الركاب والحقائب. راجع السعر المعتمد أو اطلب عرض سعر قبل التأكيد."
         >
           <ServicesSection
             pricingRules={customerPricingRules}
@@ -822,7 +822,7 @@ export default function App() {
           path="/daily-rental"
           eyebrow="DAILY RENTAL"
           title="التأجير اليومي مع سائق"
-          description="سيارة بسائق لليوم الكامل داخل الإسكندرية وخارجها، بباقات واضحة الساعات والمسافة والسعر قبل الحجز."
+          description="باقات تأجير يومي بسيارة وسائق داخل الإسكندرية: حتى 8 ساعات و120 كم أو 12 ساعة و150 كم. راجع السعر وحدود الاستخدام قبل الاختيار."
         >
           <DailyRentalSection onSelectPackage={handleOpenDailyRental} />
         </SectionPage>
@@ -833,7 +833,7 @@ export default function App() {
           path="/contact"
           eyebrow="CONTACT"
           title="تواصل مع الوكيل لخدمات الليموزين"
-          description="اتصل بمكتب الحجز أو ابعت على واتساب، وفريق التشغيل يرد على تفاصيل رحلتك ويأكدها."
+          description="أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب إلى مكتب الحجز لمراجعة الفئة والتوافر والسعر أو طلب عرض سعر."
         >
           <ContactSection />
         </SectionPage>
