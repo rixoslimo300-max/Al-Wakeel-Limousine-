@@ -136,12 +136,8 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
       <label htmlFor={`${id}-day`} className="mb-1.5 block font-label text-[#DFC89B]">
         {label}
       </label>
-      <div className="grid grid-cols-[1fr_1fr_1fr_44px] gap-2" dir="rtl">
+      <div className="grid grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)_44px] gap-2" dir="rtl">
         <div className="relative">
-          <Calendar
-            className="pointer-events-none absolute right-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#C9A96B]"
-            aria-hidden="true"
-          />
           <select
             id={`${id}-day`}
             aria-label="اليوم"
@@ -149,7 +145,7 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
             value={day}
             onChange={(event) => update(event.target.value, month, year)}
             onBlur={(event) => onBlur?.(event)}
-            className={`${selectClass} pr-8`}
+            className={`${selectClass} px-1 text-center tabular-nums`}
           >
             <option value="">يوم</option>
             {dayOptions.map((option) => (
