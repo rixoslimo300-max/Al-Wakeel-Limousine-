@@ -596,7 +596,7 @@ export default function App() {
       window.history.pushState({}, '', '/');
     }
 
-    const scrollTarget = () => {
+    const scrollTarget = (attempt = 0) => {
       if (target === 'home') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
@@ -604,11 +604,18 @@ export default function App() {
       const element = document.getElementById(target === 'fleet' ? 'services' : target);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       }
+      // The section may not be mounted yet when another screen was on top of
+      // it, so keep asking for a few frames instead of silently doing nothing.
+      if (attempt < 8) setTimeout(() => scrollTarget(attempt + 1), 60);
     };
 
-    if (wasDifferentView) {
-      setTimeout(scrollTarget, 70);
+    // A destinations screen, a company page or a service page all have to be
+    // replaced by the home sections before the scroll can land on one.
+    const needsSettle = wasDifferentView || destinationsHubOpen || Boolean(activeDestinationSlug);
+    if (needsSettle) {
+      setTimeout(() => scrollTarget(), 90);
     } else {
       scrollTarget();
     }
