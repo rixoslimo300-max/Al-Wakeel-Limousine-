@@ -126,6 +126,27 @@ const CACHE_AND_ROBOTS_RULES = `
   X-Robots-Tag: noindex, nofollow
 `;
 
+// The site links to no third party that needs the full URL, so cross-origin
+// requests only carry the origin. Same-origin keeps the full path for analytics.
+export const REFERRER_POLICY = 'strict-origin-when-cross-origin';
+
+// Nothing in src/ uses these browser capabilities, so the page denies them
+// outright rather than leaving the default allow for the top-level document.
+export const DENIED_BROWSER_FEATURES = [
+  'accelerometer',
+  'camera',
+  'geolocation',
+  'gyroscope',
+  'magnetometer',
+  'microphone',
+  'payment',
+  'usb',
+];
+
+export function renderPermissionsPolicy() {
+  return DENIED_BROWSER_FEATURES.map((feature) => `${feature}=()`).join(', ');
+}
+
 export function renderHeadersFile() {
   return `# Generated from config/security-policy.mjs by scripts/generate-headers.mjs.
 # Edit the config, then run \`npm run headers:generate\`. The build fails when
@@ -135,6 +156,8 @@ export function renderHeadersFile() {
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Referrer-Policy: ${REFERRER_POLICY}
+  Permissions-Policy: ${renderPermissionsPolicy()}
   Content-Security-Policy: ${renderContentSecurityPolicy()}
 ${CACHE_AND_ROBOTS_RULES}`;
 }

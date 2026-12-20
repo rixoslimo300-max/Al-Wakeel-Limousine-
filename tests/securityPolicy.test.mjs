@@ -5,7 +5,10 @@ import test from 'node:test';
 import {
   CONTENT_SECURITY_POLICY,
   CRITICAL_BUILD_VALUES,
+  DENIED_BROWSER_FEATURES,
+  REFERRER_POLICY,
   renderContentSecurityPolicy,
+  renderPermissionsPolicy,
   renderHeadersFile,
 } from '../config/security-policy.mjs';
 
@@ -37,4 +40,17 @@ test('the brand is spelled once for titles, structured data and share cards', as
   if (!COMPANY_SEO) return; // TS module is exercised by the build and the SEO gate
   assert.equal(COMPANY_SEO.nameAr, COMPANY_NAME_AR);
   assert.equal(COMPANY_SEO.fullName, `${COMPANY_SEO.nameEn} | ${COMPANY_NAME_AR}`);
+});
+
+test('the document sends a referrer policy and denies unused browser features', () => {
+  assert.equal(REFERRER_POLICY, 'strict-origin-when-cross-origin');
+  const headers = renderHeadersFile();
+  assert.match(headers, /^ {2}Referrer-Policy: strict-origin-when-cross-origin$/m);
+  const permissionsLine = headers.split('\n').find((line) => line.trim().startsWith('Permissions-Policy:'));
+  assert.ok(permissionsLine, 'the site must send a Permissions-Policy header');
+  for (const feature of ['camera', 'geolocation', 'microphone']) {
+    assert.ok(DENIED_BROWSER_FEATURES.includes(feature), `${feature} must be denied explicitly`);
+    assert.ok(permissionsLine.includes(`${feature}=()`), `${feature} must be denied in the header`);
+  }
+  assert.equal(renderPermissionsPolicy(), DENIED_BROWSER_FEATURES.map((f) => `${f}=()`).join(', '));
 });
