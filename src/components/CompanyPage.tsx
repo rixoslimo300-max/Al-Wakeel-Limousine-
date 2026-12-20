@@ -95,7 +95,9 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
      : currentCmsContent?.intro || detail?.intro || general?.intro || '';
   const description = currentCmsContent?.seo || detail?.seo || intro;
   const sections = currentCmsContent?.sections.length ? currentCmsContent.sections : detail?.sections || general?.sections || [];
-  const pageEyebrow = currentCmsContent?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
+  // The page's own eyebrow wins: the airport page used to fall through to the
+  // privacy label even though its content carries its own line.
+  const pageEyebrow = currentCmsContent?.eyebrow || general?.eyebrow || (isPolicyIndex || detail ? 'SERVICE POLICY & CLIENT GUIDELINES' : general && slug === 'about' ? 'AL WAKEEL · OUR STORY' : general && slug === 'vision' ? 'OUR VISION & MISSION' : 'PRIVACY & DATA');
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : slug === 'el-alamein-airport' ? MapPin : FileText;
 
   useEffect(() => {
@@ -281,7 +283,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
             ))}
           </div>
           {detail && (
-            <a href="/company-policy" className="inline-flex items-center gap-2 mt-7 text-sm text-[#C9A96B] hover:text-[#DFC89B]"><ArrowRight className="w-4 h-4" /> العودة إلى جميع بنود السياسة</a>
+            <a href="/company-policy/" className="inline-flex items-center gap-2 mt-7 text-sm text-[#C9A96B] hover:text-[#DFC89B]"><ArrowRight className="w-4 h-4" /> العودة إلى جميع بنود السياسة</a>
           )}
         </section>
       )}
