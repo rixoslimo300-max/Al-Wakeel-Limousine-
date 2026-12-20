@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.6');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.7');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -233,6 +233,18 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['٦ أكتوبر', 'القرية الذكية', 'Smart Village'],
   ['٦ أكتوبر', 'بالم هيلز أكتوبر', 'Palm Hills October'],
   ['الإسكندرية', 'كورنيش الإسكندرية', 'Alexandria Corniche'],
+  ['القاهرة', 'مجمع الأديان', 'Complex of Religions'],
+  ['القاهرة', 'حصن بابليون', 'Babylon Fort'],
+  ['القاهرة', 'مسجد السلطان حسن', 'Mosque of Sultan Hassan'],
+  ['القاهرة', 'جامع الرفاعي', 'Al-Rifai Mosque'],
+  ['القاهرة', 'قصر عابدين', 'Abdeen Palace'],
+  ['القاهرة', 'ميدان العتبة', 'Attaba Square'],
+  ['القاهرة الجديدة', 'زيد إيست', 'ZED East'],
+  ['القاهرة الجديدة', 'الجامعة الأمريكية بالقاهرة الجديدة', 'AUC New Cairo'],
+  ['٦ أكتوبر', 'بالم فالي', 'Palm Valley'],
+  ['٦ أكتوبر', 'ذا كراون', 'The Crown'],
+  ['٦ أكتوبر', 'وودفيل', 'WoodVille'],
+  ['٦ أكتوبر', 'بالم باركس', 'Palm Parks'],
 ];
 
 test('every verified compound and landmark is suggested inside its own city', () => {
@@ -342,4 +354,13 @@ test('the bare developer names now reach the specific October projects', () => {
       `${name} must not stay as its own entry`
     );
   }
+});
+
+test('Caesar is listed inside Ras El Hikma and nowhere else', () => {
+  const caesar = searchPlaceDirectory('كايزر', { limit: 3 });
+  assert.equal(caesar[0]?.name, 'كايزر');
+  assert.equal(caesar[0]?.city, 'رأس الحكمة');
+  assert.equal(searchPlaceDirectory('Caesar')[0]?.name, 'كايزر');
+  assert.deepEqual(searchPlaceDirectory('كايزر', { city: '٦ أكتوبر', strictCity: true }), []);
+  assert.equal(caesar[0]?.pricingReview, true);
 });
