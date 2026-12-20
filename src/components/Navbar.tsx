@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
+import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
-import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import { describeGoogleAuthFailure } from '../lib/authBrowser';
 
 
@@ -312,6 +312,24 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
           <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-3 shrink-0">
+            {/* WhatsApp and the booking office sit next to each other at every
+                width, so a customer on a phone can reach a person in one tap. */}
+            <a
+              href={COMPANY_WHATSAPP_URL}
+              aria-label="تواصل معنا على واتساب"
+              title="واتساب"
+              className="aw-header-contact inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a
+              href={COMPANY_TEL_HREF}
+              aria-label="اتصل بمكتب الحجز"
+              title={COMPANY_WHATSAPP_NUMBER}
+              className="aw-header-contact inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
+            >
+              <PhoneCall className="w-4 h-4" aria-hidden="true" />
+            </a>
             <a
               href={COMPANY_TEL_HREF}
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
@@ -498,6 +516,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 >
                   احجز رحلتك
                 </button>
+
+                <a
+                  href={COMPANY_WHATSAPP_URL}
+                  className="w-full min-h-[46px] rounded-xl bg-[#252525] border border-[#C9A96B]/25 px-4 flex items-center justify-between text-sm text-[#F6F5F1]"
+                >
+                  <span className="flex items-center gap-2 text-[#B7B7B7]">
+                    <MessageCircle className="w-4 h-4 text-[#C9A96B]" />
+                    <span>واتساب</span>
+                  </span>
+                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B]">WA</span>
+                </a>
 
                 <a
                   href={COMPANY_TEL_HREF}
