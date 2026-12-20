@@ -267,7 +267,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       { label: "بطاقة مطار سفنكس الدولي وبياناته المنشورة", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Airport/getAirport/22", checkedOn: '2026-12-20' },
       { label: "حصاد الشركة القابضة للمطارات والملاحة الجوية لعام 2025 – مطار سفنكس", publisher: "وزارة الطيران المدني المصرية", href: "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624", checkedOn: '2026-12-20' },
       { label: 'الموقع الرسمي ومكونات مطار سفنكس الدولي', publisher: 'رئاسة الجمهورية المصرية', href: 'https://www.presidency.eg/AR/%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9-%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A%D8%A9/%D9%85%D8%B7%D8%A7%D8%B1-%D8%B3%D9%81%D9%86%D9%83%D8%B3-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A/', checkedOn: '2026-12-20' },
-      { label: "الموقع الرسمي لمطار سفنكس ومكوناته وخدماته", publisher: "رئاسة جمهورية مصر العربية", href: "https://www.presidency.eg/AR/المشاريع-القومية/مطار-سفنكس-الدولي/", checkedOn: '2026-12-20' },
       { label: "تعريف مطار سفنكس ورمزه SPX وموقعه", publisher: "Air Cairo", href: "https://aircairo.com/fr-ma/about-sphinx-international-airport", checkedOn: '2026-12-20' },
     ],
     faqs: [
@@ -448,8 +447,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       { label: "القاهرة في سطور – السكان والمساحة والتقسيم الإداري والقاهرة الكبرى", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/about-governorate/cairo-in-lines/", checkedOn: '2026-12-20' },
       { label: "أحياء محافظة القاهرة ومناطقها الأربع", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/neighborhoods/", checkedOn: '2026-12-20' },
       { label: "تقدير المسافة البرية من محطة سيدي جابر إلى القاهرة", publisher: "Rome2Rio – تقدير مسار غير رسمي", href: "https://www.rome2rio.com/s/Sidi-Gaber-Station/Cairo", checkedOn: '2026-12-20' },
-      { label: 'القاهرة في سطور والتعريف بالقاهرة الكبرى', publisher: 'بوابة محافظة القاهرة', href: 'https://www.cairo.gov.eg/ar/about-governorate/cairo-in-lines/', checkedOn: '2026-12-20' },
-      { label: 'التقسيمات والأحياء الرسمية لمحافظة القاهرة', publisher: 'بوابة محافظة القاهرة', href: 'https://www.cairo.gov.eg/ar/governorate-entities/neighborhoods/', checkedOn: '2026-12-20' },
       { label: "القاهرة في سطور – التعريف بالمحافظة", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/about-governorate/cairo-in-lines/", checkedOn: '2026-12-20' },
       { label: "التقسيمات والأحياء الرسمية لمحافظة القاهرة", publisher: "بوابة محافظة القاهرة", href: "https://www.cairo.gov.eg/ar/governorate-entities/neighborhoods/", checkedOn: '2026-12-20' },
     ],
