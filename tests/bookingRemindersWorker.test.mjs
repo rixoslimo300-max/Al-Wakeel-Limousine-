@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { bookingOriginAllowed, strictOriginAllowed, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { generateKeyPairSync } from 'node:crypto';
+import { bookingOriginAllowed, strictOriginAllowed, loadPricingRules, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -564,4 +565,62 @@ test('a preview deployment origin cannot submit a booking', async () => {
   assert.equal(strictOriginAllowed('http://localhost:5173'), true);
   // The public-read helper keeps the preview wildcard; the strict one does not.
   assert.equal(bookingOriginAllowed(previewOrigin), true);
+});
+
+test('pricing rules are read once per isolate minute and the result never changes', async () => {
+  resetPricingRulesCache();
+  assert.equal(PRICING_RULES_TTL_MS, 60_000);
+  let reads = 0;
+  const pricingDoc = {
+    name: 'projects/demo-project/databases/(default)/documents/pricingRules/route-alex-cairo',
+    fields: {
+      id: { stringValue: 'route-alex-cairo' },
+      from: { stringValue: 'alexandria' },
+      to: { stringValue: 'cairo' },
+      sedan: { integerValue: '1850' },
+    },
+  };
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === 'https://oauth2.googleapis.com/token') {
+      return new Response(JSON.stringify({ access_token: 'service-token' }), { status: 200 });
+    }
+    if (target.includes('/documents/pricingRules')) {
+      reads += 1;
+      return new Response(JSON.stringify({ documents: [pricingDoc] }), { status: 200 });
+    }
+    throw new Error(`unexpected fetch ${target}`);
+  };
+  const signingKey = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  const workerEnv = {
+    FIREBASE_PROJECT_ID: 'demo-project',
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      client_email: 'worker@demo.iam.gserviceaccount.com',
+      private_key: signingKey.privateKey,
+    }),
+  };
+  const t0 = 1_800_000_000_000;
+  try {
+    const first = await loadPricingRules(workerEnv, 'service-token', t0);
+    const second = await loadPricingRules(workerEnv, 'service-token', t0 + 30_000);
+    assert.equal(reads, 1, 'a second booking inside the minute must not read Firestore again');
+    assert.deepEqual(second, first, 'the cached rules must price exactly like a fresh read');
+
+    const third = await loadPricingRules(workerEnv, 'service-token', t0 + 61_000);
+    assert.equal(reads, 2, 'the cache must expire after its TTL');
+    assert.deepEqual(third, first);
+
+    // A failed refresh keeps pricing on the last known rules instead of failing the booking.
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { status: 'UNAVAILABLE' } }), { status: 503 });
+    const fourth = await loadPricingRules(workerEnv, 'service-token', t0 + 200_000);
+    assert.deepEqual(fourth, first);
+  } finally {
+    globalThis.fetch = original;
+    resetPricingRulesCache();
+  }
 });

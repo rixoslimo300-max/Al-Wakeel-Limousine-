@@ -1336,6 +1336,33 @@ async function fingerprintBookingSubmission(payload, customerUid) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
 }
+// Pricing rules change rarely and every transfer booking reads the whole
+// collection. The cache lives for the isolate only: 60 seconds bounds how long a
+// pricing change can lag, and a failed refresh falls back to the last copy
+// instead of failing the booking.
+export const PRICING_RULES_TTL_MS = 60 * 1000;
+let pricingRulesCache = { rules: null, expiresAt: 0 };
+
+export function resetPricingRulesCache() {
+  pricingRulesCache = { rules: null, expiresAt: 0 };
+}
+
+export async function loadPricingRules(env, token, now = Date.now()) {
+  if (pricingRulesCache.rules && now < pricingRulesCache.expiresAt) return pricingRulesCache.rules;
+  try {
+    const pricingDocs = await listDocuments(env, token, "pricingRules");
+    const rules = pricingDocs.map(decodeFirestoreDocument);
+    pricingRulesCache = { rules, expiresAt: now + PRICING_RULES_TTL_MS };
+    return rules;
+  } catch (error) {
+    if (pricingRulesCache.rules) {
+      console.error("Pricing rules refresh failed; using the cached copy", String(error).slice(0, 180));
+      return pricingRulesCache.rules;
+    }
+    throw error;
+  }
+}
+
 async function submitServerAuthoritativeBooking(request, env) {
   const origin = request.headers.get("Origin") || "";
   const cors = bookingCors(origin);
@@ -1415,8 +1442,7 @@ async function submitServerAuthoritativeBooking(request, env) {
     ]);
     trustedLocations = { pickup, dropoff, returnPickup, returnDropoff };
     try {
-      const pricingDocs = await listDocuments(env, token, "pricingRules");
-      const pricingRules = pricingDocs.map(decodeFirestoreDocument);
+      const pricingRules = await loadPricingRules(env, token);
       trustedPricing = calculateServerTransferPricing({
         pickupLocation: record.pickupLocation,
         dropoffLocation: record.dropoffLocation,
