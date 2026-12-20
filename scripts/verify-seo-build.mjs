@@ -101,6 +101,31 @@ for (const route of publicRoutes) {
     assert.match(servedAreas, /مطار العلمين الدولي/, 'Home LocalBusiness schema must include El Alamein Airport');
     assert.match(servedAreas, /DBB/, 'Home LocalBusiness schema must include DBB airport code');
   }
+  // Internal linking: every content page must reach the company entity, and the
+  // service and destination pages must reach each other's hub, in the served
+  // HTML itself (not only after hydration).
+  if (route.kind === 'service' || route.kind === 'destination') {
+    assert.match(html, /href="\/about\/"/, route.path + ': must link to the company entity page');
+    if (route.path !== '/destinations/') {
+      assert.match(html, /href="\/destinations\/"/, route.path + ': must link to the destinations hub');
+    }
+  }
+  if (route.path === '/destinations/') {
+    for (const slug of serviceSlugs) {
+      assert.match(html, new RegExp('href="/services/' + slug + '/"'), '/destinations/: must link to every service category');
+    }
+  }
+  if (route.kind === 'service' || (route.kind === 'destination' && route.path !== '/destinations/')) {
+    const faqNode = nodes.find((node) => hasType(node, 'FAQPage'));
+    assert.ok(faqNode, route.path + ': must publish the page\'s own questions as FAQPage');
+    const questions = Array.isArray(faqNode.mainEntity) ? faqNode.mainEntity : [];
+    assert.ok(questions.length > 0, route.path + ': FAQPage must carry at least one question');
+    for (const question of questions) {
+      assert.ok(typeof question.name === 'string' && question.name.trim(), route.path + ': every question needs its visible text');
+      assert.ok(question.acceptedAnswer && typeof question.acceptedAnswer.text === 'string' && question.acceptedAnswer.text.trim(), route.path + ': every question needs its visible answer');
+      assert.ok(html.includes(question.name), route.path + ': the FAQ question text must also be visible on the page');
+    }
+  }
   if (route.path === '/el-alamein-airport/') {
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');

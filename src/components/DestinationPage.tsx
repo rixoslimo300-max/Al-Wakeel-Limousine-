@@ -62,7 +62,7 @@ export const DestinationPage: React.FC<{
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-3 flex items-center gap-2 text-xs text-[#9A9A96]">
           <button type="button" onClick={onNavigateHome} className="hover:text-[#DFC89B]">الرئيسية</button>
           <span aria-hidden="true">/</span>
-          <span className="text-[#DFC89B]">الوجهات</span>
+          <a href="/destinations/" className="text-[#DFC89B] hover:text-[#F6F5F1]">الوجهات</a>
           <span aria-hidden="true">/</span>
           <span className="text-[#F6F5F1]">{entry.h1}</span>
         </div>
@@ -138,6 +138,13 @@ export const DestinationPage: React.FC<{
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="صفحات ذات صلة">
         <h2 className="font-card-heading text-white text-base mb-3">صفحات ذات صلة</h2>
         <ul className="flex flex-wrap gap-2">
+          <li>
+            <a href="/about/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+              عن الوكيل
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+          </li>
           {entry.related.map((link) => (
             <li key={link.href}>
               <a href={link.href} className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">

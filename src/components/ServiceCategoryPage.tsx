@@ -516,6 +516,30 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           </div>
         </div>
 
+        <div className="space-y-3 text-right">
+          <h2 className="font-subheading text-white">صفحات تساعدك على القرار</h2>
+          <ul className="flex flex-wrap gap-2">
+            <li>
+              <a href="/destinations/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                الوجهات والأسعار المعتمدة
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+            <li>
+              <a href="/about/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                عن الوكيل لخدمات الليموزين
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+            <li>
+              <a href="/passengers-luggage/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                الركاب والأمتعة
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        </div>
+
         <div className="bg-[#242424] border border-[#C9A96B]/30 rounded-2xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <div className="space-y-1.5">
             <h2 className="font-section-heading text-white">هل وجدت الفئة المناسبة لرحلتك؟</h2>

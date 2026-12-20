@@ -110,7 +110,8 @@ function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
     const sibling = SERVICE_SEO_CATALOG[item];
     return '<li><a href="' + escapeHtmlAttr(sibling.path + '/') + '">' + escapeHtmlText(sibling.nameAr) + '</a></li>';
   }).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p>' + paragraphs + '<h2>أسئلة شائعة عن ' + escapeHtmlText(entry.nameAr) + '</h2>' + faqs + '<p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
+  const decisionLinks = '<li><a href="/destinations/">الوجهات والأسعار المعتمدة</a></li><li><a href="/about/">عن الوكيل لخدمات الليموزين</a></li><li><a href="/passengers-luggage/">الركاب والأمتعة</a></li>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p>' + paragraphs + '<h2>أسئلة شائعة عن ' + escapeHtmlText(entry.nameAr) + '</h2>' + faqs + '<p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>صفحات تساعدك على القرار</h2><ul>' + decisionLinks + '</ul><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
 }
 
 function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): string {
@@ -368,7 +369,11 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const faqs = entry.faqs
     .map((faq) => '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
     .join('');
-  const links = entry.related
+  const links = [
+    ...entry.related.map((link) => ({ href: link.href, label: link.label })),
+    { href: '/destinations/', label: 'كل الوجهات' },
+    { href: '/about/', label: 'عن الوكيل' },
+  ]
     .map((link) => '<li><a href="' + escapeHtmlAttr(link.href) + '">' + escapeHtmlText(link.label) + '</a></li>')
     .join('');
   const approved = approvedFareForRoute(entry.routeId);
@@ -445,7 +450,9 @@ function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): str
   }
   const links = DESTINATION_PAGE_SLUGS
     .map((slug) => '<li><a href="/destinations/' + slug + '/">' + escapeHtmlText(DESTINATION_PAGES[slug].h1) + '</a></li>')
-    .join('') + '<li><a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a></li>';
+    .join('') + '<li><a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a></li>'
+    + ALL_SERVICE_SLUGS.map((slug) => '<li><a href="' + escapeHtmlAttr(SERVICE_SEO_CATALOG[slug].path + '/') + '">فئة ' + escapeHtmlText(SERVICE_SEO_CATALOG[slug].nameAr) + '</a></li>').join('')
+    + '<li><a href="/about/">عن الوكيل</a></li>';
   return injectStaticSeoContent(
     html,
     '<h1>' + escapeHtmlText(DESTINATIONS_HUB.h1) + '</h1><p>' + escapeHtmlText(DESTINATIONS_HUB.intro) + '</p><nav aria-label="صفحات الوجهات"><ul>' + links + '</ul></nav>'
