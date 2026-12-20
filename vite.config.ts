@@ -435,18 +435,26 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
     '@context': 'https://schema.org',
     '@graph': [
       ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
-      ...(slug === 'el-alamein-airport' ? [{
-        '@type': 'Service',
-        '@id': `${pageUrl}#service`,
-        name: 'ليموزين مطار العلمين الدولي DBB',
-        alternateName: ['مطار الضبعة', 'El Alamein International Airport Private Transfer'],
-        serviceType: 'Airport transfer and private chauffeur service',
-        description: entry.description,
-        url: pageUrl,
-        provider: { '@id': `${siteOrigin}/#organization` },
-        areaServed: { '@type': 'Airport', name: 'مطار العلمين الدولي', alternateName: 'مطار الضبعة', iataCode: 'DBB', icaoCode: 'HEAL' },
-      }] : []),
-      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
+      ...(slug === 'el-alamein-airport' ? [
+        {
+          '@type': 'Airport', '@id': `${pageUrl}#airport`,
+          name: 'مطار العلمين الدولي',
+          alternateName: ['مطار الضبعة', 'El Alamein International Airport'],
+          iataCode: 'DBB', icaoCode: 'HEAL',
+        },
+        {
+          '@type': 'Service',
+          '@id': `${pageUrl}#service`,
+          name: 'ليموزين مطار العلمين الدولي DBB',
+          alternateName: ['مطار الضبعة', 'El Alamein International Airport Private Transfer'],
+          serviceType: 'Airport transfer and private chauffeur service',
+          description: entry.description,
+          url: pageUrl,
+          provider: { '@id': `${siteOrigin}/#organization` },
+          areaServed: { '@id': `${pageUrl}#airport` },
+        },
+      ] : []),
+      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: slug === 'el-alamein-airport' ? { '@id': `${pageUrl}#airport` } : { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
@@ -589,10 +597,39 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
       ]
     : [];
   const faqNode = buildFaqPageNode(pageUrl, entry.faqs);
+  // Give airport and destination pages a stable, page-local place entity.
+  // Keep airport aliases on one entity to avoid creating duplicate places.
+  const airportBySlug: Partial<Record<DestinationPageSlug, Record<string, unknown>>> = {
+    'alexandria-borg-el-arab-airport': {
+      '@type': 'Airport', '@id': `${pageUrl}#airport`,
+      name: 'مطار الإسكندرية الدولي',
+      alternateName: ['مطار برج العرب الدولي', 'Borg El Arab Airport'],
+      iataCode: 'ALY', icaoCode: 'HEAX',
+    },
+    'alexandria-cairo-airport': {
+      '@type': 'Airport', '@id': `${pageUrl}#airport`,
+      name: 'مطار القاهرة الدولي', alternateName: 'Cairo International Airport',
+      iataCode: 'CAI',
+    },
+    'alexandria-sphinx-airport': {
+      '@type': 'Airport', '@id': `${pageUrl}#airport`,
+      name: 'مطار سفنكس الدولي', alternateName: 'Sphinx International Airport',
+      iataCode: 'SPX',
+    },
+  };
+  const placeEntity = airportBySlug[slug] || (slug === 'alexandria-north-coast-marina'
+    ? {
+        '@type': 'TouristDestination', '@id': `${pageUrl}#destination`,
+        name: 'مارينا العلمين', alternateName: 'مارينا الساحل الشمالي',
+        description: entry.description, url: pageUrl,
+      }
+    : null);
+  const placeId = placeEntity ? String(placeEntity['@id']) : null;
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
       ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
+      ...(placeEntity ? [placeEntity] : []),
       {
         '@type': 'Service',
         '@id': `${pageUrl}#service`,
@@ -601,7 +638,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
         description: entry.description,
         url: pageUrl,
         provider: { '@id': `${siteOrigin}/#organization` },
-        areaServed: entry.h1,
+        areaServed: placeId ? { '@id': placeId } : entry.h1,
         ...(offers.length ? { offers } : {}),
       },
       {
@@ -612,7 +649,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
         description: entry.description,
         inLanguage: 'ar-EG',
         isPartOf: { '@id': `${siteOrigin}/#website` },
-        about: { '@id': `${siteOrigin}/#organization` },
+        about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
         mainEntity: { '@id': `${pageUrl}#service` },
         breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
         ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
