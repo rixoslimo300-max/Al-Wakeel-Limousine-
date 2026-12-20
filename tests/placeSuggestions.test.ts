@@ -79,3 +79,23 @@ test('the directory answer stays first for City Stars and for New Cairo district
   assert.equal(rows.length, 1);
   assert.equal(rows[0]?.cityLabel, 'القاهرة');
 });
+
+test('a listed area beats the city name the provider already gave', () => {
+  // «القاهرة» is longer than «ميفيدا», but it says nothing new: the address
+  // also names ميفيدا, which is the place that tells us the real city.
+  const featureWithBoth = feature({
+    id: 'mivida-club',
+    name: 'Mivida Club House 3',
+    city: 'القاهرة',
+    address: 'شارع ميفيدا, القاهرة, مصر',
+  });
+  assert.equal(providerCityLabel(featureWithBoth), 'القاهرة الجديدة');
+
+  // The same rule keeps a Sheikh Zayed place out of «الجيزة».
+  const zayed = feature({ id: 'z', name: 'Westown Club', city: 'الجيزة', address: 'الشيخ زايد, الجيزة, مصر' });
+  assert.equal(providerCityLabel(zayed), 'الشيخ زايد');
+
+  // When the text names nothing more specific, the provider label stands.
+  const plain = feature({ id: 'p', name: 'كشك', city: 'الجيزة', address: 'شارع الهرم, الجيزة, مصر' });
+  assert.equal(providerCityLabel(plain), 'الجيزة');
+});

@@ -40,15 +40,24 @@ function governorateOfCity(city: string): string {
   return match ? normalizeDirectoryText(match.governorate) : '';
 }
 
-/** The longest listed name that the provider's own text spells out. */
-function listedPlaceInText(text: string): DirectoryPlace | undefined {
+/**
+ * The most specific listed name the provider's own text spells out.
+ *
+ * `skipCity` drops candidates that resolve to the city the provider already
+ * named: «القاهرة» inside «شارع ميفيدا, القاهرة» is longer than «ميفيدا» but it
+ * says nothing new, while «ميفيدا» tells us the place is in القاهرة الجديدة.
+ */
+function listedPlaceInText(text: string, skipCity = ''): DirectoryPlace | undefined {
   const haystack = ` ${normalizeDirectoryText(text)} `;
+  const skipKey = normalizeDirectoryText(skipCity);
   let best: DirectoryPlace | undefined;
   let bestLength = 0;
   for (const place of [...cityEntries(), ...areaEntries()]) {
     const needle = normalizeDirectoryText(place.name);
     if (needle.length < 4) continue;
     if (!haystack.includes(` ${needle} `)) continue;
+    const resolvedCity = place.kind === 'city' ? place.name : place.city;
+    if (skipKey && normalizeDirectoryText(resolvedCity) === skipKey) continue;
     if (needle.length > bestLength) {
       best = place;
       bestLength = needle.length;
@@ -61,7 +70,7 @@ function listedPlaceInText(text: string): DirectoryPlace | undefined {
 export function providerCityLabel(feature: PlaceSearchFeature): string {
   const inferred = inferEgyptianCityLabel(feature);
   const evidence = [feature.name, feature.address, feature.city].filter(Boolean).join(' ');
-  const listed = listedPlaceInText(evidence);
+  const listed = listedPlaceInText(evidence, inferred);
   if (!listed) return inferred;
   const listedCity = listed.kind === 'city' ? listed.name : listed.city;
   const listedGovernorate = normalizeDirectoryText(listed.governorate);

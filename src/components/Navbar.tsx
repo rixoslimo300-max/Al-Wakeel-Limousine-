@@ -312,13 +312,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
           <div className="flex items-center gap-1 min-[400px]:gap-1.5 sm:gap-3 shrink-0">
-            {/* WhatsApp and the booking office sit next to each other at every
-                width, so a customer on a phone can reach a person in one tap. */}
+            {/* WhatsApp and the booking office sit next to each other. Below
+                480px they live in the menu instead: the brand name keeps its
+                full width there and must never be truncated. */}
             <a
               href={COMPANY_WHATSAPP_URL}
               aria-label="تواصل معنا على واتساب"
               title="واتساب"
-              className="aw-header-contact inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
+              className="aw-header-contact hidden min-[480px]:inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
             >
               <MessageCircle className="w-4 h-4" aria-hidden="true" />
             </a>
@@ -326,7 +327,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               href={COMPANY_TEL_HREF}
               aria-label="اتصل بمكتب الحجز"
               title={COMPANY_WHATSAPP_NUMBER}
-              className="aw-header-contact inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
+              className="aw-header-contact hidden min-[480px]:inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
             </a>

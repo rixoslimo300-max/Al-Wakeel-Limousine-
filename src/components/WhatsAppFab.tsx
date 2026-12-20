@@ -17,15 +17,17 @@ export const WhatsAppFab: React.FC = () => {
 
     const update = () => {
       frame = 0;
-      const form = document.querySelector('#home-booking');
-      if (!form || !phone.matches) {
-        setYieldsToForm(false);
-        return;
-      }
-      const rect = form.getBoundingClientRect();
-      // The form is taller than the screen, so any part of it on screen can sit
-      // under the bubble: step aside while it is visible at all.
-      setYieldsToForm(rect.top < window.innerHeight && rect.bottom > 0);
+      // Two places the bubble must never cover: the hero's booking button and
+      // the booking form itself. Both are taller than the bubble, so any part
+      // of them on screen is enough to make it step aside.
+      const blockers = [document.querySelector('.aw-home-hero-actions')];
+      if (phone.matches) blockers.push(document.querySelector('#home-booking'));
+      const overlaps = blockers.some((element) => {
+        if (!element) return false;
+        const rect = element.getBoundingClientRect();
+        return rect.top < window.innerHeight && rect.bottom > 0;
+      });
+      setYieldsToForm(overlaps);
     };
 
     const schedule = () => {
