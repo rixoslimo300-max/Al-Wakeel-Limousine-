@@ -832,7 +832,7 @@ export default function App() {
         <SectionPage
           path="/contact"
           eyebrow="CONTACT"
-          title="تواصل مع الوكيل لخدمات الليموزين"
+          title="تواصل مع مكتب الحجز"
           description="أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب إلى مكتب الحجز لمراجعة الفئة والتوافر والسعر أو طلب عرض سعر."
         >
           <ContactSection />
