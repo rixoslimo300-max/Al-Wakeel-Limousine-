@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.7');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.8');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -245,6 +245,11 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['٦ أكتوبر', 'ذا كراون', 'The Crown'],
   ['٦ أكتوبر', 'وودفيل', 'WoodVille'],
   ['٦ أكتوبر', 'بالم باركس', 'Palm Parks'],
+  ['القاهرة', 'متحف الفن الإسلامي', 'Museum of Islamic Art'],
+  ['القاهرة', 'وكالة الغوري', 'Wikala of Al-Ghuri'],
+  ['القاهرة', 'بيت السحيمي', 'Bayt Al-Suhaymi'],
+  ['القاهرة', 'باب زويلة', 'Bab Zuwayla'],
+  ['الجيزة', 'دهشور', 'Dahshur'],
 ];
 
 test('every verified compound and landmark is suggested inside its own city', () => {
