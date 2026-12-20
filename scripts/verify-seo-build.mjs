@@ -141,12 +141,12 @@ for (const route of publicRoutes) {
     }
   }
   if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
-    const staticContent = html.match(/<noscript><div class=["'][^"']*aw-static-seo-content[^"']*["']>([\s\S]*?)<\/noscript>/i);
-    assert.ok(staticContent, route.path + ': crawlable static content must be measurable');
-    const visibleText = staticContent[1]
-      .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
+    const staticStart = html.indexOf('<noscript><div class="aw-static-seo-content');
+    assert.notEqual(staticStart, -1, route.path + ': crawlable static content must exist');
+    const staticEnd = html.indexOf('</noscript>', staticStart);
+    assert.notEqual(staticEnd, -1, route.path + ': crawlable static content must close');
+    const visibleText = html.slice(staticStart, staticEnd)
+      .replace(/<[^>]*>/g, ' ')
       .replace(/&(?:nbsp|amp|quot|#39|lt|gt);/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
