@@ -572,6 +572,11 @@ export default function App() {
       | 'admin'
   ) => {
     setInlineExpanded(false);
+    // A destination page or the destinations hub is its own screen: leaving it
+    // has to close it, or the URL says one thing while the screen shows another
+    // and every menu link looks like it does nothing.
+    setDestinationsHubOpen(false);
+    setActiveDestinationSlug(null);
     if (COMPANY_PAGE_TABS.has(target) || target === 'profile' || target === 'my-bookings' || target === 'admin') {
       setActiveCategorySlug(null);
       setActiveTab(target);
