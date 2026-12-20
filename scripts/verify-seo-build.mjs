@@ -148,6 +148,21 @@ for (const route of publicRoutes) {
       assert.ok(html.includes(question.name), route.path + ': the FAQ question text must also be visible on the page');
     }
   }
+  if (route.kind === 'service' || route.kind === 'section') {
+    const staticStart = html.indexOf('<noscript><div class="aw-static-seo-content');
+    assert.notEqual(staticStart, -1, route.path + ': crawlable static content must exist');
+    const staticEnd = html.indexOf('</noscript>', staticStart);
+    assert.notEqual(staticEnd, -1, route.path + ': crawlable static content must close');
+    const visibleText = html.slice(staticStart, staticEnd)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&(?:nbsp|amp|quot|#39|lt|gt);/g, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim();
+    const wordCount = (visibleText.match(/[\\p{L}\\p{N}]+/gu) || []).length;
+    const minimumWords = route.kind === 'service' ? 180 : 150;
+    assert.ok(wordCount >= minimumWords, route.path + ': page-specific crawlable copy must contain at least ' + minimumWords + ' words; found ' + wordCount);
+    assert.match(visibleText, /السعر|عرض سعر|السعة|الركاب|الحقائب|الباقة|المسار/, route.path + ': content must answer a customer decision');
+  }
   if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
     const staticStart = html.indexOf('<noscript><div class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static content must exist');
