@@ -10,6 +10,13 @@ export interface PushOnboardingState {
   permissionGranted: boolean;
   dismissedThisSession: boolean;
   suppressed: boolean;
+  /**
+   * The customer already answered the browser prompt with "block". Asking again
+   * cannot succeed: the browser will not show the prompt a second time. The
+   * in-app inbox stays the path, and the settings card still explains how to
+   * undo it.
+   */
+  permissionDenied?: boolean;
 }
 
 /**
@@ -19,6 +26,7 @@ export interface PushOnboardingState {
  */
 export function shouldOpenPushOnboarding(state: PushOnboardingState): boolean {
   if (state.suppressed) return false;
+  if (state.permissionDenied) return false;
   if (!state.signedIn || state.anonymous) return false;
   if (state.dismissedThisSession) return false;
   return !state.completed || !state.permissionGranted;
@@ -56,4 +64,16 @@ export function describePushFailure(error: unknown): string {
     return PUSH_SERVICE_FAILURE;
   }
   return PUSH_FAILURE_FALLBACK;
+}
+
+/**
+ * On iOS, web push only works for a web app added to the Home Screen. Safari in
+ * a normal tab has no push support at all, so the enable button there is a dead
+ * end and the honest answer is the install instruction.
+ */
+export function needsIosInstallGuidance(params: { userAgent: string; standalone: boolean }): boolean {
+  const ua = params.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua));
+  if (!isIos) return false;
+  return params.standalone !== true;
 }

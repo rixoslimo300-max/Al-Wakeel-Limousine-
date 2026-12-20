@@ -13,7 +13,7 @@ import {
   sanitizeFirestoreId,
   validateNotificationDraft,
 } from '../src/lib/notifications';
-import { describePushFailure, shouldOpenPushOnboarding } from '../src/lib/pushOnboarding';
+import { describePushFailure, needsIosInstallGuidance, shouldOpenPushOnboarding } from '../src/lib/pushOnboarding';
 import { buildPushSafeBody } from '../src/lib/notifications';
 import type { UserNotification } from '../src/types';
 
@@ -534,4 +534,24 @@ test('a device push never carries a name, a phone, a pickup point or a destinati
   const safeWrites = admin.match(/body: buildPushSafeBody\(\{ bookingId, summary: notificationPayload\.title \}\)/g) || [];
   assert.equal(safeWrites.length, 2, 'both admin push writes must use the safe body');
   assert.doesNotMatch(admin, /body: notificationPayload\.body,/);
+});
+
+test('a refused permission is never asked for again, and iOS asks for an install first', () => {
+  const base = {
+    signedIn: true, anonymous: false, completed: false, permissionGranted: false,
+    dismissedThisSession: false, suppressed: false,
+  };
+  assert.equal(shouldOpenPushOnboarding(base), true);
+  // Once the customer blocks the prompt, the browser will not show it again, so
+  // reopening the sheet only nags. The in-app inbox is the path.
+  assert.equal(shouldOpenPushOnboarding({ ...base, permissionDenied: true }), false);
+  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.match(control, /permissionDenied: typeof Notification !== 'undefined' && Notification.permission === 'denied'/);
+
+  // iPhone Safari in a tab cannot receive web push at all.
+  assert.equal(needsIosInstallGuidance({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', standalone: false }), true);
+  assert.equal(needsIosInstallGuidance({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', standalone: true }), false);
+  assert.equal(needsIosInstallGuidance({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', standalone: false }), false);
+  assert.match(control, /needsIosInstallGuidance\(/);
+  assert.match(control, /iosInstallGuidance && \(/);
 });

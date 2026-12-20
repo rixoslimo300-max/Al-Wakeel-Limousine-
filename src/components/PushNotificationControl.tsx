@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { useNotifications } from '../contexts/NotificationContext';
-import { describePushFailure, shouldOpenPushOnboarding } from '../lib/pushOnboarding';
+import { describePushFailure, needsIosInstallGuidance, shouldOpenPushOnboarding } from '../lib/pushOnboarding';
+import { isRunningInstalled } from '../lib/pwaInstallPrompt';
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const { user } = useNotifications();
@@ -13,6 +14,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   const [message, setMessage] = useState('');
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
+  const iosInstallGuidance = needsIosInstallGuidance({
+    userAgent: typeof navigator === 'undefined' ? '' : navigator.userAgent,
+    standalone: isRunningInstalled(),
+  });
   const [successNotice, setSuccessNotice] = useState(false);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
 
@@ -41,6 +46,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         permissionGranted,
         dismissedThisSession: sessionStorage.getItem(`aw-push-dismissed-${user.uid}`) === '1',
         suppressed: suppressOnboarding,
+        permissionDenied: typeof Notification !== 'undefined' && Notification.permission === 'denied',
       }));
     }
 
@@ -219,8 +225,13 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
             {message && !permissionDenied && (
               <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-center text-xs leading-6 text-amber-100">{message}</p>
             )}
+            {iosInstallGuidance && (
+              <div className="mt-5 rounded-xl border border-[#C9A96B]/30 bg-[#C9A96B]/10 p-4 text-right text-sm leading-7 text-[#F0E6D2]">
+                على الآيفون، الإشعارات بتشتغل بعد إضافة التطبيق إلى الشاشة الرئيسية: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من الأيقونة الجديدة. بعد كده تقدر تفعّل الإشعارات من هنا. حجوزاتك وتحديثاتها موجودة دائمًا في «حجوزاتي» داخل التطبيق.
+              </div>
+            )}
             <div className="mt-6 flex flex-col gap-3">
-              {!permissionDenied && (
+              {!permissionDenied && !iosInstallGuidance && (
                 <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
                   {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل إشعارات رحلتك'}
                 </button>
