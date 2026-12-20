@@ -12,6 +12,8 @@ type GoogleAuthModule = typeof import('../lib/googleAuth');
 interface NavbarProps {
   activeTab: string;
   onNavigatePage?: (page: SectionPageId) => void;
+  onNavigateDestinations: () => void;
+  isDestinationsOpen: boolean;
   onNavigateSection: (
     target:
       | 'home'
@@ -30,7 +32,7 @@ interface NavbarProps {
 
 export type SectionPageId = 'home' | 'airport-transfers' | 'services' | 'daily-rental-page' | 'contact-page';
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onNavigatePage, onOpenBooking }) => {
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onNavigatePage, onNavigateDestinations, isDestinationsOpen, onOpenBooking }) => {
   const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
   const [googleAuthReady, setGoogleAuthReady] = useState(false);
@@ -231,7 +233,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   };
 
   /** A menu entry opens its own page when it has one. */
-  const handleItem = (item: { id: Parameters<typeof handleNav>[0]; page?: SectionPageId }) => {
+  const handleItem = (item: { id: Parameters<typeof handleNav>[0] | 'destinations'; page?: SectionPageId }) => {
+    if (item.id === 'destinations') {
+      setMobileMenuOpen(false);
+      onNavigateDestinations();
+      return;
+    }
     if (item.page && onNavigatePage) {
       setMobileMenuOpen(false);
       onNavigatePage(item.page);
@@ -250,7 +257,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const isGoogleUser = Boolean(user && !user.isAnonymous);
 
   const navItems: Array<{
-    id: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin' | 'profile';
+    id: 'home' | 'destinations' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin' | 'profile';
     label: string;
     /** The page this entry opens; without it the entry scrolls the home section. */
     page?: SectionPageId;
@@ -259,6 +266,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   }> = [
     { id: 'home', label: 'الرئيسية', page: 'home' },
     { id: 'services', label: 'انتقالات المطارات', page: 'airport-transfers' },
+    { id: 'destinations', label: 'الوجهات' },
     { id: 'daily-rental', label: 'التأجير اليومي', page: 'daily-rental-page' },
     { id: 'fleet', label: 'فئات الخدمة', page: 'services' },
     { id: 'contact', label: 'تواصل معنا', page: 'contact-page' },
@@ -296,7 +304,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           <nav className="hidden lg:flex items-center gap-6" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
+              const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false) || (item.id === 'destinations' && isDestinationsOpen);
               return (
                 <button
                   key={item.id}
