@@ -181,7 +181,6 @@ export const pageContent = {
     ],
     sources: [
       { label: 'بيانات مطار العلمين الدولي وموقعه في مدينة الضبعة', publisher: 'وزارة الطيران المدني المصرية', href: 'https://www.civilaviation.gov.eg/Airport/getAirport/41', checkedOn: '2026-12-20' },
-      { label: 'شبكة الطرق والمحاور المؤدية إلى مطار العلمين والساحل الشمالي', publisher: 'رئاسة الجمهورية المصرية', href: 'https://www.presidency.eg/ar/%D9%82%D8%B3%D9%85-%D8%A7%D9%84%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D8%B1%D8%A6%D8%A7%D8%B3%D9%8A%D8%A9/%D8%A7%D9%84%D8%B1%D8%A6%D9%8A%D8%B3-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD-%D8%A7%D9%84%D8%B3%D9%8A%D8%B3%D9%8A-%D9%8A%D8%AA%D9%81%D9%82%D8%AF-%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D8%A7%D8%AA-%D8%AA%D8%B7%D9%88%D9%8A%D8%B1-%D8%B4%D8%A8%D9%83%D8%A9-%D9%85%D8%AD%D8%A7%D9%88%D8%B1-%D9%88%D8%B7%D8%B1%D9%82-%D8%A7%D9%84%D8%B3%D8%A7%D8%AD%D9%84-%D8%A7%D9%84%D8%B4%D9%85%D8%A7%D9%84%D9%8A-16-7-2021/', checkedOn: '2026-12-20' },
     ]
   }
 } as const;
