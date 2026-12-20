@@ -284,7 +284,7 @@ for (const url of sitemapUrls) {
   assert.ok(!['/book/', '/admin/', '/profile/', '/my-bookings/'].includes(url.pathname), 'Private/conversion routes must not be in the sitemap');
 }
 const redirects = readDistFile('_redirects');
-assert.match(redirects, /^\\/el-alamein-airport\\/?\\s+\\/destinations\\/alexandria-alamein-airport\\/\\s+301$/m, 'Legacy Alamein URL must permanently redirect to the canonical destination guide');
+assert.match(redirects, /^\/el-alamein-airport\/?\s+\/destinations\/alexandria-alamein-airport\/\s+301$/m, 'Legacy Alamein URL must permanently redirect to the canonical destination guide');
 const robotsTxt = readDistFile('robots.txt');
 assert.match(robotsTxt, /^User-agent:\s*\*/m, 'robots.txt must declare the global crawler policy');
 assert.match(robotsTxt, /^Allow:\s*\/$/m, 'Global crawler policy must allow public pages');
