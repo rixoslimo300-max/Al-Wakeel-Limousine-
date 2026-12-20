@@ -475,7 +475,12 @@ export default function App() {
 
   // The home page carries the form itself, so «احجز» lifts that same form over
   // the page instead of mounting a second copy of it.
-  const showsInlineBookingForm = !isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug;
+  const showsInlineBookingForm =
+    !isStandaloneBookingPage &&
+    activeTab === 'home' &&
+    !activeCategorySlug &&
+    !activeDestinationSlug &&
+    !destinationsHubOpen;
 
   const presentBooking = () => {
     if (showsInlineBookingForm) {
