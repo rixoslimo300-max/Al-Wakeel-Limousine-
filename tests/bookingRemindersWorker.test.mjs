@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -863,4 +863,97 @@ test('the panel cancellation path asks for admin alerts only when the booking is
   assert.match(worker, /const cancelled = String\(val\(booking\.data, "status"\) \|\| ""\) === "cancelled";/);
   assert.match(worker, /alertAdminsAboutCancellation\(env, token, bookingId, booking\.data\)/);
   assert.match(worker, /adminAlerts \? \{ adminAlerts \} : \{\}/);
+});
+
+test('the cancellation sweep alerts once, marks the booking, and never repeats', async () => {
+  const original = globalThis.fetch;
+  const bookingPatches = [];
+  const alertWrites = [];
+  let sweepQuery = null;
+  let sweepRows = null;
+  const cancelled = (id, marked) => ({
+    name: `projects/demo-project/databases/(default)/documents/bookings/${id}`,
+    fields: {
+      status: { stringValue: 'cancelled' },
+      updatedAt: { stringValue: new Date().toISOString() },
+      pickupLocation: { stringValue: 'الإسكندرية' },
+      dropoffLocation: { stringValue: 'مطار القاهرة' },
+      ...(marked ? { adminCancellationAlertedAt: { stringValue: new Date().toISOString() } } : {}),
+    },
+  });
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'service-token' }), { status: 200 });
+    if (target.includes(':runQuery')) {
+      const query = JSON.parse(options.body || '{}');
+      const collection = query?.structuredQuery?.from?.[0]?.collectionId;
+      if (collection === 'bookings') {
+        sweepQuery = query.structuredQuery;
+        if (!sweepRows) {
+          // First pass: one unmarked cancellation and one already marked.
+          sweepRows = [{ document: cancelled('bk-new', false) }, { document: cancelled('bk-done', true) }];
+        }
+        return new Response(JSON.stringify(sweepRows), { status: 200 });
+      }
+      if (collection === 'adminUsers') {
+        return new Response(JSON.stringify([{ document: { name: 'projects/demo-project/databases/(default)/documents/adminUsers/admin-1', fields: { active: { booleanValue: true } } } }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    }
+    if (target.includes('/documents/bookings/') && options.method === 'PATCH') {
+      bookingPatches.push({ target, fields: JSON.parse(options.body || '{}').fields });
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    if (target.includes('adminNotifications?documentId=') && options.method === 'POST') {
+      alertWrites.push(JSON.parse(options.body || '{}').fields.adminUid.stringValue);
+      return new Response(JSON.stringify({ name: target, updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/')) return new Response(JSON.stringify({ updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    if (target.includes('/messages:send')) return new Response(JSON.stringify({ name: 'projects/demo/messages/9' }), { status: 200 });
+    throw new Error(`unexpected fetch ${target}`);
+  };
+  try {
+    const result = await sweepUnnotifiedAdminCancellations({ ...workerEnvForAlerts(), SUPER_ADMIN_UID: 'super-1' }, 'service-token', undefined, Date.now());
+    assert.equal(result.scanned, 2);
+    assert.equal(result.alerted, 1);
+    assert.equal(result.skipped, 1);
+    // Only the unmarked booking is alerted and marked.
+    assert.deepEqual(alertWrites.sort(), ['admin-1', 'super-1']);
+    assert.equal(bookingPatches.length, 1);
+    assert.match(bookingPatches[0].target, /bookings\/bk-new/);
+    assert.ok(bookingPatches[0].fields.adminCancellationAlertedAt.stringValue);
+    // The query stays bounded: a status filter, a time window and a limit.
+    assert.equal(sweepQuery.limit, ADMIN_CANCELLATION_SWEEP_LIMIT);
+    assert.equal(ADMIN_CANCELLATION_SWEEP_HOURS, 48);
+    const filters = sweepQuery.where.compositeFilter.filters;
+    assert.ok(filters.some((f) => f.fieldFilter?.field?.fieldPath === 'status' && f.fieldFilter.value.stringValue === 'cancelled'));
+    assert.ok(filters.some((f) => f.fieldFilter?.field?.fieldPath === 'updatedAt' && f.fieldFilter.op === 'GREATER_THAN_OR_EQUAL'));
+
+    // Second pass sees only the booking that now carries the marker: no alert,
+    // no second marker write.
+    sweepRows = [{ document: cancelled('bk-new', true) }];
+    bookingPatches.length = 0;
+    alertWrites.length = 0;
+    const second = await sweepUnnotifiedAdminCancellations({ ...workerEnvForAlerts(), SUPER_ADMIN_UID: 'super-1' }, 'service-token', undefined, Date.now());
+    assert.equal(second.scanned, 1);
+    assert.equal(second.alerted, 0);
+    assert.equal(second.skipped, 1);
+    assert.equal(alertWrites.length, 0, 'a marked cancellation must never alert twice');
+    assert.equal(bookingPatches.length, 0);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('the sweep is wired into the scheduled run and its index ships with the rules deploy', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /await sweepUnnotifiedAdminCancellations\(env,token,tokenIndex\)/);
+  const indexes = JSON.parse(readFileSync(join(process.cwd(), 'firestore.indexes.json'), 'utf8'));
+  const bookingIndex = indexes.indexes.find((index) => index.collectionGroup === 'bookings');
+  assert.deepEqual(bookingIndex.fields, [
+    { fieldPath: 'status', order: 'ASCENDING' },
+    { fieldPath: 'updatedAt', order: 'DESCENDING' },
+  ]);
+  const firebaseConfig = JSON.parse(readFileSync(join(process.cwd(), 'firebase.json'), 'utf8'));
+  assert.equal(firebaseConfig.firestore[0].indexes, 'firestore.indexes.json');
 });

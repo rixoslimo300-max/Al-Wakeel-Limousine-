@@ -426,6 +426,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           (customerId && senderUid ? 1 : 0);
         transaction.update(bookingRef, {
           status,
+          // Stamped so the Worker can sweep recent cancellations that never got
+          // their admin alert out. updatedAt is already an allowed admin field.
+          updatedAt: now,
           ...(isTerminalStatus ? {
             assignmentStatus: 'unassigned',
             assignedFleetVehicleId: '',

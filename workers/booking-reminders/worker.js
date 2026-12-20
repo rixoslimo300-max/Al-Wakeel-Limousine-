@@ -709,6 +709,79 @@ export async function createAlert(env,token,adminUid,bookingId,eventKey,title,bo
     throw error;
   }
 }
+/**
+ * The panel path alerts admins in the same authenticated call that flushes the
+ * customer notification. If that call never lands (network, closed tab), the
+ * cancellation would stay silent for the admins. This sweep closes that gap: it
+ * reads only cancellations from the last window that carry no alert marker, so a
+ * normal run reads nothing and a broken one recovers within a minute.
+ */
+export const ADMIN_CANCELLATION_SWEEP_HOURS = 48;
+export const ADMIN_CANCELLATION_SWEEP_LIMIT = 50;
+
+async function queryRecentCancelledBookings(env, token, sinceIso, limit) {
+  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
+  const result = await firestore(env, token, path, {
+    method: "POST",
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "bookings" }],
+        where: {
+          compositeFilter: {
+            op: "AND",
+            filters: [
+              stringFieldFilter("status", "EQUAL", "cancelled"),
+              stringFieldFilter("updatedAt", "GREATER_THAN_OR_EQUAL", sinceIso),
+            ],
+          },
+        },
+        limit,
+      },
+    }),
+  });
+  return (Array.isArray(result.data) ? result.data : [])
+    .map((row) => row?.document)
+    .filter((document) => document?.name);
+}
+
+export async function sweepUnnotifiedAdminCancellations(env, token, tokenIndex, now = Date.now()) {
+  const sinceIso = new Date(now - ADMIN_CANCELLATION_SWEEP_HOURS * 60 * 60 * 1000).toISOString();
+  let documents = [];
+  try {
+    documents = await queryRecentCancelledBookings(env, token, sinceIso, ADMIN_CANCELLATION_SWEEP_LIMIT);
+  } catch (error) {
+    // A missing composite index must not fail the whole scheduled run.
+    console.error("Cancellation sweep query failed", { error: String(error).slice(0, 240) });
+    return { scanned: 0, alerted: 0, failed: 0, skipped: 0 };
+  }
+  let alerted = 0;
+  let failed = 0;
+  let skipped = 0;
+  for (const document of documents) {
+    const bookingId = String(document.name || "").split("/").pop();
+    if (!bookingId) continue;
+    if (val(document, "adminCancellationAlertedAt")) { skipped += 1; continue; }
+    try {
+      const result = await alertAdminsAboutCancellation(env, token, bookingId, document);
+      if (!result.admins) { failed += 1; continue; }
+      const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+      const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+      const path = "/projects/" + project + "/databases/" + db + "/documents/bookings/" + encodeURIComponent(bookingId) + "?updateMask.fieldPaths=adminCancellationAlertedAt";
+      await firestore(env, token, path, { method: "PATCH", body: JSON.stringify({ fields: { adminCancellationAlertedAt: strField(new Date(now).toISOString()) } }) });
+      alerted += 1;
+    } catch (error) {
+      failed += 1;
+      console.error("Cancellation sweep could not alert admins", { bookingId, error: String(error).slice(0, 220) });
+    }
+  }
+  if (documents.length) {
+    console.log("Cancellation sweep", { scanned: documents.length, alerted, failed, skipped, windowHours: ADMIN_CANCELLATION_SWEEP_HOURS });
+  }
+  return { scanned: documents.length, alerted, failed, skipped };
+}
+
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -1720,6 +1793,8 @@ async function run(env) {
   await processAdminPushTestRequests(env,token,tokenIndex);
   await processScheduledNotificationCampaigns(env,token,tokenIndex);
   await processCustomerBookingCancellations(env,token,recipients,tokenIndex);
+  // Panel cancellations whose immediate fan-out never landed are recovered here.
+  await sweepUnnotifiedAdminCancellations(env,token,tokenIndex);
   const recoveryNow=Date.now();
   let receiptRecoveryComplete = true;
   for(const bookingDoc of newBookingDocs) {
