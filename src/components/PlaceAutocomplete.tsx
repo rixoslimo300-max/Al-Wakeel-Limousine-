@@ -11,7 +11,9 @@ import {
   areaConfirmsCity,
   districtSurvivesCityChange,
   findListedArea,
+  isPlaceDirectoryLoaded,
   listAreasForCity,
+  loadPlaceDirectory,
   normalizeDirectoryText,
   searchPlaceDirectory,
   type DirectoryPlace,
@@ -141,6 +143,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
   const lastComposed = useRef(value);
   const requestSequence = useRef(0);
+  // The place list arrives as its own chunk; until it lands the fields keep
+  // whatever the customer typed and no city is confirmed from a name.
+  const [directoryReady, setDirectoryReady] = useState(isPlaceDirectoryLoaded());
 
   const compose = (city: string, district: string, street: string, exact: PlaceSearchFeature | null): string => {
     if (exact) return formatPlaceSelectionLabel(exact, pricingRules);
@@ -201,6 +206,27 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     }
     return { city, district: '', street: rest.join('، ') };
   };
+
+  useEffect(() => {
+    if (directoryReady) return;
+    let alive = true;
+    loadPlaceDirectory()
+      .then(() => { if (alive) setDirectoryReady(true); })
+      .catch(() => { /* the provider search still answers; the list retries next time */ });
+    return () => { alive = false; };
+  }, [directoryReady]);
+
+  // Once the list lands, a value that was already in the field (a draft, a
+  // default, a quick pick) resolves to its city the same way a typed one does.
+  useEffect(() => {
+    if (!directoryReady) return;
+    const parsed = parse(value, resolvedCity);
+    setCityText(parsed.city);
+    setDistrictText(parsed.district);
+    setStreetText(parsed.street);
+    if (parsed.city && parsed.city !== resolvedCity) onCityChange?.(parsed.city);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [directoryReady]);
 
   // The booking already holds a value on mount (defaults, draft, quick pick).
   useEffect(() => {

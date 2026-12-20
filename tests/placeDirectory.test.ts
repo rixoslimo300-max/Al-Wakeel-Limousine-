@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DIRECTORY_PLACES } from '../src/data/placeDirectoryPlaces';
 import {
-  DIRECTORY_PLACES,
+  setPlaceDirectoryForTests,
   areaConfirmsCity,
   districtSurvivesCityChange,
   findListedArea,
@@ -14,6 +15,9 @@ import {
   normalizeDirectoryText,
   searchPlaceDirectory,
 } from '../src/lib/placeDirectory';
+
+// The directory is a lazy chunk in the app; the tests hand it over directly.
+setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
   assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.5');

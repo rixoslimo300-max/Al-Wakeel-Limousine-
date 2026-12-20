@@ -1,11 +1,10 @@
 import {
-  DIRECTORY_PLACES,
   GOVERNORATES,
   PLACE_DIRECTORY_VERSION,
   type DirectoryPlace,
 } from '../data/placeDirectory';
 
-export { DIRECTORY_PLACES, GOVERNORATES, PLACE_DIRECTORY_VERSION };
+export { GOVERNORATES, PLACE_DIRECTORY_VERSION };
 export type { DirectoryPlace };
 
 /**
@@ -14,6 +13,11 @@ export type { DirectoryPlace };
  * Everything here runs on the device: no network call, no provider quota and no
  * AI request. The provider search in `placeSearch.ts` stays the fallback for
  * exact addresses, landmarks and anything the directory does not carry.
+ *
+ * The list itself lives in `src/data/placeDirectoryPlaces.ts` and is fetched as
+ * its own chunk the first time the booking form shows an address field, so the
+ * form bundle does not carry every name. `loadPlaceDirectory()` fetches it
+ * once; every call below answers from that cache afterwards.
  */
 
 /** Arabic letter and digit normalisation shared by the directory and its search. */
@@ -42,14 +46,56 @@ interface IndexedPlace {
   governorate: string;
 }
 
-const INDEX: IndexedPlace[] = DIRECTORY_PLACES.map((place) => ({
-  place,
-  name: normalizeDirectoryText(place.name),
-  nameEn: normalizeDirectoryText(place.nameEn ?? ''),
-  aliases: (place.aliases ?? []).map(normalizeDirectoryText).filter(Boolean),
-  city: normalizeDirectoryText(place.city),
-  governorate: normalizeDirectoryText(place.governorate),
-}));
+let PLACES: readonly DirectoryPlace[] = [];
+let INDEX: IndexedPlace[] = [];
+let loadPromise: Promise<void> | null = null;
+
+function indexPlaces(places: readonly DirectoryPlace[]) {
+  PLACES = places;
+  INDEX = places.map((place) => ({
+    place,
+    name: normalizeDirectoryText(place.name),
+    nameEn: normalizeDirectoryText(place.nameEn ?? ''),
+    aliases: (place.aliases ?? []).map(normalizeDirectoryText).filter(Boolean),
+    city: normalizeDirectoryText(place.city),
+    governorate: normalizeDirectoryText(place.governorate),
+  }));
+}
+
+/** Whether the place list is already in memory. */
+export function isPlaceDirectoryLoaded(): boolean {
+  return INDEX.length > 0;
+}
+
+/**
+ * Fetch the place list once and keep it. Safe to call from every field: the
+ * chunk is requested a single time and every later call resolves immediately.
+ */
+export function loadPlaceDirectory(): Promise<void> {
+  if (INDEX.length > 0) return Promise.resolve();
+  if (!loadPromise) {
+    loadPromise = import('../data/placeDirectoryPlaces')
+      .then((module) => {
+        indexPlaces(module.DIRECTORY_PLACES);
+      })
+      .catch((error) => {
+        // Let the next attempt try again rather than caching a failure.
+        loadPromise = null;
+        throw error;
+      });
+  }
+  return loadPromise;
+}
+
+/** The loaded entries, for callers that need the whole list. */
+export function loadedDirectoryPlaces(): readonly DirectoryPlace[] {
+  return PLACES;
+}
+
+/** Tests inject the list directly so they stay synchronous. */
+export function setPlaceDirectoryForTests(places: readonly DirectoryPlace[]): void {
+  indexPlaces(places);
+}
 
 function scoreOf(entry: IndexedPlace, query: string): number {
   if (entry.name === query) return 0;
@@ -104,14 +150,14 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
 }
 
 export function findDirectoryPlaceById(id: string): DirectoryPlace | undefined {
-  return DIRECTORY_PLACES.find((place) => place.id === id);
+  return PLACES.find((place) => place.id === id);
 }
 
 /** Cities grouped by governorate, for the dependent city picker. */
 export function listCitiesByGovernorate(): Array<{ governorate: string; cities: string[] }> {
   return GOVERNORATES.map((governorate) => ({
     governorate,
-    cities: DIRECTORY_PLACES
+    cities: PLACES
       .filter((place) => place.kind === 'city' && place.governorate === governorate)
       .map((place) => place.name),
   })).filter((group) => group.cities.length > 0);
@@ -121,7 +167,7 @@ export function listCitiesByGovernorate(): Array<{ governorate: string; cities: 
 export function listAreasForCity(city: string): DirectoryPlace[] {
   const cityKey = normalizeDirectoryText(city);
   if (!cityKey) return [];
-  return DIRECTORY_PLACES.filter(
+  return PLACES.filter(
     (place) => place.kind === 'area' && normalizeDirectoryText(place.city) === cityKey
   );
 }
@@ -145,7 +191,7 @@ export function findListedArea(city: string, district: string): DirectoryPlace |
   const cityKey = normalizeDirectoryText(city);
   const nameKey = normalizeDirectoryText(district);
   if (!cityKey || !nameKey) return undefined;
-  return DIRECTORY_PLACES.find(
+  return PLACES.find(
     (place) =>
       place.kind === 'area' &&
       normalizeDirectoryText(place.city) === cityKey &&
