@@ -208,8 +208,9 @@ test('the home page carries the booking form and the header lifts that same form
   await page.locator('#bk-time-minute').selectOption('30');
   await page.locator('#bk-time-period').selectOption('am');
   await page.locator('#bk-passengers').fill('2');
-  await page.locator('#bk-passengers').press('Tab');
+  await expect(page.locator('#bk-passengers')).toHaveValue('2');
   await page.locator('#bk-luggage').fill('1');
+  await expect(page.locator('#bk-luggage')).toHaveValue('1');
   await page.locator('#bk-luggage').press('Tab');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
   await expect(inline).toContainText('خطوة ٢ من ٢');
@@ -310,13 +311,15 @@ test('page one holds the trip and «متابعة» opens page two with the revie
   await expect(page.locator('#bk-notes')).toHaveCount(0);
   await expect(page.locator('#bk-company')).toHaveCount(0);
 
-  await pickArabicDate(page, 'bk-date', '2026-12-20');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
   await page.locator('#bk-time-period').selectOption('am');
   await page.locator('#bk-passengers').fill('2');
+  await expect(page.locator('#bk-passengers')).toHaveValue('2');
   await page.locator('#bk-passengers').press('Tab');
   await page.locator('#bk-luggage').fill('1');
+  await expect(page.locator('#bk-luggage')).toHaveValue('1');
   await page.locator('#bk-luggage').press('Tab');
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
 
