@@ -37,7 +37,7 @@
 - مطار القاهرة الدولي — وزارة الطيران المدني: https://www.civilaviation.gov.eg/Airport/getAirport/1
 - مطار العلمين الدولي — وزارة الطيران المدني: https://www.civilaviation.gov.eg/Airport/getAirport/41
 - مطار سفنكس الدولي — رئاسة الجمهورية: https://www.presidency.eg/AR/%D8%A7%D9%84%D9%85%D8%B4%D8%A7%D8%B1%D9%8A%D8%B9-%D8%A7%D9%84%D9%82%D9%88%D9%85%D9%8A%D8%A9/%D9%85%D8%B7%D8%A7%D8%B1-%D8%B3%D9%81%D9%86%D9%83%D8%B3-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A/
-- مارينا العلمين — الوقائع المصرية: https://www.alamiria.com/Sec/TashTxt?id=yf8xOkHcNPg%3D
+- منطقة مارينا العلمين الأثرية وموقعها غرب الإسكندرية — وزارة السياحة والآثار: https://www.mota.gov.eg/ar/%D8%A7%D9%84%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-2-1-1/%D9%88%D8%B2%D9%8A%D8%B1-%D8%A7%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D8%A9-%D9%88%D8%A7%D9%84%D8%A2%D8%AB%D8%A7%D8%B1-%D9%8A%D8%AA%D9%81%D9%82%D8%AF-%D9%85%D9%86%D8%B7%D9%82%D8%A9-%D9%85%D8%A7%D8%B1%D9%8A%D9%86%D8%A7-%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D9%86-%D8%A7%D9%84%D8%A3%D8%AB%D8%B1%D9%8A%D8%A9-%D9%84%D9%85%D8%AA%D8%A7%D8%A8%D8%B9%D8%A9-%D9%85%D8%B3%D8%AA%D8%AC%D8%AF%D8%A7%D8%AA-%D9%85%D8%B4%D8%B1%D9%88%D8%B9-%D8%AA%D8%B7%D9%88%D9%8A%D8%B1%D9%87%D8%A7/
 - القاهرة في سطور — بوابة محافظة القاهرة: https://www.cairo.gov.eg/ar/about-governorate/cairo-in-lines/
 - تغيير اسم مطار برج العرب إلى مطار الإسكندرية — تقرير يستند إلى بيان محافظة الإسكندرية: https://gate.ahram.org.eg/News/5270181.aspx
 - تحديث رمز مطار الإسكندرية إلى ALY — بوابة الأهرام: https://gate.ahram.org.eg/News/5928337.aspx
