@@ -377,9 +377,9 @@ function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title:
   const sectionFallback = page.staticSections.map((section) =>
     '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>'
   ).join('');
-  const fallback = '<noscript><main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
+  const fallback = '<noscript><div class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
     + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p>'
-    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></main></noscript>';
+    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></div></noscript>';
   html = /<noscript>[\s\S]*?<\/noscript>/i.test(html)
     ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, fallback)
     : html.replace('</body>', fallback + '\n</body>');
