@@ -167,14 +167,45 @@ for (const route of publicRoutes) {
       assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
     }
   }
+  if (route.kind === 'destination' && route.path !== '/destinations/') {
+    const slug = route.path.split('/')[2];
+    const expectedAirports = {
+      'alexandria-borg-el-arab-airport': { name: 'مطار الإسكندرية الدولي', iataCode: 'ALY', icaoCode: 'HEAX' },
+      'alexandria-cairo-airport': { name: 'مطار القاهرة الدولي', iataCode: 'CAI' },
+      'alexandria-sphinx-airport': { name: 'مطار سفنكس الدولي', iataCode: 'SPX' },
+    };
+    if (expectedAirports[slug]) {
+      const airport = nodes.find((node) => hasType(node, 'Airport') && node['@id'] === canonical.href + '#airport');
+      assert.ok(airport, route.path + ': airport landing page must publish a dedicated Airport entity');
+      assert.equal(airport.name, expectedAirports[slug].name, route.path + ': Airport entity name must match the verified destination');
+      assert.equal(airport.iataCode, expectedAirports[slug].iataCode, route.path + ': Airport entity must use the current IATA code');
+      if (expectedAirports[slug].icaoCode) assert.equal(airport.icaoCode, expectedAirports[slug].icaoCode, route.path + ': Airport entity must use the current ICAO code');
+      const service = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
+      assert.equal(service?.areaServed?.['@id'], airport['@id'], route.path + ': transfer Service must reference its Airport entity');
+      const page = nodes.find((node) => hasType(node, 'WebPage'));
+      assert.equal(page?.about?.['@id'], airport['@id'], route.path + ': WebPage must identify the airport it describes');
+    }
+    if (slug === 'alexandria-north-coast-marina') {
+      const destination = nodes.find((node) => hasType(node, 'TouristDestination') && node['@id'] === canonical.href + '#destination');
+      assert.ok(destination, route.path + ': Marina page must publish a TouristDestination entity');
+      const service = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
+      assert.equal(service?.areaServed?.['@id'], destination['@id'], route.path + ': transfer Service must reference its TouristDestination entity');
+    }
+  }
   if (route.path === '/el-alamein-airport/') {
     assert.match(html, /مصادر المعلومات/, 'DBB landing page must expose source references');
     assert.match(html, /href="https?:\/\//, 'DBB landing page must link to at least one source');
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
+    const dbbAirport = nodes.find((node) => hasType(node, 'Airport') && node['@id'] === canonical.href + '#airport');
+    assert.ok(dbbAirport, 'DBB landing page must publish a dedicated Airport entity');
+    assert.equal(dbbAirport.name, 'مطار العلمين الدولي', 'DBB Airport entity must use the official airport name');
+    assert.equal(dbbAirport.alternateName?.[0], 'مطار الضبعة', 'DBB Airport entity must preserve the Dabaa search alias');
+    assert.equal(dbbAirport.iataCode, 'DBB', 'DBB Airport entity must include its IATA code');
+    assert.equal(dbbAirport.icaoCode, 'HEAL', 'DBB Airport entity must include its ICAO code');
     const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
     assert.ok(airportService, 'DBB landing page must identify its airport transfer Service entity');
-    assert.match(JSON.stringify(airportService.areaServed || {}), /DBB/, 'DBB Service entity must include IATA code');
+    assert.equal(airportService.areaServed?.['@id'], dbbAirport['@id'], 'DBB Service must reference the page Airport entity');
     const dbbPage = nodes.find((node) => hasType(node, 'WebPage'));
     assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#service', 'DBB WebPage must point to its airport transfer Service entity');
     const dbbBreadcrumb = nodes.find((node) => hasType(node, 'BreadcrumbList'));
