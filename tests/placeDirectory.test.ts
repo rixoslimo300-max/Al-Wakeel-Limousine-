@@ -16,7 +16,7 @@ import {
 } from '../src/lib/placeDirectory';
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.2');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -166,4 +166,92 @@ test('a district is dropped when the city changes to one that does not have it',
   assert.equal(districtSurvivesCityChange('العامرية', 'العامرية'), false);
   assert.equal(districtSurvivesCityChange('النهضة', 'العامرية'), false);
   assert.equal(districtSurvivesCityChange('الإسكندرية', ''), true);
+});
+
+/** Verified compounds and landmarks, filed under the city and area they belong to. */
+const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
+  ['الإسكندرية', 'أليكس ويست', 'Alex West'],
+  ['الإسكندرية', 'صواري', 'Sawary'],
+  ['الإسكندرية', 'بالم هيلز الإسكندرية', 'Palm Hills Alexandria'],
+  ['الإسكندرية', 'أنطونيادس', 'Antoniadis'],
+  ['الإسكندرية', 'الإسكندرية الجديدة', 'New Alexandria'],
+  ['الإسكندرية', 'قلعة قايتباي', 'Qaitbay Citadel'],
+  ['الإسكندرية', 'قصر المنتزه', 'Montazah Palace'],
+  ['الإسكندرية', 'كوبري ستانلي', 'Stanley Bridge'],
+  ['الإسكندرية', 'عمود السواري', "Pompey's Pillar"],
+  ['الإسكندرية', 'مكتبة الإسكندرية', 'Bibliotheca Alexandrina'],
+  ['القاهرة الجديدة', 'ميفيدا', 'Mivida'],
+  ['القاهرة الجديدة', 'هايد بارك', 'Hyde Park'],
+  ['القاهرة الجديدة', 'كايرو فستيفال سيتي', 'Cairo Festival City'],
+  ['القاهرة الجديدة', 'إيستاون', 'Eastown'],
+  ['القاهرة الجديدة', 'فيليت', 'Villette'],
+  ['القاهرة الجديدة', 'ماونتن فيو آي سيتي', 'Mountain View iCity'],
+  ['القاهرة الجديدة', '٩٧ هيلز', '97 Hills'],
+  ['القاهرة الجديدة', 'كاتاميا هايتس', 'Katameya Heights'],
+  ['٦ أكتوبر', 'بادي', 'Badya'],
+  ['٦ أكتوبر', 'دريم لاند', 'Dream Land'],
+  ['٦ أكتوبر', 'مينا جاردن سيتي', 'Mena Garden City'],
+  ['٦ أكتوبر', 'ماونتن فيو أكتوبر بارك', 'Mountain View October Park'],
+  ['الشيخ زايد', 'أليجريا', 'Allegria'],
+  ['الشيخ زايد', 'ويستاون', 'Westown'],
+  ['الشيخ زايد', 'كايرو جيت', 'Cairo Gate'],
+  ['الشيخ زايد', 'ذا إستيتس', 'The Estates'],
+  ['الجيزة', 'المتحف المصري الكبير', 'Grand Egyptian Museum'],
+  ['الجيزة', 'أهرامات الجيزة', 'Giza Pyramids'],
+  ['القاهرة', 'برج القاهرة', 'Cairo Tower'],
+  ['القاهرة', 'خان الخليلي', 'Khan el-Khalili'],
+  ['القاهرة', 'قلعة صلاح الدين', 'Saladin Citadel'],
+  ['القاهرة', 'الجامع الأزهر', 'Al-Azhar Mosque'],
+  ['القاهرة', 'المتحف المصري', 'Egyptian Museum'],
+  ['القاهرة', 'سيتي ستارز', 'City Stars'],
+];
+
+test('every verified compound and landmark is suggested inside its own city', () => {
+  for (const [city, name] of VERIFIED_PLACES) {
+    const listed = listAreasForCity(city).map((place) => place.name);
+    assert.ok(listed.includes(name), `${name} is missing from ${city}`);
+    const found = searchPlaceDirectory(name, { city, strictCity: true, limit: 10 });
+    assert.ok(
+      found.some((place) => place.name === name && place.city === city),
+      `${name} is not suggested inside ${city}`
+    );
+  }
+});
+
+test('a verified place is listed under exactly one city and never duplicated', () => {
+  for (const [city, name] of VERIFIED_PLACES) {
+    const matches = DIRECTORY_PLACES.filter(
+      (place) => normalizeDirectoryText(place.name) === normalizeDirectoryText(name)
+    );
+    assert.equal(matches.length, 1, `${name} must be listed once, found ${matches.length}`);
+    assert.equal(matches[0]?.city, city, `${name} is filed under ${matches[0]?.city}`);
+  }
+});
+
+test('a place from another city is never suggested in this one', () => {
+  assert.deepEqual(searchPlaceDirectory('ميفيدا', { city: 'الإسكندرية', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('أليكس ويست', { city: 'القاهرة الجديدة', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('صواري', { city: '٦ أكتوبر', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('بادي', { city: 'الشيخ زايد', strictCity: true }), []);
+  const withoutCity = searchPlaceDirectory('ميفيدا', { limit: 10 });
+  assert.deepEqual(withoutCity.map((place) => place.city), ['القاهرة الجديدة']);
+});
+
+test('the verified places are found in Arabic, in English and in Arabic-Indic digits', () => {
+  for (const [, name, english] of VERIFIED_PLACES) {
+    assert.equal(searchPlaceDirectory(name, { limit: 1 })[0]?.name, name, `Arabic: ${name}`);
+    assert.equal(searchPlaceDirectory(english, { limit: 1 })[0]?.name, name, `English: ${english}`);
+  }
+  assert.equal(searchPlaceDirectory('97 هيلز')[0]?.name, '٩٧ هيلز');
+  assert.equal(searchPlaceDirectory('٩٧ هيلز')[0]?.name, '٩٧ هيلز');
+  assert.equal(searchPlaceDirectory('97 Hills')[0]?.name, '٩٧ هيلز');
+});
+
+test('the new compounds and landmarks ask for a price review instead of carrying a fare', () => {
+  for (const [city, name] of VERIFIED_PLACES) {
+    const place = findListedArea(city, name);
+    assert.ok(place, `${name} is missing`);
+    assert.equal(areaConfirmsCity(place!), false, `${name} must not confirm the city for pricing`);
+    assert.equal(place!.pricingReview, true, `${name} must carry the price review label`);
+  }
 });
