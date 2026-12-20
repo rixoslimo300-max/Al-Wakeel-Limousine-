@@ -890,8 +890,13 @@ test('the cancellation sweep alerts once, marks the booking, and never repeats',
       if (collection === 'bookings') {
         sweepQuery = query.structuredQuery;
         if (!sweepRows) {
-          // First pass: one unmarked cancellation and one already marked.
-          sweepRows = [{ document: cancelled('bk-new', false) }, { document: cancelled('bk-done', true) }];
+          // First pass: one unmarked cancellation, one already marked, and one
+          // booking that was updated but is not cancelled.
+          sweepRows = [
+            { document: cancelled('bk-new', false) },
+            { document: cancelled('bk-done', true) },
+            { document: { name: 'projects/demo-project/databases/(default)/documents/bookings/bk-live', fields: { status: { stringValue: 'confirmed' }, updatedAt: { stringValue: new Date().toISOString() } } } },
+          ];
         }
         return new Response(JSON.stringify(sweepRows), { status: 200 });
       }
@@ -914,20 +919,20 @@ test('the cancellation sweep alerts once, marks the booking, and never repeats',
   };
   try {
     const result = await sweepUnnotifiedAdminCancellations({ ...workerEnvForAlerts(), SUPER_ADMIN_UID: 'super-1' }, 'service-token', undefined, Date.now());
-    assert.equal(result.scanned, 2);
+    assert.equal(result.scanned, 3);
     assert.equal(result.alerted, 1);
-    assert.equal(result.skipped, 1);
+    assert.equal(result.skipped, 2);
     // Only the unmarked booking is alerted and marked.
     assert.deepEqual(alertWrites.sort(), ['admin-1', 'super-1']);
     assert.equal(bookingPatches.length, 1);
     assert.match(bookingPatches[0].target, /bookings\/bk-new/);
     assert.ok(bookingPatches[0].fields.adminCancellationAlertedAt.stringValue);
-    // The query stays bounded: a status filter, a time window and a limit.
+    // The query stays bounded and needs no composite index: one range filter on
+    // the single field the database already indexes, plus a document limit.
     assert.equal(sweepQuery.limit, ADMIN_CANCELLATION_SWEEP_LIMIT);
     assert.equal(ADMIN_CANCELLATION_SWEEP_HOURS, 48);
-    const filters = sweepQuery.where.compositeFilter.filters;
-    assert.ok(filters.some((f) => f.fieldFilter?.field?.fieldPath === 'status' && f.fieldFilter.value.stringValue === 'cancelled'));
-    assert.ok(filters.some((f) => f.fieldFilter?.field?.fieldPath === 'updatedAt' && f.fieldFilter.op === 'GREATER_THAN_OR_EQUAL'));
+    assert.equal(sweepQuery.where.fieldFilter.field.fieldPath, 'updatedAt');
+    assert.equal(sweepQuery.where.fieldFilter.op, 'GREATER_THAN_OR_EQUAL');
 
     // Second pass sees only the booking that now carries the marker: no alert,
     // no second marker write.
@@ -945,15 +950,13 @@ test('the cancellation sweep alerts once, marks the booking, and never repeats',
   }
 });
 
-test('the sweep is wired into the scheduled run and its index ships with the rules deploy', () => {
+test('the sweep is wired into the scheduled run and needs no composite index', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /await sweepUnnotifiedAdminCancellations\(env,token,tokenIndex\)/);
-  const indexes = JSON.parse(readFileSync(join(process.cwd(), 'firestore.indexes.json'), 'utf8'));
-  const bookingIndex = indexes.indexes.find((index) => index.collectionGroup === 'bookings');
-  assert.deepEqual(bookingIndex.fields, [
-    { fieldPath: 'status', order: 'ASCENDING' },
-    { fieldPath: 'updatedAt', order: 'DESCENDING' },
-  ]);
+  // The CI service account cannot create Firestore indexes, so the sweep must
+  // stay on a single-field range query and filter status in code.
+  assert.doesNotMatch(worker, /stringFieldFilter\("status", "EQUAL", "cancelled"\)/);
+  assert.match(worker, /stringFieldFilter\("updatedAt", "GREATER_THAN_OR_EQUAL", sinceIso\)/);
   const firebaseConfig = JSON.parse(readFileSync(join(process.cwd(), 'firebase.json'), 'utf8'));
-  assert.equal(firebaseConfig.firestore[0].indexes, 'firestore.indexes.json');
+  assert.equal(firebaseConfig.firestore[0].indexes, undefined, 'no indexes file is configured');
 });

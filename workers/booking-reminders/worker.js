@@ -712,14 +712,19 @@ export async function createAlert(env,token,adminUid,bookingId,eventKey,title,bo
 /**
  * The panel path alerts admins in the same authenticated call that flushes the
  * customer notification. If that call never lands (network, closed tab), the
- * cancellation would stay silent for the admins. This sweep closes that gap: it
- * reads only cancellations from the last window that carry no alert marker, so a
- * normal run reads nothing and a broken one recovers within a minute.
+ * cancellation would stay silent for the admins. This sweep closes that gap.
+ *
+ * It reads by updatedAt alone, a single-field range the database already
+ * indexes, and filters status in code: only an admin status change stamps
+ * updatedAt, so a quiet window costs zero reads and the window is bounded to 48
+ * hours and 50 documents. A composite (status, updatedAt) index would be
+ * cheaper still, but the CI service account is not allowed to create indexes
+ * (403 on collectionGroups/-/indexes), so the sweep does not depend on one.
  */
 export const ADMIN_CANCELLATION_SWEEP_HOURS = 48;
 export const ADMIN_CANCELLATION_SWEEP_LIMIT = 50;
 
-async function queryRecentCancelledBookings(env, token, sinceIso, limit) {
+async function queryRecentlyUpdatedBookings(env, token, sinceIso, limit) {
   const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
@@ -728,15 +733,7 @@ async function queryRecentCancelledBookings(env, token, sinceIso, limit) {
     body: JSON.stringify({
       structuredQuery: {
         from: [{ collectionId: "bookings" }],
-        where: {
-          compositeFilter: {
-            op: "AND",
-            filters: [
-              stringFieldFilter("status", "EQUAL", "cancelled"),
-              stringFieldFilter("updatedAt", "GREATER_THAN_OR_EQUAL", sinceIso),
-            ],
-          },
-        },
+        where: stringFieldFilter("updatedAt", "GREATER_THAN_OR_EQUAL", sinceIso),
         limit,
       },
     }),
@@ -750,9 +747,8 @@ export async function sweepUnnotifiedAdminCancellations(env, token, tokenIndex, 
   const sinceIso = new Date(now - ADMIN_CANCELLATION_SWEEP_HOURS * 60 * 60 * 1000).toISOString();
   let documents = [];
   try {
-    documents = await queryRecentCancelledBookings(env, token, sinceIso, ADMIN_CANCELLATION_SWEEP_LIMIT);
+    documents = await queryRecentlyUpdatedBookings(env, token, sinceIso, ADMIN_CANCELLATION_SWEEP_LIMIT);
   } catch (error) {
-    // A missing composite index must not fail the whole scheduled run.
     console.error("Cancellation sweep query failed", { error: String(error).slice(0, 240) });
     return { scanned: 0, alerted: 0, failed: 0, skipped: 0 };
   }
@@ -760,9 +756,10 @@ export async function sweepUnnotifiedAdminCancellations(env, token, tokenIndex, 
   let failed = 0;
   let skipped = 0;
   for (const document of documents) {
+    if (String(val(document, "status") || "") !== "cancelled") { skipped += 1; continue; }
+    if (val(document, "adminCancellationAlertedAt")) { skipped += 1; continue; }
     const bookingId = String(document.name || "").split("/").pop();
     if (!bookingId) continue;
-    if (val(document, "adminCancellationAlertedAt")) { skipped += 1; continue; }
     try {
       const result = await alertAdminsAboutCancellation(env, token, bookingId, document);
       if (!result.admins) { failed += 1; continue; }
