@@ -312,4 +312,4 @@ for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookin
   const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
   assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
 }
-console.log('SEO production artifact verification passed: all 22 public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
+console.log('SEO production artifact verification passed: all ' + publicRoutes.length + ' public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');
