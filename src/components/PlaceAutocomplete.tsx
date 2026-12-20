@@ -14,6 +14,7 @@ import {
   isPlaceDirectoryLoaded,
   listAreasForCity,
   loadPlaceDirectory,
+  placeConfirmsCity,
   normalizeDirectoryText,
   searchPlaceDirectory,
   type DirectoryPlace,
@@ -184,7 +185,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const clean = normalizeDirectoryText(text);
     if (!clean) return '';
     const match = searchPlaceDirectory(text, { limit: 1 }).find((place) => place.kind === 'city');
-    return match && normalizeDirectoryText(match.name) === clean ? match.name : '';
+    if (!match || normalizeDirectoryText(match.name) !== clean) return '';
+    // A newly listed city still has no approved fare, so typing it must not
+    // turn the green resolved line on.
+    return placeConfirmsCity(match) ? match.name : '';
   };
 
   /** Split an externally set value back into the three fields. */
@@ -408,7 +412,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     if (!clean) return { city: '', area: '', street: '', confirms: false };
     const match = searchPlaceDirectory(text, { limit: 1 })[0];
     if (match && normalizeDirectoryText(match.name) === clean) {
-      if (match.kind === 'city') return { city: match.name, area: '', street: '', confirms: true };
+      if (match.kind === 'city') return { city: match.name, area: '', street: '', confirms: placeConfirmsCity(match) };
       if (match.kind === 'area') {
         return {
           city: match.city,
@@ -453,7 +457,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
         setDistrictText(place.kind === 'city' ? '' : place.name);
         setStreetText('');
         setStreetQuery('');
-        emit(place.city, place.kind === 'city' ? '' : place.name, '', null, areaConfirmsCity(place) || place.kind === 'city' ? place.city : '');
+        emit(place.city, place.kind === 'city' ? '' : place.name, '', null, placeConfirmsCity(place) ? place.city : '');
       },
     }));
     // One shape for every suggestion: «النوع · المدينة», then the street when it

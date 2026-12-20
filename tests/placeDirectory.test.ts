@@ -13,6 +13,7 @@ import {
   listAreasForCity,
   listCitiesByGovernorate,
   normalizeDirectoryText,
+  placeConfirmsCity,
   searchPlaceDirectory,
 } from '../src/lib/placeDirectory';
 
@@ -20,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.5');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.6');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -212,6 +213,26 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['القاهرة', 'الجامع الأزهر', 'Al-Azhar Mosque'],
   ['القاهرة', 'المتحف المصري', 'Egyptian Museum'],
   ['القاهرة', 'سيتي ستارز', 'City Stars'],
+  ['القاهرة', 'ميدان التحرير', 'Tahrir Square'],
+  ['القاهرة', 'المتحف القومي للحضارة المصرية', 'National Museum of Egyptian Civilization'],
+  ['القاهرة', 'دار الأوبرا المصرية', 'Cairo Opera House'],
+  ['القاهرة', 'مسجد محمد علي', 'Muhammad Ali Mosque'],
+  ['القاهرة', 'جامع عمرو بن العاص', 'Amr ibn al-As Mosque'],
+  ['القاهرة', 'مسجد الحسين', 'Al-Hussein Mosque'],
+  ['القاهرة', 'الكنيسة المعلقة', 'Hanging Church'],
+  ['القاهرة', 'قصر البارون', 'Baron Empain Palace'],
+  ['القاهرة', 'حديقة الأزهر', 'Al-Azhar Park'],
+  ['القاهرة', 'محطة رمسيس', 'Ramses Station'],
+  ['القاهرة', 'مول سيتي سنتر ألماظة', 'City Centre Almaza'],
+  ['الجيزة', 'ميدان الجيزة', 'Giza Square'],
+  ['الجيزة', 'حديقة حيوان الجيزة', 'Giza Zoo'],
+  ['الجيزة', 'سقارة', 'Saqqara'],
+  ['القاهرة الجديدة', 'التجمع الثاني', 'Second Settlement'],
+  ['القاهرة الجديدة', 'التجمع الرابع', 'Fourth Settlement'],
+  ['٦ أكتوبر', 'دريم بارك', 'Dream Park'],
+  ['٦ أكتوبر', 'القرية الذكية', 'Smart Village'],
+  ['٦ أكتوبر', 'بالم هيلز أكتوبر', 'Palm Hills October'],
+  ['الإسكندرية', 'كورنيش الإسكندرية', 'Alexandria Corniche'],
 ];
 
 test('every verified compound and landmark is suggested inside its own city', () => {
@@ -288,5 +309,37 @@ test('City Stars keeps its name and carries the address the owner confirmed', ()
   // The address is text only: no coordinates and no fare anywhere on the entry.
   for (const forbidden of ['latitude', 'longitude', 'lat', 'lon', 'price', 'tariff']) {
     assert.ok(!(forbidden in place!), `${forbidden} must not be stored`);
+  }
+});
+
+test('the two new destinations are listed as cities and never confirm a fare', () => {
+  for (const [governorate, name, english] of [
+    ['السويس', 'العين السخنة', 'Ain Sokhna'],
+    ['مطروح', 'رأس الحكمة', 'Ras El Hekma'],
+  ] as Array<[string, string, string]>) {
+    const cities = listCitiesByGovernorate().find((group) => group.governorate === governorate)?.cities ?? [];
+    assert.ok(cities.includes(name), `${name} is missing from ${governorate}`);
+    const found = searchPlaceDirectory(name, { limit: 1 })[0];
+    assert.equal(found?.name, name);
+    assert.equal(found?.kind, 'city');
+    assert.equal(found?.pricingReview, true);
+    assert.equal(placeConfirmsCity(found!), false, `${name} must not confirm a fare`);
+    assert.equal(searchPlaceDirectory(english, { limit: 1 })[0]?.name, name);
+  }
+  assert.equal(placeConfirmsCity(searchPlaceDirectory('الإسكندرية', { limit: 1 })[0]!), true);
+});
+
+test('the bare developer names now reach the specific October projects', () => {
+  const palm = searchPlaceDirectory('بالم هيلز', { city: '٦ أكتوبر', strictCity: true, limit: 3 });
+  assert.equal(palm[0]?.name, 'بالم هيلز أكتوبر');
+  const mountain = searchPlaceDirectory('ماونتن فيو', { city: '٦ أكتوبر', strictCity: true, limit: 3 });
+  assert.equal(mountain[0]?.name, 'ماونتن فيو أكتوبر بارك');
+  // The two old entries are gone, so nothing is listed twice under one name.
+  for (const name of ['بالم هيلز', 'ماونتن فيو']) {
+    assert.equal(
+      DIRECTORY_PLACES.filter((place) => place.name === name).length,
+      0,
+      `${name} must not stay as its own entry`
+    );
   }
 });

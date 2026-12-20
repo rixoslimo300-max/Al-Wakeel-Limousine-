@@ -211,6 +211,18 @@ export function areaConfirmsCity(place: DirectoryPlace): boolean {
 }
 
 /**
+ * Whether choosing this entry may confirm its city for pricing.
+ *
+ * Anything listed with `pricingReview` is there so a customer can write the
+ * name, never to carry a fare: the route keeps asking for a price review
+ * exactly as it did before the name was listed. That holds for a whole city
+ * too, so a newly listed destination cannot start pricing a route by itself.
+ */
+export function placeConfirmsCity(place: DirectoryPlace): boolean {
+  return place.pricingReview !== true;
+}
+
+/**
  * Whether a district still belongs to a city after the city changes.
  *
  * A district written for another city would otherwise stay on screen next to
