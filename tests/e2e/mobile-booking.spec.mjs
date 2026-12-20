@@ -13,10 +13,10 @@ const localDateAfterDays = (days) => {
 
 /** Pick a date the way the customer does: day, month in Arabic, year. */
 async function pickArabicDate(page, id, isoDate) {
-  const [year, month, day] = isoDate.split('-');
-  await page.locator(`#${id}-day`).selectOption(String(Number(day)));
-  await page.locator(`#${id}-month`).selectOption(month);
-  await page.locator(`#${id}-year`).selectOption(year);
+  // The date is one field with the calendar behind it: pick the day there and
+  // the stored value must be the same `YYYY-MM-DD`.
+  await page.locator(`#${id}-picker`).fill(isoDate);
+  await expect(page.locator(`#${id}-picker`)).toHaveValue(isoDate);
   await expect(page.locator(`#${id}`)).toHaveValue(isoDate);
 }
 
