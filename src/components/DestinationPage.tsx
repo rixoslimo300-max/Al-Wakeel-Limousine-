@@ -19,8 +19,8 @@ const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; route
 export const DestinationPage: React.FC<{
   slug: DestinationPageSlug;
   onNavigateHome: () => void;
-  onBookCategory: (category: ServiceCategoryKey) => void;
-}> = ({ slug, onNavigateHome, onBookCategory }) => {
+  onBook: () => void;
+}> = ({ slug, onNavigateHome, onBook }) => {
   const entry = DESTINATION_PAGES[slug];
   const origin = 'https://al-wakeel-limousine.pages.dev';
   const pageUrl = `${origin}/destinations/${slug}/`;
@@ -127,7 +127,7 @@ export const DestinationPage: React.FC<{
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
         <button
           type="button"
-          onClick={() => onBookCategory('sedan_comfort')}
+          onClick={onBook}
           className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
         >
           <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
