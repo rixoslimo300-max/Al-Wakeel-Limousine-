@@ -303,7 +303,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       subtitle: `محافظة ${place.governorate}`,
       onPick: () => pickCity(place.name),
     }));
-  }, [openField, cityQuery]);
+  }, [openField, cityQuery, directoryReady]);
 
   const districtRows: SuggestionRow[] = useMemo(() => {
     if (openField !== 'district') return [];
@@ -326,7 +326,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       subtitle: place.address ?? place.city,
       onPick: () => pickDistrict(place),
     }));
-  }, [openField, districtQuery, cityText]);
+  }, [openField, districtQuery, cityText, directoryReady]);
 
   const streetRows: SuggestionRow[] = useMemo(() => {
     if (openField !== 'street' || streetStatus !== 'ready') return [];
@@ -488,7 +488,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       return true;
     });
     return uniqueRows.slice(0, 8);
-  }, [singleOpen, singleQuery, resolvedCity, streetStatus, streetFeatures, pricingRules]);
+  }, [singleOpen, singleQuery, resolvedCity, streetStatus, streetFeatures, pricingRules, directoryReady]);
 
   if (variant === 'single') {
     return (
