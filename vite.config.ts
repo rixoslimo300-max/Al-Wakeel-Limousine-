@@ -485,7 +485,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
 
 function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): string {
   const pageUrl = `${siteOrigin}/destinations/`;
-  const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
+  const ogImageUrl = `${siteOrigin}${entry.ogImagePath}`;
   let html = baseHtml;
   html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(DESTINATIONS_HUB.title)}</title>`);
   html = replaceTagAttr(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, `<meta name="description" content="${escapeHtmlAttr(DESTINATIONS_HUB.description)}" />`);
@@ -563,7 +563,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
   html = replaceTagAttr(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:description" content="${escapeHtmlAttr(entry.ogDescription)}" />`);
   html = replaceTagAttr(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:url" content="${escapeHtmlAttr(pageUrl)}" />`);
   html = replaceTagAttr(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
-  html = replaceTagAttr(html, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeHtmlAttr(entry.h1)}" />`);
+  html = replaceTagAttr(html, /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i, `<meta property="og:image:alt" content="${escapeHtmlAttr(entry.ogImageAltAr)}" />`);
   html = replaceTagAttr(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtmlAttr(entry.ogTitle)}" />`);
   html = replaceTagAttr(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(entry.ogDescription)}" />`);
   html = replaceTagAttr(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
