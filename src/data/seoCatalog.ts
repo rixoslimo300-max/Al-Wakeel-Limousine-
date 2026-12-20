@@ -252,6 +252,76 @@ export function parseServiceSlugFromLocation(
   return null;
 }
 
+/**
+ * One organization node for every page.
+ *
+ * Google reads the company as an Organization and as a LocalBusiness; typing the
+ * node as both, with one @id, keeps every page pointing at the same entity
+ * instead of three near-duplicate copies. sameAs is deliberately absent: the
+ * company has no verified official profile yet, and a guessed link would be worse
+ * than no link.
+ */
+export const ORGANIZATION_TYPES = ['Organization', 'LocalBusiness'] as const;
+
+export function buildOrganizationNode(
+  siteOriginInput?: string | null,
+  options: { withOfferCatalog?: boolean } = {}
+): Record<string, unknown> {
+  const origin = resolveSiteOrigin(siteOriginInput);
+  const businessId = `${origin}/#organization`;
+  const node: Record<string, unknown> = {
+    '@type': [...ORGANIZATION_TYPES],
+    '@id': businessId,
+    name: COMPANY_SEO.fullName,
+    alternateName: COMPANY_SEO.nameEn,
+    url: `${origin}/`,
+    image: `${origin}${HOME_SEO.ogImagePath}`,
+    description:
+      'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
+    telephone: COMPANY_WHATSAPP_NUMBER,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
+      addressLocality: 'الإسكندرية',
+      addressCountry: 'EG',
+    },
+    areaServed: [
+      { '@type': 'City', name: 'الإسكندرية' },
+      { '@type': 'Airport', name: 'مطار برج العرب الدولي' },
+      { '@type': 'Airport', name: 'مطار القاهرة الدولي' },
+      { '@type': 'Airport', name: 'مطار سفنكس الدولي' },
+      { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
+      { '@type': 'Place', name: 'الساحل الشمالي' },
+    ],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: COMPANY_WHATSAPP_NUMBER,
+      areaServed: 'EG',
+      availableLanguage: ['ar', 'en'],
+    },
+  };
+  if (options.withOfferCatalog) {
+    node.hasOfferCatalog = {
+      '@type': 'OfferCatalog',
+      name: 'فئات خدمة الليموزين والنقل الخاص',
+      itemListElement: ALL_SERVICE_SLUGS.map((slug) => {
+        const entry = SERVICE_SEO_CATALOG[slug];
+        return {
+          '@type': 'Service',
+          name: `فئة ${entry.nameAr}`,
+          alternateName: entry.nameEn,
+          serviceType: 'Private Limousine & Chauffeur Transfer',
+          description: entry.metaDescription,
+          url: `${origin}${entry.path}/`,
+          provider: { '@id': businessId },
+        };
+      }),
+    };
+  }
+  return node;
+}
+
 export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<string, unknown> {
   const origin = resolveSiteOrigin(siteOriginInput);
   const businessId = `${origin}/#organization`;
@@ -260,46 +330,7 @@ export function buildHomeSchemaGraph(siteOriginInput?: string | null): Record<st
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'LocalBusiness',
-        '@id': businessId,
-        name: COMPANY_SEO.fullName,
-        url: `${origin}/`,
-        image: `${origin}${HOME_SEO.ogImagePath}`,
-        description:
-          'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
-        telephone: COMPANY_WHATSAPP_NUMBER,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
-          addressLocality: 'الإسكندرية',
-          addressCountry: 'EG',
-        },
-        areaServed: [
-          { '@type': 'City', name: 'الإسكندرية' },
-          { '@type': 'Airport', name: 'مطار برج العرب الدولي' },
-          { '@type': 'Airport', name: 'مطار القاهرة الدولي' },
-          { '@type': 'Airport', name: 'مطار سفنكس الدولي' },
-          { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
-          { '@type': 'Place', name: 'الساحل الشمالي' },
-        ],
-        hasOfferCatalog: {
-          '@type': 'OfferCatalog',
-          name: 'فئات خدمة الليموزين والنقل الخاص',
-          itemListElement: ALL_SERVICE_SLUGS.map((slug) => {
-            const entry = SERVICE_SEO_CATALOG[slug];
-            return {
-              '@type': 'Service',
-              name: `فئة ${entry.nameAr}`,
-              alternateName: entry.nameEn,
-              serviceType: 'Private Limousine & Chauffeur Transfer',
-              description: entry.metaDescription,
-              url: `${origin}${entry.path}/`,
-              provider: { '@id': businessId },
-            };
-          }),
-        },
-      },
+      buildOrganizationNode(origin, { withOfferCatalog: true }),
       {
         '@type': 'WebSite',
         '@id': websiteId,
@@ -349,19 +380,7 @@ export function buildServiceCategorySchemaGraph(
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      {
-        '@type': 'LocalBusiness',
-        '@id': businessId,
-        name: COMPANY_SEO.fullName,
-        url: `${origin}/`,
-        telephone: COMPANY_WHATSAPP_NUMBER,
-        address: {
-          '@type': 'PostalAddress',
-          streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
-          addressLocality: 'الإسكندرية',
-          addressCountry: 'EG',
-        },
-      },
+      buildOrganizationNode(origin),
       {
         '@type': 'WebSite',
         '@id': websiteId,
