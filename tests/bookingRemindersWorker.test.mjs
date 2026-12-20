@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, loadPricingRules, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, createAlert, loadPricingRules, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -663,4 +663,128 @@ test('a booking push carries a reference, never the route or the customer', () =
   assert.ok(queueStart > 0, 'the queue write must exist');
   const queueWrite = worker.slice(queueStart, queueStart + 400);
   assert.doesNotMatch(queueWrite, /body:strField\(body\)/, 'the queue item must not carry the full inbox sentence');
+});
+
+function adminAlertStub({ tokens = [], fcmStatus = 200 } = {}) {
+  const calls = { alertWrites: 0, patches: [], fcm: 0 };
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === 'https://oauth2.googleapis.com/token') {
+      return new Response(JSON.stringify({ access_token: 'service-token' }), { status: 200 });
+    }
+    if (target.includes('adminNotifications?documentId=') && options.method === 'POST') {
+      calls.alertWrites += 1;
+      return new Response(JSON.stringify({ name: target, updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/') && options.method === 'PATCH') {
+      calls.patches.push(JSON.parse(options.body || '{}'));
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/')) {
+      return new Response(JSON.stringify({ updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    }
+    if (target.includes('/documents/fcmTokens') && !target.includes('runQuery')) {
+      return new Response(JSON.stringify({ documents: tokens }), { status: 200 });
+    }
+    if (target.includes(':runQuery')) {
+      const query = JSON.parse(options.body || '{}');
+      const collection = query?.structuredQuery?.from?.[0]?.collectionId;
+      const rows = collection === 'fcmTokens' ? tokens : [];
+      return new Response(JSON.stringify(rows.map((document) => ({ document }))), { status: 200 });
+    }
+    if (target.includes('/messages:send')) {
+      calls.fcm += 1;
+      return new Response(JSON.stringify({ name: 'projects/demo/messages/1' }), { status: fcmStatus });
+    }
+    if (target.includes('/documents/bookingCancellationEvents/') && options.method === 'PATCH') {
+      calls.patches.push(JSON.parse(options.body || '{}'));
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    throw new Error(`unexpected fetch ${target}`);
+  };
+  return { calls, restore: () => { globalThis.fetch = original; } };
+}
+
+const workerEnvForAlerts = () => ({
+  FIREBASE_PROJECT_ID: 'demo-project',
+  FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+    client_email: 'worker@demo.iam.gserviceaccount.com',
+    private_key: generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey,
+  }),
+});
+
+const fcmTokenDoc = (uid) => ({
+  name: `projects/demo-project/databases/(default)/documents/fcmTokens/${uid}_abc`,
+  fields: { uid: { stringValue: uid }, token: { stringValue: 'device-token' } },
+});
+
+test('an admin alert with no registered device is recorded as no_device, not retried forever', async () => {
+  const stub = adminAlertStub({ tokens: [] });
+  try {
+    const result = await createAlert(workerEnvForAlerts(), 'service-token', 'admin-uid-1', 'booking-1', 'booking-cancelled', 'إلغاء طلب حجز', 'نص', undefined);
+    assert.equal(result.pushSent, false);
+    assert.equal(result.noDevice, true);
+    const patch = stub.calls.patches.at(-1);
+    assert.equal(patch.fields.pushStatus.stringValue, 'no_device');
+    assert.equal(patch.fields.pushFailureReason.stringValue, 'no_registered_device');
+    assert.equal(patch.fields.pushNextAttemptAt, undefined, 'a missing device must not schedule another attempt');
+    assert.equal(stub.calls.fcm, 0);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('an admin alert with a registered device is sent and recorded as sent', async () => {
+  const stub = adminAlertStub({ tokens: [fcmTokenDoc('admin-uid-1')] });
+  try {
+    const result = await createAlert(workerEnvForAlerts(), 'service-token', 'admin-uid-1', 'booking-1', 'booking-cancelled', 'إلغاء طلب حجز', 'نص', undefined);
+    assert.equal(result.pushSent, true);
+    const patch = stub.calls.patches.at(-1);
+    assert.equal(patch.fields.pushStatus.stringValue, 'sent');
+    assert.equal(stub.calls.fcm, 1);
+  } finally {
+    stub.restore();
+  }
+});
+
+test('one admin whose alert write fails does not stop the other admins from being told', async () => {
+  const original = globalThis.fetch;
+  const written = [];
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'service-token' }), { status: 200 });
+    if (target.includes('adminNotifications?documentId=') && options.method === 'POST') {
+      const body = JSON.parse(options.body || '{}');
+      const adminUid = body.fields.adminUid.stringValue;
+      if (adminUid === 'admin-broken') return new Response(JSON.stringify({ error: { status: 'INTERNAL' } }), { status: 500 });
+      written.push(adminUid);
+      return new Response(JSON.stringify({ name: target, updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    }
+    if (target.includes('bookingCancellationEvents') && options.method === 'PATCH') {
+      written.push('event-patch:' + (JSON.parse(options.body || '{}').fields.status?.stringValue || ''));
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/')) return new Response(JSON.stringify({ updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    if (target.includes(':runQuery')) {
+      const query = JSON.parse(options.body || '{}');
+      if (query?.structuredQuery?.from?.[0]?.collectionId === 'bookingCancellationEvents') {
+        return new Response(JSON.stringify([{ document: {
+          name: 'projects/demo-project/databases/(default)/documents/bookingCancellationEvents/booking-1',
+          updateTime: new Date().toISOString(),
+          fields: { status: { stringValue: 'pending' }, bookingId: { stringValue: 'booking-1' }, customerName: { stringValue: 'عميل' } },
+        } }]), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    }
+    if (target.includes('/messages:send')) return new Response(JSON.stringify({ name: 'projects/demo/messages/1' }), { status: 200 });
+    throw new Error(`unexpected fetch ${target}`);
+  };
+  try {
+    await processCustomerBookingCancellations(workerEnvForAlerts(), 'service-token', ['admin-broken', 'admin-ok'], undefined);
+    assert.ok(written.includes('admin-ok'), 'the healthy admin must still be alerted');
+    assert.ok(written.includes('event-patch:processed'), 'the event must be closed, not left pending for one bad admin');
+  } finally {
+    globalThis.fetch = original;
+  }
 });

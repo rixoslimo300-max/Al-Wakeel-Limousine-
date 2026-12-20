@@ -5,7 +5,19 @@ import { AdminWorkerHealthBanner } from './AdminWorkerHealthBanner';
 import { AlertTriangle, Bell, BellRing, CheckCircle2, Clock3, X } from 'lucide-react';
 import { requestAdminPushTest } from '../lib/firebaseMessaging';
 
-type AdminAlert = { id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean };
+type AdminAlert = {
+  id:string; adminUid:string; bookingId:string; type:string; title:string; body:string; createdAt:string; read?:boolean;
+  /** How the device push for this alert ended: sent | pending | failed | no_device. */
+  pushStatus?:string; pushFailureReason?:string; pushAttempts?:number;
+};
+
+// The alert always reaches this panel; the device push is a bonus. Say plainly
+// when it did not land, instead of letting the alert look delivered.
+const PUSH_STATE_NOTE: Record<string,string> = {
+  no_device: 'لم يصل إشعار الجهاز: لا يوجد جهاز مسجّل لهذا الحساب. التنبيه ظاهر هنا فقط.',
+  failed: 'تعذّر إرسال إشعار الجهاز بعد كل المحاولات. التنبيه ظاهر هنا فقط.',
+  pending: 'جارٍ إعادة محاولة إشعار الجهاز.',
+};
 function playAlertTone(audio: AudioContext): void {
   [880, 1174].forEach((frequency, index) => {
     const oscillator = audio.createOscillator();
@@ -138,7 +150,7 @@ export const AdminOperationalNotifications: React.FC<{ adminUid: string }> = ({ 
     {readError && <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-950/25 p-3 text-xs leading-5 text-red-200"><AlertTriangle size={16} className="mt-0.5 shrink-0"/><span>{readError}</span></div>}
     {visible.map(item=><article key={item.id} className="flex items-start gap-3 rounded-2xl border border-[#C9A96B]/30 bg-[#242424] p-3 shadow-lg">
       <Bell className="mt-0.5 shrink-0 text-[#DFC89B]" size={17}/>
-      <div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-white">{item.title}</h3><p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{item.body}</p><p className="mt-2 flex items-center gap-1 text-[10px] text-zinc-500"><Clock3 size={11}/>{new Date(item.createdAt).toLocaleString('ar-EG')}</p></div>
+      <div className="min-w-0 flex-1"><h3 className="text-sm font-bold text-white">{item.title}</h3><p className="mt-1 whitespace-pre-line text-xs leading-5 text-zinc-300">{item.body}</p>{PUSH_STATE_NOTE[item.pushStatus||'']&&<p className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-[10px] leading-4 text-amber-100">{PUSH_STATE_NOTE[item.pushStatus||'']}</p>}<p className="mt-2 flex items-center gap-1 text-[10px] text-zinc-500"><Clock3 size={11}/>{new Date(item.createdAt).toLocaleString('ar-EG')}</p></div>
       <button type="button" onClick={()=>setDismissed(v=>[...v,item.id])} aria-label="إخفاء التنبيه" className="rounded-lg p-1 text-zinc-500 hover:text-white"><X size={15}/></button>
     </article>)}
   </section>;

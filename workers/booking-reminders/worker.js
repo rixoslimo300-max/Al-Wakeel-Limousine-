@@ -600,7 +600,7 @@ async function claimAdminNotificationPush(env, token, doc, documentPath) {
 export function formatBookingReference(bookingId) {
   return String(bookingId ?? "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 8);
 }
-async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
+export async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
   const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -638,19 +638,40 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
       });
       return {created:result.status===200,pushSent:true};
     }
+    // No registered device is not a retryable failure: nothing will appear on a
+    // phone that was never registered, and the alert is already in the panel.
+    // Record it as no_device with its reason so the panel can say so plainly
+    // instead of the alert looking delivered.
+    if (delivery.targets === 0) {
+      await patchDocument(env,token,documentPath,{
+        pushStatus:strField("no_device"),
+        pushFailureReason:strField("no_registered_device"),
+        pushAttempts:{integerValue:String((Number(val(notificationDoc,"pushAttempts"))||0)+1)},
+        pushLastAttemptAt:strField(new Date().toISOString()),
+        pushTargetCount:{integerValue:"0"},
+        pushSentCount:{integerValue:"0"}
+      });
+      console.warn("Admin alert has no registered device",{adminUid,bookingId,eventKey});
+      return {created:result.status===200,pushSent:false,noDevice:true};
+    }
     const attempts=(Number(val(notificationDoc,"pushAttempts"))||0)+1;
     const delayMinutes=Math.min(60,Math.pow(2,Math.min(attempts-1,6)));
     const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
     await patchDocument(env,token,documentPath,exhausted?{
       pushStatus:strField("failed"),
+      pushFailureReason:strField("fcm_rejected"),
       pushAttempts:{integerValue:String(attempts)},
       pushLastAttemptAt:strField(new Date().toISOString()),
-      pushFailedAt:strField(new Date().toISOString())
+      pushFailedAt:strField(new Date().toISOString()),
+      pushTargetCount:{integerValue:String(delivery.targets)},
+      pushSentCount:{integerValue:String(delivery.sent)}
     }:{
       pushStatus:strField("pending"),
       pushAttempts:{integerValue:String(attempts)},
       pushLastAttemptAt:strField(new Date().toISOString()),
-      pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
+      pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString()),
+      pushTargetCount:{integerValue:String(delivery.targets)},
+      pushSentCount:{integerValue:String(delivery.sent)}
     });
     return {created:result.status===200,pushSent:false};
   } catch(error) {
@@ -660,11 +681,13 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
       const exhausted=attempts>=MAX_PUSH_ATTEMPTS;
       await patchDocument(env,token,documentPath,exhausted?{
         pushStatus:strField("failed"),
+        pushFailureReason:strField("delivery_error"),
         pushAttempts:{integerValue:String(attempts)},
         pushLastAttemptAt:strField(new Date().toISOString()),
         pushFailedAt:strField(new Date().toISOString())
       }:{
         pushStatus:strField("pending"),
+        pushFailureReason:strField("delivery_error"),
         pushAttempts:{integerValue:String(attempts)},
         pushLastAttemptAt:strField(new Date().toISOString()),
         pushNextAttemptAt:strField(new Date(Date.now()+delayMinutes*60*1000).toISOString())
@@ -1021,7 +1044,7 @@ async function claimCustomerCancellationEvent(env,token,doc,documentPath) {
   return result.status===200;
 }
 
-async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
+export async function processCustomerBookingCancellations(env,token,recipients,tokenIndex) {
   // Only pending and recoverable processing states are read; terminal events are excluded.
   const candidates=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending","processing"]);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
@@ -1042,11 +1065,24 @@ async function processCustomerBookingCancellations(env,token,recipients,tokenInd
     const title="إلغاء طلب حجز";
     const body="ألغى العميل "+customer+(phone?" ("+phone+")":"")+" طلب الحجز رقم "+bookingId+"\n"+from+" ← "+to+(tripAt?"\nموعد الرحلة: "+tripAt:"");
     try {
-      for(const uid of recipients) await createAlert(env,token,uid,bookingId,"booking-cancelled",title,body,tokenIndex);
+      // One admin whose alert write fails must not stop the others from being
+      // told. Only a total failure sends the event back for a retry.
+      const failures=[];
+      for(const uid of recipients) {
+        try { await createAlert(env,token,uid,bookingId,"booking-cancelled",title,body,tokenIndex); }
+        catch(alertError) {
+          failures.push(uid);
+          console.error("Could not alert an admin about a cancellation",{adminUid:uid,bookingId,error:String(alertError).slice(0,200)});
+        }
+      }
+      if (failures.length && failures.length === recipients.length) {
+        throw new Error("every admin alert failed");
+      }
       await patchDocument(env,token,eventPath,{
         status:strField("processed"),
         processedAt:strField(new Date().toISOString()),
-        processingAt:{nullValue:null}
+        processingAt:{nullValue:null},
+        ...(failures.length?{failedAlertUids:{arrayValue:{values:failures.map(uid=>({stringValue:uid}))}}}:{})
       });
     } catch(error) {
       try {
