@@ -97,7 +97,7 @@ function buildHomeStaticSeoContent(): string {
   const destinationLinks = DESTINATION_PAGE_SLUGS.map((slug) => {
     const entry = DESTINATION_PAGES[slug];
     return '<li><a href="/destinations/' + escapeHtmlAttr(slug) + '/">' + escapeHtmlText(entry.h1) + '</a><p>' + escapeHtmlText(entry.description) + '</p></li>';
-  }).join('') + '<li><a href="/el-alamein-airport/">' + escapeHtmlText(pageContent['el-alamein-airport'].title) + '</a><p>' + escapeHtmlText(pageContent['el-alamein-airport'].intro) + '</p></li>';
+  }).join('');
   const destinations = '<section><h2>دليل الوجهات والمسارات</h2><ul>' + destinationLinks + '</ul></section>';
   return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
@@ -650,6 +650,12 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
       '@type': 'Airport', '@id': `${pageUrl}#airport`,
       name: 'مطار سفنكس الدولي', alternateName: 'Sphinx International Airport',
       iataCode: 'SPX',
+    },
+    'alexandria-alamein-airport': {
+      '@type': 'Airport', '@id': `${pageUrl}#airport`,
+      name: 'مطار العلمين الدولي',
+      alternateName: ['مطار الضبعة', 'Al Alamein International Airport', 'El Dabaa Airport'],
+      iataCode: 'DBB',
     },
   };
   const placeEntity = airportBySlug[slug] || (slug === 'alexandria-north-coast-marina'
