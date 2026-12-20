@@ -50,6 +50,13 @@ export const DestinationPage: React.FC<{
     setMeta('meta[property="og:title"]', 'property', entry.ogTitle);
     setMeta('meta[property="og:description"]', 'property', entry.ogDescription);
     setMeta('meta[property="og:url"]', 'property', pageUrl);
+    const ogImage = new URL(entry.ogImagePath, pageUrl).toString();
+    setMeta('meta[property="og:image"]', 'property', ogImage);
+    setMeta('meta[property="og:image:width"]', 'property', '1200');
+    setMeta('meta[property="og:image:height"]', 'property', '630');
+    setMeta('meta[property="og:image:alt"]', 'property', entry.ogImageAltAr);
+    setMeta('meta[name="twitter:image"]', 'name', ogImage);
+    setMeta('meta[name="twitter:card"]', 'name', 'summary_large_image');
     return () => {
       document.title = previousTitle;
       if (previousCanonical) canonical!.href = previousCanonical;

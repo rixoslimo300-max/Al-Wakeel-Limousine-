@@ -19,6 +19,9 @@ export interface DestinationPageEntry {
   description: string;
   ogTitle: string;
   ogDescription: string;
+  /** 1200×630 preview card in the brand colours, one per destination. */
+  ogImagePath: string;
+  ogImageAltAr: string;
   h1: string;
   intro: string;
   sections: Array<{ heading: string; body: string }>;
@@ -39,6 +42,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'ليموزين الإسكندرية ومطار برج العرب الدولي | الوكيل',
     ogDescription:
       'سيدان مريحة وبريميوم إلى مطار برج العرب الدولي في الاتجاهين. راجع سعر الفئة قبل إرسال الطلب.',
+    ogImagePath: '/og/destination-alexandria-borg-el-arab-airport.jpg?v=20261220',
+    ogImageAltAr: 'اليموزين خاص من الإسكندرية إلى مطار برج العرب الدولي — الوكيل لخدمات الليموزين',
     h1: 'ليموزين الإسكندرية ومطار برج العرب الدولي',
     intro:
       'قبل رحلة مطار برج العرب، أهم حاجة تعرف إن العربية هتستوعب الركاب والحقائب وإن تكلفة الانتقال واضحة. الوكيل توفر انتقالًا خاصًا بين الإسكندرية ومطار برج العرب الدولي في الاتجاهين؛ راجع سعر الفئة المناسبة وسعتها قبل إرسال طلبك.',
@@ -97,6 +102,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'ليموزين الإسكندرية ومطار القاهرة الدولي | الوكيل',
     ogDescription:
       'سيدان مريحة وبريميوم إلى مطار القاهرة الدولي في الاتجاهين. راجع سعر الفئة قبل إرسال الطلب.',
+    ogImagePath: '/og/destination-alexandria-cairo-airport.jpg?v=20261220',
+    ogImageAltAr: 'اليموزين خاص من الإسكندرية إلى مطار القاهرة الدولي — الوكيل لخدمات الليموزين',
     h1: 'ليموزين الإسكندرية ومطار القاهرة الدولي',
     intro:
       'لو وجهتك مطار القاهرة، فأنت محتاج ترتب انتقالك من الإسكندرية أو العودة إليها بتفاصيل واضحة. الوكيل توفر رحلة خاصة في الاتجاهين، مع أسعار معتمدة لفئات محددة. الصفحة دي تخص المطار فقط؛ أما أي عنوان داخل القاهرة المدينة فله تسعير مستقل.',
@@ -154,6 +161,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'ليموزين الإسكندرية ومطار سفنكس الدولي | الوكيل',
     ogDescription:
       'سيدان مريحة وبريميوم إلى مطار سفنكس الدولي في الاتجاهين. راجع سعر الفئة قبل إرسال الطلب.',
+    ogImagePath: '/og/destination-alexandria-sphinx-airport.jpg?v=20261220',
+    ogImageAltAr: 'اليموزين خاص من الإسكندرية إلى مطار سفنكس الدولي — الوكيل لخدمات الليموزين',
     h1: 'ليموزين الإسكندرية ومطار سفنكس الدولي',
     intro:
       'لو رحلتك من مطار سفنكس أو وصولك إليه، حدد نقطة التحرك والموعد وعدد الركاب والحقائب قبل اختيار الفئة. الوكيل توفر انتقالًا خاصًا بين الإسكندرية ومطار سفنكس في الاتجاهين، وتعرض السعر المعتمد للفئات المسعّرة قبل إرسال الطلب.',
@@ -210,6 +219,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'ليموزين الإسكندرية والساحل الشمالي ومارينا | الوكيل',
     ogDescription:
       'رحلات خاصة من الإسكندرية إلى الساحل الشمالي ومارينا. أرسل تفاصيل الرحلة لمراجعة السعر قبل التأكيد.',
+    ogImagePath: '/og/destination-alexandria-north-coast-marina.jpg?v=20261220',
+    ogImageAltAr: 'اليموزين خاص من الإسكندرية إلى الساحل الشمالي ومارينا — الوكيل لخدمات الليموزين',
     h1: 'ليموزين الإسكندرية والساحل الشمالي ومارينا',
     intro:
       'الساحل الشمالي مش وجهة واحدة؛ مارينا وكل قرية أو منتجع لها عنوان ومسار مختلف. الوكيل توفر انتقالًا خاصًا من الإسكندرية وإليها، وتراجع السعر حسب وجهتك الدقيقة وموعدك وعدد الركاب والحقائب قبل تأكيد الحجز.',
@@ -268,6 +279,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     ogTitle: 'انتقال خاص بين الإسكندرية والقاهرة | الوكيل',
     ogDescription:
       'رحلات خاصة بين الإسكندرية والقاهرة مدينة. أرسل تفاصيل الرحلة لمراجعة السعر قبل التأكيد.',
+    ogImagePath: '/og/destination-alexandria-cairo-city.jpg?v=20261220',
+    ogImageAltAr: 'اليموزين خاص من الإسكندرية إلى القاهرة — الوكيل لخدمات الليموزين',
     h1: 'انتقال خاص بين الإسكندرية والقاهرة',
     intro:
       'لو وجهتك فندق أو شركة أو منزل داخل القاهرة، فده انتقال إلى القاهرة المدينة وليس إلى المطار. الوكيل تراجع الرحلة الخاصة بين الإسكندرية والقاهرة حسب عنوان الوصول والموعد وعدد الركاب والحقائب، وتوضح عرض السعر قبل التأكيد.',
