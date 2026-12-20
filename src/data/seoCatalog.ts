@@ -288,7 +288,7 @@ export function buildOrganizationNode(
     },
     areaServed: [
       { '@type': 'City', name: 'الإسكندرية' },
-      { '@type': 'Airport', name: 'مطار برج العرب الدولي' },
+      { '@type': 'Airport', name: 'مطار الإسكندرية الدولي', alternateName: 'مطار برج العرب الدولي' },
       { '@type': 'Airport', name: 'مطار القاهرة الدولي' },
       { '@type': 'Airport', name: 'مطار سفنكس الدولي' },
       { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
@@ -437,7 +437,7 @@ export function buildServiceCategorySchemaGraph(
     url: pageUrl,
     image: `${origin}${entry.ogImagePath}`,
     provider: { '@id': businessId },
-    areaServed: ['الإسكندرية', 'مطار برج العرب الدولي', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
+    areaServed: ['الإسكندرية', 'مطار الإسكندرية الدولي (برج العرب سابقًا)', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
   };
 
   const faqNode = buildFaqPageNode(pageUrl, faqs);
