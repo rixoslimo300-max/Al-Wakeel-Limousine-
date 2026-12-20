@@ -47,9 +47,14 @@ export const DestinationPage: React.FC<{
     const previousCanonical = canonical.href;
     canonical.href = pageUrl;
     setMeta('meta[name="description"]', 'name', entry.description);
+    setMeta('meta[property="og:type"]', 'property', 'website');
+    setMeta('meta[property="og:locale"]', 'property', 'ar_EG');
+    setMeta('meta[property="og:site_name"]', 'property', 'Al Wakeel Limousine');
     setMeta('meta[property="og:title"]', 'property', entry.ogTitle);
     setMeta('meta[property="og:description"]', 'property', entry.ogDescription);
     setMeta('meta[property="og:url"]', 'property', pageUrl);
+    setMeta('meta[name="twitter:title"]', 'name', entry.ogTitle);
+    setMeta('meta[name="twitter:description"]', 'name', entry.ogDescription);
     const ogImage = new URL(entry.ogImagePath, pageUrl).toString();
     setMeta('meta[property="og:image"]', 'property', ogImage);
     setMeta('meta[property="og:image:width"]', 'property', '1200');
