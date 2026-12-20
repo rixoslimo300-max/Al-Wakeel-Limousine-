@@ -88,14 +88,18 @@ function buildHomeStaticSeoContent(): string {
     return '<section><h2><a href="' + escapeHtmlAttr(entry.path + '/') + '">' + escapeHtmlText(entry.nameAr) + '</a></h2><p>' + escapeHtmlText(entry.metaDescription) + '</p></section>';
   }).join('');
   const context = [
-    'تنطلق خدمات الوكيل من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي (DBB) والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
+    'تنطلق خدمات الوكيل من الإسكندرية إلى مطار الإسكندرية الدولي المعروف سابقًا بمطار برج العرب، ومطارات القاهرة وسفنكس والعلمين الدولي (DBB)، والساحل الشمالي، إضافة إلى الرحلات الخاصة بين المدن والوجهات المتاحة حسب الطلب.',
     'تتنوع فئات الخدمة بين السيدان والبريميوم والميني فان والميني فان الفخمة والفان. تختلف حدود السعة بين الفئات، ويجب تسجيل عدد الركاب والحقائب معًا قبل إرسال الطلب حتى يتم اختيار الفئة الملائمة.',
     'يظهر السعر عندما يكون المسار مدرجًا ضمن الأسعار المعتمدة. أما المسارات أو الترتيبات غير المدرجة فتخضع لمراجعة التفاصيل وإرسال عرض سعر قبل تأكيد الحجز.',
     'يحجز العميل فئة الخدمة المناسبة، ولا يضمن اختيار الفئة موديل سيارة بعينه. تحدد الشركة السيارة الفعلية وفق السعة والتوافر ومتطلبات الرحلة، ويثبت أي تخصيص خاص عند تأكيد الحجز.',
     'الموقع مخصص لإرسال طلب الحجز ومراجعته، ولا يجمع مدفوعات إلكترونية مقدمة حاليًا. يبدأ التأكيد بعد مراجعة الشركة للطلب والاتفاق على تفاصيل التنفيذ.'
   ].map((p) => '<p>' + escapeHtmlText(p) + '</p>').join('');
-  const airportLink = '<p>للتعرف على انتقالات <a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a> من وإلى الإسكندرية والساحل الشمالي، راجع تفاصيل المسار واطلب عرض سعر مسبقًا.</p>';
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + airportLink + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  const destinationLinks = DESTINATION_PAGE_SLUGS.map((slug) => {
+    const entry = DESTINATION_PAGES[slug];
+    return '<li><a href="/destinations/' + escapeHtmlAttr(slug) + '/">' + escapeHtmlText(entry.h1) + '</a><p>' + escapeHtmlText(entry.description) + '</p></li>';
+  }).join('') + '<li><a href="/el-alamein-airport/">' + escapeHtmlText(pageContent['el-alamein-airport'].title) + '</a><p>' + escapeHtmlText(pageContent['el-alamein-airport'].intro) + '</p></li>';
+  const destinations = '<section><h2>دليل الوجهات والمسارات</h2><ul>' + destinationLinks + '</ul></section>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
@@ -130,6 +134,9 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const sectionHtml = sections.map(([heading, body]) =>
     '<section><h2>' + escapeHtmlText(heading) + '</h2><p>' + escapeHtmlText(body) + '</p></section>'
   ).join('');
+  const sources = slug === 'el-alamein-airport'
+    ? '<section aria-label="مصادر معلومات المطار"><h2>مصادر المعلومات</h2><ul>' + pageContent['el-alamein-airport'].sources.map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>').join('') + '</ul></section>'
+    : '';
   const policySections = isPolicyIndex
     ? Object.entries(COMPANY_SEO)
         .filter(([key]) => !['about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport'].includes(key))
@@ -139,7 +146,7 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const links = Object.entries(COMPANY_SEO).filter(([key]) => key !== slug).map(([key, item]) =>
     '<li><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></li>'
   ).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + sources + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
 function replaceTagAttr(
@@ -467,6 +474,9 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   ]
     .map((link) => '<li><a href="' + escapeHtmlAttr(link.href) + '">' + escapeHtmlText(link.label) + '</a></li>')
     .join('');
+  const sources = entry.sources
+    .map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>')
+    .join('');
   const approved = approvedFareForRoute(entry.routeId);
   const fareLines = approved
     ? [
@@ -479,6 +489,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
     '<ul>' + fareLines + '</ul>' +
     sections + faqs +
+    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
 }

@@ -20,6 +20,14 @@ const destinationOgImages = {
   'alexandria-cairo-city': 'og/destination-alexandria-cairo-city.jpg',
 };
 
+const destinationFactMarkers = {
+  'alexandria-borg-el-arab-airport': ['ALY', 'HEAX'],
+  'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3'],
+  'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير'],
+  'alexandria-north-coast-marina': ['100 كيلومتر غرب مدينة الإسكندرية', 'البوابة أو المرحلة'],
+  'alexandria-cairo-city': ['القاهرة الكبرى', 'محافظة الجيزة'],
+};
+
 const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'el-alamein-airport', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
@@ -152,8 +160,16 @@ for (const route of publicRoutes) {
       .trim();
     const wordCount = (visibleText.match(/[\p{L}\p{N}]+/gu) || []).length;
     assert.ok(wordCount >= 275, route.path + ': destination landing copy must exceed the 274-word content threshold; found ' + wordCount);
+    assert.match(html, /مصادر المعلومات/, route.path + ': destination guide must expose its source references');
+    assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
+    const destinationSlug = route.path.split('/')[2];
+    for (const fact of destinationFactMarkers[destinationSlug] || []) {
+      assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
+    }
   }
   if (route.path === '/el-alamein-airport/') {
+    assert.match(html, /مصادر المعلومات/, 'DBB landing page must expose source references');
+    assert.match(html, /href="https?:\/\//, 'DBB landing page must link to at least one source');
     assert.match(html, /مطار العلمين الدولي/, 'DBB landing page must contain airport-specific crawlable content');
     assert.match(html, /عرض سعر/, 'DBB landing page must explain quote-first pricing');
     const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
@@ -192,6 +208,17 @@ for (const route of publicRoutes) {
 }
 
 const homeCanonical = canonicalByRoute.get('/');
+const homeHtml = readDistFile('index.html');
+const homepageDestinationLinks = [
+  '/destinations/alexandria-borg-el-arab-airport/',
+  '/destinations/alexandria-cairo-airport/',
+  '/destinations/alexandria-sphinx-airport/',
+  '/el-alamein-airport/',
+  '/destinations/alexandria-north-coast-marina/',
+];
+for (const href of homepageDestinationLinks) {
+  assert.match(homeHtml, new RegExp('href="' + href.replaceAll('/', '\\/') + '"'), 'Homepage destination card must link directly to its dedicated guide: ' + href);
+}
 for (const canonical of canonicalByRoute.values()) {
   assert.equal(canonical.origin, homeCanonical.origin, 'All public routes must use one canonical site origin');
 }
@@ -224,7 +251,6 @@ assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31
 for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
   assert.match(headers, new RegExp('\\/\\*\\.' + extension + '[\\s\\S]*?Cache-Control:\\s*public,\\s*max-age=2592000', 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
 }
-const homeHtml = readDistFile('index.html');
 assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
 assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
 for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {

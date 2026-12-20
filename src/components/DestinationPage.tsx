@@ -131,6 +131,25 @@ export const DestinationPage: React.FC<{
         </div>
       </section>
 
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="مصادر معلومات الوجهة">
+        <div className="rounded-2xl border border-[#C9A96B]/15 bg-[#171717] p-5">
+          <h2 className="font-card-heading text-white text-base mb-3">مصادر المعلومات</h2>
+          <p className="font-body text-xs leading-6 text-[#9A9A96] mb-3">
+            المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ 20 ديسمبر 2026.
+          </p>
+          <ul className="space-y-2">
+            {entry.sources.map((source) => (
+              <li key={source.href}>
+                <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-xs leading-6 text-[#DFC89B] underline underline-offset-4 hover:text-white">
+                  {source.label}
+                </a>
+                <span className="text-xs text-[#9A9A96]"> — {source.publisher}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
         <button
           type="button"
