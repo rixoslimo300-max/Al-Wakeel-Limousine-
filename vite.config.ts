@@ -146,7 +146,8 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const links = Object.entries(COMPANY_SEO).filter(([key]) => key !== slug).map(([key, item]) =>
     '<li><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></li>'
   ).join('');
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + sources + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
+  const bookingCta = slug === 'el-alamein-airport' ? '<p><a href="/book/">ابدأ طلب انتقال من أو إلى مطار العلمين الدولي</a></p>' : '';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + sources + bookingCta + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
 function replaceTagAttr(
@@ -530,6 +531,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
     '<ul>' + fareLines + '</ul>' +
     sections + faqs +
+    '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
