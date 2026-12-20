@@ -313,6 +313,9 @@ function strField(value){return {stringValue:String(value??"")};}
 async function sendPushToUid(env, accessToken, uid, title, body, data = {}, tokenIndex) {
   const targets = await loadFcmTokensForUid(env, accessToken, uid, tokenIndex);
   let sent = 0;
+  // FCM's own message ids are the only proof a push was accepted, as opposed to
+  // written to Firestore. They are recorded on the alert document.
+  const messageIds = [];
   for (const target of targets) {
     const fcmToken = val(target, "token");
     const response = await fetch("https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send", {
@@ -334,7 +337,10 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}, toke
         }
       })
     });
-    if (response.ok) sent++;
+    if (response.ok) {
+      sent++;
+      try { const accepted = await response.clone().json(); if (accepted?.name) messageIds.push(String(accepted.name)); } catch {}
+    }
     else {
       const errorText = await response.text();
       let errorPayload = null;
@@ -357,7 +363,7 @@ async function sendPushToUid(env, accessToken, uid, title, body, data = {}, toke
     }
   }
   console.log("FCM delivery result", { targetCount: targets.length, sentCount: sent });
-  return { targets: targets.length, sent };
+  return { targets: targets.length, sent, messageIds };
 }
 async function claimPushQueueItem(env, token, doc, queuePath) {
   const status = val(doc, "status");
@@ -630,11 +636,16 @@ export async function createAlert(env,token,adminUid,bookingId,eventKey,title,bo
     const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin/",eventId:id},tokenIndex);
     if (isPushDeliveryComplete(delivery)) {
       const sentAt=new Date().toISOString();
+      const messageIds = Array.isArray(delivery.messageIds) ? delivery.messageIds : [];
       await patchDocument(env,token,documentPath,{
         pushStatus:strField("sent"),
         pushSentAt:strField(sentAt),
         pushTargetCount:{integerValue:String(delivery.targets)},
-        pushSentCount:{integerValue:String(delivery.sent)}
+        pushSentCount:{integerValue:String(delivery.sent)},
+        ...(messageIds.length?{
+          pushMessageId:strField(messageIds[0]),
+          pushMessageIds:{arrayValue:{values:messageIds.map(id=>({stringValue:id}))}}
+        }:{})
       });
       return {created:result.status===200,pushSent:true};
     }
@@ -1911,6 +1922,50 @@ function adminPushTestRateLimited(uid) {
   return false;
 }
 
+/**
+ * A cancellation made from the admin panel writes no bookingCancellationEvents
+ * document, so the scheduled cancellation pass never sees it and the other
+ * admins are never told. The same authenticated call that flushes the customer
+ * notification therefore fans the alert out to every active admin, each on all
+ * of their registered devices. The alert id is deterministic per admin and
+ * booking, so a retry or a second path cannot duplicate it.
+ */
+export async function alertAdminsAboutCancellation(env, token, bookingId, bookingData) {
+  let adminDocs = [];
+  try {
+    adminDocs = await queryDocuments(env, token, "adminUsers", booleanFieldFilter("active", "EQUAL", true));
+  } catch (error) {
+    console.error("Could not list admins for a cancellation alert", { bookingId, error: String(error).slice(0, 200) });
+  }
+  const uids = [...new Set([
+    ...adminDocs.filter((document) => val(document, "active") === true)
+      .map((document) => String(document.name || "").split("/").pop())
+      .filter(Boolean),
+    ...(env.SUPER_ADMIN_UID ? [String(env.SUPER_ADMIN_UID)] : []),
+  ])];
+  if (!uids.length) return { admins: 0, delivered: 0, failed: 0 };
+  const reference = formatBookingReference(bookingId);
+  const from = String(val(bookingData, "pickupLocation") || "");
+  const to = String(val(bookingData, "dropoffLocation") || "");
+  const tripAt = String(val(bookingData, "pickupDateTime") || "");
+  const title = "تم إلغاء حجز";
+  const body = ("أُلغي الحجز رقم " + reference + (from || to ? "\n" + from + " ← " + to : "") +
+    (tripAt ? "\nموعد الرحلة: " + tripAt : "") + "\nأُلغي من لوحة الإدارة.").slice(0, 900);
+  let delivered = 0;
+  let failed = 0;
+  for (const adminUid of uids) {
+    try {
+      const result = await createAlert(env, token, adminUid, bookingId, "booking-cancelled", title, body, undefined);
+      if (result.pushSent) delivered += 1;
+    } catch (error) {
+      failed += 1;
+      console.error("Could not alert an admin about a panel cancellation", { adminUid, bookingId, error: String(error).slice(0, 200) });
+    }
+  }
+  console.log("Panel cancellation alerts", { bookingId, admins: uids.length, delivered, failed });
+  return { admins: uids.length, delivered, failed };
+}
+
 async function handleAdminPushTest(request, env) {
   const origin = request.headers.get("Origin") || "";
   const cors = bookingCors(origin);
@@ -1973,7 +2028,12 @@ async function handleAdminPushTest(request, env) {
     const customerId = String(val(booking.data, "customerId") || "");
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(customerId)) return jsonResponse({ error: "booking_has_no_customer" }, 409, cors);
     await processPushQueue(env, token, new Map(), null, bookingId);
-    return jsonResponse({ ok: true, bookingId, flushed: true }, 200, cors);
+    // A panel cancellation must reach the admins' devices, not only the panel.
+    const cancelled = String(val(booking.data, "status") || "") === "cancelled";
+    const adminAlerts = cancelled
+      ? await alertAdminsAboutCancellation(env, token, bookingId, booking.data)
+      : null;
+    return jsonResponse({ ok: true, bookingId, flushed: true, ...(adminAlerts ? { adminAlerts } : {}) }, 200, cors);
   }
 
   const devices = await loadFcmTokensForUid(env, token, uid, null);

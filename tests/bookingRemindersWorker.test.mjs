@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, createAlert, loadPricingRules, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -787,4 +787,80 @@ test('one admin whose alert write fails does not stop the other admins from bein
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test('a panel cancellation reaches every active admin on every registered device', async () => {
+  const original = globalThis.fetch;
+  const alertWrites = [];
+  const fcmSends = [];
+  const patches = [];
+  const adminDocs = [
+    { name: 'projects/demo-project/databases/(default)/documents/adminUsers/admin-1', fields: { active: { booleanValue: true } } },
+    { name: 'projects/demo-project/databases/(default)/documents/adminUsers/admin-2', fields: { active: { booleanValue: true } } },
+    { name: 'projects/demo-project/databases/(default)/documents/adminUsers/admin-off', fields: { active: { booleanValue: false } } },
+  ];
+  const tokensByUid = {
+    'admin-1': [
+      { name: 'projects/demo-project/databases/(default)/documents/fcmTokens/admin-1_a', fields: { uid: { stringValue: 'admin-1' }, token: { stringValue: 'phone' } } },
+      { name: 'projects/demo-project/databases/(default)/documents/fcmTokens/admin-1_b', fields: { uid: { stringValue: 'admin-1' }, token: { stringValue: 'tablet' } } },
+    ],
+    'admin-2': [],
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'service-token' }), { status: 200 });
+    if (target.includes('adminNotifications?documentId=') && options.method === 'POST') {
+      const fields = JSON.parse(options.body || '{}').fields;
+      alertWrites.push(fields.adminUid.stringValue);
+      return new Response(JSON.stringify({ name: target, updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/') && options.method === 'PATCH') {
+      patches.push(JSON.parse(options.body || '{}').fields);
+      return new Response(JSON.stringify({ name: target }), { status: 200 });
+    }
+    if (target.includes('/documents/adminNotifications/')) return new Response(JSON.stringify({ updateTime: new Date().toISOString(), fields: {} }), { status: 200 });
+    if (target.includes(':runQuery')) {
+      const query = JSON.parse(options.body || '{}');
+      const collection = query?.structuredQuery?.from?.[0]?.collectionId;
+      if (collection === 'adminUsers') return new Response(JSON.stringify(adminDocs.map((document) => ({ document }))), { status: 200 });
+      const uid = query?.structuredQuery?.where?.fieldFilter?.value?.stringValue
+        || query?.structuredQuery?.where?.compositeFilter?.filters?.[0]?.fieldFilter?.value?.stringValue;
+      const rows = tokensByUid[uid] || [];
+      return new Response(JSON.stringify(rows.map((document) => ({ document }))), { status: 200 });
+    }
+    if (target.includes('/messages:send')) {
+      const sent = JSON.parse(options.body || '{}');
+      fcmSends.push(sent.message.token);
+      return new Response(JSON.stringify({ name: 'projects/demo/messages/' + fcmSends.length }), { status: 200 });
+    }
+    throw new Error(`unexpected fetch ${target}`);
+  };
+  try {
+    const result = await alertAdminsAboutCancellation(
+      { ...workerEnvForAlerts(), SUPER_ADMIN_UID: 'super-1' },
+      'service-token',
+      'bk_1234567890',
+      { fields: { pickupLocation: { stringValue: 'الإسكندرية' }, dropoffLocation: { stringValue: 'مطار برج العرب' }, pickupDateTime: { stringValue: '2026-12-21T10:00' } } },
+    );
+    // admin-1, admin-2 and the super admin; the inactive admin gets nothing.
+    assert.deepEqual(alertWrites.sort(), ['admin-1', 'admin-2', 'super-1']);
+    // admin-1 has two devices and both are pushed.
+    assert.deepEqual(fcmSends.sort(), ['phone', 'tablet']);
+    assert.equal(result.admins, 3);
+    const sentPatch = patches.find((fields) => fields.pushStatus?.stringValue === 'sent');
+    assert.ok(sentPatch, 'the delivered alert records its state');
+    assert.equal(sentPatch.pushMessageIds.arrayValue.values.length, 2, 'both FCM message ids are kept as proof');
+    assert.match(sentPatch.pushMessageIds.arrayValue.values[0].stringValue, /^projects\/demo\/messages\//);
+    const noDevice = patches.find((fields) => fields.pushStatus?.stringValue === 'no_device');
+    assert.ok(noDevice, 'an admin with no device is recorded as no_device');
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('the panel cancellation path asks for admin alerts only when the booking is cancelled', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const cancelled = String\(val\(booking\.data, "status"\) \|\| ""\) === "cancelled";/);
+  assert.match(worker, /alertAdminsAboutCancellation\(env, token, bookingId, booking\.data\)/);
+  assert.match(worker, /adminAlerts \? \{ adminAlerts \} : \{\}/);
 });
