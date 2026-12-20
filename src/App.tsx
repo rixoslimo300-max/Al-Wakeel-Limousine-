@@ -71,6 +71,7 @@ const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
   '/customer-responsibilities': 'customer-responsibilities',
   '/communication-complaints': 'communication-complaints', '/terms-updates': 'terms-updates',
 };
+const SECTION_PAGE_TABS = new Set(['airport-transfers', 'services', 'daily-rental-page', 'contact-page']);
 const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy',
   'el-alamein-airport', 'booking-confirmation', 'pricing-quotes', 'service-category', 'passengers-luggage',
   'schedule-pickup', 'changes-cancellation', 'waiting-emergencies', 'payment',
@@ -250,6 +251,8 @@ export default function App() {
     if (COMPANY_PAGE_TABS.has(activeTab)) return;
     // A destination landing page owns its own metadata for the same reason.
     if (activeDestinationSlug || destinationsHubOpen) return;
+    // So does a menu page: it sets its own title, canonical and schema.
+    if (SECTION_PAGE_TABS.has(activeTab)) return;
 
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
   }, [activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen, isStandaloneBookingPage]);
