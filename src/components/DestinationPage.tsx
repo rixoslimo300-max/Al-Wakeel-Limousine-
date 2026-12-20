@@ -241,12 +241,6 @@ export const DestinationsHubPage: React.FC<{
               </li>
             );
           })}
-          <li>
-            <a href="/el-alamein-airport/" className="block rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-4 hover:border-[#C9A96B]">
-              <span className="font-subheading text-[#F6F5F1] text-sm">مطار العلمين الدولي (DBB)</span>
-              <span className="mt-1 block text-xs leading-6 text-[#9A9A96]">انتقالات من وإلى مطار العلمين الدولي DBB — يُسعّر بعد مراجعة تفاصيل الرحلة.</span>
-            </a>
-          </li>
         </ul>
       </section>
 
