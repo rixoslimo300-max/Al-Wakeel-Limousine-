@@ -136,7 +136,7 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
       <label htmlFor={`${id}-day`} className="mb-1.5 block font-label text-[#DFC89B]">
         {label}
       </label>
-      <div className="grid grid-cols-3 gap-2" dir="rtl">
+      <div className="grid grid-cols-[1fr_1fr_1fr_44px] gap-2" dir="rtl">
         <div className="relative">
           <Calendar
             className="pointer-events-none absolute right-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#C9A96B]"
@@ -189,6 +189,27 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
             </option>
           ))}
         </select>
+        {/* The picker itself: a real date input laid over the icon, so a tap
+            opens the device calendar while the value stays `YYYY-MM-DD`. */}
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className={`flex min-h-[48px] w-full items-center justify-center rounded-xl border bg-[#101010] text-[#C9A96B] ${
+              invalid ? 'border-red-400' : 'border-[#C9A96B]/30'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+          </span>
+          <input
+            id={`${id}-picker`}
+            type="date"
+            aria-label="اختر التاريخ من التقويم"
+            value={value}
+            min={min}
+            onChange={(event) => onChange(event.target.value)}
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          />
+        </div>
       </div>
       <p id={hintId} role="status" aria-live="polite" className="mt-1.5 text-xs leading-relaxed text-[#DFC89B]">
         {value ? formatArabicLongDate(value) : emptyHint || 'اختر اليوم والشهر والسنة'}

@@ -3,6 +3,7 @@ import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDe
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import { isValidEgyptianMobile } from './phoneRules';
+import { formatReadableTime } from './readableTime';
 import { countLuggageAr, countPassengersAr } from './arabicCounts';
 import {
   CapacityEvaluationResult,
@@ -559,19 +560,7 @@ export function formatSpokenTime(timeStr: string, emptyHint = 'اختر وقت �
   return `الوقت المختار: ${readable}`;
 }
 
-export function formatReadableTime(timeStr: string): string {
-  const trimmed = sanitizeText(timeStr);
-  if (!trimmed) return '';
-  const match = /^(\d{2}):(\d{2})$/.exec(trimmed);
-  if (!match) return trimmed;
-  const hours = Number(match[1]);
-  const minutes = match[2];
-  const minuteValue = Number(minutes);
-  if (Number.isNaN(hours) || hours < 0 || hours > 23 || minuteValue < 0 || minuteValue > 59) return trimmed;
-  const period = hours >= 12 ? 'مساءً' : 'صباحاً';
-  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
-  return `${hour12}:${minutes} ${period}`;
-}
+export { formatReadableTime };
 
 
 /**
