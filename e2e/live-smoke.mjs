@@ -33,7 +33,48 @@ page.on('console', (message) => {
 });
 
 const documentResponse = await page.goto(SITE, { waitUntil: 'load' });
+
 await page.waitForTimeout(3000);
+
+// 0. The destination guide, its social image, canonical URL, sitemap entry,
+// and legacy-path redirect are part of the public release contract.
+const alameinPath = '/destinations/alexandria-alamein-airport/';
+const alameinResponse = await page.request.get(new URL(alameinPath, SITE).href);
+const alameinHtml = await alameinResponse.text();
+check('the live DBB destination guide responds with HTTP 200', alameinResponse.status() === 200, String(alameinResponse.status()));
+check(
+  'the live DBB guide exposes the airport name and IATA code',
+  /مطار العلمين الدولي/.test(alameinHtml) && /\bDBB\b/.test(alameinHtml),
+);
+check(
+  'the live DBB guide has its own canonical URL',
+  /<link\s+rel=["']canonical["']\s+href=["'][^"']*\/destinations\/alexandria-alamein-airport\/["']/i.test(alameinHtml),
+);
+check(
+  'the live DBB guide uses its dedicated social preview image',
+  /og\/destination-alexandria-alamein-airport\.png/.test(alameinHtml),
+);
+const alameinImageResponse = await page.request.get(
+  new URL('/og/destination-alexandria-alamein-airport.png', SITE).href,
+);
+check('the DBB social preview image is served', alameinImageResponse.status() === 200, String(alameinImageResponse.status()));
+
+const legacyAlameinResponse = await page.request.get(new URL('/el-alamein-airport/', SITE).href, { maxRedirects: 0 });
+const legacyLocation = legacyAlameinResponse.headers()['location'] || '';
+check(
+  'the legacy Alamein URL permanently redirects to the canonical guide',
+  legacyAlameinResponse.status() === 301 && new URL(legacyLocation, SITE).pathname === alameinPath,
+  legacyLocation,
+);
+const sitemapResponse = await page.request.get(new URL('/sitemap.xml', SITE).href);
+const sitemapText = await sitemapResponse.text();
+check(
+  'the sitemap includes the DBB guide and excludes its retired legacy URL',
+  sitemapResponse.status() === 200 &&
+    sitemapText.includes('/destinations/alexandria-alamein-airport/') &&
+    !sitemapText.includes('/el-alamein-airport/'),
+);
+
 
 // 1. The document's real headers allow Google's sign-in helper script.
 const headers = documentResponse?.headers() || {};
