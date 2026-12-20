@@ -183,7 +183,9 @@ test('only a definitive FCM UNREGISTERED token error is eligible for cleanup', (
   };
   assert.equal(isUnregisteredFcmTokenError(unregistered), true);
   assert.equal(isUnregisteredFcmTokenError(invalidArgument), false);
-  assert.equal(isUnregisteredFcmTokenError({ error: { status: 'NOT_FOUND' } }), false);
+  // NOT_FOUND means FCM has no such registration: also a dead token, not a
+  // malformed message, so the device registration is removed instead of retried.
+  assert.equal(isUnregisteredFcmTokenError({ error: { status: 'NOT_FOUND' } }), true);
   assert.equal(isUnregisteredFcmTokenError(null), false);
 });
 
@@ -623,4 +625,28 @@ test('pricing rules are read once per isolate minute and the result never change
     globalThis.fetch = original;
     resetPricingRulesCache();
   }
+});
+
+test('a token FCM no longer knows is removed, whether it says UNREGISTERED or NOT_FOUND', () => {
+  const fcmDetail = (errorCode) => ({
+    error: { details: [{ '@type': 'type.googleapis.com/google.firebase.fcm.v1.FcmError', errorCode }] },
+  });
+  assert.equal(isUnregisteredFcmTokenError(fcmDetail('UNREGISTERED')), true);
+  assert.equal(isUnregisteredFcmTokenError(fcmDetail('NOT_FOUND')), true);
+  assert.equal(isUnregisteredFcmTokenError({ error: { status: 'NOT_FOUND', message: 'Requested entity was not found.' } }), true);
+  // A malformed message is not a dead device: the token must survive.
+  assert.equal(isUnregisteredFcmTokenError(fcmDetail('INVALID_ARGUMENT')), false);
+  assert.equal(isUnregisteredFcmTokenError({ error: { status: 'PERMISSION_DENIED' } }), false);
+  assert.equal(isUnregisteredFcmTokenError(null), false);
+});
+
+test('every notification link opens a route without a redirect', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  // Cloudflare Pages answers /admin and /my-bookings with a 308 to the trailing
+  // slash form, so a notification link must carry the slash itself.
+  assert.ok(worker.includes('"/my-bookings/"'), 'the booking link must end with a slash');
+  assert.ok(worker.includes('"/admin/"'), 'the admin link must end with a slash');
+  assert.doesNotMatch(worker, /url:\s*"\/admin"/);
+  assert.doesNotMatch(worker, /url:\s*"\/my-bookings"/);
+  assert.doesNotMatch(worker, /url:get\("targetRoute"\)==="my-bookings"\?"\/my-bookings"/);
 });

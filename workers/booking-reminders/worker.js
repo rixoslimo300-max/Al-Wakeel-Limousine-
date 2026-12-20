@@ -187,13 +187,21 @@ export function isPushDeliveryComplete(result) {
   return Number(result?.targets) > 0 && Number(result?.sent) === Number(result?.targets);
 }
 
+// FCM answers with UNREGISTERED for a token it has dropped and with NOT_FOUND
+// for a token that never existed in this project (a token copied from another
+// project, or one removed by FCM cleanup). Neither can ever receive a message,
+// so both are dead registrations and both get removed.
+export const DEAD_FCM_TOKEN_CODES = ["UNREGISTERED", "NOT_FOUND"];
+
 export function isUnregisteredFcmTokenError(payload) {
   if (!payload || typeof payload !== "object") return false;
   const details = Array.isArray(payload.error?.details) ? payload.error.details : [];
-  return details.some(detail =>
+  const fromDetails = details.some(detail =>
     detail?.["@type"] === "type.googleapis.com/google.firebase.fcm.v1.FcmError" &&
-    detail?.errorCode === "UNREGISTERED"
+    DEAD_FCM_TOKEN_CODES.includes(detail?.errorCode)
   );
+  if (fromDetails) return true;
+  return payload.error?.status === "NOT_FOUND";
 }
 
 export function buildFcmTokenIndex(documents) {
@@ -464,7 +472,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
         {
           type: val(doc, "type") || "booking_received",
           bookingId,
-          url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings" : "/",
+          url: val(doc, "targetRoute") === "my-bookings" ? "/my-bookings/" : "/",
           eventId: id
         },
         tokenIndex
@@ -609,7 +617,7 @@ async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,toke
     return {created:result.status===200,pushSent:false};
   }
   try {
-    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin",eventId:id},tokenIndex);
+    const delivery=await sendPushToUid(env,token,adminUid,title,body,{type:eventKey,bookingId,url:"/admin/",eventId:id},tokenIndex);
     if (isPushDeliveryComplete(delivery)) {
       const sentAt=new Date().toISOString();
       await patchDocument(env,token,documentPath,{
@@ -759,7 +767,7 @@ async function processAdminPushTestRequests(env, token, tokenIndex) {
               type: "push_test",
               title: "الوكيل | اختبار الإشعارات",
               body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
-              url: "/admin",
+              url: "/admin/",
               eventId: doc.name.split("/").pop(),
               receiptRequestId: doc.name.split("/").pop(),
               receiptNonce
@@ -932,7 +940,7 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
         if(pushStatus!=="sent") {
           const pushResult=await sendPushToUid(env,token,uid,get("title")||"رسالة من الوكيل",get("body")||"لديك تحديث جديد",{
             type:get("type")||"admin_message",
-            url:get("targetRoute")==="my-bookings"?"/my-bookings":"/",
+            url:get("targetRoute")==="my-bookings"?"/my-bookings/":"/",
             eventId:campaignId
           },tokenIndex);
           const previousAttempts=Number(decodeFirestoreValue(existingFields.pushAttempts))||0;
@@ -1937,7 +1945,7 @@ async function handleAdminPushTest(request, env) {
             type: "push_test",
             title: "الوكيل | اختبار الإشعارات",
             body: "تم استلام الإشعار التجريبي على هذا الجهاز بنجاح.",
-            url: "/admin"
+            url: "/admin/"
           },
           webpush: { headers: { Urgency: "high" } }
         }
