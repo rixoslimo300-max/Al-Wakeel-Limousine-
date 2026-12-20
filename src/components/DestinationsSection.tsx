@@ -23,13 +23,15 @@ interface DestinationItem {
   origin: string;
   destination: string;
   serviceId: string;
+  href: string;
 }
 
 const CORE_DESTINATIONS: DestinationItem[] = [
   {
     id: 'dest-borg',
-    titleAr: 'مطار برج العرب الدولي',
-    subtitleAr: 'انتقال ليموزين خاص من الإسكندرية إلى مطار برج العرب الدولي أو استقبال منه. اختر فئة الخدمة وراجع سعر الرحلة قبل إرسال الطلب.',
+    titleAr: 'مطار الإسكندرية الدولي · برج العرب سابقًا',
+    subtitleAr: 'الاسم الرسمي الجديد للمطار المعروف سابقًا ببرج العرب. قد تظهر رموز قديمة أو حديثة في مستندات السفر؛ راجع الرمز المثبت على تذكرتك.',
+    href: '/destinations/alexandria-borg-el-arab-airport/',
     origin: 'الإسكندرية',
     destination: 'مطار برج العرب الدولي',
     serviceId: 'borg-el-arab-airport',
@@ -37,31 +39,35 @@ const CORE_DESTINATIONS: DestinationItem[] = [
   {
     id: 'dest-cairo',
     titleAr: 'مطار القاهرة الدولي',
-    subtitleAr: 'ليموزين الإسكندرية ومطار القاهرة الدولي في الاتجاهين، مع اختيار فئة الخدمة وفق عدد الركاب والحقائب.',
+    subtitleAr: 'المطار يضم ثلاثة مبانٍ رئيسية للركاب؛ رقم المبنى وشركة الطيران يساعدان في تحديد نقطة الاستقبال بدقة.',
+    href: '/destinations/alexandria-cairo-airport/',
     origin: 'الإسكندرية',
     destination: 'مطار القاهرة الدولي',
     serviceId: 'cairo-airport',
   },
   {
     id: 'dest-sphinx',
-    titleAr: 'مطار سفنكس الدولي',
-    subtitleAr: 'انتقال خاص بين الإسكندرية ومطار سفنكس الدولي. أدخل تفاصيل الرحلة لمعرفة السعر المعتمد أو طلب عرض سعر.',
+    titleAr: 'مطار سفنكس الدولي · SPX',
+    subtitleAr: 'يقع عند الكيلو 45 على طريق القاهرة–الإسكندرية الصحراوي، ويخدم غرب الجيزة ومنطقة الأهرامات والمتحف الكبير.',
+    href: '/destinations/alexandria-sphinx-airport/',
     origin: 'الإسكندرية',
     destination: 'مطار سفنكس الدولي',
     serviceId: 'sphinx-airport',
   },
   {
     id: 'dest-alamein-airport',
-    titleAr: 'مطار العلمين الدولي · DBB',
-    subtitleAr: 'انتقال خاص من الإسكندرية إلى مطار العلمين الدولي في الضبعة، أو استقبال منه إلى الإسكندرية ومدن الساحل. أدخل تفاصيل الرحلة لمراجعة السعر المعتمد أو طلب عرض سعر قبل التأكيد.',
+    titleAr: 'مطار العلمين الدولي · الضبعة · DBB',
+    subtitleAr: 'المطار يقع في مدينة الضبعة بمحافظة مطروح. حدّد هل وجهتك المطار نفسه أم مدينة أو منتجعًا آخر على الساحل.',
+    href: '/el-alamein-airport/',
     origin: 'الإسكندرية',
     destination: 'مطار العلمين الدولي (DBB)',
     serviceId: 'el-alamein-airport',
   },
   {
     id: 'dest-coast',
-    titleAr: 'الساحل الشمالي والمدن',
-    subtitleAr: 'رحلات خاصة من الإسكندرية إلى مارينا والعلمين الجديدة ومدن الساحل الشمالي، مع عرض سعر يحدد وفق الوجهة والموعد.',
+    titleAr: 'الساحل الشمالي · مارينا والعلمين',
+    subtitleAr: 'الساحل مش عنوانًا واحدًا؛ اسم القرية والبوابة والمرحلة يحددون نقطة الوصول التي يُبنى عليها عرض السعر.',
+    href: '/destinations/alexandria-north-coast-marina/',
     origin: 'الإسكندرية',
     destination: 'الساحل الشمالي / مارينا',
     serviceId: 'north-coast',
@@ -124,6 +130,11 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                     enableTilt={false}
                     className="aw-editorial-card h-full bg-[#171717] border border-[#C9A96B]/20 hover:border-[#C9A96B]/60 rounded-2xl p-5 flex flex-col justify-between gap-4 text-right"
                   >
+                    <a
+                      href={dest.href}
+                      aria-label={`اقرأ دليل ${dest.titleAr}`}
+                      className="flex flex-1 flex-col justify-between gap-4 rounded-xl outline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C9A96B]"
+                    >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <div className="w-9 h-9 rounded-xl bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-center text-[#C9A96B] shrink-0">
@@ -151,12 +162,11 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                       <h3 className="font-card-heading text-white">{dest.titleAr}</h3>
                       <p className="font-sub text-[#9A9A96]">{dest.subtitleAr}</p>
                     </div>
-
-                    {dest.id === 'dest-alamein-airport' && (
-                      <a href="/el-alamein-airport/" className="text-xs text-[#D6C19A] underline underline-offset-4 hover:text-white">
-                        تفاصيل انتقال مطار العلمين
-                      </a>
-                    )}
+                    <span className="inline-flex items-center gap-2 text-xs font-bold text-[#DFC89B]">
+                      اقرأ دليل الوجهة
+                      <ArrowUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => onSelectDestination(dest.origin, dest.destination)}
