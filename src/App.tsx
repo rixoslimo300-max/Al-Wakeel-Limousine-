@@ -26,6 +26,7 @@ const LazyCustomerProfilePage = React.lazy(() =>
 import { Footer } from './components/Footer';
 import { DestinationsSection } from './components/DestinationsSection';
 import { ContactSection } from './components/ContactSection';
+import { SectionPage } from './components/SectionPage';
 import { FAQSection } from './components/FAQSection';
 import { WhatsAppFab } from './components/WhatsAppFab';
 import type { CompanyPageSlug } from './components/CompanyPage';
@@ -75,6 +76,7 @@ const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company
   'schedule-pickup', 'changes-cancellation', 'waiting-emergencies', 'payment',
   'customer-responsibilities', 'communication-complaints', 'terms-updates']);
 const ROUTE_PATHS: Record<string, string> = {
+  'airport-transfers': '/airport-transfers', services: '/services', 'daily-rental-page': '/daily-rental', 'contact-page': '/contact',
   about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy', 'el-alamein-airport': '/el-alamein-airport',
   'company-policy': '/company-policy', 'booking-confirmation': '/booking-confirmation',
   'pricing-quotes': '/pricing-quotes', 'service-category': '/service-category',
@@ -88,6 +90,10 @@ const ROUTE_PATHS: Record<string, string> = {
 function getInitialTab(): string {
   if (typeof window === 'undefined') return 'home';
       const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/airport-transfers') return 'airport-transfers';
+  if (path === '/services') return 'services';
+  if (path === '/daily-rental') return 'daily-rental-page';
+  if (path === '/contact') return 'contact-page';
   if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
   if (path === '/profile') return 'profile';
   if (path === '/my-bookings') return 'my-bookings';
@@ -629,6 +635,20 @@ export default function App() {
     }
   };
 
+  /** Menu entries open their own page instead of scrolling the home sections. */
+  const handleNavigatePage = (page: 'home' | 'airport-transfers' | 'services' | 'daily-rental-page' | 'contact-page') => {
+    setInlineExpanded(false);
+    setDestinationsHubOpen(false);
+    setActiveDestinationSlug(null);
+    setActiveCategorySlug(null);
+    setActiveTab(page);
+    const path = ROUTE_PATHS[page] ?? '/';
+    if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') !== path) {
+      window.history.pushState({}, '', path);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // One set of props for the one form, wherever it is shown.
   const bookingFormProps = {
     pricingRules: customerPricingRules,
@@ -670,6 +690,7 @@ export default function App() {
         <Navbar
           activeTab={activeTab}
           onNavigateSection={handleNavigateSection}
+          onNavigatePage={handleNavigatePage}
           onOpenBooking={handleOpenBooking}
         />
       )}
@@ -754,6 +775,60 @@ export default function App() {
           <ContactSection />
           <FAQSection onOpenBooking={handleOpenBooking} />
         </main>
+      )}
+
+      {activeTab === 'airport-transfers' && (
+        <SectionPage
+          path="/airport-transfers"
+          eyebrow="AIRPORT TRANSFERS"
+          title="انتقالات المطارات من الإسكندرية"
+          description="انتقال خاص بين الإسكندرية ومطارات برج العرب والقاهرة وسفنكس والعلمين في الاتجاهين، بفئات محددة السعة وسعر معتمد لكل فئة قبل إرسال الطلب."
+        >
+          <ServicesSection
+            pricingRules={customerPricingRules}
+            onSelectTransfer={handleOpenAirportTransfer}
+            onSelectCategory={handleOpenBookingWithCategory}
+            onOpenCategoryPage={handleOpenCategoryPage}
+          />
+        </SectionPage>
+      )}
+
+      {activeTab === 'services' && (
+        <SectionPage
+          path="/services"
+          eyebrow="SERVICE CATEGORIES"
+          title="فئات خدمة الليموزين"
+          description="سيدان وبريميوم وميني فان وفان عائلي: كل فئة بسعتها وسعرها المعتمد، تختارها حسب عدد الركاب والحقائب."
+        >
+          <ServicesSection
+            pricingRules={customerPricingRules}
+            onSelectTransfer={handleOpenAirportTransfer}
+            onSelectCategory={handleOpenBookingWithCategory}
+            onOpenCategoryPage={handleOpenCategoryPage}
+          />
+        </SectionPage>
+      )}
+
+      {activeTab === 'daily-rental-page' && (
+        <SectionPage
+          path="/daily-rental"
+          eyebrow="DAILY RENTAL"
+          title="التأجير اليومي مع سائق"
+          description="سيارة بسائق لليوم الكامل داخل الإسكندرية وخارجها، بباقات واضحة الساعات والمسافة والسعر قبل الحجز."
+        >
+          <DailyRentalSection onSelectPackage={handleOpenDailyRental} />
+        </SectionPage>
+      )}
+
+      {activeTab === 'contact-page' && (
+        <SectionPage
+          path="/contact"
+          eyebrow="CONTACT"
+          title="تواصل مع الوكيل لخدمات الليموزين"
+          description="اتصل بمكتب الحجز أو ابعت على واتساب، وفريق التشغيل يرد على تفاصيل رحلتك ويأكدها."
+        >
+          <ContactSection />
+        </SectionPage>
       )}
 
       {COMPANY_PAGE_TABS.has(activeTab) && (

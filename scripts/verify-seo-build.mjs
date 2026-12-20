@@ -22,6 +22,12 @@ const publicRoutes = [
   { path: '/', file: 'index.html', kind: 'home' },
   ...serviceSlugs.map((slug) => ({ path: '/services/' + slug + '/', file: 'services/' + slug + '/index.html', kind: 'service' })),
   ...companySlugs.map((slug) => ({ path: '/' + slug + '/', file: slug + '/index.html', kind: 'company' })),
+  ...[
+    { path: '/airport-transfers', file: 'airport-transfers/index.html' },
+    { path: '/services', file: 'services/index.html' },
+    { path: '/daily-rental', file: 'daily-rental/index.html' },
+    { path: '/contact', file: 'contact/index.html' },
+  ].map((entry) => ({ ...entry, path: entry.path + '/', kind: 'section' })),
   { path: '/destinations/', file: 'destinations/index.html', kind: 'destination' },
   ...destinationSlugs.map((slug) => ({ path: '/destinations/' + slug + '/', file: 'destinations/' + slug + '/index.html', kind: 'destination' })),
 ];

@@ -290,6 +290,97 @@ const COMPANY_SEO: Record<string, CompanySeoEntry> = {
   'terms-updates': { title: 'تحديث الشروط والأحكام | الوكيل ليموزين', description: 'كيفية مراجعة النسخة المنشورة من سياسة الشركة وشروط الخدمة، ومراعاة الاتفاقات الخاصة المؤكدة كتابةً.' },
 };
 
+/** The menu entries that are pages of their own, not home-page sections. */
+const SECTION_PAGES: Array<{ path: string; title: string; description: string }> = [
+  {
+    path: '/airport-transfers',
+    title: 'انتقالات المطارات من الإسكندرية | الوكيل لخدمات الليموزين',
+    description: 'انتقال خاص بين الإسكندرية ومطارات برج العرب والقاهرة وسفنكس والعلمين في الاتجاهين، بفئات محددة السعة وسعر معتمد قبل إرسال الطلب.',
+  },
+  {
+    path: '/services',
+    title: 'فئات خدمة الليموزين | الوكيل لخدمات الليموزين',
+    description: 'سيدان وبريميوم وميني فان وفان عائلي: كل فئة بسعتها وسعرها المعتمد، تختارها حسب عدد الركاب والحقائب.',
+  },
+  {
+    path: '/daily-rental',
+    title: 'التأجير اليومي مع سائق | الوكيل لخدمات الليموزين',
+    description: 'سيارة بسائق لليوم الكامل داخل الإسكندرية وخارجها، بباقات واضحة الساعات والمسافة والسعر قبل الحجز.',
+  },
+  {
+    path: '/contact',
+    title: 'تواصل مع الوكيل لخدمات الليموزين',
+    description: 'اتصل بمكتب الحجز أو ابعت على واتساب، وفريق التشغيل يرد على تفاصيل رحلتك ويأكدها.',
+  },
+];
+
+function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title: string; description: string }, siteOrigin: string): string {
+  const pageUrl = `${siteOrigin}${page.path}/`;
+  const esc = escapeHtmlAttr;
+  let html = baseHtml;
+  const replacements: Array<[RegExp, string]> = [
+    [/<title>[\s\S]*?<\/title>/i, `<title>${esc(page.title)}</title>`],
+    [/<meta\s+name="description"[^>]*>/i, `<meta name="description" content="${esc(page.description)}" />`],
+    [/<link\s+rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(pageUrl)}" />`],
+    [/<meta\s+property="og:type"[^>]*>/i, '<meta property="og:type" content="website" />'],
+    [/<meta\s+property="og:title"[^>]*>/i, `<meta property="og:title" content="${esc(page.title)}" />`],
+    [/<meta\s+property="og:description"[^>]*>/i, `<meta property="og:description" content="${esc(page.description)}" />`],
+    [/<meta\s+property="og:url"[^>]*>/i, `<meta property="og:url" content="${esc(pageUrl)}" />`],
+    [/<meta\s+property="og:image"[^>]*>/i, `<meta property="og:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />`],
+    [/<meta\s+name="twitter:card"[^>]*>/i, '<meta name="twitter:card" content="summary_large_image" />'],
+    [/<meta\s+name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${esc(page.title)}" />`],
+    [/<meta\s+name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${esc(page.description)}" />`],
+    [/<meta\s+name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${esc(siteOrigin + '/og/al-wakeel-home.jpg')}" />`],
+  ];
+  for (const [pattern, replacement] of replacements) {
+    if (pattern.test(html)) html = html.replace(pattern, replacement);
+    else html = html.replace('</head>', `  ${replacement}\n</head>`);
+  }
+  // The static H1 lives in the noscript fallback, exactly like every other
+  // prerendered route, so React never has to adopt a second heading.
+  const fallback = '<noscript><div class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
+    + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p></div></noscript>';
+  html = /<noscript>[\s\S]*?<\/noscript>/i.test(html)
+    ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, fallback)
+    : html.replace('</body>', fallback + '\n</body>');
+  // The shared schema graph must describe this page and only this page: the
+  // gate allows exactly one WebPage node and it has to match the canonical.
+  const schemaMatch = /<script id="al-wakeel-schema-ld" type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);
+  if (schemaMatch) {
+    try {
+      const graph = JSON.parse(schemaMatch[1]);
+      const nodes = Array.isArray(graph['@graph']) ? graph['@graph'] : [graph];
+      const kept = nodes.filter((node: Record<string, unknown>) => !['WebPage', 'BreadcrumbList'].includes(String(node['@type'])));
+      const nextGraph = {
+        ...graph,
+        '@graph': [
+          ...kept,
+          {
+            '@type': 'WebPage',
+            '@id': `${pageUrl}#webpage`,
+            url: pageUrl,
+            name: page.title,
+            description: page.description,
+            inLanguage: 'ar-EG',
+            isPartOf: { '@type': 'WebSite', name: 'الوكيل لخدمات الليموزين', url: `${siteOrigin}/` },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: page.title, item: pageUrl },
+            ],
+          },
+        ],
+      };
+      html = html.replace(schemaMatch[0], `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(nextGraph)}</script>`);
+    } catch {
+      /* an unreadable graph is left untouched; the gate will say so */
+    }
+  }
+  return html;
+}
+
 function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string): string {
   const entry = COMPANY_SEO[slug];
   if (!entry) return baseHtml;
@@ -866,6 +957,18 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               injectDestinationSeoHtml(baseHtml, destinationSlug, siteOrigin),
+              'utf-8'
+            );
+          }
+
+          // Menu entries that are pages of their own: one prerendered document
+          // each, so a direct link answers with its own title and canonical.
+          for (const sectionPage of SECTION_PAGES) {
+            const routeDir = path.resolve(distDir, sectionPage.path.replace(/^\//, ''));
+            fs.mkdirSync(routeDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(routeDir, 'index.html'),
+              injectSectionPageSeoHtml(baseHtml, sectionPage, siteOrigin),
               'utf-8'
             );
           }

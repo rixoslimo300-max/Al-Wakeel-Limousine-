@@ -11,6 +11,7 @@ type GoogleAuthModule = typeof import('../lib/googleAuth');
 
 interface NavbarProps {
   activeTab: string;
+  onNavigatePage?: (page: SectionPageId) => void;
   onNavigateSection: (
     target:
       | 'home'
@@ -27,7 +28,9 @@ interface NavbarProps {
   onOpenBooking: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onOpenBooking }) => {
+export type SectionPageId = 'home' | 'airport-transfers' | 'services' | 'daily-rental-page' | 'contact-page';
+
+export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onNavigatePage, onOpenBooking }) => {
   const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
   const [googleAuthReady, setGoogleAuthReady] = useState(false);
@@ -227,6 +230,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     onNavigateSection(target);
   };
 
+  /** A menu entry opens its own page when it has one. */
+  const handleItem = (item: { id: Parameters<typeof handleNav>[0]; page?: SectionPageId }) => {
+    if (item.page && onNavigatePage) {
+      setMobileMenuOpen(false);
+      onNavigatePage(item.page);
+      return;
+    }
+    handleNav(item.id);
+  };
+
   const googleProfile = user?.providerData.find((provider) => provider.providerId === 'google.com');
   const profileName = user?.displayName || googleProfile?.displayName || user?.email?.split('@')[0] || 'عميل مسجل';
   const profilePhoto = user?.photoURL || googleProfile?.photoURL || null;
@@ -239,14 +252,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const navItems: Array<{
     id: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'contact' | 'contact-footer' | 'my-bookings' | 'admin' | 'profile';
     label: string;
+    /** The page this entry opens; without it the entry scrolls the home section. */
+    page?: SectionPageId;
     icon?: React.ComponentType<{ className?: string }>;
     isAdmin?: boolean;
   }> = [
-    { id: 'home', label: 'الرئيسية' },
-    { id: 'services', label: 'انتقالات المطارات' },
-    { id: 'daily-rental', label: 'التأجير اليومي' },
-    { id: 'fleet', label: 'فئات الخدمة' },
-    { id: 'contact', label: 'تواصل معنا' },
+    { id: 'home', label: 'الرئيسية', page: 'home' },
+    { id: 'services', label: 'انتقالات المطارات', page: 'airport-transfers' },
+    { id: 'daily-rental', label: 'التأجير اليومي', page: 'daily-rental-page' },
+    { id: 'fleet', label: 'فئات الخدمة', page: 'services' },
+    { id: 'contact', label: 'تواصل معنا', page: 'contact-page' },
     ...(user ? [{ id: 'my-bookings' as const, label: 'سجل الحجوزات', icon: Calendar }] : []),
     ...(isAdmin ? [{ id: 'admin' as const, label: 'الإدارة', icon: Wrench, isAdmin: true }] : []),
   ];
@@ -281,12 +296,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
           <nav className="hidden lg:flex items-center gap-6" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = activeTab === item.id;
+              const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleNav(item.id)}
+                  onClick={() => handleItem(item)}
                   aria-current={isActive ? "page" : undefined}
                   className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-md ${
                     item.isAdmin
@@ -490,12 +505,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <p className="font-label text-[#B7B7B7] px-2 pb-1">القائمة الرئيسية</p>
                 {navItems.map((item) => {
                   const Icon = item.icon;
-                  const isActive = activeTab === item.id;
+                  const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => handleNav(item.id)}
+                      onClick={() => handleItem(item)}
                       aria-current={isActive ? "page" : undefined}
                       className={`w-full flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
                         isActive
