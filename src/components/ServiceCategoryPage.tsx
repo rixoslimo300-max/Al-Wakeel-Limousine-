@@ -21,7 +21,6 @@ import {
   OFFICIAL_ROUTE_PRICING,
   OFFICIAL_TEL_HREF,
   OFFICIAL_WHATSAPP_BASE_URL,
-  OFFICIAL_WHATSAPP_NUMBER,
   QUOTE_REVIEW_MESSAGE_AR,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
@@ -576,7 +575,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               dir="ltr"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-              <span className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              <span>اتصال مباشر بمكتب الحجز</span>
             </a>
           </div>
         </div>
