@@ -114,7 +114,7 @@ function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
     const sibling = SERVICE_SEO_CATALOG[item];
     return '<li><a href="' + escapeHtmlAttr(sibling.path + '/') + '">' + escapeHtmlText(sibling.nameAr) + '</a></li>';
   }).join('');
-  const decisionLinks = '<li><a href="/destinations/">الوجهات والأسعار المعتمدة</a></li><li><a href="/about/">عن الوكيل لخدمات الليموزين</a></li><li><a href="/passengers-luggage/">الركاب والأمتعة</a></li>';
+  const decisionLinks = '<li><a href="/destinations/">الوجهات والأسعار المعتمدة</a></li><li><a href="/destinations/alexandria-borg-el-arab-airport/">ليموزين مطار برج العرب</a></li><li><a href="/destinations/alexandria-cairo-airport/">توصيل واستقبال مطار القاهرة</a></li><li><a href="/destinations/alexandria-sphinx-airport/">سيارة خاصة إلى مطار سفنكس</a></li><li><a href="/destinations/alexandria-alamein-airport/">ليموزين مطار العلمين DBB</a></li><li><a href="/destinations/alexandria-cairo-city/">سيارة خاصة من الإسكندرية إلى القاهرة</a></li><li><a href="/about/">عن الوكيل لخدمات الليموزين</a></li><li><a href="/passengers-luggage/">الركاب والأمتعة</a></li>';
   return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p>' + paragraphs + '<h2>أسئلة شائعة عن ' + escapeHtmlText(entry.nameAr) + '</h2>' + faqs + '<p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>صفحات تساعدك على القرار</h2><ul>' + decisionLinks + '</ul><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
 }
 
