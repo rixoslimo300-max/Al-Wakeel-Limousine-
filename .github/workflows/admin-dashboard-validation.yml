@@ -4,19 +4,25 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
+      - "src/admin/**"
+      - "src/**/admin/**"
+      - "src/**/Admin*"
       - "firestore.rules"
       - "tests/**"
       - "package.json"
+      - "package-lock.json"
       - "vite.config.ts"
       - ".github/workflows/admin-dashboard-validation.yml"
   pull_request:
     branches: [main]
     paths:
-      - "src/**"
+      - "src/admin/**"
+      - "src/**/admin/**"
+      - "src/**/Admin*"
       - "firestore.rules"
       - "tests/**"
       - "package.json"
+      - "package-lock.json"
       - "vite.config.ts"
       - ".github/workflows/admin-dashboard-validation.yml"
   workflow_dispatch:
