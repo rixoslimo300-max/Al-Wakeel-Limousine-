@@ -146,7 +146,7 @@ function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): str
   const links = Object.entries(COMPANY_SEO).filter(([key]) => key !== slug).map(([key, item]) =>
     '<li><a href="/' + escapeHtmlAttr(key) + '/">' + escapeHtmlText(item.title) + '</a></li>'
   ).join('');
-  const bookingCta = slug === 'el-alamein-airport' ? '<p><a href="/book/">ابدأ طلب انتقال من أو إلى مطار العلمين الدولي</a></p>' : '';
+  const bookingCta = slug === 'el-alamein-airport' ? '<p><a href="/destinations/alexandria-alamein-airport/">تفاصيل خدمة السيارة الخاصة من الإسكندرية إلى مطار العلمين أو الاستقبال من DBB</a></p>' : '';
   return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(pageTitle) + '</h1><p>' + escapeHtmlText(intro) + '</p>' + sectionHtml + sources + bookingCta + policySections + '<nav aria-label="معلومات الشركة ذات الصلة"><h2>معلومات ذات صلة</h2><ul>' + links + '</ul></nav></main>';
 }
 
@@ -492,19 +492,8 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
           alternateName: ['مطار الضبعة', 'El Alamein International Airport'],
           iataCode: 'DBB', icaoCode: 'HEAL',
         },
-        {
-          '@type': 'Service',
-          '@id': `${pageUrl}#service`,
-          name: 'ليموزين مطار العلمين الدولي DBB',
-          alternateName: ['مطار الضبعة', 'El Alamein International Airport Private Transfer'],
-          serviceType: 'Airport transfer and private chauffeur service',
-          description: entry.description,
-          url: pageUrl,
-          provider: { '@id': `${siteOrigin}/#organization` },
-          areaServed: { '@id': `${pageUrl}#airport` },
-        },
       ] : []),
-      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: slug === 'el-alamein-airport' ? { '@id': `${pageUrl}#airport` } : { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#service` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
+      { '@type': 'WebPage', '@id': `${pageUrl}#webpage`, url: pageUrl, name: entry.title, description: entry.description, inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` }, about: slug === 'el-alamein-airport' ? { '@id': `${pageUrl}#airport` } : { '@id': `${siteOrigin}/#organization` }, ...(slug === 'el-alamein-airport' ? { mainEntity: { '@id': `${pageUrl}#airport` } } : {}), breadcrumb: { '@id': `${pageUrl}#breadcrumb` } },
       { '@type': 'BreadcrumbList', '@id': `${pageUrl}#breadcrumb`, itemListElement: breadcrumbItems },
     ],
   };
