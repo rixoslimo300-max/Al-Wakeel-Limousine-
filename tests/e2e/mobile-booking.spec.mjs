@@ -336,9 +336,11 @@ test('a destination page opens the booking form with no category preselected', a
   // The destination CTA supplies the route but must not preselect a category.
   // The form opens on one passenger and no bags, so a route with a published
   // fare shows that fare at once and a route without one asks for a review.
+  // The header CTA opens the default Alexandria -> Borg El Arab trip on both
+  // pages, and that trip has a published fare: the form shows it at once.
   const expectedPriceText = {
     'alexandria-borg-el-arab-airport': '850',
-    'alexandria-cairo-city': 'السعر بعد مراجعة تفاصيل الرحلة',
+    'alexandria-cairo-city': '850',
   };
   for (const slug of Object.keys(expectedPriceText)) {
     await page.goto(`/destinations/${slug}`);
