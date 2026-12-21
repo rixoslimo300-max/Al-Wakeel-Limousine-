@@ -450,7 +450,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "publisher": "وزارة السياحة والآثار المصرية",
         "href": "https://www.mota.gov.eg/ar/الأخبار-2-1-1/وزير-السياحة-والآثار-يتفقد-منطقة-مارينا-العلمين-الأثرية-لمتابعة-مستجدات-مشروع-تطويرها/",
         "checkedOn": "2026-12-21"
-      }      },
+      },
       {
         "label": "دليل بورتو مارينا العلمين وموقعها على الساحل الشمالي",
         "publisher": "Experience Egypt – وزارة السياحة والآثار",
