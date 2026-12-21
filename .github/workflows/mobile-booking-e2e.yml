@@ -3,32 +3,12 @@ name: Mobile booking end-to-end
 on:
   pull_request:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'firebase.json'
-      - 'firestore.rules'
-      - '.github/workflows/mobile-booking-e2e.yml'
     paths-ignore:
       - '**/*.css'
       - '**/*.scss'
       - '**/*.sass'
   push:
     branches: [main]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'firebase.json'
-      - 'firestore.rules'
-      - '.github/workflows/mobile-booking-e2e.yml'
     paths-ignore:
       - '**/*.css'
       - '**/*.scss'
