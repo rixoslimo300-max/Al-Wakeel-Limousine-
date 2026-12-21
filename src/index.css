@@ -1995,3 +1995,19 @@ aside button *,
 [role="dialog"][aria-labelledby="mobile-menu-title"] .font-label {
   font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
+
+
+/* Typography contract: Cairo is reserved for headings, brand identity,
+   navigation, and all interactive buttons; reading text keeps Plus Jakarta Sans. */
+button,
+button *,
+[role="button"],
+[role="button"] *,
+.aw-site-header a,
+.aw-site-header a *,
+.aw-royal-primary,
+.aw-royal-secondary,
+.aw-signature-primary,
+.aw-signature-secondary {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
