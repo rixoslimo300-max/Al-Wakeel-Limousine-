@@ -14,14 +14,12 @@ export const CONTENT_SECURITY_POLICY = {
   // Auth fail with auth/internal-error.
   'frame-src': ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com', 'https://www.google.com'],
   'script-src': ["'self'", 'https://www.gstatic.com', 'https://static.cloudflareinsights.com', 'https://apis.google.com'],
-  'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-  'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+  'style-src': ["'self'", "'unsafe-inline'"],
+  'font-src': ["'self'", 'data:'],
   'img-src': ["'self'", 'data:', 'blob:', 'https:'],
   'media-src': ["'self'", 'blob:', 'https:'],
   'connect-src': [
     "'self'",
-    'https://fonts.googleapis.com',
-    'https://fonts.gstatic.com',
     'https://www.gstatic.com',
     'https://*.googleapis.com',
     'https://*.firebaseio.com',
@@ -102,6 +100,10 @@ const CACHE_AND_ROBOTS_RULES = `
 
 /*.mp4
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+# The two font families ship with the site and never change under these names.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /book
   X-Robots-Tag: noindex, follow

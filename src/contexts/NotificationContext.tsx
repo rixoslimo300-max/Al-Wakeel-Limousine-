@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { clearSyncedAccountCache } from '../lib/syncedAccountCache';
+import { ACCOUNT_NEEDED_EVENT, hasPersistedAuthSession, routeNeedsAccount } from '../lib/firebaseSession';
 import { shouldDisplaySystemNotification } from '../lib/pushDisplay';
 import type { UserNotification } from '../types';
 
@@ -76,8 +77,18 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   useEffect(() => {
     let active = true;
     let unsubscribe: (() => void) | undefined;
+    let started = false;
 
-    void import('../lib/firebaseAuth').then((firebaseAuth) => {
+    // firebase/auth is a download of its own. It is fetched only when this
+    // device can actually have a session (a returning visitor), on a route that
+    // cannot render without one, or when a flow asks for it through
+    // requestAccountSession(). A first-time visitor never pays for it.
+    const startAuth = () => {
+      if (started || !active) return;
+      started = true;
+      window.removeEventListener(ACCOUNT_NEEDED_EVENT, startAuth);
+
+      void import('../lib/firebaseAuth').then((firebaseAuth) => {
       if (!active) return;
       const { auth, onIdTokenChanged } = firebaseAuth;
       setUser(auth.currentUser);
@@ -125,14 +136,25 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           }
         }
       });
-    }).catch((authLoadError: unknown) => {
-      if (!active) return;
-      setError('تعذر تهيئة جلسة الحساب حاليًا. أعد تحميل التطبيق إذا استمرت المشكلة.');
-      console.error('Firebase Auth could not be loaded:', authLoadError);
-    });
+      }).catch((authLoadError: unknown) => {
+        if (!active) return;
+        setError('تعذر تهيئة جلسة الحساب حاليًا. أعد تحميل التطبيق إذا استمرت المشكلة.');
+        console.error('Firebase Auth could not be loaded:', authLoadError);
+      });
+    };
+
+    window.addEventListener(ACCOUNT_NEEDED_EVENT, startAuth);
+    if (routeNeedsAccount(window.location.pathname)) {
+      startAuth();
+    } else {
+      void hasPersistedAuthSession().then((hasSession) => {
+        if (hasSession) startAuth();
+      });
+    }
 
     return () => {
       active = false;
+      window.removeEventListener(ACCOUNT_NEEDED_EVENT, startAuth);
       unsubscribe?.();
       stopPresenceRef.current?.();
       stopPresenceRef.current = null;
@@ -174,6 +196,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Foreground FCM is not routed to onBackgroundMessage. Display it explicitly
   // and acknowledge push-test receipts through the authenticated Firestore SDK.
   useEffect(() => {
+    // Nothing can arrive until the visitor has allowed notifications, and the
+    // messaging SDK is a download of its own, so it waits for that permission.
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     let active = true;
     let stop: (() => void) | undefined;
     void import('../lib/firebaseMessagingCore').then(async ({ listenForForegroundPush }) => {

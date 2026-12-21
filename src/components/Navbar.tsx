@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
@@ -33,8 +33,8 @@ export type SectionPageId = 'home' | 'airport-transfers' | 'services' | 'daily-r
 export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onNavigatePage, onOpenBooking }) => {
   const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
-  const [googleAuthReady, setGoogleAuthReady] = useState(false);
   const googleAuthModuleRef = useRef<GoogleAuthModule | null>(null);
+  const googleAuthLoadRef = useRef<Promise<GoogleAuthModule | null> | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
@@ -54,17 +54,25 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAvatarError(false);
   }, [user?.uid, user?.photoURL]);
 
-  useEffect(() => {
-    let active = true;
-    void import('../lib/googleAuth')
-      .then((googleAuthModule) => {
-        googleAuthModuleRef.current = googleAuthModule;
-        setGoogleAuthReady(true);
-      })
-      .catch((error: unknown) => {
-        if (active) console.warn('Google auth module could not be loaded:', error);
-      });
-    return () => { active = false; };
+  // The Google sign-in module brings firebase/auth with it, so it is fetched
+  // when someone reaches for the sign-in control, not on every page view. The
+  // load starts on pointer/focus intent and is awaited by the click handler,
+  // which keeps the browser's user activation for the popup.
+  const loadGoogleAuth = useCallback((): Promise<GoogleAuthModule | null> => {
+    if (googleAuthModuleRef.current) return Promise.resolve(googleAuthModuleRef.current);
+    if (!googleAuthLoadRef.current) {
+      googleAuthLoadRef.current = import('../lib/googleAuth')
+        .then((googleAuthModule) => {
+          googleAuthModuleRef.current = googleAuthModule;
+          return googleAuthModule;
+        })
+        .catch((error: unknown) => {
+          googleAuthLoadRef.current = null;
+          console.warn('Google auth module could not be loaded:', error);
+          return null;
+        });
+    }
+    return googleAuthLoadRef.current;
   }, []);
 
   useEffect(() => {
@@ -129,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
   const handleLogin = async () => {
     setAuthNotice(null);
     try {
-      const googleAuthModule = googleAuthModuleRef.current;
+      const googleAuthModule = googleAuthModuleRef.current ?? await loadGoogleAuth();
       if (!googleAuthModule) {
         setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
         return;
@@ -166,7 +174,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     setAuthConflictOpen(false);
     setAuthNotice(null);
     try {
-      const googleAuthModule = googleAuthModuleRef.current;
+      const googleAuthModule = googleAuthModuleRef.current ?? await loadGoogleAuth();
       if (!googleAuthModule) {
         setAuthNotice('جارٍ تجهيز تسجيل الدخول الآمن. حاول مرة أخرى بعد لحظة.');
         return;
@@ -433,7 +441,8 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                 <button
                   type="button"
                   onClick={handleLogin}
-                  disabled={!googleAuthReady}
+                  onPointerDown={() => { void loadGoogleAuth(); }}
+                  onFocus={() => { void loadGoogleAuth(); }}
                   aria-label={user?.isAnonymous ? 'ربط بحساب جوجل' : 'تسجيل الدخول'}
                   className="flex items-center gap-1.5 bg-[#252525] hover:bg-[#303030] text-[#F6F5F1] border border-[#C9A96B]/25 px-3.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors whitespace-nowrap disabled:opacity-50"
                 >
@@ -653,7 +662,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
               <button
                 type="button"
                 onClick={handleSwitchToExistingGoogle}
-                disabled={!googleAuthReady}
                 className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4 disabled:opacity-50"
               >
                 التبديل لحساب جوجل المسجل

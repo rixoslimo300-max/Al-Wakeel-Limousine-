@@ -64,6 +64,7 @@ function PendingBookingNoticeCard({ entry, onDismiss }: {
 }
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
+import { requestAccountSession } from '../lib/firebaseSession';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
 import {
   X,
@@ -1016,6 +1017,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
+    // The booking flow is the point where a visitor gains an identity, so the
+    // notification provider subscribes to it now instead of at first paint.
+    requestAccountSession();
     // Wait for Firebase to restore any persisted customer session before
     // deciding whether this booking needs a new anonymous identity.
     await auth.authStateReady();

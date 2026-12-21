@@ -303,7 +303,16 @@ assert.match(headers, /\/assets\/\*[\s\S]*?Cache-Control:\s*public,\s*max-age=31
 for (const extension of ['webp', 'png', 'jpg', 'svg', 'mp4']) {
   assert.match(headers, new RegExp(String.raw`\/\*\.${extension}[\s\S]*?Cache-Control:\s*public,\s*max-age=2592000`, 'i'), 'Public .' + extension + ' assets must have an explicit cache lifetime');
 }
-assert.match(homeHtml, /rel=["']preload["'][^>]*as=["']style["'][^>]*href=["']https:\/\/fonts\.googleapis\.com/i, 'Google Fonts stylesheet must load asynchronously from a preloaded stylesheet');
+assert.match(
+  homeHtml,
+  /<link[^>]*rel=["']preload["'][^>]*as=["']font["'][^>]*href=["']\/fonts\/cairo-arabic\.woff2["']/i,
+  'The Cairo face must be preloaded from this origin'
+);
+assert.doesNotMatch(
+  homeHtml,
+  /fonts\.googleapis\.com|fonts\.gstatic\.com/i,
+  'No page may depend on a third-party font host: the fonts are served from this origin'
+);
 assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
 for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
   assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
