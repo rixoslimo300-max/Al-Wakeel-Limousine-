@@ -8,7 +8,6 @@ import {
   DailyRentalPackageId,
   OFFICIAL_TEL_HREF,
   OFFICIAL_WHATSAPP_BASE_URL,
-  OFFICIAL_WHATSAPP_NUMBER,
 } from '../lib/bookingEngine';
 
 interface DailyRentalSectionProps {
@@ -124,6 +123,36 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
           ))}
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">متى تختار باقة 8 ساعات؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">إذا كانت مواعيدك متقاربة ومشاويرك موزعة داخل الإسكندرية، وكانت المسافة المتوقعة لا تتجاوز 120 كم. الباقة تمنحك سيارة بسائق ضمن حد أقصى للوقت والمسافة؛ لا تعتمد على عدد المشاوير وحده عند الاختيار.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">متى تحتاج باقة 12 ساعة؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">إذا كان جدول اليوم أطول أو يتضمن انتقالات أكثر، وكانت احتياجاتك داخل حد 12 ساعة و150 كم. قارن الحدين معًا؛ الوصول إلى حد الساعات أو حد الكيلومترات يعني أن الباقة بلغت نطاق استخدامها.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">ما الذي يدخل في حدود الباقة؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">الباقتان مخصصتان للاستخدام داخل الإسكندرية، ولكل واحدة سقف ساعات وسقف كيلومترات معلن. إذا توقعت تجاوز أي حد، أو احتجت وجهة خارج نطاق المدينة، اطلب مراجعة مسبقة بدل افتراض أن الزيادة مشمولة.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">هل الباقة بديل لرحلة المطار؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">لا. باقات التأجير اليومي خدمة سيارة بسائق لمدة ومسافة محددتين داخل الإسكندرية، أما توصيل المطارات والانتقالات بين المحافظات فلها مسارات وتسعير مستقل. اختر الخدمة التي تطابق طبيعة رحلتك.</p>
+          </article>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">رتّب اليوم على أساس الوجهات الفعلية</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">قبل اختيار الباقة، اكتب نقاط التحرك والتوقف بالترتيب، وقدّر المسافة التي ستقطعها السيارة خلال اليوم. لا تحسب المسافة بين أول عنوان وآخر عنوان فقط؛ فالانتقالات بين المحطات والعودة إلى نقطة سابقة تدخل في إجمالي الاستخدام.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">أي تجاوز يحتاج إلى اتفاق مسبق</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">إذا توقعت زيادة على الساعات أو الكيلومترات أو خروجًا عن نطاق الإسكندرية، أرسل البرنامج قبل اعتماد الحجز. تتم مراجعة إمكانية التنفيذ والتكلفة معك، ولا تُفترض رسوم أو تمديدات غير موضحة في الاتفاق.</p>
+          </article>
+        </div>
+
         {/* Direct Inquiry Strip for Operational Details Not Pre-Specified */}
         <div className="bg-[#252525]/70 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <p className="font-sub text-[#F6F5F1]/90 leading-relaxed max-w-2xl">
@@ -144,7 +173,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] border border-[#C9A96B]/25 text-[#F6F5F1] text-sm font-medium inline-flex items-center gap-2 hover:border-[#C9A96B]/60 transition-colors whitespace-nowrap"
             >
               <PhoneCall className="w-4 h-4 text-[#C9A96B] shrink-0" />
-              <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              <span>اتصال مباشر بمكتب الحجز</span>
             </a>
           </div>
         </div>

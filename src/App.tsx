@@ -27,6 +27,8 @@ import { Footer } from './components/Footer';
 import { DestinationsSection } from './components/DestinationsSection';
 import { ContactSection } from './components/ContactSection';
 import { SectionPage } from './components/SectionPage';
+import { AirportTransfersEditorial } from './components/AirportTransfersEditorial';
+import { ServiceCategoriesEditorial } from './components/ServiceCategoriesEditorial';
 import { FAQSection } from './components/FAQSection';
 import { WhatsAppFab } from './components/WhatsAppFab';
 import type { CompanyPageSlug } from './components/CompanyPage';
@@ -564,6 +566,7 @@ export default function App() {
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
+    setPreselectedLuggage(null);
     setPreselectedCategory(null);
     setBookingOpenNonce((n) => n + 1);
     presentBooking();
@@ -768,7 +771,7 @@ export default function App() {
         <DestinationPage
           slug={activeDestinationSlug}
           onNavigateHome={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
-          onBook={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBooking(); }}
+          onBook={(origin, destination) => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBookingWithDestination(origin, destination); }}
         />
       )}
 
@@ -844,8 +847,8 @@ export default function App() {
         <SectionPage
           path="/airport-transfers"
           eyebrow="AIRPORT TRANSFERS"
-          title="انتقالات المطارات من الإسكندرية"
-          description="انتقالات خاصة من الإسكندرية إلى مطارات الإسكندرية والقاهرة وسفنكس والعلمين. اختر المطار والاتجاه والفئة، وراجع السعر المعتمد أو اطلب عرض سعر."
+          title="حجز ليموزين من الإسكندرية إلى المطارات واستقبال الوصول"
+          description="سيارة خاصة من الإسكندرية إلى مطار برج العرب أو مطار القاهرة، واستقبال من المطارات إلى عنوانك. تشمل الوجهات مطار العلمين DBB وسفنكس؛ حدّد الاتجاه ومبنى الركاب والفئة لمراجعة السعر قبل التأكيد."
         >
           <ServicesSection
             pricingRules={customerPricingRules}
@@ -853,6 +856,7 @@ export default function App() {
             onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
+          <AirportTransfersEditorial />
         </SectionPage>
       )}
 
@@ -860,8 +864,8 @@ export default function App() {
         <SectionPage
           path="/services"
           eyebrow="SERVICE CATEGORIES"
-          title="فئات خدمة الليموزين"
-          description="قارن فئات سيدان وبريميوم وميني فان وميني فان فخمة وفان وفق عدد الركاب والحقائب. راجع السعر المعتمد أو اطلب عرض سعر قبل التأكيد."
+          title="فئات سيارات ليموزين الإسكندرية"
+          description="قارن السيدان وبريميوم وميني فان وميني فان فخمة وفان لرحلات مطار برج العرب والقاهرة والعلمين والانتقالات الخاصة. اختر الفئة حسب الركاب والحقائب وراجع السعر قبل التأكيد."
         >
           <ServicesSection
             pricingRules={customerPricingRules}
@@ -869,6 +873,7 @@ export default function App() {
             onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
+          <ServiceCategoriesEditorial />
         </SectionPage>
       )}
 
@@ -876,8 +881,8 @@ export default function App() {
         <SectionPage
           path="/daily-rental"
           eyebrow="DAILY RENTAL"
-          title="التأجير اليومي مع سائق"
-          description="باقات تأجير يومي بسيارة وسائق داخل الإسكندرية: حتى 8 ساعات و120 كم أو 12 ساعة و150 كم. راجع السعر وحدود الاستخدام قبل الاختيار."
+          title="سيارة بسائق باليوم في الإسكندرية"
+          description="احجز سيارة بسائق باليوم داخل الإسكندرية، واختر باقة 8 ساعات حتى 120 كم أو 12 ساعة حتى 150 كم. السعر وحدود الاستخدام معلنة قبل إرسال الطلب، والوجهات خارج نطاق الباقة تحتاج مراجعة."
         >
           <DailyRentalSection onSelectPackage={handleOpenDailyRental} />
         </SectionPage>
@@ -887,8 +892,8 @@ export default function App() {
         <SectionPage
           path="/contact"
           eyebrow="CONTACT"
-          title="تواصل مع مكتب الحجز"
-          description="أرسل نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب إلى مكتب الحجز لمراجعة الفئة والتوافر والسعر أو طلب عرض سعر."
+          title="تواصل مع مكتب حجز ليموزين الإسكندرية"
+          description="لترتيب سيارة خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو استقبال مطار القاهرة والعلمين إلى عنوانك، أرسل تفاصيل المسار والموعد والركاب والحقائب لمراجعة الفئة والسعر."
         >
           <ContactSection />
         </SectionPage>

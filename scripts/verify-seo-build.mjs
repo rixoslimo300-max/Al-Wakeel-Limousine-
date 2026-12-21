@@ -162,7 +162,7 @@ for (const route of publicRoutes) {
       .replace(/\s+/g, ' ')
       .trim();
     const wordCount = (visibleText.match(/[\p{L}\p{N}]+/gu) || []).length;
-    const minimumWords = route.kind === 'service' ? 275 : 150;
+    const minimumWords = route.kind === 'service' || route.kind === 'section' ? 275 : 150;
     assert.ok(wordCount >= minimumWords, route.path + ': page-specific crawlable copy must contain at least ' + minimumWords + ' words; found ' + wordCount);
     assert.match(visibleText, /السعر|عرض سعر|السعة|الركاب|الحقائب|الباقة|المسار/, route.path + ': content must answer a customer decision');
   }
@@ -222,11 +222,9 @@ for (const route of publicRoutes) {
     assert.equal(dbbAirport.alternateName?.[0], 'مطار الضبعة', 'DBB Airport entity must preserve the Dabaa search alias');
     assert.equal(dbbAirport.iataCode, 'DBB', 'DBB Airport entity must include its IATA code');
     assert.equal(dbbAirport.icaoCode, 'HEAL', 'DBB Airport entity must include its ICAO code');
-    const airportService = nodes.find((node) => hasType(node, 'Service') && node['@id'] === canonical.href + '#service');
-    assert.ok(airportService, 'DBB landing page must identify its airport transfer Service entity');
-    assert.equal(airportService.areaServed?.['@id'], dbbAirport['@id'], 'DBB Service must reference the page Airport entity');
     const dbbPage = nodes.find((node) => hasType(node, 'WebPage'));
-    assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#service', 'DBB WebPage must point to its airport transfer Service entity');
+    assert.equal(dbbPage?.about?.['@id'], canonical.href + '#airport', 'DBB information page must identify the airport it describes');
+    assert.equal(dbbPage?.mainEntity?.['@id'], canonical.href + '#airport', 'DBB information page mainEntity must be the Airport, not the transfer service');
     const dbbBreadcrumb = nodes.find((node) => hasType(node, 'BreadcrumbList'));
     assert.deepEqual(
       (dbbBreadcrumb?.itemListElement || []).map((item) => item.position),

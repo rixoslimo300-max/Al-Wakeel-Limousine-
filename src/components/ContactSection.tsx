@@ -28,7 +28,7 @@ export const ContactSection: React.FC = () => {
               تواصل لترتيب تفاصيل رحلتك
             </h2>
             <p className="font-body text-[#9A9A96]">
-              لترتيب انتقال خاص من الإسكندرية أو الاستفسار عن فئات الليموزين والأسعار، أرسل تفاصيل وجهتك وموعدك إلى فريق الحجز.
+              لو محتاج سيارة خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو استقبالًا من المطار إلى عنوانك، أرسل اتجاه الرحلة والعنوان والموعد وعدد الركاب والحقائب إلى فريق الحجز لمراجعة الفئة والسعر.
             </p>
           </div>
 
@@ -49,7 +49,7 @@ export const ContactSection: React.FC = () => {
                 <div>
                   <h3 className="font-card-heading text-white">استفسار عن الفئات أو عرض سعر</h3>
                   <p className="font-sub text-[#9A9A96] mt-1">
-                    تواصل مع فريق الحجز لمراجعة الفئة المناسبة وسعر المسار، أو للحصول على عرض سعر لوجهة غير مدرجة.
+                    اسأل عن توصيل مطار برج العرب أو مطار القاهرة، أو استقبال مطار العلمين DBB، وسنراجع تفاصيل المسار والفئة والسعر قبل تأكيد الرحلة.
                   </p>
                 </div>
               </div>
@@ -123,6 +123,21 @@ export const ContactSection: React.FC = () => {
             </LuxuryTiltCard>
           </RevealBlock>
 
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">قبل إرسال الاستفسار</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">جهّز تاريخ الرحلة ووقت التحرك وعنوان البداية والنهاية وعدد الركاب والحقائب. إذا كان العنوان داخل حي أو قرية، اكتب اسم الشارع أو البوابة حتى نراجع المسار بدل الاعتماد على اسم المدينة وحده.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">في استقبال المطار</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">أرسل اسم المطار كما في التذكرة ورقم الرحلة وشركة الطيران وموعد الوصول ومبنى الركاب إن كان معلومًا، ثم حدد عنوان النزول النهائي. هذه التفاصيل تساعد على مراجعة نقطة الالتقاء والاتجاه الصحيح.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">متى يصبح الطلب حجزًا؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">إرسال رسالة أو نموذج يبدأ مراجعة الطلب ولا يثبت السيارة تلقائيًا. نراجع التوافر والفئة والسعر، ثم يصبح الحجز مؤكدًا بعد قبول الشركة والاتفاق على الموعد والعنوان وتفاصيل التنفيذ.</p>
+          </article>
         </div>
       </div>
     </section>

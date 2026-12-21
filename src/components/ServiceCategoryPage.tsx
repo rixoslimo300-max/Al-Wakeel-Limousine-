@@ -21,7 +21,6 @@ import {
   OFFICIAL_ROUTE_PRICING,
   OFFICIAL_TEL_HREF,
   OFFICIAL_WHATSAPP_BASE_URL,
-  OFFICIAL_WHATSAPP_NUMBER,
   QUOTE_REVIEW_MESSAGE_AR,
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
@@ -248,6 +247,30 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
             <h3 className="font-subheading text-[#DFC89B]">ما القيمة التي تحصل عليها؟</h3>
             <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{spec.editorialIntro.customerValueAr}</p>
           </article>
+        </div>
+      </section>
+
+      {/* Practical category decision guide */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-[#C9A96B]/15">
+        <div className="max-w-3xl space-y-2 mb-6 text-right">
+          <p className="font-label text-[#C9A96B]">دليل عملي قبل اختيار السيارة</p>
+          <h2 className="font-section-heading text-white">
+            متى تناسبك فئة {spec.titleAr}؟ ومتى تختار فئة أخرى؟
+          </h2>
+          <p className="font-sub text-[#9A9A96] leading-relaxed">
+            أمثلة تساعدك على مطابقة عدد الركاب والحقائب وطبيعة الرحلة مع حدود الفئة، قبل إرسال طلب الحجز.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 text-right">
+          {spec.decisionGuide.map((item) => (
+            <article
+              key={item.headingAr}
+              className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 space-y-3"
+            >
+              <h3 className="font-subheading text-[#DFC89B] leading-snug">{item.headingAr}</h3>
+              <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{item.bodyAr}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -520,6 +543,12 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           <h2 className="font-subheading text-white">صفحات تساعدك على القرار</h2>
           <ul className="flex flex-wrap gap-2">
             <li>
+              <a href="/airport-transfers/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                دليل توصيل واستقبال المطارات
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+            <li>
               <a href="/destinations/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
                 الوجهات والأسعار المعتمدة
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -537,6 +566,14 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </li>
+          </ul>
+          <p className="font-sub text-[#9A9A96] pt-2">اختر دليل الوجهة المطابق لرحلتك؛ فكل مطار له عنوان ومسار وبيانات استقبال مختلفة:</p>
+          <ul className="flex flex-wrap gap-2">
+            <li><a href="/destinations/alexandria-borg-el-arab-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">ليموزين مطار برج العرب</a></li>
+            <li><a href="/destinations/alexandria-cairo-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">توصيل واستقبال مطار القاهرة</a></li>
+            <li><a href="/destinations/alexandria-sphinx-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">سيارة خاصة إلى مطار سفنكس</a></li>
+            <li><a href="/destinations/alexandria-alamein-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">ليموزين مطار العلمين DBB</a></li>
+            <li><a href="/destinations/alexandria-cairo-city/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">سيارة خاصة من الإسكندرية إلى القاهرة</a></li>
           </ul>
         </div>
 
@@ -570,7 +607,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               dir="ltr"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-              <span className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              <span>اتصال مباشر بمكتب الحجز</span>
             </a>
           </div>
         </div>

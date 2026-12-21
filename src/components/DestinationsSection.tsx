@@ -5,7 +5,7 @@ import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard
 
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
-import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 interface DestinationsSectionProps {
   services: Service[];
@@ -29,11 +29,11 @@ interface DestinationItem {
 const CORE_DESTINATIONS: DestinationItem[] = [
   {
     id: 'dest-borg',
-    titleAr: 'مطار الإسكندرية الدولي · برج العرب سابقًا',
-    subtitleAr: 'الاسم الرسمي الجديد للمطار المعروف سابقًا ببرج العرب. قد تظهر رموز قديمة أو حديثة في مستندات السفر؛ راجع الرمز المثبت على تذكرتك.',
+    titleAr: 'مطار برج العرب · مطار الإسكندرية الدولي',
+    subtitleAr: 'تستخدم وزارة الطيران اسم مطار الإسكندرية الدولي، بينما يبحث عنه كثير من المسافرين باسم مطار برج العرب. راجع اسم المطار ورمزه في التذكرة قبل طلب التوصيل أو الاستقبال.',
     href: '/destinations/alexandria-borg-el-arab-airport/',
     origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
+    destination: 'مطار برج العرب (مطار الإسكندرية الدولي)',
     serviceId: 'borg-el-arab-airport',
   },
   {
@@ -98,7 +98,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                 وجهات الليموزين من الإسكندرية إلى المطارات والساحل الشمالي
               </h2>
               <p className="font-body text-[#9A9A96]">
-                اختيار اسم الوجهة وحده لا يكفي دائمًا: مطار القاهرة له مبانٍ متعددة، وسفنكس يختلف عن مطار القاهرة، ومطار العلمين هو مطار الضبعة، والساحل يحتاج اسم القرية والبوابة. افتح دليل وجهتك لتعرف البيانات التي تجعل طلبك واضحًا من البداية.
+                اختيار اسم الوجهة وحده لا يكفي دائمًا: مطار القاهرة له مبانٍ متعددة، وسفنكس يختلف عن مطار القاهرة، ومطار العلمين هو مطار الضبعة، والساحل يحتاج اسم القرية والبوابة. افتح دليل وجهتك لتعرف البيانات التي تجعل طلبك واضحًا من البداية. وإذا كانت وجهتك عنوانًا داخل القاهرة أو الجيزة وليست المطار، راجع <a href="/destinations/alexandria-cairo-city/">دليل السيارة الخاصة من الإسكندرية إلى القاهرة</a>.
               </p>
             </CinematicSectionIntro>
             <CatalogRefreshNotice
@@ -225,7 +225,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                   className="w-full min-h-[42px] px-4 py-2 rounded-xl text-[#B7B7B7] hover:text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-                  <span dir="ltr" className="font-latin tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
+                  <span>اتصال مباشر بمكتب الحجز</span>
                 </a>
               </div>
             </div>

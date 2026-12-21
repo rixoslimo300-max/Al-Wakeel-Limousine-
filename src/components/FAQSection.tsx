@@ -3,7 +3,6 @@ import { ChevronDown, ArrowUpLeft, HelpCircle } from 'lucide-react';
 import { RevealBlock } from './MotionCard';
 import {
   OFFICIAL_WHATSAPP_BASE_URL,
-  OFFICIAL_WHATSAPP_NUMBER,
   OFFICIAL_TEL_HREF,
 } from '../lib/bookingEngine';
 
@@ -89,7 +88,7 @@ const FAQ_ITEMS: FaqItem[] = [
     categoryLabelAr: 'سياسة الحجز والانتظار',
     questionAr: 'هل يمكن تعديل موعد الرحلة أو إلغاء الحجز بعد تقديم الطلب؟',
     answerAr:
-      `نعم، تتوفر إمكانية التعديل أو الإلغاء وفق سياسة الحجز المعتمدة. يمكنك التواصل السريع مع مكتب الحجز عبر واتساب أو الاتصال المباشر على الرقم ${OFFICIAL_WHATSAPP_NUMBER} لتنسيق أي تعديل في الموعد أو تفاصيل الاستلام.`,
+      'نعم، تتوفر إمكانية التعديل أو الإلغاء وفق سياسة الحجز المعتمدة. استخدم زر واتساب أو قنوات التواصل المعتمدة في الموقع، مع ذكر رقم الحجز والموعد وأي تغيير مطلوب. قبول التعديل يخضع لتوافر الخدمة وقت طلبه.',
   },
   {
     id: 'faq-coverage-airports',
@@ -98,6 +97,34 @@ const FAQ_ITEMS: FaqItem[] = [
     questionAr: 'ما المطارات والوجهات التي تخدمها شركة الوكيل لليموزين من الإسكندرية؟',
     answerAr:
       'تشمل خدماتنا انتقالات الإسكندرية من وإلى مطار برج العرب الدولي ومطار القاهرة الدولي ومطار سفنكس الدولي ومطار العلمين الدولي (DBB)، وباقات التأجير اليومي داخل الإسكندرية، ورحلات خاصة إلى الساحل الشمالي ومارينا والعلمين الجديدة ومحافظات أخرى حسب الطلب. رحلات مطار العلمين تُسعّر بعد مراجعة تفاصيل المسار والموعد، ولا يُفترض لها سعر ثابت غير معتمد.',
+  },
+  {
+    id: 'faq-borg-airport-booking',
+    category: 'coverage',
+    categoryLabelAr: 'نطاق التغطية',
+    questionAr: 'كيف أحجز سيارة خاصة من الإسكندرية إلى مطار برج العرب؟',
+    answerAr: 'اختر مطار برج العرب (مطار الإسكندرية الدولي) وحدد اتجاه التوصيل، ثم أدخل عنوان الاستلام والموعد وعدد الركاب والحقائب. راجع الفئة والسعر المعتمد قبل إرسال الطلب؛ ويصبح الحجز مؤكدًا بعد مراجعة الشركة والاتفاق على التنفيذ.',
+  },
+  {
+    id: 'faq-cairo-airport-pickup',
+    category: 'coverage',
+    categoryLabelAr: 'نطاق التغطية',
+    questionAr: 'هل توفرون استقبال مطار القاهرة والتوصيل للإسكندرية؟',
+    answerAr: 'يمكن إرسال طلب استقبال من مطار القاهرة إلى عنوانك في الإسكندرية. أرسل رقم الرحلة وشركة الطيران وموعد الوصول ومبنى الركاب والعنوان النهائي، ثم تتم مراجعة الفئة والسعر والتوافر قبل التأكيد.',
+  },
+  {
+    id: 'faq-cairo-airport-roundtrip',
+    category: 'coverage',
+    categoryLabelAr: 'نطاق التغطية',
+    questionAr: 'هل يمكن حجز ليموزين مطار القاهرة ذهاب وعودة؟',
+    answerAr: 'نعم، يمكن طلب الاتجاهين، لكن يجب إدخال موعد وبيانات كل رحلة على حدة. تتم مراجعة وتأكيد كل اتجاه بصورة مستقلة، ولا يُفترض وجود سعر باقة أو خصم ذهاب وعودة إلا إذا تم الاتفاق عليه صراحة.',
+  },
+  {
+    id: 'faq-alamein-dabaa-same',
+    category: 'coverage',
+    categoryLabelAr: 'نطاق التغطية',
+    questionAr: 'هل مطار العلمين هو نفسه مطار الضبعة؟',
+    answerAr: 'نعم، مطار العلمين الدولي يقع في مدينة الضبعة بمحافظة مطروح، ورمزه DBB. الاسمان يشيران إلى المطار نفسه، وليس إلى مطارين مختلفين.',
   },
   {
     id: 'faq-alamein-airport',
@@ -289,7 +316,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-[#B7B7B7] hover:text-white text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
               dir="ltr"
             >
-              <span className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              <span>اتصال مباشر بمكتب الحجز</span>
             </a>
           </div>
         </div>
