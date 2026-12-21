@@ -7,10 +7,18 @@ on:
       - main
       - integration/main-validation
       - quality/core-delivery-hardening
+    paths-ignore:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
   pull_request:
     branches:
       - main
       - ai-development
+    paths-ignore:
+      - '**/*.css'
+      - '**/*.scss'
+      - '**/*.sass'
 
 permissions:
   contents: read
@@ -52,7 +60,6 @@ jobs:
 
       - name: Run server-authoritative booking pricing tests
         run: npm run test:booking-pricing
-
 
       - name: Run single-source pricing tests
         run: npm run test:pricing-single-source
