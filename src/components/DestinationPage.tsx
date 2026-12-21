@@ -88,7 +88,7 @@ export const DestinationPage: React.FC<{
     schemaScript.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@graph': [
-        ...homeGraph.filter((node) => node['@type'] !== 'WebPage' && node['@type'] !== 'Service'),
+        ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
         {
           '@type': 'WebPage',
           '@id': `${pageUrl}#webpage`,
