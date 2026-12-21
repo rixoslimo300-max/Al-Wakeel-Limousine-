@@ -1954,3 +1954,44 @@ input[type="date"]::-webkit-clear-button {
   overflow: visible !important;
   flex: 0 0 auto !important;
 }
+
+/* Brand typography refinement: Cairo for headings, company identity,
+   interactive buttons and side navigation; body copy stays Plus Jakarta Sans. */
+button,
+button *,
+.aw-site-header button,
+.aw-site-header button *,
+.aw-site-header .aw-premium-cta,
+.aw-site-header .aw-premium-cta *,
+.aw-site-header .aw-brand,
+.aw-site-header .aw-brand *,
+.aw-site-header [data-brand],
+.aw-site-header [data-brand] *,
+.aw-site-header a[href="/"]:first-child,
+.aw-site-header a[href="/"]:first-child *,
+aside a,
+aside a *,
+aside button,
+aside button *,
+[data-sidebar] a,
+[data-sidebar] a *,
+[data-sidebar] button,
+[data-sidebar] button *,
+[role="complementary"] a,
+[role="complementary"] a *,
+[role="complementary"] button,
+[role="complementary"] button *,
+[role="dialog"] nav a,
+[role="dialog"] nav a *,
+[role="dialog"] nav button,
+[role="dialog"] nav button * {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+
+/* The mobile drawer is a dialog (not an aside/nav); target its real brand
+   title and section label explicitly. Its navigation/actions are buttons above. */
+[role="dialog"][aria-labelledby="mobile-menu-title"] #mobile-menu-title,
+[role="dialog"][aria-labelledby="mobile-menu-title"] .font-label {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
