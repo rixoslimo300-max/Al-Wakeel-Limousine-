@@ -176,7 +176,8 @@ test('Alamein routes remain quote-only until an approved fare is configured', ()
 });
 
 test('booking notice windows enforce two hours normally and four hours for every airport leg', () => {
-  const now = new Date(2026, 11, 8, 10, 0, 0);
+  // 10:00 in Cairo is 08:00 UTC in December; the notice is measured in Cairo.
+  const now = new Date(Date.UTC(2026, 11, 8, 8, 0, 0));
   assert.equal(isAtLeastMinutesFromNow('2026-12-08', '12:00', 120, now), true);
   assert.equal(isAtLeastMinutesFromNow('2026-12-08', '11:59', 120, now), false);
   assert.equal(isAtLeastMinutesFromNow('2026-12-08', '14:00', 240, now), true);
@@ -221,14 +222,15 @@ test('only includes verified account email and keeps profile fields within Fires
   assert.deepEqual(Object.keys(profile).sort(), ['displayName', 'email', 'phone', 'updatedAt']);
 });
 
-test('formats the local calendar date without converting it to UTC', () => {
-  const localDate = new Date(2026, 10, 28, 0, 30, 0);
-  assert.equal(getLocalDateInputValue(localDate), '2026-11-28');
+test('formats the Cairo calendar date, not the device or UTC date', () => {
+  // 22:30 UTC on 27 November is already 00:30 on the 28th in Cairo.
+  const lateUtc = new Date(Date.UTC(2026, 10, 27, 22, 30));
+  assert.equal(getLocalDateInputValue(lateUtc), '2026-11-28');
 });
 
 test('pads single-digit months and days for date inputs', () => {
-  const localDate = new Date(2026, 0, 5, 12, 0, 0);
-  assert.equal(getLocalDateInputValue(localDate), '2026-01-05');
+  const midDay = new Date(Date.UTC(2026, 0, 5, 10, 0));
+  assert.equal(getLocalDateInputValue(midDay), '2026-01-05');
 });
 
 test('approved vehicle categories stay separate and follow the exact capacity matrix', () => {
