@@ -10,6 +10,7 @@ import {
   type DestinationPageSlug,
 } from '../data/destinationPages';
 import type { ServiceCategoryKey } from '../types';
+import { buildFaqPageNode, buildHomeSchemaGraph } from '../data/seoCatalog';
 
 const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; routeId: string }> = [
   { key: 'sedan_comfort', labelAr: 'سيدان مريحة', routeId: 'sedanPrice' },
@@ -58,9 +59,68 @@ export const DestinationPage: React.FC<{
     setMeta('meta[property="og:image:alt"]', 'property', entry.ogImageAltAr);
     setMeta('meta[name="twitter:image"]', 'name', ogImage);
     setMeta('meta[name="twitter:card"]', 'name', 'summary_large_image');
+
+    const schemaId = 'al-wakeel-schema-ld';
+    const previousSchema = document.getElementById(schemaId) as HTMLScriptElement | null;
+    const schemaScript = previousSchema || document.createElement('script');
+    const previousSchemaText = schemaScript.textContent || '';
+    schemaScript.id = schemaId;
+    schemaScript.type = 'application/ld+json';
+    const homeSchema = buildHomeSchemaGraph(origin);
+    const homeGraph = Array.isArray(homeSchema['@graph'])
+      ? homeSchema['@graph'] as Array<Record<string, unknown>>
+      : [];
+    const businessId = `${origin}/#organization`;
+    const websiteId = `${origin}/#website`;
+    const serviceId = `${pageUrl}#service`;
+    const faqNode = buildFaqPageNode(pageUrl, entry.faqs);
+    const serviceNode: Record<string, unknown> = {
+      '@type': 'Service',
+      '@id': serviceId,
+      name: `انتقال خاص من الإسكندرية إلى ${entry.menuLabelAr}`,
+      serviceType: slug.includes('airport') ? 'Private airport transfer' : 'Private chauffeur transfer',
+      description: entry.description,
+      url: pageUrl,
+      image: ogImage,
+      provider: { '@id': businessId },
+      areaServed: { '@type': 'Place', name: entry.menuLabelAr },
+    };
+    schemaScript.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@graph': [
+        ...homeGraph.filter((node) => node['@type'] !== 'WebPage' && node['@type'] !== 'Service'),
+        {
+          '@type': 'WebPage',
+          '@id': `${pageUrl}#webpage`,
+          url: pageUrl,
+          name: entry.title,
+          description: entry.description,
+          inLanguage: 'ar-EG',
+          isPartOf: { '@id': websiteId },
+          mainEntity: { '@id': serviceId },
+          breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+          ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
+        },
+        {
+          '@type': 'BreadcrumbList',
+          '@id': `${pageUrl}#breadcrumb`,
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${origin}/` },
+            { '@type': 'ListItem', position: 2, name: 'الوجهات', item: `${origin}/destinations/` },
+            { '@type': 'ListItem', position: 3, name: entry.menuLabelAr, item: pageUrl },
+          ],
+        },
+        serviceNode,
+        ...(faqNode ? [faqNode] : []),
+      ],
+    });
+    if (!schemaScript.parentNode) document.head.appendChild(schemaScript);
+
     return () => {
       document.title = previousTitle;
       if (previousCanonical) canonical!.href = previousCanonical;
+      if (previousSchema) schemaScript.textContent = previousSchemaText;
+      else schemaScript.remove();
     };
   }, [entry, pageUrl]);
 
