@@ -124,6 +124,21 @@ export const ContactSection: React.FC = () => {
           </RevealBlock>
 
         </div>
+
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">قبل إرسال الاستفسار</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">جهّز تاريخ الرحلة ووقت التحرك وعنوان البداية والنهاية وعدد الركاب والحقائب. إذا كان العنوان داخل حي أو قرية، اكتب اسم الشارع أو البوابة حتى نراجع المسار بدل الاعتماد على اسم المدينة وحده.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">في استقبال المطار</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">أرسل اسم المطار كما في التذكرة ورقم الرحلة وشركة الطيران وموعد الوصول ومبنى الركاب إن كان معلومًا، ثم حدد عنوان النزول النهائي. هذه التفاصيل تساعد على مراجعة نقطة الالتقاء والاتجاه الصحيح.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#171717] p-5 text-right">
+            <h3 className="font-card-heading text-white">متى يصبح الطلب حجزًا؟</h3>
+            <p className="mt-3 text-sm leading-7 text-[#9A9A96]">إرسال رسالة أو نموذج يبدأ مراجعة الطلب ولا يثبت السيارة تلقائيًا. نراجع التوافر والفئة والسعر، ثم يصبح الحجز مؤكدًا بعد قبول الشركة والاتفاق على الموعد والعنوان وتفاصيل التنفيذ.</p>
+          </article>
+        </div>
       </div>
     </section>
   );
