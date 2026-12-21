@@ -8,11 +8,20 @@ import {
   ServiceCategorySlug,
   getServiceCategoryPath,
 } from '../data/seoCatalog';
+import {
+  DESTINATION_HUB_PATH,
+  DESTINATION_PAGES,
+  DESTINATION_PAGE_SLUGS,
+  type DestinationPageSlug,
+} from '../data/destinationPages';
+import { isPlainLeftClick } from '../lib/linkActivation';
 
 interface FooterProps {
   onNavigate?: (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer' | 'about' | 'vision' | 'privacy-policy' | 'company-policy' | 'profile' | 'my-bookings' | 'admin') => void;
   onOpenBooking?: () => void;
   onOpenCategoryPage?: (slug: ServiceCategorySlug) => void;
+  onNavigateDestinationsHub?: () => void;
+  onNavigateDestination?: (slug: DestinationPageSlug) => void;
 }
 
 
@@ -20,6 +29,8 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigate,
   onOpenBooking,
   onOpenCategoryPage,
+  onNavigateDestinationsHub,
+  onNavigateDestination,
 }) => {
   const handleNav = (target: Parameters<NonNullable<FooterProps['onNavigate']>>[0]) => {
     onNavigate?.(target);
@@ -132,6 +143,40 @@ export const Footer: React.FC<FooterProps> = ({
             </ul>
           </section>
         </div>
+
+        <nav aria-label="وجهات الليموزين من الإسكندرية" className="mt-8 border-t border-[#C9A96B]/15 pt-5 text-right">
+          <h4 className="font-label text-[#D8B879] font-bold">وجهات الليموزين من الإسكندرية</h4>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            <li>
+              <a
+                href={`${DESTINATION_HUB_PATH}/`}
+                onClick={(event) => {
+                  if (!isPlainLeftClick(event)) return;
+                  event.preventDefault();
+                  onNavigateDestinationsHub?.();
+                }}
+                className="inline-flex items-center rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]"
+              >
+                كل الوجهات
+              </a>
+            </li>
+            {DESTINATION_PAGE_SLUGS.map((slug) => (
+              <li key={slug}>
+                <a
+                  href={`/destinations/${slug}/`}
+                  onClick={(event) => {
+                    if (!isPlainLeftClick(event)) return;
+                    event.preventDefault();
+                    onNavigateDestination?.(slug);
+                  }}
+                  className="inline-flex items-center rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]"
+                >
+                  {DESTINATION_PAGES[slug].menuLabelAr}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <div className="mt-9 border-t border-[#C9A96B]/15 pt-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <p className="font-sub text-xs text-[#8F8E89]">© {new Date().getFullYear()} Al Wakeel Limousine. جميع الحقوق محفوظة.</p>

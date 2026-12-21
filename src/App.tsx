@@ -36,6 +36,8 @@ import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/booking
 import { parsePricingRule, parsePricingRules } from './lib/pricingRuleParser';
 import { getPricingAuthorityMessage, resolveCustomerPricingRules, type PricingAuthority } from './lib/catalogAuthority';
 import {
+  DESTINATION_HUB_PATH,
+  getDestinationPath,
   parseDestinationSlugFromLocation,
   type DestinationPageSlug,
 } from './data/destinationPages';
@@ -679,6 +681,33 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  /** The destinations hub: its own screen and its own address. */
+  const handleOpenDestinationsHub = () => {
+    setInlineExpanded(false);
+    setActiveTab('home');
+    setActiveCategorySlug(null);
+    setActiveDestinationSlug(null);
+    setDestinationsHubOpen(true);
+    if (typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') !== DESTINATION_HUB_PATH) {
+      window.history.pushState({}, '', `${DESTINATION_HUB_PATH}/`);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  /** One destination page, reached from the menu or the footer. */
+  const handleOpenDestinationPage = (slug: DestinationPageSlug) => {
+    setInlineExpanded(false);
+    setActiveTab('home');
+    setActiveCategorySlug(null);
+    setDestinationsHubOpen(false);
+    setActiveDestinationSlug(slug);
+    const path = `${getDestinationPath(slug)}/`;
+    if (typeof window !== 'undefined' && window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // One set of props for the one form, wherever it is shown.
   const bookingFormProps = {
     pricingRules: customerPricingRules,
@@ -722,6 +751,10 @@ export default function App() {
           onNavigateSection={handleNavigateSection}
           onNavigatePage={handleNavigatePage}
           onOpenBooking={handleOpenBooking}
+          activeDestinationSlug={activeDestinationSlug}
+          destinationsHubOpen={destinationsHubOpen}
+          onNavigateDestinationsHub={handleOpenDestinationsHub}
+          onNavigateDestination={handleOpenDestinationPage}
         />
       )}
 
@@ -923,6 +956,8 @@ export default function App() {
           onNavigate={handleNavigateSection}
           onOpenBooking={handleOpenBooking}
           onOpenCategoryPage={handleOpenCategoryPage}
+          onNavigateDestinationsHub={handleOpenDestinationsHub}
+          onNavigateDestination={handleOpenDestinationPage}
         />
       )}
 

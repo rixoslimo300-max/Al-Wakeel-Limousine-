@@ -14,6 +14,8 @@ export type DestinationPageSlug =
 
 export interface DestinationPageEntry {
   slug: DestinationPageSlug;
+  /** Short name for the navigation menu and the footer destination links. */
+  menuLabelAr: string;
   /** Route id in shared/pricing-fares.js, or null when the route has no approved fare. */
   routeId: string | null;
   title: string;
@@ -38,6 +40,7 @@ export const QUOTE_LINE_AR = 'عرض سعر بعد مراجعة تفاصيل ا�
 export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry> = {
   'alexandria-borg-el-arab-airport': {
     slug: 'alexandria-borg-el-arab-airport',
+    menuLabelAr: 'مطار الإسكندرية (برج العرب)',
     routeId: 'route-alex-borg',
     title: 'ليموزين مطار الإسكندرية الدولي (برج العرب سابقًا) من الإسكندرية | الوكيل',
     description:
@@ -131,6 +134,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
   },
   'alexandria-cairo-airport': {
     slug: 'alexandria-cairo-airport',
+    menuLabelAr: 'مطار القاهرة',
     routeId: 'route-alex-cairo',
     title: 'ليموزين الإسكندرية ↔ مطار القاهرة الدولي | الوكيل',
     description:
@@ -236,6 +240,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
   },
   'alexandria-sphinx-airport': {
     slug: 'alexandria-sphinx-airport',
+    menuLabelAr: 'مطار سفنكس',
     routeId: 'route-alex-sphinx',
     title: 'ليموزين الإسكندرية ↔ مطار سفنكس الدولي | الوكيل',
     description:
@@ -342,6 +347,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
   },
   'alexandria-north-coast-marina': {
     slug: 'alexandria-north-coast-marina',
+    menuLabelAr: 'الساحل الشمالي ومارينا',
     routeId: null,
     title: 'ليموزين من الإسكندرية إلى الساحل الشمالي ومارينا | الوكيل',
     description:
@@ -452,6 +458,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
   },
   'alexandria-cairo-city': {
     slug: 'alexandria-cairo-city',
+    menuLabelAr: 'القاهرة مدينة',
     routeId: null,
     title: 'ليموزين بين الإسكندرية والقاهرة | الوكيل',
     description:
@@ -564,6 +571,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
 
   'alexandria-alamein-airport': {
     slug: 'alexandria-alamein-airport',
+    menuLabelAr: 'مطار العلمين',
     routeId: null,
     title: 'ليموزين من الإسكندرية إلى مطار العلمين الدولي (الضبعة) DBB | الوكيل',
     description:

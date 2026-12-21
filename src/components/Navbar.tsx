@@ -1,10 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, Menu, X, ChevronLeft, Link2, AlertTriangle, Bell } from 'lucide-react';
+import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, Menu, X, ChevronLeft, ChevronDown, MapPin, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
 import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import { describeGoogleAuthFailure } from '../lib/authBrowser';
+import { isPlainLeftClick } from '../lib/linkActivation';
+import {
+  DESTINATION_HUB_PATH,
+  DESTINATION_PAGES,
+  DESTINATION_PAGE_SLUGS,
+  type DestinationPageSlug,
+} from '../data/destinationPages';
 
 
 type GoogleAuthModule = typeof import('../lib/googleAuth');
@@ -26,16 +33,31 @@ interface NavbarProps {
       | 'admin'
   ) => void;
   onOpenBooking: () => void;
+  /** The destination screen the visitor is on, when one is open. */
+  activeDestinationSlug?: DestinationPageSlug | null;
+  destinationsHubOpen?: boolean;
+  onNavigateDestinationsHub?: () => void;
+  onNavigateDestination?: (slug: DestinationPageSlug) => void;
 }
 
 export type SectionPageId = 'home' | 'airport-transfers' | 'services' | 'daily-rental-page' | 'contact-page';
 
-export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, onNavigatePage, onOpenBooking }) => {
+export const Navbar: React.FC<NavbarProps> = ({
+  activeTab,
+  onNavigateSection,
+  onNavigatePage,
+  onOpenBooking,
+  activeDestinationSlug = null,
+  destinationsHubOpen = false,
+  onNavigateDestinationsHub,
+  onNavigateDestination,
+}) => {
   const { user, unreadCount } = useNotifications();
   const [avatarError, setAvatarError] = useState(false);
   const googleAuthModuleRef = useRef<GoogleAuthModule | null>(null);
   const googleAuthLoadRef = useRef<Promise<GoogleAuthModule | null> | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [destinationsOpen, setDestinationsOpen] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
@@ -273,6 +295,78 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
     ...(user ? [{ id: 'my-bookings' as const, label: 'سجل الحجوزات', icon: Calendar }] : []),
     ...(isAdmin ? [{ id: 'admin' as const, label: 'الإدارة', icon: Wrench, isAdmin: true }] : []),
   ];
+
+  const destinationsActive = destinationsHubOpen || Boolean(activeDestinationSlug);
+
+  // Opening the menu on a destination page shows the group already expanded, so
+  // the visitor can see which page is current instead of guessing.
+  useEffect(() => {
+    if (mobileMenuOpen && destinationsActive) setDestinationsOpen(true);
+  }, [mobileMenuOpen, destinationsActive]);
+
+  /** Follow a menu link inside the app; the href stays for everything else. */
+  const followLink = (event: React.MouseEvent<HTMLAnchorElement>, navigate: () => void) => {
+    if (!isPlainLeftClick(event)) return;
+    event.preventDefault();
+    setMobileMenuOpen(false);
+    navigate();
+  };
+
+  const destinationsGroup = (
+    <div>
+      <div className="flex items-center gap-1">
+        <a
+          href={`${DESTINATION_HUB_PATH}/`}
+          onClick={(event) => followLink(event, () => onNavigateDestinationsHub?.())}
+          aria-current={destinationsHubOpen ? 'page' : undefined}
+          className={`flex-1 min-w-0 flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
+            destinationsActive
+              ? 'bg-[#252525] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'
+              : 'text-[#F6F5F1] hover:bg-[#252525]/60 border border-transparent'
+          }`}
+        >
+          <span className="flex items-center gap-2.5 text-sm">
+            <MapPin className="w-4 h-4 text-[#C9A96B] shrink-0" />
+            <span>الوجهات</span>
+          </span>
+          <ChevronLeft className={`w-4 h-4 ${destinationsActive ? 'text-[#C9A96B]' : 'text-[#9A9A96]/60'}`} />
+        </a>
+        <button
+          type="button"
+          onClick={() => setDestinationsOpen((open) => !open)}
+          aria-expanded={destinationsOpen}
+          aria-controls="drawer-destinations"
+          aria-label={destinationsOpen ? 'إخفاء وجهات الليموزين' : 'عرض وجهات الليموزين'}
+          className="w-10 h-10 shrink-0 rounded-xl bg-[#252525] border border-[#C9A96B]/25 flex items-center justify-center text-[#9A9A96] hover:text-white"
+        >
+          <ChevronDown className={`w-4 h-4 transition-transform ${destinationsOpen ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+      {destinationsOpen && (
+        <div id="drawer-destinations" className="mt-1 mr-2 pr-2 border-r border-[#C9A96B]/15 space-y-1">
+          {DESTINATION_PAGE_SLUGS.map((slug) => {
+            const entry = DESTINATION_PAGES[slug];
+            const isCurrent = activeDestinationSlug === slug;
+            return (
+              <a
+                key={slug}
+                href={`/destinations/${slug}/`}
+                onClick={(event) => followLink(event, () => onNavigateDestination?.(slug))}
+                aria-current={isCurrent ? 'page' : undefined}
+                className={`flex items-center min-h-[44px] rounded-xl px-3 text-sm transition-colors ${
+                  isCurrent
+                    ? 'bg-[#252525] text-[#C9A96B] font-semibold'
+                    : 'text-[#F6F5F1] hover:bg-[#252525]/60'
+                }`}
+              >
+                <span className="truncate">{entry.menuLabelAr}</span>
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -516,23 +610,27 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onNavigateSection, on
                   const Icon = item.icon;
                   const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
                   return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleItem(item)}
-                      aria-current={isActive ? "page" : undefined}
-                      className={`w-full flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
-                        isActive
-                          ? 'bg-[#252525] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'
-                          : 'text-[#F6F5F1] hover:bg-[#252525]/60 border border-transparent'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 text-sm">
-                        {Icon && <Icon className="w-4 h-4 text-[#C9A96B] shrink-0" />}
-                        <span>{item.label}</span>
-                      </span>
-                      <ChevronLeft className={`w-4 h-4 ${isActive ? 'text-[#C9A96B]' : 'text-[#9A9A96]/60'}`} />
-                    </button>
+                    <React.Fragment key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => handleItem(item)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`w-full flex items-center justify-between px-3.5 min-h-[48px] rounded-xl text-right transition-colors ${
+                          isActive
+                            ? 'bg-[#252525] text-[#C9A96B] border border-[#C9A96B]/35 font-semibold'
+                            : 'text-[#F6F5F1] hover:bg-[#252525]/60 border border-transparent'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2.5 text-sm">
+                          {Icon && <Icon className="w-4 h-4 text-[#C9A96B] shrink-0" />}
+                          <span>{item.label}</span>
+                        </span>
+                        <ChevronLeft className={`w-4 h-4 ${isActive ? 'text-[#C9A96B]' : 'text-[#9A9A96]/60'}`} />
+                      </button>
+                      {/* The destinations sit with the service categories, so the
+                          rest of the menu keeps its order. */}
+                      {item.id === 'fleet' && destinationsGroup}
+                    </React.Fragment>
                   );
                 })}
               </div>
