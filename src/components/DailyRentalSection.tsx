@@ -142,6 +142,17 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
           </article>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">رتّب اليوم على أساس الوجهات الفعلية</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">قبل اختيار الباقة، اكتب نقاط التحرك والتوقف بالترتيب، وقدّر المسافة التي ستقطعها السيارة خلال اليوم. لا تحسب المسافة بين أول عنوان وآخر عنوان فقط؛ فالانتقالات بين المحطات والعودة إلى نقطة سابقة تدخل في إجمالي الاستخدام.</p>
+          </article>
+          <article className="rounded-2xl border border-white/10 bg-[#202020] p-5 text-right">
+            <h3 className="font-card-heading text-white">أي تجاوز يحتاج إلى اتفاق مسبق</h3>
+            <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">إذا توقعت زيادة على الساعات أو الكيلومترات أو خروجًا عن نطاق الإسكندرية، أرسل البرنامج قبل اعتماد الحجز. تتم مراجعة إمكانية التنفيذ والتكلفة معك، ولا تُفترض رسوم أو تمديدات غير موضحة في الاتفاق.</p>
+          </article>
+        </div>
+
         {/* Direct Inquiry Strip for Operational Details Not Pre-Specified */}
         <div className="bg-[#252525]/70 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-right">
           <p className="font-sub text-[#F6F5F1]/90 leading-relaxed max-w-2xl">
