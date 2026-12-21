@@ -1,18 +1,9 @@
 name: Deploy site to Cloudflare Pages
 
-# One publishing path: this workflow.
-#
-# The Cloudflare Pages Git integration stopped building at 16:05 on 2026-12-19,
-# so this workflow publishes the commit itself with the token the Worker deploy
-# already uses. Checked on 2026-12-19 23:36: the "Cloudflare Pages" status on a
-# commit points at the very same deployment this job creates (commit b0edc21 ->
-# deployment 2bdbdef0), so a push reaches the site exactly once. The Firebase
-# configuration ships in firebase-applet-config.json, but values inlined at build
-# time (the Web Push VAPID key) do not: the build fails if the published bundle
-# is missing one, see scripts/verify-critical-build-env.mjs.
-#
-# If the integration is ever switched back on, stop this job first (or set it to
-# workflow_dispatch only) so a push cannot publish twice.
+# Production publishing always builds and verifies the published root.
+# Expensive browser smoke tests run only when application/runtime files change.
+# CSS-only visual changes still build and deploy, but do not install Chromium or
+# execute unrelated sign-in/booking browser journeys.
 
 on:
   push:
@@ -27,6 +18,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    name: Classify changed files
+    runs-on: ubuntu-latest
+    outputs:
+      runtime: ${{ steps.filter.outputs.runtime }}
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect runtime changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            runtime:
+              - 'src/**'
+              - '!src/**/*.css'
+              - '!src/**/*.scss'
+              - '!src/**/*.sass'
+              - 'public/**'
+              - '!public/**/*.css'
+              - '!public/**/*.scss'
+              - '!public/**/*.sass'
+              - 'index.html'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'vite.config.*'
+              - 'firebase.json'
+              - 'firestore.rules'
+              - 'functions/**'
+              - 'workers/**'
+              - 'e2e/**'
+              - 'scripts/**'
+
   deploy:
     name: Build and publish the site
     runs-on: ubuntu-latest
@@ -45,9 +72,6 @@ jobs:
         run: npm ci --no-fund
 
       - name: Build the production site
-        # The Web Push public VAPID key is a public value that ships to the
-        # browser; it is inlined at build time, so it must be present here or
-        # the notification control stays disabled in the published bundle.
         env:
           VITE_FIREBASE_VAPID_KEY: BP3cEqIWhulyGiJhY9V1VqlW8zJ7Fz9BIR_HVNghiQGsYx7vTnzNjYdBiUHmIBJojoiJ9FLqsi0ATfpRpKmng9U
           REQUIRE_PRODUCTION_ENV: "1"
@@ -70,9 +94,6 @@ jobs:
       - name: Verify the published site answers
         run: |
           set -euo pipefail
-          # The response goes to a file first: piping curl straight into
-          # `grep -q` closes the pipe early, curl exits 23 (SIGPIPE) and a
-          # healthy site would look dead.
           for attempt in 1 2 3 4 5 6 7 8 9 10; do
             if curl --fail --silent --show-error --output /tmp/live.html https://al-wakeel-limousine.pages.dev/ \
               && grep -q "الوكيل" /tmp/live.html; then
@@ -83,13 +104,13 @@ jobs:
             sleep 10
           done
           echo "::error::The published site did not answer after the upload."
-          echo "First 200 characters of the last response:"
           head -c 200 /tmp/live.html 2>/dev/null || echo "(no response body was written)"
           exit 1
 
   smoke:
     name: Post-deploy critical paths
-    needs: deploy
+    needs: [deploy, changes]
+    if: needs.changes.outputs.runtime == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
