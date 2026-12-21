@@ -3,7 +3,6 @@ import { ChevronDown, ArrowUpLeft, HelpCircle } from 'lucide-react';
 import { RevealBlock } from './MotionCard';
 import {
   OFFICIAL_WHATSAPP_BASE_URL,
-  OFFICIAL_WHATSAPP_NUMBER,
   OFFICIAL_TEL_HREF,
 } from '../lib/bookingEngine';
 
@@ -317,7 +316,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({ onOpenBooking }) => {
               className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#171717] border border-[#C9A96B]/20 text-[#B7B7B7] hover:text-white text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
               dir="ltr"
             >
-              <span className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              <span>اتصال مباشر بمكتب الحجز</span>
             </a>
           </div>
         </div>
