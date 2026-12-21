@@ -28,6 +28,7 @@ import { DestinationsSection } from './components/DestinationsSection';
 import { ContactSection } from './components/ContactSection';
 import { SectionPage } from './components/SectionPage';
 import { AirportTransfersEditorial } from './components/AirportTransfersEditorial';
+import { ServiceCategoriesEditorial } from './components/ServiceCategoriesEditorial';
 import { FAQSection } from './components/FAQSection';
 import { WhatsAppFab } from './components/WhatsAppFab';
 import type { CompanyPageSlug } from './components/CompanyPage';
@@ -871,6 +872,7 @@ export default function App() {
             onSelectCategory={handleOpenBookingWithCategory}
             onOpenCategoryPage={handleOpenCategoryPage}
           />
+          <ServiceCategoriesEditorial />
         </SectionPage>
       )}
 
