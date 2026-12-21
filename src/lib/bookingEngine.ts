@@ -343,6 +343,10 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     patterns: [
       'مطار برج العرب الدولي',
       'مطار برج العرب',
+      'مطار الإسكندرية الدولي',
+      'مطار الاسكندرية الدولي',
+      'مطار برج العرب (مطار الإسكندرية الدولي)',
+      'مطار برج العرب (مطار الاسكندرية الدولي)',
       'borg el arab airport',
       'borg el arab international airport',
       'hbe',
