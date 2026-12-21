@@ -162,7 +162,7 @@ for (const route of publicRoutes) {
       .replace(/\s+/g, ' ')
       .trim();
     const wordCount = (visibleText.match(/[\p{L}\p{N}]+/gu) || []).length;
-    const minimumWords = route.kind === 'service' ? 275 : 150;
+    const minimumWords = route.kind === 'service' || route.kind === 'section' ? 275 : 150;
     assert.ok(wordCount >= minimumWords, route.path + ': page-specific crawlable copy must contain at least ' + minimumWords + ' words; found ' + wordCount);
     assert.match(visibleText, /السعر|عرض سعر|السعة|الركاب|الحقائب|الباقة|المسار/, route.path + ': content must answer a customer decision');
   }
