@@ -566,6 +566,7 @@ export default function App() {
     setPreselectedDate(null);
     setPreselectedTime(null);
     setPreselectedPassengers(null);
+    setPreselectedLuggage(null);
     setPreselectedCategory(null);
     setBookingOpenNonce((n) => n + 1);
     presentBooking();
