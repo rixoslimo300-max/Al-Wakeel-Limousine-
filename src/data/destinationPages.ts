@@ -1,5 +1,4 @@
 import { AIRPORT_ROUTE_FARES } from '../../shared/pricing-fares.js';
-import { OBJECTION_FAQ_ITEMS } from './objectionFaqs';
 
 // One entry per destination landing page. Prices are never written here: the
 // page reads the approved fares from shared/pricing-fares.js and shows the
@@ -137,7 +136,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
           "question": "هل أستطيع حجز الذهاب والعودة معًا؟",
           "answer": "يمكنك طلب الاتجاهين، لكن يجب إدخال موعد وبيانات كل رحلة على حدة. تتم مراجعة وتأكيد كل اتجاه، ولا توجد باقة ذهاب وعودة تلقائية ما لم يتم الاتفاق عليها صراحة."
         }
-      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
@@ -261,7 +259,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
           "question": "هل يمكن حجز ميني فان أو فان لمطار القاهرة؟",
           "answer": "يمكن إرسال طلب للفئات الأكبر، لكن سعرها لا يُفترض أنه سعر السيدان أو بريميوم. أرسل عدد الركاب والحقائب لمراجعة التوافر وعرض السعر."
         }
-      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
@@ -369,7 +366,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
           "question": "هل يوجد سعر للميني فان على هذا المسار؟",
           "answer": "الفئات الأكبر التي لا يظهر لها سعر معتمد تحتاج إلى عرض سعر بعد مراجعة الحمولة والتوافر."
         }
-      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
@@ -477,7 +473,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "question": "ما الفئة المناسبة لرحلة الساحل؟",
         "answer": "الاختيار يعتمد على عدد الركاب والحقائب وأحجامها. أدخل الحمولة كاملة حتى تتم مراجعة الفئة المناسبة والتوافر."
       },
-    ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
@@ -587,7 +582,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
           "question": "هل يمكن اختيار موديل سيارة معين؟",
           "answer": "تختار فئة الخدمة، أما موديل السيارة الفعلي فيتحدد وفق التوافر والسعة، ولا يُضمن موديل محدد إلا باتفاق صريح."
         }
-      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
@@ -710,7 +704,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
           "question": "هل يمكن أن تكون الوجهة مدينة العلمين الجديدة بدل المطار؟",
           "answer": "نعم، لكن مدينة العلمين الجديدة ليست المطار. اختر الوجهة الصحيحة واكتب اسم الفندق أو المنطقة والبوابة حتى تتم مراجعة المسار المناسب."
         }
-      ...OBJECTION_FAQ_ITEMS,
     ],
     related: [
       {
