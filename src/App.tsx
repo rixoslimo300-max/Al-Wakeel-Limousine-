@@ -770,7 +770,7 @@ export default function App() {
         <DestinationPage
           slug={activeDestinationSlug}
           onNavigateHome={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
-          onBook={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBooking(); }}
+          onBook={(origin, destination) => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBookingWithDestination(origin, destination); }}
         />
       )}
 
