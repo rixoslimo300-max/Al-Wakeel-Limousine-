@@ -1987,3 +1987,11 @@ aside button *,
 [role="dialog"] nav button * {
   font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 }
+
+
+/* The mobile drawer is a dialog (not an aside/nav); target its real brand
+   title and section label explicitly. Its navigation/actions are buttons above. */
+[role="dialog"][aria-labelledby="mobile-menu-title"] #mobile-menu-title,
+[role="dialog"][aria-labelledby="mobile-menu-title"] .font-label {
+  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
