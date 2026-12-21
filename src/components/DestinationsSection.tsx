@@ -1,11 +1,10 @@
 import React from 'react';
 import { Service, PricingRule } from '../types';
-import { MapPin, ArrowUpLeft, PhoneCall } from 'lucide-react';
+import { MapPin, ArrowUpLeft } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
-import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 interface DestinationsSectionProps {
   services: Service[];
