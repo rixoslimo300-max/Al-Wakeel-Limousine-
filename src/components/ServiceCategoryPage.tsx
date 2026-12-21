@@ -250,6 +250,30 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
         </div>
       </section>
 
+      {/* Practical category decision guide */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-[#C9A96B]/15">
+        <div className="max-w-3xl space-y-2 mb-6 text-right">
+          <p className="font-label text-[#C9A96B]">دليل عملي قبل اختيار السيارة</p>
+          <h2 className="font-section-heading text-white">
+            متى تناسبك فئة {spec.titleAr}؟ ومتى تختار فئة أخرى؟
+          </h2>
+          <p className="font-sub text-[#9A9A96] leading-relaxed">
+            أمثلة تساعدك على مطابقة عدد الركاب والحقائب وطبيعة الرحلة مع حدود الفئة، قبل إرسال طلب الحجز.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 text-right">
+          {spec.decisionGuide.map((item) => (
+            <article
+              key={item.headingAr}
+              className="bg-[#242424]/75 border border-[#C9A96B]/20 rounded-2xl p-5 sm:p-6 space-y-3"
+            >
+              <h3 className="font-subheading text-[#DFC89B] leading-snug">{item.headingAr}</h3>
+              <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">{item.bodyAr}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* 3. Multi-Image Experience Gallery (Lazy-loaded details + Lightbox) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 border-b border-[#C9A96B]/15">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 text-right">
