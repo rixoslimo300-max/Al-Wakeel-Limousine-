@@ -13,11 +13,13 @@ export const ACCOUNT_NEEDED_EVENT = 'aw:account-needed';
 export async function hasPersistedAuthSession(): Promise<boolean> {
   try {
     if (typeof indexedDB === 'undefined') return true;
-    const databases = indexedDB.databases;
+    const factory = indexedDB as IDBFactory & {
+      databases?: () => Promise<Array<{ name?: string }>>;
+    };
     // Without the databases() API the answer cannot be established cheaply, so
     // keep the old eager behaviour rather than risk hiding an existing session.
-    if (typeof databases !== 'function') return true;
-    const names = await databases.call(indexedDB);
+    if (typeof factory.databases !== 'function') return true;
+    const names = await factory.databases();
     return names.some((database) => database?.name === 'firebaseLocalStorageDb');
   } catch {
     return true;
