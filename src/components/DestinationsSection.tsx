@@ -29,11 +29,11 @@ interface DestinationItem {
 const CORE_DESTINATIONS: DestinationItem[] = [
   {
     id: 'dest-borg',
-    titleAr: 'مطار الإسكندرية الدولي · برج العرب سابقًا',
-    subtitleAr: 'الاسم الرسمي الجديد للمطار المعروف سابقًا ببرج العرب. قد تظهر رموز قديمة أو حديثة في مستندات السفر؛ راجع الرمز المثبت على تذكرتك.',
+    titleAr: 'مطار برج العرب · مطار الإسكندرية الدولي',
+    subtitleAr: 'تستخدم وزارة الطيران اسم مطار الإسكندرية الدولي، بينما يبحث عنه كثير من المسافرين باسم مطار برج العرب. راجع اسم المطار ورمزه في التذكرة قبل طلب التوصيل أو الاستقبال.',
     href: '/destinations/alexandria-borg-el-arab-airport/',
     origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
+    destination: 'مطار برج العرب (مطار الإسكندرية الدولي)',
     serviceId: 'borg-el-arab-airport',
   },
   {
