@@ -333,16 +333,21 @@ test('page one holds the trip and «متابعة» opens page two with the revie
 });
 
 test('a destination page opens the booking form with no category preselected', async ({ page }) => {
-  for (const slug of ['alexandria-borg-el-arab-airport', 'alexandria-cairo-city']) {
+  // The destination CTA supplies the route but must not preselect a category.
+  // The form opens on one passenger and no bags, so a route with a published
+  // fare shows that fare at once and a route without one asks for a review.
+  const expectedPriceText = {
+    'alexandria-borg-el-arab-airport': '850',
+    'alexandria-cairo-city': 'السعر بعد مراجعة تفاصيل الرحلة',
+  };
+  for (const slug of Object.keys(expectedPriceText)) {
     await page.goto(`/destinations/${slug}`);
     await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 15_000 });
-    // The destination CTA supplies the Alexandria origin and airport destination,
-    // but must not preselect a vehicle/service category.
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
     await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
-    await expect(dialog).toContainText('السعر بعد مراجعة تفاصيل الرحلة');
+    await expect(dialog).toContainText(expectedPriceText[slug]);
     await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
     await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
