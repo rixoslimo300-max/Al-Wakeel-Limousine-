@@ -38,6 +38,20 @@ export const ServiceCategoriesEditorial: React.FC = () => (
           </tbody>
         </table>
       </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#202020] p-5 text-right">
+          <h3 className="font-semibold text-white">مثال: أربعة ركاب وأربع حقائب</h3>
+          <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">هذه التركيبة لا تدخل في حد بريميوم المنشور؛ فالحد لأربعة ركاب هو من حقيبة إلى ثلاث. راجع ميني فان أو فئة أخرى بعد توضيح أحجام الحقائب بدل الاعتماد على عدد المقاعد فقط.</p>
+        </article>
+        <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#202020] p-5 text-right">
+          <h3 className="font-semibold text-white">مثال: ثلاثة ركاب مع خمس حقائب</h3>
+          <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">هذه الحمولة تدخل ضمن الحد الأساسي للميني فان وميني فان فخمة. إذا كانت الحقائب كبيرة جدًا أو بينها معدات أو عربة طفل، اذكر ذلك عند الطلب لأن عدد القطع وحده لا يصف المساحة المطلوبة.</p>
+        </article>
+        <article className="rounded-2xl border border-[#C9A96B]/20 bg-[#202020] p-5 text-right">
+          <h3 className="font-semibold text-white">متى تختار فئة فان؟</h3>
+          <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">عندما تكون المجموعة أكبر، يمكن مراجعة فئة فان حتى عشرة ركاب وعشر حقائب وفق الحد المنشور. لا يعني ذلك قبول حمولة تتجاوز الحد أو ضمان ترتيب خاص دون مراجعة مسبقة.</p>
+        </article>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <article className="rounded-2xl border border-white/10 bg-[#202020] p-5">
           <h3 className="font-semibold text-white">السعر يتبع الفئة والمسار</h3>
