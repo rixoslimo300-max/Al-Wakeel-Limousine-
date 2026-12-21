@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/*
+ * Readability pass (owner, 22 Dec 2026): mobile type read too small.
+ * The whole app takes its sizes from this scale, so bumping it here
+ * lifts every text-xs/text-sm usage at once. Colours and spacing are untouched.
+ */
+@theme {
+  --text-xs: 0.875rem;          /* 12px -> 14px */
+  --text-xs--line-height: 1.55;
+  --text-sm: 0.9375rem;         /* 14px -> 15px */
+  --text-sm--line-height: 1.6;
+}
+
 @layer base {
   :root {
     --bg-midnight: #101010;
@@ -127,13 +139,13 @@
 }
 
 .font-sub {
-  font-size: clamp(0.75rem, 0.15vw + 0.71rem, 0.875rem); /* 12px-13px mobile -> 14px desktop */
+  font-size: clamp(0.8125rem, 0.15vw + 0.77rem, 0.9375rem); /* 12px-13px mobile -> 14px desktop */
   line-height: 1.58;
   font-weight: 400;
 }
 
 .font-label {
-  font-size: clamp(0.75rem, 0.08vw + 0.72rem, 0.8125rem); /* 12px mobile -> 13px desktop */
+  font-size: clamp(0.8125rem, 0.08vw + 0.78rem, 0.875rem); /* 12px mobile -> 13px desktop */
   line-height: 1.45;
   font-weight: 500;
 }
@@ -290,7 +302,7 @@ footer[id] {
   left: 22px;
   bottom: 20px;
   color: rgba(255,245,222,.82);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .25em;
   text-shadow: 0 2px 8px #000;
@@ -336,7 +348,7 @@ footer[id] {
   width: fit-content;
   margin: 18px 0 0 auto;
   color: rgba(222,196,146,.8);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: .04em;
   animation-delay: .72s;
 }
@@ -636,7 +648,7 @@ footer#contact-footer {
   .aw-signature-visual { border-left: 0; border-right: 0; }
   .aw-signature-copy { margin-top: -25px; padding-top: 12px; padding-bottom: 28px; }
   .aw-signature-kicker { margin-bottom: 13px !important; }
-  .aw-signature-description { margin-top: 12px !important; font-size: 13px !important; line-height: 1.9 !important; }
+  .aw-signature-description { margin-top: 12px !important; font-size: 14px !important; line-height: 1.9 !important; }
   .aw-signature-actions { margin-top: 18px !important; }
   .aw-signature-proof { margin-top: 22px !important; padding-top: 16px !important; }
   .aw-signature-proof-item { font-size: 9px; }
@@ -1429,7 +1441,7 @@ input[type="submit"] {
   display: flex; align-items: center; gap: clamp(18px,3vw,38px);
   margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
 }
-.aw-home-hero-proof div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.82); font-size: 12px; white-space: nowrap; }
+.aw-home-hero-proof div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.82); font-size: 13px; white-space: nowrap; }
 .aw-home-hero-proof svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
 .aw-home-hero-visual-note {
   position: absolute; z-index: 1; left: clamp(24px,4vw,58px); bottom: 35px;
@@ -1448,22 +1460,22 @@ input[type="submit"] {
   .aw-home-hero-inner { align-items: flex-end; padding: 300px 24px 40px; }
   .aw-home-hero-copy { width: 100%; max-width: 720px; }
   .aw-home-hero-brand { margin-bottom: 25px; }
-  .aw-home-hero-eyebrow { font-size: 9px; }
+  .aw-home-hero-eyebrow { font-size: 11px; }
   .aw-home-hero-copy h1 { font-size: clamp(37px,8.5vw,54px); }
-  .aw-home-hero-description { margin-top: 14px; font-size: 14px; line-height: 1.9; }
+  .aw-home-hero-description { margin-top: 14px; font-size: 15px; line-height: 1.9; }
   .aw-home-hero-actions { margin-top: 23px; }
   .aw-home-hero-proof { margin-top: 28px; padding-top: 17px; gap: 12px; justify-content: space-between; }
-  .aw-home-hero-proof div { gap: 6px; font-size: 10px; }
+  .aw-home-hero-proof div { gap: 6px; font-size: 12px; }
   .aw-home-hero-proof svg { width: 15px; height: 15px; }
   .aw-home-hero-visual-note { display: none; }
 }
 @media (max-width: 430px) {
   .aw-home-hero { min-height: 700px; }
   .aw-home-hero-inner { padding: clamp(225px, 34svh, 275px) 19px 32px; }
-  .aw-home-hero-brand { gap: 8px; font-size: 11px; margin-bottom: 22px; }
+  .aw-home-hero-brand { gap: 8px; font-size: 13px; margin-bottom: 22px; }
   .aw-home-hero-brand img { width: 29px; height: 29px; }
   .aw-home-hero-brand i { width: 20px; }
-  .aw-home-hero-brand small { font-size: 8px; }
+  .aw-home-hero-brand small { font-size: 10px; }
   .aw-home-hero-actions { flex-direction: column; align-items: stretch; }
   .aw-home-hero-actions button { width: 100%; min-height: 52px; }
   .aw-home-hero-proof { gap: 7px; padding-left: 52px; }
@@ -1573,13 +1585,13 @@ input[type="submit"] {
 .aw-booking-stage-intro {
   margin-top: 5px;
   color: #A7AAA7;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.8;
 }
 .aw-booking-stage label {
   display: block;
   color: #D7C39B !important;
-  font-size: 12px !important;
+  font-size: 14px !important;
   font-weight: 700 !important;
   margin-bottom: 8px !important;
 }
@@ -1704,7 +1716,7 @@ input[type="submit"] {
   }
   .aw-premium-booking-header { padding-top: 14px !important; padding-bottom: 14px !important; }
   .aw-premium-booking-scroll { padding: 16px !important; }
-  .aw-booking-step { min-height: 48px !important; padding-inline: 5px !important; font-size: 11px !important; }
+  .aw-booking-step { min-height: 48px !important; padding-inline: 5px !important; font-size: 12px !important; }
   .aw-booking-stage { gap: 18px; }
   .aw-booking-stage .sticky.bottom-0 {
     margin-inline: -16px !important;
@@ -1719,7 +1731,7 @@ input[type="submit"] {
 /* Premium booking experience v2 — clear hierarchy, route confidence and tactile controls */
 .aw-booking-progress{padding:14px;border:1px solid rgba(220,196,148,.16);border-radius:20px;background:linear-gradient(145deg,rgba(42,45,44,.92),rgba(25,27,27,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.16)}
 .aw-booking-progress .aw-booking-step{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px!important;position:relative;overflow:hidden}
-.aw-booking-progress .aw-step-index{width:25px;height:25px;display:inline-flex;flex:0 0 25px;align-items:center;justify-content:center;border-radius:50%;font-size:10px;font-weight:800;background:rgba(0,0,0,.16);border:1px solid currentColor}
+.aw-booking-progress .aw-step-index{width:25px;height:25px;display:inline-flex;flex:0 0 25px;align-items:center;justify-content:center;border-radius:50%;font-size:11px;font-weight:800;background:rgba(0,0,0,.16);border:1px solid currentColor}
 .aw-booking-progress .aw-booking-step[aria-current="step"] .aw-step-index{background:rgba(20,20,18,.12);border-color:rgba(20,20,18,.28)}
 .aw-booking-progress .aw-step-label{min-width:0}
 .aw-booking-progress [role="progressbar"]{height:4px!important;border-radius:99px;background:rgba(255,255,255,.075)!important}
@@ -1732,9 +1744,9 @@ input[type="submit"] {
 .aw-journey-destination-dot{width:9px;height:9px;border-radius:2px;background:linear-gradient(145deg,#E7D3A6,#B58B4E);box-shadow:0 0 0 3px rgba(201,169,107,.10)}
 .aw-journey-stops{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
 .aw-journey-stop{display:flex;flex-direction:column;gap:3px;min-width:0}
-.aw-journey-stop>span{color:#CFC2A2;font-size:11px;font-weight:700;letter-spacing:.03em}
-.aw-journey-stop>strong{color:#F5F2E9;font-size:13px;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
-.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:11px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
+.aw-journey-stop>span{color:#CFC2A2;font-size:13px;font-weight:700;letter-spacing:.03em}
+.aw-journey-stop>strong{color:#F5F2E9;font-size:14px;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
+.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
 .aw-journey-schedule svg{color:#D8B979}
 .aw-journey-schedule-divider{height:15px;width:1px;background:rgba(220,196,148,.28);margin:0 2px}
 .aw-trip-type-option{min-height:54px!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
@@ -1747,8 +1759,8 @@ input[type="submit"] {
 @media(max-width:639px){
 .aw-booking-progress{padding:10px;border-radius:16px}
 .aw-booking-progress .aw-booking-step{gap:5px;flex-direction:column;min-height:58px!important;padding:7px 3px!important}
-.aw-booking-progress .aw-step-index{width:22px;height:22px;flex-basis:22px;font-size:9px}
-.aw-booking-progress .aw-step-label{font-size:10px}
+.aw-booking-progress .aw-step-index{width:22px;height:22px;flex-basis:22px;font-size:11px}
+.aw-booking-progress .aw-step-label{font-size:12px}
 .aw-booking-journey-strip{flex-direction:column;gap:12px;padding:14px}
 .aw-journey-route{min-height:74px}
 .aw-journey-schedule{align-self:stretch;justify-content:center;white-space:normal}
@@ -1767,8 +1779,8 @@ input[type="submit"] {
 }
 .aw-booking-occasion-toggle input,.aw-company-booking-toggle input{margin-top:3px;accent-color:#C9A96B}
 .aw-booking-occasion-toggle span,.aw-company-booking-toggle span{display:flex;flex-direction:column;gap:4px;min-width:0}
-.aw-booking-occasion-toggle strong,.aw-company-booking-toggle strong{font-size:13px;color:#F4F0E6;font-weight:750}
-.aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:11px;color:#B7B2A6;line-height:1.6}
+.aw-booking-occasion-toggle strong,.aw-company-booking-toggle strong{font-size:14px;color:#F4F0E6;font-weight:750}
+.aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:13px;color:#B7B2A6;line-height:1.6}
 .aw-booking-occasion-card input[type="text"],.aw-company-booking-card input[type="text"]{transition:border-color .2s ease,box-shadow .2s ease}
 .aw-booking-occasion-card input[type="text"]:focus,.aw-company-booking-card input[type="text"]:focus{box-shadow:0 0 0 3px rgba(201,169,107,.10)}
 
@@ -1776,7 +1788,7 @@ input[type="submit"] {
 /* Booking wizard refinement: calm density, focus-first navigation, compact suggestions. */
 .aw-booking-quick-locations {
   color: rgba(214,193,154,.78);
-  font-size: 11px;
+  font-size: 13px;
 }
 .aw-booking-quick-locations summary {
   display: inline-flex;
@@ -1810,10 +1822,10 @@ input[type="submit"] {
   gap: 5px;
   max-width: 100%;
   color: rgba(166,220,184,.82);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }
-.aw-place-resolved span { font-size: 11px; }
+.aw-place-resolved span { font-size: 13px; }
 .aw-place-suggestion-panel {
   max-height: min(13rem, 34vh);
   overscroll-behavior: contain;
@@ -1855,14 +1867,14 @@ input[type="submit"] {
     min-height: 48px;
     padding-inline: 5px;
     gap: 5px;
-    font-size: 10px !important;
+    font-size: 12px !important;
     line-height: 1.35;
   }
   .aw-booking-step .aw-step-index {
     flex-basis: 20px;
     width: 20px;
     height: 20px;
-    font-size: 9px;
+    font-size: 11px;
   }
   .aw-place-suggestion-panel { max-height: 11rem; }
 }
@@ -1925,7 +1937,7 @@ input[type="date"]::-webkit-clear-button {
 /* Address intelligence states: verified vs manually entered/unverified. */
 .aw-place-unresolved {
   color: rgba(224, 177, 105, .82);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
 }
 .aw-place-suggestion-option[aria-selected="true"] {
@@ -2010,4 +2022,24 @@ button *,
 .aw-signature-primary,
 .aw-signature-secondary {
   font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
+}
+
+/*
+ * Readability floor: hand-written micro sizes (text-[10px] etc.) are lifted
+ * to a legible minimum. Decorative brand micro-type keeps its 11px look.
+ */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[10\.5px\] { font-size: 0.75rem; }      /* -> 12px */
+.text-\[11px\] { font-size: 0.8125rem; }        /* -> 13px */
+.text-\[12px\] { font-size: 0.875rem; }         /* -> 14px */
+.text-\[13px\] { font-size: 0.9375rem; }        /* -> 15px */
+
+/* 16px on phones keeps iOS Safari from zooming the page when a field is focused. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
 }

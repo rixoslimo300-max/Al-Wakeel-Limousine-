@@ -181,18 +181,18 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         {enabled ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" /> : <Smartphone className="h-4 w-4 shrink-0 text-[#DFC89B]" />}
         <div className="min-w-0">
           <p className="text-xs font-bold text-white">إشعارات الهاتف</p>
-          <p className="text-[10px] text-[#A9A69E]">{statusText}</p>
+          <p className="text-xs text-[#A9A69E]">{statusText}</p>
         </div>
       </div>
       {configured && !onboardingOpen && (
         <button type="button" disabled={busy} onClick={() => { if (blockedReason) { setMessage(blockedReason); return; } void (enabled ? handleDisable() : handleEnable()); }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-[10px] font-bold text-[#171717] disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C9A96B] px-3 py-2 text-xs font-bold text-[#171717] disabled:opacity-50">
           <BellRing size={13} />
           {busy ? (enabled ? 'جارٍ الإيقاف...' : 'جارٍ التفعيل...') : enabled ? 'إيقاف الإشعارات' : 'تفعيل التنبيهات'}
         </button>
       )}
 
-      {message && <p role="status" className="w-full text-[10px] text-[#DFC89B]">{message}</p>}
+      {message && <p role="status" className="w-full text-xs text-[#DFC89B]">{message}</p>}
       </>}
       {onboardingOnly && successNotice && (
         <div role="status" aria-live="polite" dir="rtl" className="fixed bottom-5 right-4 left-4 z-[160] mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-[#C9A96B]/55 bg-[#1B1B1B] p-4 text-[#F6F5F1] shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:left-auto">
@@ -207,7 +207,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
               <BellRing className="h-8 w-8 text-[#DFC89B]" />
             </div>
-            <p className="mb-2 text-center text-[10px] font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
+            <p className="mb-2 text-center text-[11px] font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
             <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold sm:text-2xl">رحلتك… وإحنا معاك في كل تحديث</h2>
             <p className="mt-3 text-center text-sm leading-7 text-[#D5D2C9]">استقبل تأكيد الحجز وأي تحديث مهم يخص رحلتك فور صدوره، من غير ما تحتاج تتابع التطبيق بنفسك.</p>
             {permissionDenied ? (
@@ -315,13 +315,13 @@ export const PushForegroundListener: React.FC = () => {
           <BellRing className="h-4 w-4 text-[#DFC89B]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-[#DFC89B]">إشعار جديد</p>
+          <p className="text-xs font-semibold text-[#DFC89B]">إشعار جديد</p>
           <h4 className="mt-0.5 text-sm font-bold text-white">{foregroundToast.title}</h4>
           <p className="mt-1 whitespace-pre-line text-xs leading-5 text-[#D5D2C9]">{foregroundToast.body}</p>
           <button
             type="button"
             onClick={() => window.location.assign(foregroundToast.url)}
-            className="mt-3 rounded-lg bg-[#C9A96B] px-3 py-2 text-[11px] font-bold text-[#171717] hover:bg-[#d6b87d]"
+            className="mt-3 rounded-lg bg-[#C9A96B] px-3 py-2 text-xs font-bold text-[#171717] hover:bg-[#d6b87d]"
           >
             {foregroundToast.url.startsWith('/admin') ? 'فتح لوحة الإدارة' : 'فتح الإشعار'}
           </button>

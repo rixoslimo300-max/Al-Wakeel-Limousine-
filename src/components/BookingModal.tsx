@@ -16,7 +16,7 @@ function ReassuranceLines() {
   return (
     <ul className="space-y-1.5 rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3.5 py-2.5">
       {lines.map((line) => (
-        <li key={line} className="flex items-start gap-2 text-[11px] leading-relaxed text-[#DFC89B]">
+        <li key={line} className="flex items-start gap-2 text-xs leading-relaxed text-[#DFC89B]">
           <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C9A96B]" aria-hidden="true" />
           <span>{line}</span>
         </li>
@@ -1461,7 +1461,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <p className="font-label text-[#DFC89B] mt-1">
                 تجربة حجز واضحة · تفاصيل دقيقة
               </p>
-              <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-[11px] font-label text-[#DFC89B]">
+              <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-xs font-label text-[#DFC89B]">
                 خطوة {(bookingMode === 'daily_rental' ? dailyPage : page) === 2 ? '٢' : '١'} من ٢
               </p>
             </div>
@@ -1487,7 +1487,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         >
 
           {/* Who the customer is dealing with, before anything is asked of him. */}
-          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-relaxed text-[#9A9A96]">
+          <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs leading-relaxed text-[#9A9A96]">
             <span className="text-[#DFC89B] font-semibold">{COMPANY_NAME_AR}</span>
             <span aria-hidden="true">·</span>
             <span>{COMPANY_ADDRESS_AR}</span>
@@ -1794,7 +1794,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-[11px] text-[#9A9A96]">{getDailyRentalPackage(dailyPackageId).titleAr}</p>
+                    <p className="truncate text-xs text-[#9A9A96]">{getDailyRentalPackage(dailyPackageId).titleAr}</p>
                     <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
                       {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
                     </p>
@@ -1869,10 +1869,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </button>
               </div>
               <ReassuranceLines />
-              <p className="text-[11px] leading-relaxed text-[#DFC89B]">
+              <p className="text-xs leading-relaxed text-[#DFC89B]">
                 ده طلب مبدئي، هنراجع التفاصيل ونأكدلك الرحلة على واتساب على نفس الرقم.
               </p>
-              <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+              <p className="text-xs leading-relaxed text-[#9A9A96]">
                 بضغط «أرسل طلب الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
                 <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
               </p>
@@ -1968,10 +1968,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         );
                       })}
                     </div>
-                    <p className="mt-2 text-[11px] leading-relaxed text-[#9A9A96]">
+                    <p className="mt-2 text-xs leading-relaxed text-[#9A9A96]">
                       لو اخترت «استقبال من المطار» الاتجاه بيتقلب لوحده: من المطار إلى وجهتك.
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#9A9A96]">
+                    <p className="mt-1 text-xs leading-relaxed text-[#9A9A96]">
                       «انتقال داخلي» مشوار من نقطة لنقطة داخل الإسكندرية. «رحلة خاصة أو سياحية» رحلة بترتيبك لوجهة أو مناسبة.
                     </p>
                   </div>
@@ -2214,7 +2214,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-subheading text-white">رحلة العودة</p>
-                          <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+                          <p className="text-xs leading-relaxed text-[#9A9A96]">
                             محتاج ترجع؟ ضيفها بضغطة وكمّل بياناتها.
                           </p>
                         </div>
@@ -2444,7 +2444,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <label htmlFor="bk-luggage" className="block font-label text-[#DFC89B]">
                             عدد الحقائب (كل الحقائب اللي معاكم) *
                           </label>
-                          <p className="text-[11px] leading-relaxed text-[#9A9A96]">عدد الحقائب بيحدد الفئة.</p>
+                          <p className="text-xs leading-relaxed text-[#9A9A96]">عدد الحقائب بيحدد الفئة.</p>
                         </div>
                         {formData.luggageCount === '' && (
                           <button
@@ -2591,7 +2591,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                         <Check className="w-3.5 h-3.5" />
                                       </span>
                                     </div>
-                                    <p className="text-[11px] text-[#DFC89B] leading-relaxed">
+                                    <p className="text-xs text-[#DFC89B] leading-relaxed">
                                       {meta.descriptionAr}
                                     </p>
                                   </div>
@@ -2668,8 +2668,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   >
                                     <span className="min-w-0">
                                       <span className="block text-sm font-bold text-white">{categoryMeta.titleAr}</span>
-                                      <span dir="ltr" className="block text-[11px] text-[#C9A96B]">{categoryMeta.titleEn}</span>
-                                      <span className="block mt-1 text-[11px] text-[#9A9A96]">
+                                      <span dir="ltr" className="block text-xs text-[#C9A96B]">{categoryMeta.titleEn}</span>
+                                      <span className="block mt-1 text-xs text-[#9A9A96]">
                                         {returnCategoryPrice !== null
                                           ? `سعر العودة: ${returnCategoryPrice.toLocaleString('en-US')} ج.م`
                                           : 'السعر بعد مراجعة تفاصيل العودة'}
@@ -2761,7 +2761,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] leading-snug text-[#9A9A96]">
+                      <p className="text-xs leading-snug text-[#9A9A96]">
                         {effectiveCategoryMeta?.fullLabelAr || 'الفئة بعد المراجعة'}
                       </p>
                       <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
@@ -3031,10 +3031,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <Send className="w-4 h-4 shrink-0" />
                       <span>أرسل طلب الحجز</span>
                     </button>
-                    <p className="text-[11px] leading-relaxed text-[#DFC89B]">
+                    <p className="text-xs leading-relaxed text-[#DFC89B]">
                       ده طلب مبدئي، هنراجع التفاصيل ونأكدلك الرحلة على واتساب على نفس الرقم.
                     </p>
-                    <p className="text-[11px] leading-relaxed text-[#9A9A96]">
+                    <p className="text-xs leading-relaxed text-[#9A9A96]">
                       بضغط «أرسل طلب الحجز» نستخدم بياناتك لتنفيذ هذه الرحلة والتواصل معك بشأنها فقط، وفقًا لـ
                       <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#DFC89B]">سياسة الخصوصية</a>.
                     </p>

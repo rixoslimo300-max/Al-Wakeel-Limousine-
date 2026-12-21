@@ -59,7 +59,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       >
         <Car className="w-8 h-8 opacity-75 shrink-0" />
         <span className="text-xs font-semibold text-[#DFC89B] leading-snug">{alt}</span>
-        <span className="text-[11px] text-[#9A9A96] leading-relaxed max-w-xs">
+        <span className="text-xs text-[#9A9A96] leading-relaxed max-w-xs">
           {unavailableTextAr}
         </span>
       </div>

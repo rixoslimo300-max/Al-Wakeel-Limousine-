@@ -412,13 +412,13 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-label text-[#9A9A96] font-mono">رقم الطلب: #{booking.id.slice(0, 8)}</span>
                         {booking.hasReturnTrip && (
-                          <span className="text-[11px] bg-[#C9A96B]/15 text-[#C9A96B] border border-[#C9A96B]/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+                          <span className="text-xs bg-[#C9A96B]/15 text-[#C9A96B] border border-[#C9A96B]/30 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
                             <ArrowLeftRight className="w-3 h-3" />
                             ذهاب وعودة (تسعير منفصل)
                           </span>
                         )}
                         {booking.requiresCapacityReview && (
-                          <span className="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md">
+                          <span className="text-xs bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md">
                             يتطلب مراجعة السعة وتأكيد المركبة
                           </span>
                         )}

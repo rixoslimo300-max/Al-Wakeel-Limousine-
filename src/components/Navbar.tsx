@@ -387,7 +387,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="min-[400px]:hidden">الوكيل لليموزين</span>
                 <span className="hidden min-[400px]:inline">الوكيل لخدمات الليموزين</span>
               </span>
-              <span className="font-latin text-[10.5px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
+              <span className="font-latin text-[11px] sm:text-[11px] text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 <span className="min-[400px]:hidden">Al Wakeel · Since 2014</span>
                 <span className="hidden min-[400px]:inline">Al Wakeel Limousine · Since 2014</span>
               </span>
@@ -495,7 +495,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Bell className="w-4 h-4 text-[#C9A96B]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A96B] text-[#171717] text-[10px] font-bold flex items-center justify-center tabular-nums shadow">
+                <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#C9A96B] text-[#171717] text-xs font-bold flex items-center justify-center tabular-nums shadow">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -589,7 +589,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </div>
                   <div className="min-w-0">
                     <p id="mobile-menu-title" className="text-sm font-bold text-white truncate">الوكيل لخدمات الليموزين</p>
-                    <p className="font-latin text-[11px] text-[#C9A96B]/90 truncate" dir="ltr">Al Wakeel Limousine · Since 2014</p>
+                    <p className="font-latin text-xs text-[#C9A96B]/90 truncate" dir="ltr">Al Wakeel Limousine · Since 2014</p>
                   </div>
                 </div>
                 <button
@@ -690,11 +690,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span>مركز الإشعارات</span>
                   </span>
                   {unreadCount > 0 ? (
-                    <span className="rounded-full bg-[#C9A96B] px-2 py-0.5 text-[10px] font-bold text-[#171717] tabular-nums">
+                    <span className="rounded-full bg-[#C9A96B] px-2 py-0.5 text-xs font-bold text-[#171717] tabular-nums">
                       {unreadCount} غير مقروء
                     </span>
                   ) : (
-                    <span className="text-[10px] text-[#9A9A96]">مقروء</span>
+                    <span className="text-xs text-[#9A9A96]">مقروء</span>
                   )}
                 </button>
               )}
@@ -721,7 +721,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-white">حسابي</span>
-                    <span className="block text-[11px] text-[#9A9A96] truncate">
+                    <span className="block text-xs text-[#9A9A96] truncate">
                       {isGoogleUser && user ? profileName : 'الملف الشخصي وإدارة حساب العميل'}
                     </span>
                   </span>

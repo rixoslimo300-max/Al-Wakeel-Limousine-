@@ -93,7 +93,7 @@ const SuggestionList: React.FC<{ id: string; rows: SuggestionRow[]; empty?: stri
           className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
         >
           <span className="block text-sm font-semibold text-white">{row.title}</span>
-          {row.subtitle && <span className="mt-0.5 block text-[11px] font-medium text-[#D7BD8A]">{row.subtitle}</span>}
+          {row.subtitle && <span className="mt-0.5 block text-xs font-medium text-[#D7BD8A]">{row.subtitle}</span>}
         </button>
       ))
     )}
@@ -503,7 +503,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       <div className="aw-place-fields" data-place-group={id}>
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
           {showLabel && (
-            <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة أو المنطقة *</label>
+            <label htmlFor={id} className="shrink-0 text-sm font-semibold text-[#DFC89B]">المدينة أو المنطقة *</label>
           )}
           {cityStatus && (
             <p
@@ -511,7 +511,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-[12px] leading-relaxed ${
+              className={`truncate text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
@@ -551,13 +551,13 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             <SuggestionList id={`${id}-suggestions`} rows={singleRows} />
           )}
           {singleOpen && streetStatus === 'loading' && (
-            <p className="mt-1 text-[11px] text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
+            <p className="mt-1 text-xs text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
           )}
           {singleOpen && streetStatus === 'error' && (
-            <p className="mt-1 text-[11px] text-amber-200" role="status">{streetError}</p>
+            <p className="mt-1 text-xs text-amber-200" role="status">{streetError}</p>
           )}
           {singleOpen && streetStatus === 'ready' && singleRows.length === 0 && (
-            <p className="mt-1 text-[10px] text-[#B7B7B7]/70">{streetAttribution}</p>
+            <p className="mt-1 text-xs text-[#B7B7B7]/70">{streetAttribution}</p>
           )}
         </div>
         {airportBlocked && (
@@ -566,7 +566,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           </p>
         )}
         {districtNote && (
-          <p className="aw-place-unresolved mt-1 text-[12px] leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
+          <p className="aw-place-unresolved mt-1 text-sm leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
             {districtNote}
           </p>
         )}
@@ -579,14 +579,14 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       {/* City */}
       <div className="relative">
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة *</label>
+          <label htmlFor={id} className="shrink-0 text-sm font-semibold text-[#DFC89B]">المدينة *</label>
           {cityStatus && (
             <p
               id={`${id}-city-status`}
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-[12px] leading-relaxed ${
+              className={`truncate text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
@@ -644,7 +644,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
 
       {/* District, scoped by the city */}
       <div className="relative">
-        <label htmlFor={`${id}-district`} className="mb-1.5 block text-[12px] font-semibold text-[#DFC89B]">
+        <label htmlFor={`${id}-district`} className="mb-1.5 block text-sm font-semibold text-[#DFC89B]">
           المنطقة {cityText ? `· ${cityText}` : '(اختياري)'}
         </label>
         <input
@@ -694,14 +694,14 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       </div>
 
       {districtNote && (
-        <p className="aw-place-unresolved -mt-1 text-[12px] leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
+        <p className="aw-place-unresolved -mt-1 text-sm leading-relaxed text-[#E8C89A]" role="status" aria-live="polite">
           {districtNote}
         </p>
       )}
 
       {/* Optional street or landmark, plus the provider's exact places */}
       <div className="relative">
-        <label htmlFor={`${id}-street`} className="mb-1.5 block text-[12px] font-semibold text-[#DFC89B]">
+        <label htmlFor={`${id}-street`} className="mb-1.5 block text-sm font-semibold text-[#DFC89B]">
           الشارع أو العلامة المميزة (اختياري)
         </label>
         <input
@@ -735,16 +735,16 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           className={`${className} ${className.includes('min-h-') ? '' : 'min-h-[44px]'}`}
         />
         {openField === 'street' && streetStatus === 'loading' && (
-          <p className="mt-1 text-[11px] text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
+          <p className="mt-1 text-xs text-[#B7B7B7]" role="status">جاري البحث في الخرائط...</p>
         )}
         {openField === 'street' && streetStatus === 'error' && (
-          <p className="mt-1 text-[11px] text-amber-200" role="status">{streetError}</p>
+          <p className="mt-1 text-xs text-amber-200" role="status">{streetError}</p>
         )}
         {openField === 'street' && streetRows.length > 0 && (
           <SuggestionList id={`${id}-street-suggestions`} rows={streetRows} />
         )}
         {openField === 'street' && streetStatus === 'ready' && (
-          <p className="mt-1 text-[10px] text-[#B7B7B7]/70">{streetAttribution}</p>
+          <p className="mt-1 text-xs text-[#B7B7B7]/70">{streetAttribution}</p>
         )}
       </div>
 

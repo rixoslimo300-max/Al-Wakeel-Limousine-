@@ -141,7 +141,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               <Bell className="w-4 h-4 text-[#DFC89B]" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold text-[#DFC89B]">
+              <p className="text-xs font-semibold text-[#DFC89B]">
                 إشعار جديد · {NOTIFICATION_TYPE_LABELS_AR[resolveNotificationType(latestLiveNotification)]}
               </p>
               <h4 className="mt-0.5 truncate text-sm font-bold text-white">
@@ -161,7 +161,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       onOpenDrawer();
                     }
                   }}
-                  className="rounded-lg bg-[#C9A96B] px-3 py-1.5 text-[11px] font-bold text-[#171717] hover:bg-[#d6b87d]"
+                  className="rounded-lg bg-[#C9A96B] px-3 py-1.5 text-xs font-bold text-[#171717] hover:bg-[#d6b87d]"
                 >
                   {latestLiveNotification.bookingId ? 'عرض الحجز' : 'فتح الإشعارات'}
                 </button>
@@ -171,7 +171,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     dismissLiveAlert();
                     onOpenDrawer();
                   }}
-                  className="rounded-lg border border-white/15 px-3 py-1.5 text-[11px] text-[#B7B7B7] hover:text-white"
+                  className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-[#B7B7B7] hover:text-white"
                 >
                   عرض في الصندوق
                 </button>
@@ -211,7 +211,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 </span>
                 <div>
                   <h2 className="text-base font-bold text-white">مركز الإشعارات</h2>
-                  <p className="text-[11px] text-[#9A9A96]">
+                  <p className="text-xs text-[#9A9A96]">
                     {unreadCount > 0 ? `${unreadCount} إشعار غير مقروء` : 'جميع الإشعارات مقروءة'}
                   </p>
                 </div>
@@ -258,7 +258,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 type="button"
                 disabled={unreadCount === 0 || markingAll}
                 onClick={() => void handleMarkAll()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/30 px-2.5 py-1.5 text-[11px] text-[#DFC89B] hover:bg-[#C9A96B]/10 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#C9A96B]/30 px-2.5 py-1.5 text-xs text-[#DFC89B] hover:bg-[#C9A96B]/10 disabled:opacity-40"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
                 <span>{markingAll ? 'جارٍ التحديث...' : 'تحديد الكل كمقروء'}</span>
@@ -281,7 +281,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 <button
                   type="button"
                   onClick={retryConnection}
-                  className="rounded-lg border border-rose-300/30 px-2 py-1 text-[10px] hover:bg-rose-400/10"
+                  className="rounded-lg border border-rose-300/30 px-2 py-1 text-xs hover:bg-rose-400/10"
                 >
                   إعادة المحاولة
                 </button>
@@ -320,7 +320,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <TypeIcon type={type} />
-                          <span className="text-[11px] font-medium text-[#DFC89B]">
+                          <span className="text-xs font-medium text-[#DFC89B]">
                             {NOTIFICATION_TYPE_LABELS_AR[type]}
                           </span>
                           {!item.isRead && (
@@ -330,7 +330,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             />
                           )}
                         </div>
-                        <span className="text-[10px] text-[#9A9A96] whitespace-nowrap">
+                        <span className="text-xs text-[#9A9A96] whitespace-nowrap">
                           {formatNotificationDateTime(item.createdAt)}
                         </span>
                       </div>
@@ -352,7 +352,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleNotificationAction(item)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-2.5 py-1.5 text-[11px] font-semibold text-[#DFC89B] hover:bg-[#C9A96B]/25"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-2.5 py-1.5 text-xs font-semibold text-[#DFC89B] hover:bg-[#C9A96B]/25"
                             >
                               <span>عرض الحجز</span>
                               <ChevronLeft className="w-3.5 h-3.5" />
@@ -362,7 +362,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             <button
                               type="button"
                               onClick={() => void handleNotificationAction(item)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-2.5 py-1.5 text-[11px] font-semibold text-[#DFC89B] hover:bg-[#C9A96B]/25"
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#C9A96B]/15 border border-[#C9A96B]/30 px-2.5 py-1.5 text-xs font-semibold text-[#DFC89B] hover:bg-[#C9A96B]/25"
                             >
                               <span>فتح حسابي</span>
                               <ChevronLeft className="w-3.5 h-3.5" />
@@ -378,16 +378,16 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                                 setExpandedNotificationIds((current) => [...current, item.id]);
                                 void markAsOpened(item);
                               }}
-                              className="rounded-lg border border-[#C9A96B]/30 px-2.5 py-1 text-[10px] text-[#DFC89B] hover:bg-[#C9A96B]/15"
+                              className="rounded-lg border border-[#C9A96B]/30 px-2.5 py-1 text-xs text-[#DFC89B] hover:bg-[#C9A96B]/15"
                             >
                               فتح الرسالة
                             </button>
                           )}
                           {item.openedAt && (
-                            <span className="text-[10px] text-sky-300">فُتحت · {formatNotificationDateTime(item.openedAt)}</span>
+                            <span className="text-xs text-sky-300">فُتحت · {formatNotificationDateTime(item.openedAt)}</span>
                           )}
                           {item.isRead ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-[#9A9A96]">
+                            <span className="inline-flex items-center gap-1 text-xs text-[#9A9A96]">
                               <Check className="w-3 h-3 text-emerald-400" />
                               <span>تم تأكيد القراءة</span>
                             </span>
@@ -395,7 +395,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                             <button
                               type="button"
                               onClick={() => void markAsRead(item)}
-                              className="rounded-lg border border-emerald-400/25 px-2.5 py-1 text-[10px] text-emerald-300 hover:bg-emerald-400/10"
+                              className="rounded-lg border border-emerald-400/25 px-2.5 py-1 text-xs text-emerald-300 hover:bg-emerald-400/10"
                             >
                               تأكيد القراءة
                             </button>
@@ -421,7 +421,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 <span>عرض الإشعارات في مساحتي الشخصية</span>
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[10px] text-[#9A9A96]">مرتبط بحسابك</span>
+              <span className="text-xs text-[#9A9A96]">مرتبط بحسابك</span>
             </div>
           </aside>
         </div>
