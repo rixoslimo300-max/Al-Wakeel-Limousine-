@@ -4,7 +4,7 @@ import { buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
-import { COMPANY_WHATSAPP_NUMBER, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { COMPANY_TEL_HREF } from '../lib/companyContact';
 
 const policyItems: Array<{ number: string; title: string; summary: string; slug: PolicyDetailSlug; icon: React.ElementType }> = [
   { number: '01', title: 'طلب الحجز وتأكيده', summary: 'متى يتحول طلبك إلى حجز مؤكد؟ وما التفاصيل التي نعتمدها قبل تثبيت الرحلة؟', slug: 'booking-confirmation', icon: ClipboardCheck },
