@@ -562,13 +562,13 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "الخريطة الرسمية للأحياء والخدمات",
         "publisher": "بوابة محافظة القاهرة",
-        "href": "https://www.cairo.gov.eg/ar/Maps/Pages/default.aspx",
+        "href": "https://www.cairo.gov.eg/ar/about-governorate/maps/?activeSection=0",
         "checkedOn": "2026-12-21"
       },
       {
         "label": "المسافات بين القاهرة والمدن – مرجع جغرافي عام",
         "publisher": "بوابة محافظة القاهرة",
-        "href": "https://www.cairo.gov.eg/ar/Maps/Pages/Distances.aspx",
+        "href": "https://www.cairo.gov.eg/ar/about-governorate/distance-between-cairo-and-the-cities/",
         "checkedOn": "2026-12-21"
       }
     ],
