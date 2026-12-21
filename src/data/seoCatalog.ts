@@ -89,7 +89,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
           "answer": "تختار فئة سيدان مريحة؛ أما السيارة الفعلية فتتحدد وفق التوافر، ولا يُضمن موديل معين إلا باتفاق صريح."
         }
       ],
-    },,
+    },
   },
   premium: {
     key: 'suv_premium',
@@ -130,7 +130,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
           "answer": "لا، الاختيار يكون لفئة بريميوم، ويحدد التخصيص الفعلي وفق التوافر ما لم يتم الاتفاق صراحة على موديل محدد."
         }
       ],
-    },,
+    },
   },
   'mini-van': {
     key: 'mini_van',
@@ -171,7 +171,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
           "answer": "نقطة التحرك والوجهة والموعد وعدد الركاب والحقائب وأحجام الأمتعة الكبيرة إن وجدت."
         }
       ],
-    },,
+    },
   },
   'mini-van-premium': {
     key: 'mini_van_premium',
@@ -212,7 +212,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
           "answer": "يتم تقديم عرض سعر بعد مراجعة المسار والموعد والحمولة والتوافر، ويُوضح قبل تأكيد الحجز."
         }
       ],
-    },,
+    },
   },
   van: {
     key: 'van',
@@ -253,7 +253,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
           "answer": "لا. الفان فئة مستقلة للمجموعات الأكبر حتى 10 ركاب و10 حقائب، بينما ميني فان لها حدود سعة مختلفة."
         }
       ],
-    },,
+    },
   },
 };
 
