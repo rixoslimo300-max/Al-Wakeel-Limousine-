@@ -72,6 +72,9 @@ jobs:
       - name: Run Arabic time control tests
         run: npm run test:arabic-time
 
+      - name: Run transfer form phone validation tests
+        run: npm run test:transfer-phone
+
       - name: Run shared place-search tests
         run: npm run test:place-search
 

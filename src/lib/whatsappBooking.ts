@@ -2,7 +2,7 @@ import { PricingRule, ServiceCategoryKey } from '../types';
 import { evaluateBookingTrip, resolveBookingPricingLocations } from './bookingDecision';
 import type { BookingPricingSource, BookingPricingState } from './bookingDecision';
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
-import { isValidEgyptianMobile } from './phoneRules';
+import { isValidPhoneInput } from './phoneRules';
 import { formatReadableTime } from './readableTime';
 import { countLuggageAr, countPassengersAr } from './arabicCounts';
 import {
@@ -122,12 +122,8 @@ export function normalizeTripType(raw: string | undefined | null): TripTypeOptio
   return 'توصيل إلى المطار';
 }
 
-export function isValidPhoneInput(rawPhone: string): boolean {
-  const trimmed = sanitizeText(rawPhone);
-  if (!trimmed || !/^\+?[0-9 ()-]{7,35}$/.test(trimmed)) return false;
-  const digitsOnly = trimmed.replace(/\D/g, '');
-  return digitsOnly.length >= 7 && digitsOnly.length <= 16;
-}
+// Kept on this module's surface: the booking form imports the rule from here.
+export { isValidPhoneInput } from './phoneRules';
 
 export function parseStrictInt(raw: string): number | null {
   const trimmed = sanitizeText(raw);
@@ -466,8 +462,10 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
 
   if (!sanitizeText(data.phone)) {
     errors.phone = 'أدخل رقم الهاتف.';
-  } else if (!isValidEgyptianMobile(data.phone)) {
-    errors.phone = 'أدخل رقم موبايل مصري صحيح، مثال 01012345678.';
+  } else if (!isValidPhoneInput(data.phone)) {
+    // The office takes bookings from international numbers, so any callable
+    // number is accepted here; the booking worker keeps the final say.
+    errors.phone = 'أدخل رقم هاتف صحيحًا.';
   }
 
   return errors;
