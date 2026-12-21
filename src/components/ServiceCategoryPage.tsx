@@ -520,6 +520,12 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
           <h2 className="font-subheading text-white">صفحات تساعدك على القرار</h2>
           <ul className="flex flex-wrap gap-2">
             <li>
+              <a href="/airport-transfers/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
+                دليل توصيل واستقبال المطارات
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </li>
+            <li>
               <a href="/destinations/" className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A96B]/30 px-3 py-2 text-xs text-[#DFC89B] hover:border-[#C9A96B]">
                 الوجهات والأسعار المعتمدة
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
