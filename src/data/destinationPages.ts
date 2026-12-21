@@ -442,7 +442,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "مدينة العلمين الجديدة – القطاعات والمرافق العمرانية",
         "publisher": "الهيئة العامة للاستعلامات المصرية",
-        "href": "https://sis.gov.eg/en/egypt/tourism/landmarks/new-alamein-city/",
+        "href": "https://sis.gov.eg/ar/بوابة-معلومات-للمصريين-بالخارج/مشروعات-قومية/",
         "checkedOn": "2026-12-21"
       },
       {
