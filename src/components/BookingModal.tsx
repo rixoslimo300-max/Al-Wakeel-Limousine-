@@ -103,6 +103,7 @@ import {
   evaluateVehicleCapacity,
   getLocalDateInputValue,
   isAirportLocation,
+  syncTripTypeWithRoute,
 } from '../lib/bookingEngine';
 import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
@@ -351,6 +352,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const submissionLockRef = useRef(false);
   const pendingSubmissionIdResetRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
+  // Set while a refused endpoint change (airport to airport) is on screen, so the
+  // rejected place never writes its city or coordinates into the form.
+  const rejectedEndpointRef = useRef(false);
   const getStableSubmissionBookingId = () => {
     if (submissionBookingIdRef.current) return submissionBookingIdRef.current;
     try { submissionBookingIdRef.current = window.sessionStorage.getItem(SUBMISSION_STORAGE_KEY); } catch {}
@@ -658,9 +662,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       : field === 'returnPickupLocation' ? 'returnDropoffLocation'
       : 'returnPickupLocation';
     if (isAirportLocation(formData[oppositeField]) && isAirportLocation(value)) {
+      // The change is refused whole: the field keeps the route it had, the city
+      // that route was priced from stays, and no coordinate from the refused
+      // place is written. A half-applied change showed one route with another
+      // route's price.
+      rejectedEndpointRef.current = true;
       setErrors((previous) => ({ ...previous, [field]: 'لا يجوز الحجز من مطار إلى مطار؛ يجب أن تكون إحدى الجهتين مدينة أو عنوانًا غير مطار.' }));
-      return;
+      return false;
     }
+    rejectedEndpointRef.current = false;
     updateField(field, value);
     setErrors((previous) => {
       if (!previous[field]) return previous;
@@ -668,6 +678,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       delete next[field];
       return next;
     });
+    return true;
   };
 
   const updateField = <K extends keyof WhatsAppBookingFormData>(
@@ -685,6 +696,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
+
+      // The service type follows the route. Leaving «توصيل إلى المطار» on a
+      // coastal trip made the summary and the WhatsApp message describe a trip
+      // the customer did not book.
+      if (field === 'pickupLocation' || field === 'dropoffLocation') {
+        const syncedTripType = syncTripTypeWithRoute(next.tripType, next.pickupLocation, next.dropoffLocation);
+        if (syncedTripType !== next.tripType) {
+          next.tripType = syncedTripType as WhatsAppBookingFormData['tripType'];
+          if (syncedTripType !== 'استقبال من المطار') {
+            next.airline = '';
+            next.flightNumber = '';
+          }
+        }
+      }
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
@@ -974,6 +999,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     { key: 'fullName', id: 'bk-fullname' },
     { key: 'phone', id: 'bk-phone' },
   ];
+
+  // A wrong number is the customer's own problem to fix, and he should hear it
+  // while he is still on the field rather than after pressing send.
+  const validatePhoneOnBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+    const raw = formData.phone.trim();
+    if (raw && !isValidPhoneInput(raw)) {
+      setErrors((previous) => ({ ...previous, phone: 'أدخل رقم هاتف صحيحًا: من ٧ إلى ١٦ رقمًا.' }));
+    } else if (raw) {
+      setErrors((previous) => {
+        if (!previous.phone) return previous;
+        const next = { ...previous };
+        delete next.phone;
+        return next;
+      });
+    }
+    advanceToNextRequiredField('phone', event);
+  };
 
   const advanceToNextRequiredField = (currentKey: keyof WhatsAppBookingFormData, event?: React.FocusEvent<HTMLElement>) => {
     if (!isGuidedFlowEnabled()) return;
@@ -1624,6 +1666,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     id="daily-date"
                     label="تاريخ الاستخدام *"
                     hintId="daily-date-spoken"
+                    emptyHint="اختر تاريخ الاستخدام من التقويم"
                     value={dailyUsageDate}
                     invalid={Boolean(dailyErrors.dailyUsageDate)}
                     min={getLocalDateInputValue()}
@@ -1938,6 +1981,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="relative">
                         <PlaceAutocomplete
                           variant="single"
+                          showLabel={false}
                           id="bk-pickup"
                           icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={!formData.pickupLocation.trim()}
@@ -1945,9 +1989,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           resolvedCity={formData.pickupCity}
                           searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
                           excludeAirports={isAirportLocation(formData.dropoffLocation)}
-                          onChange={(value) => { handleEndpointChange('pickupLocation', value); updateField('pickupCity', ''); }}
-                          onCityChange={(city) => updateField('pickupCity', city)}
-                          onPlaceSelected={(place) => { updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
+                          onChange={(value) => { if (handleEndpointChange('pickupLocation', value)) updateField('pickupCity', ''); }}
+                          onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('pickupCity', city); }}
+                          onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           onBlur={(event) => advanceToNextRequiredField('pickupLocation', event)}
                           pricingRules={pricingRules}
@@ -1964,7 +2008,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <button
                               key={loc}
                               type="button"
-                              onClick={() => { handleEndpointChange('pickupLocation', loc); updateField('pickupCity', getQuickLocationCity(loc)); }}
+                              onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
                               className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                             >
                               {loc}
@@ -2027,6 +2071,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="relative">
                         <PlaceAutocomplete
                           variant="single"
+                          showLabel={false}
                           id="bk-dropoff"
                           icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
@@ -2034,9 +2079,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           resolvedCity={formData.dropoffCity}
                           searchContextCity={formData.pickupCity}
                           excludeAirports={isAirportLocation(formData.pickupLocation)}
-                          onChange={(value) => { handleEndpointChange('dropoffLocation', value); updateField('dropoffCity', ''); }}
-                          onCityChange={(city) => updateField('dropoffCity', city)}
-                          onPlaceSelected={(place) => { updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
+                          onChange={(value) => { if (handleEndpointChange('dropoffLocation', value)) updateField('dropoffCity', ''); }}
+                          onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('dropoffCity', city); }}
+                          onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           onBlur={(event) => advanceToNextRequiredField('dropoffLocation', event)}
                           pricingRules={pricingRules}
@@ -2053,7 +2098,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <button
                               key={loc}
                               type="button"
-                              onClick={() => { handleEndpointChange('dropoffLocation', loc); updateField('dropoffCity', getQuickLocationCity(loc)); }}
+                              onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
                               className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                             >
                               {loc}
@@ -2264,14 +2309,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </label>
                               <PlaceAutocomplete
                           variant="single"
+                          showLabel={false}
                                 id="bk-return-pickup"
                                 value={formData.returnPickupLocation}
                                 resolvedCity={formData.returnPickupCity}
                                 searchContextCity={!isAirportLocation(formData.returnDropoffLocation) ? formData.returnDropoffCity : ''}
                                 excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
-                                onChange={(value) => { handleEndpointChange('returnPickupLocation', value); updateField('returnPickupCity', ''); }}
-                                onCityChange={(city) => updateField('returnPickupCity', city)}
-                                onPlaceSelected={(place) => { updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
+                                onChange={(value) => { if (handleEndpointChange('returnPickupLocation', value)) updateField('returnPickupCity', ''); }}
+                                onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnPickupCity', city); }}
+                                onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                 onBlur={(event) => advanceToNextRequiredField('returnPickupLocation', event)}
                                 pricingRules={pricingRules}
@@ -2293,14 +2339,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               </label>
                               <PlaceAutocomplete
                           variant="single"
+                          showLabel={false}
                                 id="bk-return-dropoff"
                                 value={formData.returnDropoffLocation}
                                 resolvedCity={formData.returnDropoffCity}
                                 searchContextCity={formData.returnPickupCity}
                                 excludeAirports={isAirportLocation(formData.returnPickupLocation)}
-                                onChange={(value) => { handleEndpointChange('returnDropoffLocation', value); updateField('returnDropoffCity', ''); }}
-                                onCityChange={(city) => updateField('returnDropoffCity', city)}
-                                onPlaceSelected={(place) => { updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
+                                onChange={(value) => { if (handleEndpointChange('returnDropoffLocation', value)) updateField('returnDropoffCity', ''); }}
+                                onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnDropoffCity', city); }}
+                                onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
                                 onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                 onBlur={(event) => advanceToNextRequiredField('returnDropoffLocation', event)}
                                 pricingRules={pricingRules}
@@ -2798,7 +2845,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           value={formData.phone}
                           onChange={(e) => updateField('phone', e.target.value)}
                           onKeyDown={(e) => handleRequiredFieldEnter(e, 'phone')}
-                          onBlur={(event) => advanceToNextRequiredField('phone', event)}
+                          onBlur={(event) => validatePhoneOnBlur(event)}
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.phone
                               ? 'border-red-400'

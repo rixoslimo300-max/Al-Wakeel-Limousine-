@@ -310,12 +310,31 @@ test('verified airport endpoint requires an exact known airport name and aeroway
 });
 
 
-test('trusted booking resolver refuses a city or airport label without selected coordinates', async () => {
+test('trusted booking resolver prices a confirmed city or a listed airport without coordinates', async () => {
+ // The app prices these legs from the customer's own city and airport choices,
+ // so the server must reach the same endpoint with no coordinates at all;
+ // otherwise the customer sees one price and the booking records another.
  const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
- const city = await resolveTrustedBookingLocation('الإسكندرية', undefined, async () => { throw Error('unexpected geocoder call'); });
- const airport = await resolveTrustedBookingLocation('مطار برج العرب الدولي', undefined, async () => { throw Error('unexpected geocoder call'); });
- assert.equal(city.pricingEndpoint, ''); assert.equal(city.resolutionStatus, 'coordinates_required');
- assert.equal(airport.pricingEndpoint, ''); assert.equal(airport.resolutionStatus, 'coordinates_required');
+ const noGeocoder = async () => { throw Error('unexpected geocoder call'); };
+ const city = await resolveTrustedBookingLocation('الإسكندرية', undefined, noGeocoder);
+ const airport = await resolveTrustedBookingLocation('مطار برج العرب الدولي', undefined, noGeocoder);
+ const street = await resolveTrustedBookingLocation('شارع ١٠، سموحة', undefined, 'الإسكندرية', noGeocoder);
+ const unknown = await resolveTrustedBookingLocation('الحي العاشر', undefined, '', noGeocoder);
+ assert.equal(city.pricingEndpoint, 'الإسكندرية'); assert.equal(city.resolutionStatus, 'verified_city');
+ assert.equal(airport.pricingEndpoint, 'مطار برج العرب الدولي'); assert.equal(airport.resolutionStatus, 'verified_airport_label');
+ assert.equal(street.pricingEndpoint, 'الإسكندرية'); assert.equal(street.resolutionStatus, 'verified_city');
+ assert.equal(unknown.pricingEndpoint, ''); assert.equal(unknown.resolutionStatus, 'coordinates_required');
+});
+
+test('a geocoder outage falls back to the confirmed city instead of an unpriced booking', async () => {
+ const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');
+ const resolved = await resolveTrustedBookingLocation(
+  'شارع ١٠، سموحة',
+  { latitude: 31.21, longitude: 29.94 },
+  'الإسكندرية',
+  async () => { throw Error('geocoder down'); },
+ );
+ assert.equal(resolved.pricingEndpoint, 'الإسكندرية');
 });
 test('trusted resolver maps Sporting coordinates to Alexandria after reverse geocoding', async () => {
  const { resolveTrustedBookingLocation } = await import('../workers/booking-reminders/worker.js');

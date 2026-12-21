@@ -45,6 +45,11 @@ export interface PlaceAutocompleteProps {
    * `three` keeps the city / area / street fields.
    */
   variant?: 'single' | 'three';
+  /**
+   * Set false when the surrounding form already prints the field's label, so the
+   * customer never reads two labels stacked over one input.
+   */
+  showLabel?: boolean;
 }
 
 const PROVIDER_ERROR_AR =
@@ -125,6 +130,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   onKeyDown,
   onBlur,
   variant = 'three',
+  showLabel = true,
 }) => {
   const [cityText, setCityText] = useState('');
   const [districtText, setDistrictText] = useState('');
@@ -496,7 +502,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     return (
       <div className="aw-place-fields" data-place-group={id}>
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-          <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة أو المنطقة *</label>
+          {showLabel && (
+            <label htmlFor={id} className="shrink-0 text-[12px] font-semibold text-[#DFC89B]">المدينة أو المنطقة *</label>
+          )}
           {cityStatus && (
             <p
               id={`${id}-city-status`}

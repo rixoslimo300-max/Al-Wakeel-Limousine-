@@ -1,4 +1,13 @@
 import { AIRPORT_ROUTE_FARES, DAILY_RENTAL_FARES } from "../../shared/pricing-fares.js";
+import {
+  normalizePricingLocation,
+  resolvePricingEndpointFromLabels,
+} from "../../shared/pricing-locations.js";
+
+// The place names a leg can resolve to live in one shared file, so the app and
+// the worker always agree on what a label means.
+export { normalizePricingLocation as normalizeServerLocation };
+export { resolvePricingEndpointFromLabels };
 
 const CATEGORY_KEYS = ["sedan_comfort", "suv_premium", "mini_van", "mini_van_premium", "van"];
 
@@ -7,22 +16,7 @@ const CATEGORY_KEYS = ["sedan_comfort", "suv_premium", "mini_van", "mini_van_pre
 // `pricingRules` and are merged over these fallbacks per category below.
 export const OFFICIAL_ROUTE_PRICING = AIRPORT_ROUTE_FARES;
 
-const LOCATION_ALIASES = [
-  { key: "alexandria", values: ["الإسكندرية", "الاسكندرية", "اسكندرية", "إسكندرية", "alexandria", "alex"] },
-  { key: "borg-el-arab-airport", values: ["مطار برج العرب الدولي", "مطار برج العرب", "borg el arab airport", "borg el arab international airport", "hbe"] },
-  { key: "cairo-airport", values: ["مطار القاهرة الدولي", "مطار القاهرة", "cairo international airport", "cairo airport", "cai"] },
-  { key: "sphinx-airport", values: ["مطار سفنكس الدولي", "مطار سفنكس", "سفنكس", "sphinx international airport", "sphinx airport", "spx"] },
-  { key: "el-alamein-airport", values: ["مطار العلمين الدولي", "مطار العلمين", "العلمين الدولي", "مطار العلمين الدولي (dbb)", "العلمين الدولي dbb", "alamein dbb", "el alamein international airport", "al alamein international airport", "el alamein airport", "alamein airport", "dbb", "heal"] },
-];
-
-export function normalizeServerLocation(value) {
-  const cleaned = String(value ?? "").trim().toLowerCase().replace(/\s+/g, " ");
-  if (!cleaned) return "";
-  for (const entry of LOCATION_ALIASES) {
-    if (entry.values.some((candidate) => candidate.toLowerCase() === cleaned)) return entry.key;
-  }
-  return cleaned;
-}
+const normalizeServerLocation = normalizePricingLocation;
 
 export function allocateServerVehicle(passengersCount, luggageCount, preferredCategory = null) {
   const pax = Number.isInteger(passengersCount) && passengersCount >= 1 ? passengersCount : 1;

@@ -1,4 +1,4 @@
-import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument, normalizeServerLocation } from "./booking-pricing.js";
+import { calculateServerDailyRentalPricing, calculateServerTransferPricing, decodeFirestoreDocument, normalizeServerLocation, resolvePricingEndpointFromLabels } from "./booking-pricing.js";
 import { BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from "../../shared/pricing-fares.js";
 
 const API = "https://firestore.googleapis.com/v1";
@@ -1238,6 +1238,66 @@ export async function checkBookingRateLimit(request, env, customerUid = "") {
     return { allowed: false, response: jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors) };
   }
 }
+// The owner's rule (18 December 2026): a phone number may make five bookings a
+// day. The per-IP and per-account burst limits above stay as they are; this is
+// the daily cap on the number itself, which an anonymous account cannot reset.
+export const PHONE_DAILY_BOOKING_LIMIT = 5;
+
+/** Digits only, with an Egyptian country code folded back to its local form. */
+export function normalizeBookingPhone(phone) {
+  let digits = String(phone || "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("20") && digits.length >= 12 && digits[2] === "1") digits = "0" + digits.slice(2);
+  return digits;
+}
+
+/** The Cairo calendar day a booking attempt belongs to. */
+export function cairoDayKey(timestamp = Date.now()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(new Date(timestamp));
+  const value = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return String(value.year) + String(value.month) + String(value.day);
+}
+
+function phoneDailyCounterPath(env, phone, now) {
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const key = hash(normalizeBookingPhone(phone) + ":" + cairoDayKey(now));
+  return "/projects/" + project + "/databases/" + database + "/documents/bookingRateLimits/phone-" + key;
+}
+
+/** How many bookings this number already made today in Cairo. Read-only. */
+export async function readPhoneDailyBookingCount(env, token, phone, now = Date.now()) {
+  const digits = normalizeBookingPhone(phone);
+  if (!digits) return 0;
+  const document = await firestore(env, token, phoneDailyCounterPath(env, digits, now));
+  if (document.status !== 200) return 0;
+  const raw = document.data?.fields?.count?.integerValue;
+  const count = Number(raw);
+  return Number.isFinite(count) && count > 0 ? count : 0;
+}
+
+/** Count a booking that was actually saved, so failed attempts cost nothing. */
+export async function recordPhoneDailyBooking(env, token, phone, now = Date.now()) {
+  const digits = normalizeBookingPhone(phone);
+  if (!digits) return 0;
+  const path = phoneDailyCounterPath(env, digits, now);
+  const count = await readPhoneDailyBookingCount(env, token, digits, now);
+  const next = count + 1;
+  const mask = "updateMask.fieldPaths=count&updateMask.fieldPaths=updatedAt";
+  await firestore(env, token, path + "?" + mask, {
+    method: "PATCH",
+    body: JSON.stringify({
+      fields: {
+        count: { integerValue: String(next) },
+        updatedAt: { stringValue: new Date(now).toISOString() },
+      },
+    }),
+  });
+  return next;
+}
+
 async function verifyFirebaseCustomerToken(idToken, env) {
   if (!env.FIREBASE_WEB_API_KEY) throw new Error("booking_auth_not_configured");
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
@@ -1349,11 +1409,30 @@ function verifiedAirportFromReverseFeature(properties) {
 function unresolvedBookingLocation(label, reason = "unresolved") {
   return { label, city: "", placeType: "unresolved", pricingEndpoint: "", pricingLocation: "", resolutionStatus: reason };
 }
-export async function resolveTrustedBookingLocation(location, coordinates, fetchImpl = fetch) {
+export async function resolveTrustedBookingLocation(location, coordinates, confirmedCityOrFetch, maybeFetch) {
+  // Callers used to pass the fetch implementation third; that still works. The
+  // booking path now passes the city the customer's places directory confirmed,
+  // so a leg the app could price is never recorded as an unpriced quote.
+  const fetchImpl = typeof confirmedCityOrFetch === "function" ? confirmedCityOrFetch : (maybeFetch || fetch);
+  const confirmedCity = typeof confirmedCityOrFetch === "string" ? confirmedCityOrFetch : "";
   const clean = String(location || "").trim();
   if (!clean || clean.length > 250) throw new Error("invalid_booking_location");
+  // What the app itself offered for this leg: an airport it lists, or a city its
+  // places directory confirmed. This is the same resolution the customer's quote
+  // used, so the recorded price matches the displayed one.
+  const labelResolution = resolvePricingEndpointFromLabels({ label: clean, city: confirmedCity });
+  const resolveFromLabels = (status) => labelResolution.endpoint
+    ? {
+        label: clean,
+        city: labelResolution.city,
+        placeType: labelResolution.status === "verified_airport_label" ? "airport" : "city",
+        pricingEndpoint: labelResolution.endpoint,
+        pricingLocation: labelResolution.endpoint,
+        resolutionStatus: status || labelResolution.status,
+      }
+    : unresolvedBookingLocation(clean, "coordinates_required");
   if (!coordinates || coordinates.latitude === undefined || coordinates.longitude === undefined) {
-    return unresolvedBookingLocation(clean, "coordinates_required");
+    return resolveFromLabels();
   }
   const latitude = Number(coordinates.latitude), longitude = Number(coordinates.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
@@ -1374,7 +1453,7 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
       headers: { accept: "application/geo+json, application/json", "user-agent": "AlWakeelLimousine-BookingPricing/2.0" },
       signal: controller.signal,
     });
-    if (!response.ok) return unresolvedBookingLocation(clean, "reverse_geocoder_unavailable");
+    if (!response.ok) return labelResolution.endpoint ? resolveFromLabels() : unresolvedBookingLocation(clean, "reverse_geocoder_unavailable");
     const result = await response.json();
     const feature = Array.isArray(result?.features) ? result.features[0] : null;
     const properties = feature?.properties || {};
@@ -1430,7 +1509,9 @@ export async function resolveTrustedBookingLocation(location, coordinates, fetch
     return { label: clean, city, placeType: "city", pricingEndpoint: city,
       pricingLocation: city, resolutionStatus: "verified_reverse_geocode" };
   } catch {
-    return unresolvedBookingLocation(clean, "reverse_geocoder_failed");
+    // A geocoder outage must not turn a route the app already resolved into an
+    // unpriced booking; identity conflicts above still fail closed.
+    return labelResolution.endpoint ? resolveFromLabels() : unresolvedBookingLocation(clean, "reverse_geocoder_failed");
   } finally {
     clearTimeout(timeout);
   }
@@ -1561,6 +1642,17 @@ async function submitServerAuthoritativeBooking(request, env) {
     if (saved.customerId !== customer.uid || saved.submissionFingerprint !== submissionFingerprint) return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
     return jsonResponse({ ok: true, bookingId, record: saved, idempotent: true }, 200, cors);
   }
+  // The daily cap belongs to the phone number, not to the account or the IP:
+  // a new anonymous session must not buy another five bookings.
+  try {
+    const phoneBookingsToday = await readPhoneDailyBookingCount(env, token, record.customerPhone);
+    if (phoneBookingsToday >= PHONE_DAILY_BOOKING_LIMIT) {
+      return jsonResponse({ error: "booking_rate_limited_phone", limit: PHONE_DAILY_BOOKING_LIMIT }, 429, { ...cors, "retry-after": "3600" });
+    }
+  } catch (error) {
+    console.error("Phone booking limit unavailable", String(error).slice(0, 180));
+    return jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors);
+  }
 
   let trustedPricing;
   let trustedLocations = {};
@@ -1570,10 +1662,10 @@ async function submitServerAuthoritativeBooking(request, env) {
   } else {
     const places = payload.places && typeof payload.places === "object" ? payload.places : {};
     const [pickup, dropoff, returnPickup, returnDropoff] = await Promise.all([
-      resolveTrustedBookingLocation(record.pickupLocation, places.pickup),
-      resolveTrustedBookingLocation(record.dropoffLocation, places.dropoff),
-      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnPickupLocation, places.returnPickup) : Promise.resolve(null),
-      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnDropoffLocation, places.returnDropoff) : Promise.resolve(null),
+      resolveTrustedBookingLocation(record.pickupLocation, places.pickup, record.pickupCity || ""),
+      resolveTrustedBookingLocation(record.dropoffLocation, places.dropoff, record.dropoffCity || ""),
+      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnPickupLocation, places.returnPickup, record.returnPickupCity || "") : Promise.resolve(null),
+      record.hasReturnTrip ? resolveTrustedBookingLocation(record.returnDropoffLocation, places.returnDropoff, record.returnDropoffCity || "") : Promise.resolve(null),
     ]);
     trustedLocations = { pickup, dropoff, returnPickup, returnDropoff };
     try {
@@ -1738,6 +1830,13 @@ async function submitServerAuthoritativeBooking(request, env) {
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
   }
   if (![200, 201].includes(created.status) || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
+  try {
+    await recordPhoneDailyBooking(env, token, record.customerPhone);
+  } catch (error) {
+    // The booking is saved and the office already has it; a counter failure must
+    // not turn a successful booking into an error for the customer.
+    console.error("Phone booking counter could not be recorded", String(error).slice(0, 180));
+  }
   // The confirmation used to wait for the next scheduled run, which could take
   // up to a minute. Queue it and send it now; the scheduled run stays the retry
   // and recovery path, and the durable receipt markers keep this from sending

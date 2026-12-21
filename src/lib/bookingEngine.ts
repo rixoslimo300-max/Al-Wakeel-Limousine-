@@ -1,5 +1,6 @@
 import { PricingRule, ServiceCategoryKey } from '../types';
 import { AIRPORT_ROUTE_FARES, BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
+import { cairoDateInputValue, cairoWallClockToEpoch } from './cairoTime';
 
 export {
   COMPANY_WHATSAPP_NUMBER as OFFICIAL_WHATSAPP_NUMBER,
@@ -64,11 +65,14 @@ export function getMinimumBookingNoticeMinutes(...locations: string[]): number {
     : MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES;
 }
 
+/**
+ * A booking time is a Cairo wall-clock time, not the device's own zone: the trip
+ * happens in Egypt whichever country the customer is booking from, and the
+ * server has always measured the notice against Africa/Cairo.
+ */
 function localDateTimeValue(dateValue: string, timeValue: string): number | null {
   if (!isValidDateInput(dateValue) || !isValidTimeInput(timeValue)) return null;
-  const [year, month, day] = dateValue.split('-').map(Number);
-  const [hour, minute] = timeValue.split(':').map(Number);
-  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime();
+  return cairoWallClockToEpoch(dateValue, timeValue);
 }
 
 /** Returns false for invalid date/time inputs; callers validate those separately. */
@@ -99,11 +103,9 @@ export function isAtLeastMinutesAfter(
   return later - earlier >= minimumMinutes * 60_000;
 }
 
+/** Today in Cairo, the calendar the booking form and its `min` date use. */
 export function getLocalDateInputValue(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return cairoDateInputValue(date);
 }
 
 export interface ServiceCategoryMeta {
@@ -992,4 +994,22 @@ export function shouldShowAirportFlightFields(tripType: string): boolean {
 }
 export function shouldShowOccasionContext(tripType: string): boolean {
   return tripType === 'رحلة خاصة أو سياحية' || tripType === 'انتقال داخلي';
+}
+
+/**
+ * The service type a route implies. An airport at one end is an airport trip in
+ * that direction; a route between two non-airport places only corrects a
+ * service type that still claims an airport, so a deliberate «رحلة خاصة أو
+ * سياحية» choice is never overwritten.
+ */
+export function syncTripTypeWithRoute(currentTripType: string, origin: string, destination: string): string {
+  const originAirport = isAirportLocation(origin);
+  const destinationAirport = isAirportLocation(destination);
+  // Two airports is refused by the route rules; leave the type for that message.
+  if (originAirport && destinationAirport) return currentTripType;
+  if (originAirport) return 'استقبال من المطار';
+  if (destinationAirport) return 'توصيل إلى المطار';
+  return currentTripType === 'استقبال من المطار' || currentTripType === 'توصيل إلى المطار'
+    ? 'انتقال داخلي'
+    : currentTripType;
 }

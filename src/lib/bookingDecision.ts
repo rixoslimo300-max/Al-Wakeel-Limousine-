@@ -1,10 +1,10 @@
 import type { PricingRule, ServiceCategoryKey } from '../types';
 import type { CapacityEvaluationResult, TripQuoteResult } from './bookingEngine';
+import { resolvePricingEndpointFromLabels } from '../../shared/pricing-locations.js';
 import {
   calculateTripQuote,
   evaluateVehicleCapacity,
   hasAdditionalJourneyStops,
-  isAirportLocation,
 } from './bookingEngine';
 
 /**
@@ -48,19 +48,16 @@ export function resolveBookingPricingLocations(data: {
   returnPickupCity?: string;
   returnDropoffCity?: string;
 }) {
+  // The endpoint a leg prices against comes from the same shared resolver the
+  // booking worker uses, so a leg the customer sees priced is the leg that gets
+  // recorded with that price. An unresolved leg returns '' and is quoted.
+  const resolve = (label: string, city?: string) =>
+    resolvePricingEndpointFromLabels({ label, city: city || '' }).endpoint;
   return {
-    outboundOrigin: isAirportLocation(data.pickupLocation)
-      ? data.pickupLocation
-      : data.pickupCity?.trim() || data.pickupLocation,
-    outboundDestination: isAirportLocation(data.dropoffLocation)
-      ? data.dropoffLocation
-      : data.dropoffCity?.trim() || data.dropoffLocation,
-    returnOrigin: isAirportLocation(data.returnPickupLocation)
-      ? data.returnPickupLocation
-      : data.returnPickupCity?.trim() || data.returnPickupLocation,
-    returnDestination: isAirportLocation(data.returnDropoffLocation)
-      ? data.returnDropoffLocation
-      : data.returnDropoffCity?.trim() || data.returnDropoffLocation,
+    outboundOrigin: resolve(data.pickupLocation, data.pickupCity),
+    outboundDestination: resolve(data.dropoffLocation, data.dropoffCity),
+    returnOrigin: resolve(data.returnPickupLocation, data.returnPickupCity),
+    returnDestination: resolve(data.returnDropoffLocation, data.returnDropoffCity),
   };
 }
 
@@ -114,9 +111,12 @@ export function evaluateBookingLeg(input: BookingLegInput): BookingLegDecision {
     ? input.pricingRules.some((rule) => rule.id === quote.matchedRuleId)
     : false;
 
+  // An address nothing has confirmed needs a quote; it is not an invalid route.
+  // calculateTripQuote marks it valid:false with requiresCustomQuote, and the
+  // form must show «السعر بعد المراجعة» rather than an error.
   const pricingState: BookingPricingState = priceEgp !== null
     ? 'fixed'
-    : quote.valid
+    : quote.valid || quote.requiresCustomQuote
       ? 'quote_required'
       : 'invalid';
 

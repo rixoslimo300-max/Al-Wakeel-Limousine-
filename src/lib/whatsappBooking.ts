@@ -4,6 +4,7 @@ import type { BookingPricingSource, BookingPricingState } from './bookingDecisio
 import { VerifiedFleetModel, getVerifiedFleetModelById } from '../data/verifiedFleet';
 import { isValidPhoneInput } from './phoneRules';
 import { formatReadableTime } from './readableTime';
+import { cairoTimeInputValue } from './cairoTime';
 import { countLuggageAr, countPassengersAr } from './arabicCounts';
 import {
   CapacityEvaluationResult,
@@ -105,10 +106,9 @@ function sanitizeText(value: string | undefined | null): string {
 }
 
 function isTimeAlreadyPassed(dateValue: string, timeValue: string): boolean {
+  // Compared in Cairo time, like every other booking-time rule.
   if (dateValue !== getLocalDateInputValue()) return false;
-  const now = new Date();
-  const currentLocalTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return timeValue <= currentLocalTime;
+  return timeValue <= cairoTimeInputValue();
 }
 
 export function normalizeTripType(raw: string | undefined | null): TripTypeOption {

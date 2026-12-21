@@ -126,7 +126,9 @@ test('manual unverified address does not inherit the city fare without geocoder 
     returnPickupLocation: '',
     returnDropoffLocation: '',
   });
-  assert.equal(locations.outboundOrigin, 'عنوان يدوي غير متحقق');
+  // An address nothing confirmed resolves to no endpoint, so it is quoted
+  // instead of inheriting a fare.
+  assert.equal(locations.outboundOrigin, '');
 });
 
 test('Egypt airport aliases include Alamein DBB/HEAL and trigger airport-specific booking rules', () => {

@@ -856,6 +856,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // The booking worker keeps its per-phone daily booking counter here with a
+    // service account, which bypasses these rules. No client may read or write it.
+    match /bookingRateLimits/{documentId} {
+      allow read, write: if false;
+    }
+
     match /bookings/{bookingId} {
       // Customer booking creation is restricted to the authenticated server Worker.
       // Admin SDK writes bypass rules; client-supplied fares and city metadata are never authoritative.

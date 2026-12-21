@@ -18,6 +18,7 @@ export const ServiceCategoriesEditorial: React.FC = () => (
           لا تختَر الفئة من الصورة أو عدد المقاعد وحده. أدخل عدد الركاب والحقائب الفعلي، ثم قارن حدود السعة وطبيعة الاستخدام. حقيبة كبيرة أو عربة طفل قد تغير ملاءمة السيارة حتى لو ظل عدد القطع قليلًا.
         </p>
       </div>
+      <p className="text-xs text-[#9A9A96] sm:hidden">اسحب الجدول أفقيًا لمشاهدة بقية الأعمدة.</p>
       <div className="overflow-x-auto rounded-2xl border border-white/10">
         <table className="w-full min-w-[680px] border-collapse text-right text-sm">
           <thead className="bg-[#242424] text-[#DFC89B]">

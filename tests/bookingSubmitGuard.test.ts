@@ -20,7 +20,17 @@ function restoreFetch() {
 test('a stalled worker ends the booking submit with a clear message', async () => {
   globalThis.fetch = ((_input: RequestInfo | URL, init?: RequestInit) =>
     new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      // A 5ms deadline can pass before this listener is attached on a loaded
+      // machine; an already-aborted signal never fires the event, which left the
+      // promise pending and failed the test instead of the code.
+      const signal = init?.signal;
+      if (!signal) return;
+      if (signal.aborted) { reject(signal.reason); return; }
+      // Node's AbortSignal.timeout timer is unref'd, so an idle process can exit
+      // before the 5ms deadline and report a pending promise instead of a
+      // timeout. Hold the loop open until the abort actually arrives.
+      const keepAlive = setTimeout(() => {}, 2000);
+      signal.addEventListener('abort', () => { clearTimeout(keepAlive); reject(signal.reason); }, { once: true });
     })) as typeof fetch;
   try {
     await assert.rejects(

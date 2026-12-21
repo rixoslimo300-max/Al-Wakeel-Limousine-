@@ -13,9 +13,9 @@ const app = initializeApp({
   appId: '1:123456789:web:emulator',
 }, 'isolated-e2e');
 const auth = getAuth(app);
-connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+connectAuthEmulator(auth, `http://127.0.0.1:${process.env.FIREBASE_AUTH_EMULATOR_PORT || 9099}`, { disableWarnings: true });
 const db = getFirestore(app, databaseId);
-connectFirestoreEmulator(db, '127.0.0.1', 8080);
+connectFirestoreEmulator(db, '127.0.0.1', Number(process.env.FIRESTORE_EMULATOR_PORT || 8080));
 
 test('isolated Auth + Firestore rules deny direct booking writes but accept customer profile writes', { timeout: 45_000 }, async () => {
   try {

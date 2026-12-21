@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { syncTripTypeWithRoute } from '../src/lib/bookingEngine.ts';
+
+/**
+ * Guards for the form-state fixes: a refused route must leave the fields, the
+ * city and the price describing the same trip, the service type must follow the
+ * route, and the small readability fixes must stay in place.
+ */
+
+const modal = () => readFileSync(join(process.cwd(), 'src/components/BookingModal.tsx'), 'utf8');
+const app = () => readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+const css = () => readFileSync(join(process.cwd(), 'src/index.css'), 'utf8');
+
+test('the service type follows the route instead of describing another trip', () => {
+  assert.equal(syncTripTypeWithRoute('توصيل إلى المطار', 'الإسكندرية', 'مطار برج العرب الدولي'), 'توصيل إلى المطار');
+  assert.equal(syncTripTypeWithRoute('استقبال من المطار', 'مطار برج العرب الدولي', 'الإسكندرية'), 'استقبال من المطار');
+  // The reported case: an airport type left on a coastal trip.
+  assert.equal(syncTripTypeWithRoute('توصيل إلى المطار', 'الإسكندرية', 'مارينا، الساحل الشمالي'), 'انتقال داخلي');
+  assert.equal(syncTripTypeWithRoute('استقبال من المطار', 'الإسكندرية', 'مارينا، الساحل الشمالي'), 'انتقال داخلي');
+  // A route that gains an airport switches to that direction.
+  assert.equal(syncTripTypeWithRoute('انتقال داخلي', 'الإسكندرية', 'مطار برج العرب الدولي'), 'توصيل إلى المطار');
+  assert.equal(syncTripTypeWithRoute('انتقال داخلي', 'مطار القاهرة الدولي', 'الإسكندرية'), 'استقبال من المطار');
+  // A deliberate special-occasion choice between two cities is never overwritten.
+  assert.equal(syncTripTypeWithRoute('رحلة خاصة أو سياحية', 'الإسكندرية', 'مارينا، الساحل الشمالي'), 'رحلة خاصة أو سياحية');
+  // Two airports is refused by the route rules; the type is left for that message.
+  assert.equal(syncTripTypeWithRoute('توصيل إلى المطار', 'مطار القاهرة الدولي', 'مطار برج العرب الدولي'), 'توصيل إلى المطار');
+});
+
+test('a refused airport-to-airport change leaves the priced route intact', () => {
+  const source = modal();
+  assert.match(source, /rejectedEndpointRef\.current = true;/);
+  assert.match(source, /return false;/);
+  // The city is only cleared when the change was accepted, so the price that
+  // depends on it cannot flip to a quote under a route that stayed the same.
+  assert.match(source, /if \(handleEndpointChange\('pickupLocation', value\)\) updateField\('pickupCity', ''\)/);
+  assert.match(source, /if \(handleEndpointChange\('dropoffLocation', value\)\) updateField\('dropoffCity', ''\)/);
+  assert.match(source, /if \(handleEndpointChange\('pickupLocation', loc\)\) updateField\('pickupCity', getQuickLocationCity\(loc\)\)/);
+  // A refused place never writes its coordinates or city either.
+  assert.match(source, /onCityChange=\{\(city\) => \{ if \(!rejectedEndpointRef\.current\) updateField\('pickupCity', city\); \}\}/);
+  assert.match(source, /onPlaceSelected=\{\(place\) => \{ if \(rejectedEndpointRef\.current\) return;/);
+});
+
+test('one label per field: the booking fields print their own label only', () => {
+  const source = modal();
+  const usages = source.match(/variant="single"[\s\S]{0,80}?showLabel=\{false\}/g) || [];
+  assert.equal(usages.length, 4, 'all four endpoint fields hide the inner label');
+});
+
+test('a wrong phone number is reported on the field, not after send', () => {
+  const source = modal();
+  assert.match(source, /const validatePhoneOnBlur/);
+  assert.match(source, /onBlur=\{\(event\) => validatePhoneOnBlur\(event\)\}/);
+});
+
+test('the daily rental date says which date it is', () => {
+  assert.match(modal(), /emptyHint="اختر تاريخ الاستخدام من التقويم"/);
+});
+
+test('the price status line does not push the header down', () => {
+  assert.match(app(), /fixed inset-x-0 bottom-4 z-50/);
+  assert.doesNotMatch(app(), /<div className="mx-auto max-w-7xl px-4 pt-3" role="status"/);
+});
+
+test('the category table says it scrolls on a phone, and the journey labels are readable', () => {
+  const editorial = readFileSync(join(process.cwd(), 'src/components/ServiceCategoriesEditorial.tsx'), 'utf8');
+  assert.match(editorial, /اسحب الجدول أفقيًا/);
+  const style = css();
+  const journeyLabel = style.match(/\.aw-journey-stop>span\{([^}]*)\}/)?.[1] || '';
+  assert.match(journeyLabel, /font-size:11px/);
+});

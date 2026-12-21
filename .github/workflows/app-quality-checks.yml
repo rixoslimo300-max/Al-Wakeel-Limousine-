@@ -53,6 +53,18 @@ jobs:
       - name: Run server-authoritative booking pricing tests
         run: npm run test:booking-pricing
 
+      - name: Run pricing location parity tests
+        run: npm run test:pricing-locations
+
+      - name: Run booking form consistency tests
+        run: npm run test:booking-form-consistency
+
+      - name: Run Cairo booking-time tests
+        run: npm run test:cairo-time
+
+      - name: Run phone daily booking limit tests
+        run: npm run test:phone-limit
+
 
       - name: Run single-source pricing tests
         run: npm run test:pricing-single-source

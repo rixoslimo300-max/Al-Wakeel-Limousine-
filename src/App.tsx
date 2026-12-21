@@ -740,9 +740,11 @@ export default function App() {
       <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
 
+      {/* A status line, not a banner: it sits over the page instead of pushing
+          the header down every time the price catalogue is re-checked. */}
       {pricingAuthorityMessage && (
-        <div className="mx-auto max-w-7xl px-4 pt-3" role="status" aria-live="polite">
-          <div className="rounded-xl border border-[#C9A96B]/25 bg-[#101010] px-3.5 py-2.5 text-xs leading-relaxed text-[#DFC89B]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" role="status" aria-live="polite">
+          <div className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
             {pricingAuthorityMessage}
           </div>
         </div>
