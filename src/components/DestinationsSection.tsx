@@ -1,10 +1,11 @@
 import React from 'react';
 import { Service, PricingRule } from '../types';
-import { MapPin, ArrowUpLeft } from 'lucide-react';
+import { MapPin, ArrowUpLeft, PhoneCall } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard';
 
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 
 interface DestinationsSectionProps {
   services: Service[];
@@ -224,7 +225,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                   className="w-full min-h-[42px] px-4 py-2 rounded-xl text-[#B7B7B7] hover:text-white text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-colors"
                 >
                   <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-                  <span dir="ltr" className="font-latin tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
+                  <span>اتصال مباشر بمكتب الحجز</span>
                 </a>
               </div>
             </div>
