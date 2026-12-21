@@ -56,6 +56,22 @@ export function getPublicShareUrl(slug: ServiceCategorySlug): string {
   return `${DEFAULT_PUBLIC_SITE_URL}${path}/`;
 }
 
+export const MY_BOOKINGS_SEO = {
+  title: 'حجوزاتي | الوكيل لخدمات الليموزين',
+  path: '/my-bookings',
+};
+
+/**
+ * /my-bookings is a private route, so it is noindex and stays out of the sitemap,
+ * but it still has to answer with its own tab title and a self-referencing
+ * canonical instead of inheriting the homepage's.
+ */
+export function syncMyBookingsSeo(): void {
+  if (typeof document === 'undefined') return;
+  document.title = MY_BOOKINGS_SEO.title;
+  upsertCanonicalLink(`${DEFAULT_PUBLIC_SITE_URL}${MY_BOOKINGS_SEO.path}/`);
+}
+
 export function syncPageSeoAndSchema(activeSlug: ServiceCategorySlug | null): void {
   if (typeof document === 'undefined') return;
 

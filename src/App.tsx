@@ -44,7 +44,7 @@ import {
   parseServiceSlugFromLocation,
   getServiceCategoryPath,
 } from './data/seoCatalog';
-import { syncPageSeoAndSchema } from './lib/seoAndShare';
+import { syncMyBookingsSeo, syncPageSeoAndSchema } from './lib/seoAndShare';
 
 
 
@@ -241,6 +241,7 @@ export default function App() {
       robotsMeta.content = 'noindex,nofollow';
       robotsMeta.dataset.awRouteRobots = 'true';
       if (!robotsMeta.parentNode) document.head.appendChild(robotsMeta);
+      if (activeTab === 'my-bookings') syncMyBookingsSeo();
       return;
     }
 
@@ -260,6 +261,27 @@ export default function App() {
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);
   }, [isBookingOpen]);
+
+  // The retired /faq address redirects to /#faq, and any shared hash link has to
+  // land on its section instead of the top of the page. The sections mount after
+  // the first render, so keep looking for a moment instead of giving up.
+  useEffect(() => {
+    if (typeof window === 'undefined' || isStandaloneBookingPage) return;
+    const hashTarget = window.location.hash.replace(/^#/, '').replace(/\/+$/, '');
+    if (!hashTarget || hashTarget.includes('/')) return;
+    let attempts = 0;
+    const land = () => {
+      const element = document.getElementById(hashTarget);
+      if (element) {
+        element.scrollIntoView({ behavior: 'auto', block: 'start' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < 25) window.setTimeout(land, 80);
+    };
+    land();
+    // Only the address the page was opened with matters for this landing.
+  }, [isStandaloneBookingPage]);
 
   // A deploy may install itself at any time, but the reload waits until the
   // customer is not in the middle of anything: no open form, and back on the

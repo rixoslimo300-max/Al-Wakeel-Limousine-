@@ -257,7 +257,8 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
       <div className="min-h-[70vh] flex items-center justify-center px-5 py-6 bg-[#171717] text-[#F5F1E9]">
         <div className="bg-[#222222] border border-[#C6A66B]/30 p-8 sm:p-10 rounded-3xl max-w-md text-center space-y-5 shadow-2xl">
           <UserIcon className="w-12 h-12 text-[#C6A66B] mx-auto" />
-          <h2 className="font-section-heading text-white">يرجى تسجيل الدخول لعرض حجوزاتك</h2>
+          <h1 className="font-section-heading text-white">حجوزاتي</h1>
+          <p className="font-body font-semibold text-[#F5F1E9]">يرجى تسجيل الدخول لعرض حجوزاتك</p>
           <p className="font-body text-[#9A9A96]">
             يمكنك تسجيل الدخول باستخدام حساب جوجل الخاص بك لمتابعة حالة طلبات الحجز وعروض الأسعار بدقة، أو إنشاء حجز جديد مباشرة.
           </p>

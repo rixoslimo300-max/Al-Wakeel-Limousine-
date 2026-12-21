@@ -270,12 +270,28 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
 }
 
 
-function injectPrivateRouteRobotsHtml(baseHtml: string): string {
+const PRIVATE_ROUTE_SEO: Record<string, { title: string }> = {
+  'my-bookings': { title: 'حجوزاتي | الوكيل لخدمات الليموزين' },
+};
+
+function injectPrivateRouteRobotsHtml(baseHtml: string, slug: string, siteOrigin: string): string {
   const robotsTag = '<meta name="robots" content="noindex,nofollow" />';
-  if (/<meta\s+name="robots"[^>]*>/i.test(baseHtml)) {
-    return baseHtml.replace(/<meta\s+name="robots"[^>]*>/i, robotsTag);
+  let html = /<meta\s+name="robots"[^>]*>/i.test(baseHtml)
+    ? baseHtml.replace(/<meta\s+name="robots"[^>]*>/i, robotsTag)
+    : baseHtml.replace('</head>', `  ${robotsTag}\n</head>`);
+
+  // A private page is still its own page: it answers with its own tab title and a
+  // self-referencing canonical instead of presenting itself as the homepage.
+  const entry = PRIVATE_ROUTE_SEO[slug];
+  if (entry) {
+    const pageUrl = siteOrigin + '/' + slug + '/';
+    const title = escapeHtmlAttr(entry.title);
+    html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + title + '</title>');
+    html = replaceTagAttr(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, '<link rel="canonical" href="' + escapeHtmlAttr(pageUrl) + '" />');
+    html = replaceTagAttr(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:title" content="' + title + '" />');
+    html = replaceTagAttr(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:url" content="' + escapeHtmlAttr(pageUrl) + '" />');
   }
-  return baseHtml.replace('</head>', `  ${robotsTag}\n</head>`);
+  return html;
 }
 
 type CompanySeoEntry = { title: string; description: string };
@@ -1069,7 +1085,7 @@ export default defineConfig(({ mode }) => {
             fs.mkdirSync(routeDir, { recursive: true });
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
-              injectPrivateRouteRobotsHtml(baseHtml),
+              injectPrivateRouteRobotsHtml(baseHtml, slug, siteOrigin),
               'utf-8'
             );
           }

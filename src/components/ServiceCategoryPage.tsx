@@ -506,7 +506,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                   <p className="font-card-heading text-white group-hover:text-[#DFC89B] truncate">
                     {other.titleAr}
                   </p>
-                  <p className="text-xs text-[#DFC89B] truncate tabular-nums">
+                  <p className="text-xs text-[#DFC89B] leading-relaxed tabular-nums">
                     {other.capacitySummaryAr}
                   </p>
                 </div>

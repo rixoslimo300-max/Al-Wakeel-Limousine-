@@ -1461,7 +1461,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 setBookingMode('transfer');
                 setPreparedSubmission(null);
               }}
-              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap truncate ${
+              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-center leading-snug ${
                 bookingMode === 'transfer'
                   ? 'bg-[#C9A96B] text-[#101010] font-bold'
                   : 'text-[#9A9A96] hover:text-white'
@@ -1472,17 +1472,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             <button
               type="button"
               aria-pressed={bookingMode === 'daily_rental'}
+              aria-label="التأجير اليومي بالإسكندرية"
               onClick={() => {
                 setBookingMode('daily_rental');
                 setPreparedSubmission(null);
               }}
-              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap truncate ${
+              className={`min-h-[44px] px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-center leading-snug ${
                 bookingMode === 'daily_rental'
                   ? 'bg-[#C9A96B] text-[#101010] font-bold'
                   : 'text-[#9A9A96] hover:text-white'
               }`}
             >
-              التأجير اليومي بالإسكندرية
+              تأجير يومي
             </button>
           </div>
 
@@ -2705,7 +2706,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[11px] text-[#9A9A96]">
+                      <p className="text-[11px] leading-snug text-[#9A9A96]">
                         {effectiveCategoryMeta?.fullLabelAr || 'الفئة بعد المراجعة'}
                       </p>
                       <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
