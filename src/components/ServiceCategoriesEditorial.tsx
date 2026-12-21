@@ -1,0 +1,60 @@
+import React from 'react';
+
+const CATEGORIES = [
+  {href:'/services/sedan-comfort/',name:'سيدان مريحة',capacity:'حتى 3 ركاب و3 حقائب',use:'للمسافر الفردي أو المجموعة الصغيرة عندما تكون الحمولة محدودة.'},
+  {href:'/services/premium/',name:'بريميوم',capacity:'3 ركاب و4 حقائب، أو 4 ركاب و1–3 حقائب، أو 5 ركاب وحقيبة واحدة',use:'عندما تحتاج مساحة أوسع من السيدان ضمن تركيبات سعة محددة.'},
+  {href:'/services/mini-van/',name:'ميني فان',capacity:'3 ركاب أو أقل و5 حقائب، أو 5 ركاب وحقيبة واحدة',use:'للعائلات والرحلات التي تكون فيها مساحة الأمتعة عاملًا أساسيًا.'},
+  {href:'/services/mini-van-premium/',name:'ميني فان فخمة',capacity:'3 ركاب أو أقل و5 حقائب، أو 5 ركاب وحقيبة واحدة',use:'للاستقبال والضيافة الخاصة ضمن حدود الحمولة نفسها.'},
+  {href:'/services/van/',name:'فان',capacity:'حتى 10 ركاب و10 حقائب',use:'للمجموعات الأكبر عندما تسمح سعة المركبة وخط السير.'},
+];
+
+export const ServiceCategoriesEditorial: React.FC = () => (
+  <section className="section-shell bg-[#171717] text-[#F6F5F1] border-t border-[#C9A96B]/20">
+    <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-3xl text-right">
+        <p className="text-xs tracking-[0.18em] text-[#C9A96B]">CHOOSE YOUR CATEGORY</p>
+        <h2 className="mt-3 text-2xl sm:text-3xl font-semibold text-white">اختيار سيارة الليموزين يبدأ من الركاب والحقائب</h2>
+        <p className="mt-4 text-sm sm:text-base leading-8 text-[#B7B7B7]">
+          لا تختَر الفئة من الصورة أو عدد المقاعد وحده. أدخل عدد الركاب والحقائب الفعلي، ثم قارن حدود السعة وطبيعة الاستخدام. حقيبة كبيرة أو عربة طفل قد تغير ملاءمة السيارة حتى لو ظل عدد القطع قليلًا.
+        </p>
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <table className="w-full min-w-[680px] border-collapse text-right text-sm">
+          <thead className="bg-[#242424] text-[#DFC89B]">
+            <tr>
+              <th className="p-4 font-semibold">الفئة</th>
+              <th className="p-4 font-semibold">السعة المعتمدة</th>
+              <th className="p-4 font-semibold">متى تختارها؟</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CATEGORIES.map((category) => (
+              <tr key={category.href} className="border-t border-white/10 align-top">
+                <td className="p-4"><a className="text-white underline decoration-[#C9A96B]/60 underline-offset-4 hover:text-[#DFC89B]" href={category.href}>{category.name}</a></td>
+                <td className="p-4 leading-7 text-[#D1D1D1]">{category.capacity}</td>
+                <td className="p-4 leading-7 text-[#B7B7B7]">{category.use}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <article className="rounded-2xl border border-white/10 bg-[#202020] p-5">
+          <h3 className="font-semibold text-white">السعر يتبع الفئة والمسار</h3>
+          <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">
+            تظهر الأسعار المعتمدة عندما يكون المسار والفئة مدرجين في نظام الحجز. بعض فئات الميني فان والفان والوجهات غير المسعّرة تحتاج إلى عرض سعر بعد مراجعة التفاصيل. لا يُنقل سعر السيدان إلى فئة أخرى، ولا يُفترض أن سعر مطار برج العرب هو نفسه سعر القاهرة أو سفنكس.
+          </p>
+        </article>
+        <article className="rounded-2xl border border-white/10 bg-[#202020] p-5">
+          <h3 className="font-semibold text-white">الفئة لا تعني موديلًا مضمونًا</h3>
+          <p className="mt-3 text-sm leading-7 text-[#B7B7B7]">
+            تختار فئة الخدمة وسعتها، بينما يتحدد موديل السيارة الفعلي وفق التوافر ومتطلبات الرحلة. إذا كان لديك شرط خاص بموديل أو تجهيز محدد، اذكره قبل التأكيد حتى تتم مراجعة إمكانية توفيره والاتفاق عليه صراحة.
+          </p>
+        </article>
+      </div>
+      <p className="text-sm leading-7 text-[#B7B7B7] text-right">
+        إذا كان احتياجك سيارة وسائق لعدة ساعات داخل الإسكندرية بدل انتقال من نقطة إلى أخرى، راجع <a className="text-[#DFC89B] underline underline-offset-4" href="/daily-rental/">باقات التأجير اليومي مع سائق</a>.
+      </p>
+    </div>
+  </section>
+);
