@@ -437,7 +437,7 @@ export function buildServiceCategorySchemaGraph(
     url: pageUrl,
     image: `${origin}${entry.ogImagePath}`,
     provider: { '@id': businessId },
-    areaServed: ['الإسكندرية', 'مطار الإسكندرية الدولي (برج العرب سابقًا)', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
+    areaServed: ['الإسكندرية', 'مطار برج العرب (مطار الإسكندرية الدولي)', 'مطار القاهرة الدولي', 'مطار سفنكس الدولي', 'مطار العلمين الدولي (DBB)', 'الساحل الشمالي'],
   };
 
   const faqNode = buildFaqPageNode(pageUrl, faqs);
