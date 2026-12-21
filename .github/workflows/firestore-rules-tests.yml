@@ -7,10 +7,26 @@ on:
       - main
       - integration/main-validation
       - quality/core-delivery-hardening
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/firestore-rules-tests.yml'
   pull_request:
     branches:
       - main
       - ai-development
+    paths:
+      - 'firestore.rules'
+      - 'firestore.indexes.json'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/firestore-rules-tests.yml'
 
 permissions:
   contents: read
