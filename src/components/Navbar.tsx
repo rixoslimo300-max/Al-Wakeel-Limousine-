@@ -3,7 +3,7 @@ import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, M
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
 import { NotificationCenter } from './NotificationCenter';
-import { COMPANY_WHATSAPP_NUMBER, COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import { describeGoogleAuthFailure } from '../lib/authBrowser';
 import { isPlainLeftClick } from '../lib/linkActivation';
 import {
@@ -436,7 +436,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <a
               href={COMPANY_TEL_HREF}
               aria-label="اتصل بمكتب الحجز"
-              title={COMPANY_WHATSAPP_NUMBER}
+              title="اتصال بمكتب الحجز"
               className="aw-header-contact min-[480px]:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#C9A96B]/45 bg-[#C9A96B]/10 text-[#C9A96B] hover:bg-[#C9A96B]/20 transition-colors shrink-0"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
@@ -452,7 +452,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <a
               href={COMPANY_TEL_HREF}
               aria-label="اتصل بمكتب الحجز"
-              title={COMPANY_WHATSAPP_NUMBER}
+              title="اتصال بمكتب الحجز"
               className="aw-header-contact hidden min-[480px]:inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-[#C9A96B]/35 text-[#C9A96B] hover:bg-[#C9A96B]/10 transition-colors shrink-0"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
@@ -462,7 +462,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
-              <span dir="ltr" className="font-latin font-semibold text-[#F6F5F1] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
+              <span>اتصل بمكتب الحجز</span>
             </a>
 
             {/* Below the sm breakpoint the install pill would take more room than
@@ -669,7 +669,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <PhoneCall className="w-4 h-4 text-[#C9A96B]" />
                     <span>مكتب الحجز</span>
                   </span>
-                  <span dir="ltr" className="font-latin font-semibold text-[#C9A96B] tabular-nums">{COMPANY_WHATSAPP_NUMBER}</span>
+                  <span>اتصل بنا</span>
                 </a>
               </div>
             </div>
