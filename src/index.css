@@ -139,13 +139,13 @@
 }
 
 .font-sub {
-  font-size: clamp(0.8125rem, 0.15vw + 0.77rem, 0.9375rem); /* 12px-13px mobile -> 14px desktop */
+  font-size: clamp(0.875rem, 0.15vw + 0.83rem, 0.9375rem); /* 12px-13px mobile -> 14px desktop */
   line-height: 1.58;
   font-weight: 400;
 }
 
 .font-label {
-  font-size: clamp(0.8125rem, 0.08vw + 0.78rem, 0.875rem); /* 12px mobile -> 13px desktop */
+  font-size: clamp(0.875rem, 0.08vw + 0.84rem, 0.9375rem); /* 12px mobile -> 13px desktop */
   line-height: 1.45;
   font-weight: 500;
 }
@@ -1822,10 +1822,10 @@ input[type="submit"] {
   gap: 5px;
   max-width: 100%;
   color: rgba(166,220,184,.82);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
 }
-.aw-place-resolved span { font-size: 13px; }
+.aw-place-resolved span { font-size: 14px; }
 .aw-place-suggestion-panel {
   max-height: min(13rem, 34vh);
   overscroll-behavior: contain;
