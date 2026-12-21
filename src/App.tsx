@@ -880,8 +880,8 @@ export default function App() {
         <SectionPage
           path="/daily-rental"
           eyebrow="DAILY RENTAL"
-          title="التأجير اليومي مع سائق"
-          description="باقات تأجير يومي بسيارة وسائق داخل الإسكندرية: حتى 8 ساعات و120 كم أو 12 ساعة و150 كم. راجع السعر وحدود الاستخدام قبل الاختيار."
+          title="سيارة بسائق باليوم في الإسكندرية"
+          description="احجز سيارة بسائق باليوم داخل الإسكندرية، واختر باقة 8 ساعات حتى 120 كم أو 12 ساعة حتى 150 كم. السعر وحدود الاستخدام معلنة قبل إرسال الطلب، والوجهات خارج نطاق الباقة تحتاج مراجعة."
         >
           <DailyRentalSection onSelectPackage={handleOpenDailyRental} />
         </SectionPage>
