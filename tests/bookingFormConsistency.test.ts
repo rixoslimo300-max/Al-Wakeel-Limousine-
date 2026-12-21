@@ -80,5 +80,6 @@ test('the category table says it scrolls on a phone, and the journey labels are 
   assert.match(editorial, /اسحب الجدول أفقيًا/);
   const style = css();
   const journeyLabel = style.match(/\.aw-journey-stop>span\{([^}]*)\}/)?.[1] || '';
-  assert.match(journeyLabel, /font-size:11px/);
+  const journeyLabelSize = Number(journeyLabel.match(/font-size:(\d+(?:\.\d+)?)px/)?.[1]);
+  assert.ok(journeyLabelSize >= 13, `the journey labels must stay readable on a phone (got ${journeyLabelSize}px)`);
 });
