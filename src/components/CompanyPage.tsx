@@ -193,29 +193,15 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     const pageEntities: Array<Record<string, unknown>> = [];
     if (slug === 'el-alamein-airport') {
       const airportId = `${pageUrl}#airport`;
-      const airportServiceId = `${pageUrl}#service`;
-      pageNode.mainEntity = { '@id': airportServiceId };
-      pageEntities.push(
-        {
-          '@type': 'Airport',
-          '@id': airportId,
-          name: 'مطار العلمين الدولي',
-          alternateName: ['مطار الضبعة', 'El Alamein International Airport'],
-          iataCode: 'DBB',
-          icaoCode: 'HEAL',
-        },
-        {
-          '@type': 'Service',
-          '@id': airportServiceId,
-          name: 'ليموزين مطار العلمين الدولي DBB',
-          alternateName: 'El Alamein International Airport Private Transfer',
-          serviceType: 'Airport transfer and private chauffeur service',
-          description,
-          url: pageUrl,
-          provider: { '@id': `${origin}#organization` },
-          areaServed: { '@id': airportId },
-        },
-      );
+      pageNode.mainEntity = { '@id': airportId };
+      pageEntities.push({
+        '@type': 'Airport',
+        '@id': airportId,
+        name: 'مطار العلمين الدولي',
+        alternateName: ['مطار الضبعة', 'El Alamein International Airport'],
+        iataCode: 'DBB',
+        icaoCode: 'HEAL',
+      });
     }
     const homeSchema = buildHomeSchemaGraph(origin);
     const homeGraph = Array.isArray(homeSchema['@graph'])
@@ -314,10 +300,18 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
         </section>
       )}
 
+      {slug === 'el-alamein-airport' && (
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 pb-8">
+          <a href="/destinations/alexandria-alamein-airport/" className="flex items-center justify-between gap-4 rounded-2xl border border-[#C9A96B]/30 bg-[#222222] p-5 text-right hover:border-[#C9A96B]">
+            <span><span className="block font-card-heading text-white">تحتاج إلى سيارة خاصة من الإسكندرية إلى مطار العلمين؟</span><span className="block font-body text-sm text-[#B7B7B7] mt-2">انتقل إلى صفحة الخدمة لمراجعة التوصيل والاستقبال والفئة وطلب عرض السعر.</span></span>
+            <ArrowRight className="w-5 h-5 shrink-0 text-[#C9A96B]" aria-hidden="true" />
+          </a>
+        </section>
+      )}
       <section className="max-w-5xl mx-auto px-5 sm:px-8 pb-10">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#101010] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="text-right"><p className="font-card-heading text-white">الوكيل لخدمات الليموزين</p><p className="font-sub text-[#9A9A96] mt-1">للاستفسارات والتواصل المباشر</p><p className="font-sub text-white mt-2" dir="ltr">{COMPANY_WHATSAPP_NUMBER}</p></div>
-          <a href={COMPANY_TEL_HREF} className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#171717] font-bold px-5 py-3"><Phone className="w-4 h-4" /> {COMPANY_WHATSAPP_NUMBER}</a>
+          <div className="text-right"><p className="font-card-heading text-white">الوكيل لخدمات الليموزين</p><p className="font-sub text-[#9A9A96] mt-1">للاستفسارات والتواصل المباشر</p></div>
+          <a href={COMPANY_TEL_HREF} className="inline-flex items-center gap-2 rounded-xl bg-[#C9A96B] text-[#171717] font-bold px-5 py-3"><Phone className="w-4 h-4" /> اتصل بمكتب الحجز</a>
         </div>
       </section>
     </main>
