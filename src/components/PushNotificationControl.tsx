@@ -207,7 +207,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#C9A96B]/40 bg-[#C9A96B]/10">
               <BellRing className="h-8 w-8 text-[#DFC89B]" />
             </div>
-            <p className="mb-2 text-center text-[11px] font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
+            <p className="mb-2 text-center decorative-en-small font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
             <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold sm:text-2xl">رحلتك… وإحنا معاك في كل تحديث</h2>
             <p className="mt-3 text-center text-sm leading-7 text-[#D5D2C9]">استقبل تأكيد الحجز وأي تحديث مهم يخص رحلتك فور صدوره، من غير ما تحتاج تتابع التطبيق بنفسك.</p>
             {permissionDenied ? (

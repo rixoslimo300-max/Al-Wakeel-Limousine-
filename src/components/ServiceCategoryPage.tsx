@@ -447,13 +447,13 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                               destination: route.destination,
                             })
                           }
-                          className="w-full px-4 py-3 hover:bg-[#242424] transition-colors flex items-center justify-between gap-3 text-right"
+                          className="w-full px-4 py-3 hover:bg-[#242424] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-right min-w-0"
                         >
-                          <span className="text-xs sm:text-sm text-[#F6F5F1] flex items-center gap-2">
+                          <span className="text-xs sm:text-sm text-[#F6F5F1] flex items-center gap-2 min-w-0 break-words">
                             <ArrowLeftRight className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
                             <span>{route.titleAr}</span>
                           </span>
-                          <span className="font-bold text-[#C9A96B] text-sm tabular-nums whitespace-nowrap">
+                          <span className="max-w-full min-w-0 font-bold text-[#C9A96B] text-sm tabular-nums whitespace-normal text-right leading-snug">
                             {price !== null
                               ? `${price.toLocaleString('en-US')} ج.م`
                               : QUOTE_REVIEW_MESSAGE_AR}

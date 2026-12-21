@@ -1,14 +1,10 @@
 @import "tailwindcss";
 
-/*
- * Readability pass (owner, 22 Dec 2026): mobile type read too small.
- * The whole app takes its sizes from this scale, so bumping it here
- * lifts every text-xs/text-sm usage at once. Colours and spacing are untouched.
- */
+/* Second readability pass (owner, 22 Dec 2026): root 17px, body copy 17px, and a 15px floor for supporting text. Heading sizes remain rem-based so they grow with the root. */
 @theme {
-  --text-xs: 0.875rem;          /* 12px -> 14px */
+  --text-xs: 0.88235294rem;     /* 15px at a 17px root */
   --text-xs--line-height: 1.55;
-  --text-sm: 0.9375rem;         /* 14px -> 15px */
+  --text-sm: 1rem;              /* 17px at a 17px root */
   --text-sm--line-height: 1.6;
 }
 
@@ -25,6 +21,7 @@
   }
 
   html {
+    font-size: 17px;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
@@ -38,6 +35,7 @@
   }
 
   body {
+    font-size: 1rem;
     background-color: var(--bg-midnight);
     color: var(--ivory-warm);
     text-rendering: optimizeLegibility;
@@ -100,52 +98,52 @@
 }
 
 .font-hero {
-  font-size: clamp(1.5625rem, 1.75vw + 1.08rem, 2.375rem); /* 25px-28px mobile -> 38px desktop */
+  font-size: clamp(1.5625rem, 1.75vw + 1.08rem, 2.375rem); /* 27px mobile -> 40px desktop */
   line-height: 1.32;
   font-weight: 700;
   text-wrap: balance;
 }
 
 .font-page-title {
-  font-size: clamp(1.4375rem, 1.1vw + 1.02rem, 2rem); /* 23px-25px mobile -> 32px desktop */
+  font-size: clamp(1.4375rem, 1.1vw + 1.02rem, 2rem); /* 24px mobile -> 34px desktop */
   line-height: 1.34;
   font-weight: 700;
   text-wrap: balance;
 }
 
 .font-section-heading {
-  font-size: clamp(1.25rem, 0.85vw + 0.96rem, 1.75rem); /* 20px-22px mobile -> 28px desktop */
+  font-size: clamp(1.25rem, 0.85vw + 0.96rem, 1.75rem); /* 21px mobile -> 30px desktop */
   line-height: 1.36;
   font-weight: 700;
   text-wrap: balance;
 }
 
 .font-card-heading {
-  font-size: clamp(1.0625rem, 0.35vw + 0.94rem, 1.25rem); /* 17px-18px mobile -> 20px desktop */
+  font-size: clamp(1.0625rem, 0.35vw + 0.94rem, 1.25rem); /* 18px mobile -> 21px desktop */
   line-height: 1.42;
   font-weight: 600;
 }
 
 .font-subheading {
-  font-size: clamp(0.9375rem, 0.25vw + 0.86rem, 1.125rem); /* 15px-16px mobile -> 18px desktop */
+  font-size: clamp(0.9375rem, 0.25vw + 0.86rem, 1.125rem); /* 16px mobile -> 19px desktop */
   line-height: 1.48;
   font-weight: 600;
 }
 
 .font-body {
-  font-size: clamp(0.875rem, 0.18vw + 0.82rem, 1rem); /* 14px-15px mobile -> 16px desktop */
+  font-size: 1rem;
   line-height: 1.68;
   font-weight: 400;
 }
 
 .font-sub {
-  font-size: clamp(0.875rem, 0.15vw + 0.83rem, 0.9375rem); /* 12px-13px mobile -> 14px desktop */
+  font-size: var(--text-xs);
   line-height: 1.58;
   font-weight: 400;
 }
 
 .font-label {
-  font-size: clamp(0.875rem, 0.08vw + 0.84rem, 0.9375rem); /* 12px mobile -> 13px desktop */
+  font-size: var(--text-xs);
   line-height: 1.45;
   font-weight: 500;
 }
@@ -1399,28 +1397,28 @@ input[type="submit"] {
 .aw-home-hero-copy { width: min(690px, 59%); text-align: right; }
 .aw-home-hero-brand {
   display: flex; align-items: center; justify-content: flex-start; gap: 11px;
-  color: #e4c98f; font-size: 13px; font-weight: 700; margin-bottom: 48px;
+  color: #e4c98f; font-size: .88235294rem; font-weight: 700; margin-bottom: 48px;
 }
 .aw-home-hero-brand img { width: 34px; height: 34px; object-fit: contain; }
 .aw-home-hero-brand i { width: 34px; height: 1px; background: rgba(201,169,107,.7); }
-.aw-home-hero-brand small { color: rgba(228,201,143,.78); font: 600 9px 'Plus Jakarta Sans',sans-serif; letter-spacing: .2em; }
+.aw-home-hero-brand small { color: rgba(228,201,143,.78); font: 600 12px 'Plus Jakarta Sans',sans-serif; letter-spacing: .16em; }
 .aw-home-hero-eyebrow {
-  margin: 0 0 15px; color: #d4b779; font: 600 10px 'Plus Jakarta Sans',sans-serif;
-  letter-spacing: .18em;
+  margin: 0 0 15px; color: #d4b779; font: 600 12px 'Plus Jakarta Sans',sans-serif;
+  letter-spacing: .12em;
 }
 .aw-home-hero-copy h1 {
-  margin: 0; color: #f7f4ed; font-size: clamp(42px,5.4vw,76px);
+  margin: 0; color: #f7f4ed; font-size: clamp(2.625rem,5.4vw,4.75rem);
   line-height: 1.28; font-weight: 800; letter-spacing: -.045em; text-wrap: balance;
 }
 .aw-home-hero-copy h1 span { color: #d8b978; }
 .aw-home-hero-description {
   max-width: 590px; margin: 22px 0 0 auto; color: rgba(244,241,233,.78);
-  font-size: clamp(15px,1.25vw,17px); line-height: 2.05;
+  font-size: clamp(1rem,1.25vw,1.125rem); line-height: 1.9;
 }
 .aw-home-hero-actions { display: flex; align-items: center; gap: 13px; margin-top: 32px; }
 .aw-home-hero-actions button {
   min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-  border-radius: 10px; padding: 0 25px; font-family: inherit; font-size: 14px; font-weight: 800;
+  border-radius: 10px; padding: 0 25px; font-family: inherit; font-size: .94117647rem; font-weight: 800;
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 .aw-home-hero-actions button:hover { transform: translateY(-2px); }
@@ -1441,7 +1439,7 @@ input[type="submit"] {
   display: flex; align-items: center; gap: clamp(18px,3vw,38px);
   margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
 }
-.aw-home-hero-proof div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.82); font-size: 13px; white-space: nowrap; }
+.aw-home-hero-proof div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.82); font-size: .88235294rem; white-space: nowrap; }
 .aw-home-hero-proof svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
 .aw-home-hero-visual-note {
   position: absolute; z-index: 1; left: clamp(24px,4vw,58px); bottom: 35px;
@@ -1460,22 +1458,22 @@ input[type="submit"] {
   .aw-home-hero-inner { align-items: flex-end; padding: 300px 24px 40px; }
   .aw-home-hero-copy { width: 100%; max-width: 720px; }
   .aw-home-hero-brand { margin-bottom: 25px; }
-  .aw-home-hero-eyebrow { font-size: 11px; }
-  .aw-home-hero-copy h1 { font-size: clamp(37px,8.5vw,54px); }
-  .aw-home-hero-description { margin-top: 14px; font-size: 15px; line-height: 1.9; }
+  .aw-home-hero-eyebrow { font-size: 12px; }
+  .aw-home-hero-copy h1 { font-size: clamp(2.3125rem,8.5vw,3.375rem); }
+  .aw-home-hero-description { margin-top: 14px; font-size: 1rem; line-height: 1.85; }
   .aw-home-hero-actions { margin-top: 23px; }
   .aw-home-hero-proof { margin-top: 28px; padding-top: 17px; gap: 12px; justify-content: space-between; }
-  .aw-home-hero-proof div { gap: 6px; font-size: 12px; }
+  .aw-home-hero-proof div { gap: 6px; font-size: .88235294rem; }
   .aw-home-hero-proof svg { width: 15px; height: 15px; }
   .aw-home-hero-visual-note { display: none; }
 }
 @media (max-width: 430px) {
   .aw-home-hero { min-height: 700px; }
   .aw-home-hero-inner { padding: clamp(225px, 34svh, 275px) 19px 32px; }
-  .aw-home-hero-brand { gap: 8px; font-size: 13px; margin-bottom: 22px; }
+  .aw-home-hero-brand { gap: 8px; font-size: .88235294rem; margin-bottom: 22px; }
   .aw-home-hero-brand img { width: 29px; height: 29px; }
   .aw-home-hero-brand i { width: 20px; }
-  .aw-home-hero-brand small { font-size: 10px; }
+  .aw-home-hero-brand small { font-size: 12px; }
   .aw-home-hero-actions { flex-direction: column; align-items: stretch; }
   .aw-home-hero-actions button { width: 100%; min-height: 52px; }
   .aw-home-hero-proof { gap: 7px; padding-left: 52px; }
@@ -1529,7 +1527,7 @@ input[type="submit"] {
 .aw-booking-brand-mark img { width: 38px; height: 38px; object-fit: contain; }
 .aw-booking-eyebrow {
   color: #D7BD8B;
-  font: 700 9px/1.4 'Plus Jakarta Sans', 'Cairo', sans-serif;
+  font: 700 12px/1.4 'Plus Jakarta Sans', 'Cairo', sans-serif;
   letter-spacing: .16em;
   opacity: .9;
 }
@@ -1578,20 +1576,20 @@ input[type="submit"] {
 .aw-booking-stage > .flex.items-center.justify-between,
 .aw-booking-stage > .space-y-1 { margin-bottom: 2px; }
 .aw-booking-stage h3 {
-  font-size: clamp(19px, 2.5vw, 23px) !important;
+  font-size: clamp(1.1875rem, 2.5vw, 1.4375rem) !important;
   line-height: 1.45 !important;
   letter-spacing: -.025em;
 }
 .aw-booking-stage-intro {
   margin-top: 5px;
   color: #A7AAA7;
-  font-size: 14px;
+  font-size: 1rem;
   line-height: 1.8;
 }
 .aw-booking-stage label {
   display: block;
   color: #D7C39B !important;
-  font-size: 14px !important;
+  font-size: 0.88235294rem !important;
   font-weight: 700 !important;
   margin-bottom: 8px !important;
 }
@@ -1716,7 +1714,7 @@ input[type="submit"] {
   }
   .aw-premium-booking-header { padding-top: 14px !important; padding-bottom: 14px !important; }
   .aw-premium-booking-scroll { padding: 16px !important; }
-  .aw-booking-step { min-height: 48px !important; padding-inline: 5px !important; font-size: 12px !important; }
+  .aw-booking-step { min-height: 48px !important; padding-inline: 5px !important; font-size: 0.88235294rem !important; }
   .aw-booking-stage { gap: 18px; }
   .aw-booking-stage .sticky.bottom-0 {
     margin-inline: -16px !important;
@@ -1731,7 +1729,7 @@ input[type="submit"] {
 /* Premium booking experience v2 — clear hierarchy, route confidence and tactile controls */
 .aw-booking-progress{padding:14px;border:1px solid rgba(220,196,148,.16);border-radius:20px;background:linear-gradient(145deg,rgba(42,45,44,.92),rgba(25,27,27,.94));box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 28px rgba(0,0,0,.16)}
 .aw-booking-progress .aw-booking-step{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px!important;position:relative;overflow:hidden}
-.aw-booking-progress .aw-step-index{width:25px;height:25px;display:inline-flex;flex:0 0 25px;align-items:center;justify-content:center;border-radius:50%;font-size:11px;font-weight:800;background:rgba(0,0,0,.16);border:1px solid currentColor}
+.aw-booking-progress .aw-step-index{width:30px;height:30px;display:inline-flex;flex:0 0 30px;align-items:center;justify-content:center;border-radius:50%;font-size:15px;font-weight:800;background:rgba(0,0,0,.16);border:1px solid currentColor}
 .aw-booking-progress .aw-booking-step[aria-current="step"] .aw-step-index{background:rgba(20,20,18,.12);border-color:rgba(20,20,18,.28)}
 .aw-booking-progress .aw-step-label{min-width:0}
 .aw-booking-progress [role="progressbar"]{height:4px!important;border-radius:99px;background:rgba(255,255,255,.075)!important}
@@ -1744,9 +1742,9 @@ input[type="submit"] {
 .aw-journey-destination-dot{width:9px;height:9px;border-radius:2px;background:linear-gradient(145deg,#E7D3A6,#B58B4E);box-shadow:0 0 0 3px rgba(201,169,107,.10)}
 .aw-journey-stops{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0}
 .aw-journey-stop{display:flex;flex-direction:column;gap:3px;min-width:0}
-.aw-journey-stop>span{color:#CFC2A2;font-size:13px;font-weight:700;letter-spacing:.03em}
-.aw-journey-stop>strong{color:#F5F2E9;font-size:14px;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
-.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
+.aw-journey-stop>span{color:#CFC2A2;font-size:15px;font-weight:700;letter-spacing:.03em}
+.aw-journey-stop>strong{color:#F5F2E9;font-size:1rem;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
+.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:15px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
 .aw-journey-schedule svg{color:#D8B979}
 .aw-journey-schedule-divider{height:15px;width:1px;background:rgba(220,196,148,.28);margin:0 2px}
 .aw-trip-type-option{min-height:54px!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
@@ -1759,8 +1757,8 @@ input[type="submit"] {
 @media(max-width:639px){
 .aw-booking-progress{padding:10px;border-radius:16px}
 .aw-booking-progress .aw-booking-step{gap:5px;flex-direction:column;min-height:58px!important;padding:7px 3px!important}
-.aw-booking-progress .aw-step-index{width:22px;height:22px;flex-basis:22px;font-size:11px}
-.aw-booking-progress .aw-step-label{font-size:12px}
+.aw-booking-progress .aw-step-index{width:28px;height:28px;flex-basis:28px;font-size:15px}
+.aw-booking-progress .aw-step-label{font-size:15px}
 .aw-booking-journey-strip{flex-direction:column;gap:12px;padding:14px}
 .aw-journey-route{min-height:74px}
 .aw-journey-schedule{align-self:stretch;justify-content:center;white-space:normal}
@@ -1779,8 +1777,8 @@ input[type="submit"] {
 }
 .aw-booking-occasion-toggle input,.aw-company-booking-toggle input{margin-top:3px;accent-color:#C9A96B}
 .aw-booking-occasion-toggle span,.aw-company-booking-toggle span{display:flex;flex-direction:column;gap:4px;min-width:0}
-.aw-booking-occasion-toggle strong,.aw-company-booking-toggle strong{font-size:14px;color:#F4F0E6;font-weight:750}
-.aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:13px;color:#B7B2A6;line-height:1.6}
+.aw-booking-occasion-toggle strong,.aw-company-booking-toggle strong{font-size:15px;color:#F4F0E6;font-weight:750}
+.aw-booking-occasion-toggle small,.aw-company-booking-toggle small{font-size:15px;color:#B7B2A6;line-height:1.6}
 .aw-booking-occasion-card input[type="text"],.aw-company-booking-card input[type="text"]{transition:border-color .2s ease,box-shadow .2s ease}
 .aw-booking-occasion-card input[type="text"]:focus,.aw-company-booking-card input[type="text"]:focus{box-shadow:0 0 0 3px rgba(201,169,107,.10)}
 
@@ -1788,7 +1786,7 @@ input[type="submit"] {
 /* Booking wizard refinement: calm density, focus-first navigation, compact suggestions. */
 .aw-booking-quick-locations {
   color: rgba(214,193,154,.78);
-  font-size: 13px;
+  font-size: 15px;
 }
 .aw-booking-quick-locations summary {
   display: inline-flex;
@@ -1806,11 +1804,11 @@ input[type="submit"] {
   content: "+";
   display: inline-grid;
   place-items: center;
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
   border: 1px solid rgba(205,183,141,.35);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1;
 }
 .aw-booking-quick-locations[open] summary::before { content: "−"; }
@@ -1822,10 +1820,10 @@ input[type="submit"] {
   gap: 5px;
   max-width: 100%;
   color: rgba(166,220,184,.82);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.4;
 }
-.aw-place-resolved span { font-size: 14px; }
+.aw-place-resolved span { font-size: 15px; }
 .aw-place-suggestion-panel {
   max-height: min(13rem, 34vh);
   overscroll-behavior: contain;
@@ -1846,12 +1844,12 @@ input[type="submit"] {
 .aw-booking-step .aw-step-index {
   display: inline-grid;
   place-items: center;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   border: 1px solid currentColor;
-  font-size: 10px;
+  font-size: 15px;
   line-height: 1;
 }
 .aw-booking-step[aria-current="step"] { box-shadow: 0 5px 16px rgba(201,169,107,.13); }
@@ -1867,14 +1865,14 @@ input[type="submit"] {
     min-height: 48px;
     padding-inline: 5px;
     gap: 5px;
-    font-size: 12px !important;
+    font-size: 15px !important;
     line-height: 1.35;
   }
   .aw-booking-step .aw-step-index {
-    flex-basis: 20px;
-    width: 20px;
-    height: 20px;
-    font-size: 11px;
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
   }
   .aw-place-suggestion-panel { max-height: 11rem; }
 }
@@ -1937,7 +1935,7 @@ input[type="date"]::-webkit-clear-button {
 /* Address intelligence states: verified vs manually entered/unverified. */
 .aw-place-unresolved {
   color: rgba(224, 177, 105, .82);
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.45;
 }
 .aw-place-suggestion-option[aria-selected="true"] {
@@ -2024,22 +2022,16 @@ button *,
   font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif !important;
 }
 
-/*
- * Readability floor: hand-written micro sizes (text-[10px] etc.) are lifted
- * to a legible minimum. Decorative brand micro-type keeps its 11px look.
- */
-.text-\[9px\],
+/* Keep non-decorative hand-sized utilities readable at 15px minimum. */
 .text-\[10px\],
-.text-\[10\.5px\] { font-size: 0.75rem; }      /* -> 12px */
-.text-\[11px\] { font-size: 0.8125rem; }        /* -> 13px */
-.text-\[12px\] { font-size: 0.875rem; }         /* -> 14px */
-.text-\[13px\] { font-size: 0.9375rem; }        /* -> 15px */
+.text-\[11px\] { font-size: var(--text-xs); }
+.decorative-en-small { font-size: 12px !important; line-height: 1.4; }
 
-/* 16px on phones keeps iOS Safari from zooming the page when a field is focused. */
+/* 17px on phones keeps iOS Safari from zooming the page when a field is focused. */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
-    font-size: 1rem;
+    font-size: 1rem !important;
   }
 }

@@ -192,12 +192,12 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                     category: item.key,
                                   });
                                 }}
-                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#242424]/90 transition-colors flex items-center justify-between gap-3 text-right"
+                                className="w-full py-3 px-2.5 -mx-2.5 rounded-xl hover:bg-[#242424]/90 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-right min-w-0"
                               >
-                                <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium">
+                                <span className="font-sub sm:text-sm text-[#F6F5F1] font-medium min-w-0 break-words">
                                   {route.titleAr}
                                 </span>
-                                <span className="shrink-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-nowrap">
+                                <span className="max-w-full min-w-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-normal text-right leading-snug">
                                   {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر بعد مراجعة التفاصيل'}
                                 </span>
                               </button>

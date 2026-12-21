@@ -1957,7 +1957,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               // sections: hold the page where he is standing.
                               keepScrollWhileChanging(() => updateField('tripType', typeOption as TripTypeOption));
                             }}
-                            className={`aw-trip-type-option min-h-[46px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors text-center whitespace-nowrap truncate ${
+                            className={`aw-trip-type-option min-h-[46px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-colors text-center whitespace-normal leading-snug min-w-0 ${
                               active
                                 ? 'bg-[#C9A96B] text-[#101010] border-[#C9A96B] font-bold'
                                 : 'bg-[#101010] text-[#F6F5F1] border-[#C9A96B]/25 hover:border-[#C9A96B]/60'

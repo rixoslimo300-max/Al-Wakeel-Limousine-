@@ -56,7 +56,7 @@ export const BookingShareButton: React.FC<BookingShareButtonProps> = ({ variant 
   };
 
   const sharedClass =
-    'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-[13px] font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A96B] sm:w-auto';
+    'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9A96B] sm:w-auto';
 
   const variantClass = variant === 'inline'
     ? 'border border-[#C9A96B]/45 bg-[#171717]/80 text-[#E8D3A7] shadow-lg shadow-black/20 hover:border-[#D9BC82] hover:bg-[#202020] active:scale-[0.99]'
