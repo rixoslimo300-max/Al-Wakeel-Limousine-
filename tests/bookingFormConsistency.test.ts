@@ -43,6 +43,17 @@ test('a refused airport-to-airport change leaves the priced route intact', () =>
   assert.match(source, /onPlaceSelected=\{\(place\) => \{ if \(rejectedEndpointRef\.current\) return;/);
 });
 
+test('the form opens with a real trip, so a priced route shows its fare at once', () => {
+  const source = modal();
+  const start = source.indexOf('const DEFAULT_FORM_DATA');
+  const defaults = source.slice(start, start + 1600);
+  assert.match(defaults, /passengersCount: '1'/);
+  assert.match(defaults, /luggageCount: '0'/);
+  // The default route carries its confirmed city on both ends.
+  assert.match(defaults, /pickupCity: 'الإسكندرية'/);
+  assert.match(defaults, /dropoffCity: 'برج العرب'/);
+});
+
 test('one label per field: the booking fields print their own label only', () => {
   const source = modal();
   const usages = source.match(/variant="single"[\s\S]{0,80}?showLabel=\{false\}/g) || [];

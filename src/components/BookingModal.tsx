@@ -195,8 +195,12 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   returnDropoffCity: '',
   returnUseDifferentCategory: false,
   returnServiceCategory: null,
-  passengersCount: '',
-  luggageCount: '',
+  // One passenger and no bags is the honest starting point: it is the smallest
+  // real trip, so the form opens on the fare the customer will actually be
+  // charged instead of «عرض سعر» until he touches a counter. He changes the
+  // counts for a bigger party and the price follows.
+  passengersCount: '1',
+  luggageCount: '0',
   serviceCategory: null,
   fullName: '',
   phone: '',

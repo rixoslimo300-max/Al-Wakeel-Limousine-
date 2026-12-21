@@ -105,6 +105,57 @@ test('an airport picked without coordinates is priced the same on both sides', a
   assert.equal(server, 850);
 });
 
+test('the default route of the form opens on a price, not a quote', async () => {
+  // The form opens on Alexandria -> Borg El Arab with one passenger and no
+  // bags; that is a real, priced trip and must show its fare immediately.
+  const locations = resolveBookingPricingLocations({
+    pickupLocation: 'الإسكندرية',
+    dropoffLocation: 'مطار برج العرب الدولي',
+    pickupCity: 'الإسكندرية',
+    dropoffCity: 'برج العرب',
+    returnPickupLocation: '',
+    returnDropoffLocation: '',
+  });
+  const trip = evaluateBookingTrip({
+    hasReturnTrip: false,
+    returnCategoryFollowsOutbound: true,
+    outbound: {
+      origin: locations.outboundOrigin,
+      destination: locations.outboundDestination,
+      passengersCount: 1,
+      luggageCount: 0,
+      preferredCategory: null,
+      pricingRules: OFFICIAL_ROUTE_PRICING,
+    },
+    returning: {
+      origin: '',
+      destination: '',
+      passengersCount: 1,
+      luggageCount: 0,
+      preferredCategory: null,
+      pricingRules: OFFICIAL_ROUTE_PRICING,
+    },
+  });
+  assert.equal(trip.totalPriceEgp, 850);
+  const pickup = await resolveTrustedBookingLocation('الإسكندرية', undefined, 'الإسكندرية');
+  const dropoff = await resolveTrustedBookingLocation('مطار برج العرب الدولي', undefined, 'برج العرب');
+  const server = calculateServerTransferPricing(
+    {
+      pickupLocation: 'الإسكندرية',
+      dropoffLocation: 'مطار برج العرب الدولي',
+      resolvedPickupEndpoint: pickup.pricingEndpoint,
+      resolvedDropoffEndpoint: dropoff.pricingEndpoint,
+      requireResolvedEndpoints: true,
+      passengersCount: 1,
+      luggageCount: 0,
+      serviceCategory: 'sedan_comfort',
+      hasReturnTrip: false,
+    },
+    OFFICIAL_ROUTE_PRICING,
+  );
+  assert.equal(server.totalPriceEgp, 850);
+});
+
 test('a leg nothing confirmed is quoted on both sides, never priced on one', async () => {
   const client = clientTotal('الحي العاشر', 'مطار برج العرب الدولي', '');
   const server = await serverTotal('الحي العاشر', 'مطار برج العرب الدولي', '');
