@@ -961,6 +961,7 @@ export default function App() {
       {!isStandaloneBookingPage && (
         <Footer
           onNavigate={handleNavigateSection}
+          onNavigatePage={handleNavigatePage}
           onOpenBooking={handleOpenBooking}
           onOpenCategoryPage={handleOpenCategoryPage}
           onNavigateDestinationsHub={handleOpenDestinationsHub}

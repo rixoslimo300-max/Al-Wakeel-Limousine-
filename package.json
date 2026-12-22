@@ -8,8 +8,9 @@
   },
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "build": "node scripts/generate-headers.mjs && vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs && node scripts/verify-critical-build-env.mjs",
+    "build": "node scripts/generate-sitemap.mjs && node scripts/generate-headers.mjs && vite build && node scripts/verify-firebase-boundaries.mjs && node scripts/verify-bundle-budget.mjs && node scripts/verify-pwa-build.mjs && node scripts/verify-seo-build.mjs && node scripts/verify-content-consistency.mjs && node scripts/verify-critical-build-env.mjs",
     "preview": "vite preview",
+    "sitemap": "node scripts/generate-sitemap.mjs",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:firestore": "firebase emulators:exec --only firestore --project demo-alwakeel-rules-tests \"node --test tests/firestore.rules.test.js\"",

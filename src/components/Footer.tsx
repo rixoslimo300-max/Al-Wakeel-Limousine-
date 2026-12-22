@@ -18,6 +18,8 @@ import { isPlainLeftClick } from '../lib/linkActivation';
 
 interface FooterProps {
   onNavigate?: (target: 'home' | 'services' | 'daily-rental' | 'fleet' | 'why-al-wakeel' | 'faq' | 'contact' | 'contact-footer' | 'about' | 'vision' | 'privacy-policy' | 'company-policy' | 'profile' | 'my-bookings' | 'admin') => void;
+  /** Menu entries that are pages of their own, not home-page sections. */
+  onNavigatePage?: (page: 'airport-transfers' | 'services' | 'daily-rental-page' | 'contact-page') => void;
   onOpenBooking?: () => void;
   onOpenCategoryPage?: (slug: ServiceCategorySlug) => void;
   onNavigateDestinationsHub?: () => void;
@@ -27,6 +29,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({
   onNavigate,
+  onNavigatePage,
   onOpenBooking,
   onOpenCategoryPage,
   onNavigateDestinationsHub,
@@ -36,17 +39,25 @@ export const Footer: React.FC<FooterProps> = ({
     onNavigate?.(target);
   };
 
-  const quickLinks: Array<{ label: string; target: Parameters<typeof handleNav>[0] }> = [
-    { label: 'الرئيسية', target: 'home' },
-    { label: 'انتقالات المطارات', target: 'services' },
-    { label: 'التأجير اليومي', target: 'daily-rental' },
-    { label: 'فئات الخدمة', target: 'fleet' },
-    { label: 'من نحن', target: 'about' },
-    { label: 'رؤيتنا ورسالتنا', target: 'vision' },
-    { label: 'الأسئلة الشائعة', target: 'faq' },
-    { label: 'تواصل معنا', target: 'contact' },
-    { label: 'سياسات وشروط الخدمة', target: 'company-policy' },
-    { label: 'سياسة الخصوصية', target: 'privacy-policy' },
+  // Every entry carries the address it opens, so the links are real links a
+  // crawler can follow and a visitor can open in a new tab. Entries that are
+  // pages of their own open that page; the rest scroll a home section.
+  const quickLinks: Array<{
+    label: string;
+    target: Parameters<typeof handleNav>[0];
+    href: string;
+    page?: Parameters<NonNullable<FooterProps['onNavigatePage']>>[0];
+  }> = [
+    { label: 'الرئيسية', target: 'home', href: '/' },
+    { label: 'انتقالات المطارات', target: 'services', href: '/airport-transfers/', page: 'airport-transfers' },
+    { label: 'التأجير اليومي', target: 'daily-rental', href: '/daily-rental/', page: 'daily-rental-page' },
+    { label: 'فئات الخدمة', target: 'fleet', href: '/services/', page: 'services' },
+    { label: 'من نحن', target: 'about', href: '/about/' },
+    { label: 'رؤيتنا ورسالتنا', target: 'vision', href: '/vision/' },
+    { label: 'الأسئلة الشائعة', target: 'faq', href: '/#faq' },
+    { label: 'تواصل معنا', target: 'contact', href: '/contact/', page: 'contact-page' },
+    { label: 'سياسات وشروط الخدمة', target: 'company-policy', href: '/company-policy/' },
+    { label: 'سياسة الخصوصية', target: 'privacy-policy', href: '/privacy-policy/' },
   ];
 
   return (
@@ -86,9 +97,18 @@ export const Footer: React.FC<FooterProps> = ({
             <ul className="grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-2 font-sub text-[#AAA9A4]">
               {quickLinks.map((link) => (
                 <li key={link.target}>
-                  <button type="button" onClick={() => handleNav(link.target)} className="text-right hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-sm">
+                  <a
+                    href={link.href}
+                    onClick={(event) => {
+                      if (!isPlainLeftClick(event)) return;
+                      event.preventDefault();
+                      if (link.page && onNavigatePage) onNavigatePage(link.page);
+                      else handleNav(link.target);
+                    }}
+                    className="text-right hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-sm"
+                  >
                     {link.label}
-                  </button>
+                  </a>
                 </li>
               ))}
             </ul>

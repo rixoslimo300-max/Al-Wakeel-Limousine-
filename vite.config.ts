@@ -99,7 +99,17 @@ function buildHomeStaticSeoContent(): string {
     return '<li><a href="/destinations/' + escapeHtmlAttr(slug) + '/">' + escapeHtmlText(entry.h1) + '</a><p>' + escapeHtmlText(entry.description) + '</p></li>';
   }).join('');
   const destinations = '<section><h2>دليل الوجهات والمسارات</h2><ul>' + destinationLinks + '</ul></section>';
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  // The four menu section pages are their own pages; the no-JS fallback links
+  // them so a crawler that never runs React can still reach them from the home
+  // page instead of finding them only in the sitemap.
+  const sectionPages = [
+    { href: '/airport-transfers/', label: 'انتقالات المطارات' },
+    { href: '/services/', label: 'فئات خدمة الليموزين' },
+    { href: '/daily-rental/', label: 'التأجير اليومي مع سائق' },
+    { href: '/contact/', label: 'التواصل مع مكتب الحجز' },
+  ].map((page) => '<li><a href="' + escapeHtmlAttr(page.href) + '">' + escapeHtmlText(page.label) + '</a></li>').join('');
+  const sections = '<section><h2>صفحات الخدمة</h2><ul>' + sectionPages + '</ul></section>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + sections + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
