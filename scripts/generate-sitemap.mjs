@@ -44,6 +44,25 @@ function readPublishedDates() {
   return dates;
 }
 
+/**
+ * A shallow clone has one commit and no parents, so `git log -- <path>` reports
+ * that commit for every file: it would claim every page changed in the last
+ * push. Ask for the history first, and trust the published dates when it is not
+ * there.
+ */
+function isShallowClone() {
+  try {
+    return execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim() === 'true';
+  } catch {
+    return true;
+  }
+}
+
+const shallow = isShallowClone();
 const published = readPublishedDates();
 const buildDate = gitDate(['log', '-1', '--format=%cs']);
 const fallbackDate = buildDate || new Date().toISOString().slice(0, 10);
@@ -55,7 +74,7 @@ let fromBuild = 0;
 
 const entries = SITEMAP_PAGES.map((page) => {
   const loc = SITE_ORIGIN + page.path;
-  let lastmod = gitDate(['log', '-1', '--format=%cs', '--', ...page.sourcePaths]);
+  let lastmod = shallow ? null : gitDate(['log', '-1', '--format=%cs', '--', ...page.sourcePaths]);
   if (lastmod) fromHistory += 1;
   else if (published.has(loc)) {
     lastmod = published.get(loc);
@@ -84,6 +103,6 @@ writeFileSync(sitemapPath, xml);
 
 const dates = entries.map((entry) => (entry.match(/<lastmod>([^<]+)<\/lastmod>/) || [])[1]);
 console.log(
-  'sitemap.xml written: ' + entries.length + ' URLs, lastmod ' + dates.slice().sort()[0] + ' → ' + dates.slice().sort().at(-1) +
+  'sitemap.xml written: ' + entries.length + ' URLs' + (shallow ? ' (shallow clone: no history to read)' : '') + ', lastmod ' + dates.slice().sort()[0] + ' → ' + dates.slice().sort().at(-1) +
     ' (' + fromHistory + ' from git history, ' + fromPublished + ' kept from the published sitemap, ' + fromBuild + ' from the build commit)'
 );
