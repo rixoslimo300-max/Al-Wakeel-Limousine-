@@ -52,7 +52,12 @@ import { syncMyBookingsSeo, syncPageSeoAndSchema } from './lib/seoAndShare';
 
 
 
-import { DestinationPage, DestinationsHubPage } from './components/DestinationPage';
+const LazyDestinationPage = React.lazy(() =>
+  import('./components/DestinationPage').then((mod) => ({ default: mod.DestinationPage }))
+);
+const LazyDestinationsHubPage = React.lazy(() =>
+  import('./components/DestinationPage').then((mod) => ({ default: mod.DestinationsHubPage }))
+);
 const LazyServiceCategoryPage = React.lazy(() =>
   import('./components/ServiceCategoryPage').then((mod) => ({
     default: mod.ServiceCategoryPage,
@@ -786,17 +791,21 @@ export default function App() {
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && destinationsHubOpen && !activeDestinationSlug && (
-        <DestinationsHubPage
-          onNavigateHome={() => { setDestinationsHubOpen(false); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
-        />
+        <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] text-sm">جاري تحميل دليل الوجهات...</div>}>
+          <LazyDestinationsHubPage
+            onNavigateHome={() => { setDestinationsHubOpen(false); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
+          />
+        </Suspense>
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && activeDestinationSlug && (
-        <DestinationPage
-          slug={activeDestinationSlug}
-          onNavigateHome={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
-          onBook={(origin, destination) => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBookingWithDestination(origin, destination); }}
-        />
+        <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] text-sm">جاري تحميل دليل الوجهة...</div>}>
+          <LazyDestinationPage
+            slug={activeDestinationSlug}
+            onNavigateHome={() => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); window.scrollTo({ top: 0 }); }}
+            onBook={(origin, destination) => { setActiveDestinationSlug(null); window.history.pushState({}, '', '/'); handleOpenBookingWithDestination(origin, destination); }}
+          />
+        </Suspense>
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && !activeDestinationSlug && activeCategorySlug && (
