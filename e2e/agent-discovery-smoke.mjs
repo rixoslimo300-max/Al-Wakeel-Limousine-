@@ -26,7 +26,7 @@ try {
   try { parsed = JSON.parse(ardBody); } catch { parsed = null; }
   check('ARD manifest returns HTTP 200', ard.status() === 200, String(ard.status()));
   check('ARD manifest is served as application/json', ardType.includes('application/json'), ardType);
-  check('ARD manifest is valid JSON with the expected discovery structure', Boolean(parsed && parsed.specVersion === '0.9' && parsed.host?.identifier === SITE + '/' && Array.isArray(parsed.entries) && parsed.entries.length > 0 && parsed.entries.some((entry) => entry.url === SITE + '/')));
+  check('ARD manifest is valid JSON with an entries array and no false HTML artifact', Boolean(parsed && parsed.specVersion === '0.9' && parsed.host?.identifier === SITE + '/' && Array.isArray(parsed.entries) && parsed.entries.every((entry) => entry.type !== 'text/html')));
 } finally {
   await client.dispose();
 }
