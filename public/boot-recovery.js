@@ -31,6 +31,15 @@
       var last = Number(window.sessionStorage.getItem(KEY) || 0);
       if (last && Date.now() - last < RETRY_WINDOW_MS) return;
       window.sessionStorage.setItem(KEY, String(Date.now()));
+      // A recovery reload must not drop the reader at the top of the page
+      // either: the app reads this and puts them back (src/lib/scrollRestore.ts).
+      try {
+        window.sessionStorage.setItem('aw:update-reload-scroll', JSON.stringify({
+          path: window.location.pathname + window.location.search,
+          y: Math.round(window.scrollY || 0),
+          at: Date.now()
+        }));
+      } catch (ignored) { /* no place to remember: the reload still matters */ }
       window.location.reload();
     } catch (error) {
       if (window.location.search.indexOf('awboot=1') === -1) {

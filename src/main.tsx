@@ -7,9 +7,10 @@ import './index.css';
 // A tab left open across a deploy asks for lazy chunks that no longer exist.
 // Reloading once (guarded) recovers it instead of leaving a dead page.
 window.addEventListener('vite:preloadError', (event) => {
-  if (reloadOnceForStaleChunk()) event.preventDefault();
+  if (reloadOnceForStaleChunk(undefined, undefined, () => reloadKeepingPlace())) event.preventDefault();
 });
 import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
+import { reloadKeepingPlace, restorePlaceAfterReload } from './lib/scrollRestore';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
 // The crawler copy of each page ships inside <noscript>, so a browser that
@@ -21,6 +22,10 @@ const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Application root element was not found.');
 }
+
+// A reload this app caused (a new build, a failed chunk) wrote the reader's
+// place down first; put them back before the page paints from the top.
+restorePlaceAfterReload();
 
 createRoot(rootElement).render(
   <AppErrorBoundary>
