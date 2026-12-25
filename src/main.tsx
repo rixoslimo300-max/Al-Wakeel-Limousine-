@@ -12,6 +12,8 @@ window.addEventListener('vite:preloadError', (event) => {
 import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
+document.getElementById('aw-static-seo-content')?.remove();
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Application root element was not found.');
