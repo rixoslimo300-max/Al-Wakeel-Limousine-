@@ -70,6 +70,13 @@ interface SuggestionRow {
   key: string;
   title: string;
   subtitle?: string;
+  /**
+   * Whether Enter may take this row for the customer. Only a row whose name the
+   * typed text spells out in full, and that is the only listed place with that
+   * name, is safe to take: «دار السلام» is both a Cairo district and a Sohag
+   * city, and Enter must not decide between them.
+   */
+  autoPickable?: boolean;
   onPick: () => void;
 }
 
@@ -187,12 +194,17 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     onCityChange?.(confirmedCity ?? city);
   };
 
-  /** A typed city counts as chosen only when it names a listed city in full. */
+  /** A typed city counts as chosen only when it names one listed city in full. */
   const exactCityName = (text: string): string => {
     const clean = normalizeDirectoryText(text);
     if (!clean) return '';
-    const match = searchPlaceDirectory(text, { limit: 1 }).find((place) => place.kind === 'city');
-    if (!match || normalizeDirectoryText(match.name) !== clean) return '';
+    // A name two listed places share («الجمالية» is a Cairo district and a
+    // Dakahlia city) cannot confirm either of them from typing alone.
+    const exact = searchPlaceDirectory(text, { limit: 8 })
+      .filter((place) => normalizeDirectoryText(place.name) === clean);
+    if (exact.length !== 1) return '';
+    const match = exact[0];
+    if (match.kind !== 'city') return '';
     // A newly listed city still has no approved fare, so typing it must not
     // turn the green resolved line on.
     return placeConfirmsCity(match) ? match.name : '';
@@ -417,8 +429,13 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const resolveTypedPlace = (text: string) => {
     const clean = normalizeDirectoryText(text);
     if (!clean) return { city: '', area: '', street: '', confirms: false };
-    const match = searchPlaceDirectory(text, { limit: 1 })[0];
-    if (match && normalizeDirectoryText(match.name) === clean) {
+    const exact = searchPlaceDirectory(text, { limit: 8 })
+      .filter((place) => normalizeDirectoryText(place.name) === clean);
+    // Two listed places share the name, so the text alone does not say which
+    // one the customer means: keep it as typed and let them pick the row.
+    if (exact.length > 1) return { city: '', area: '', street: text, confirms: false };
+    const match = exact[0];
+    if (match) {
       if (match.kind === 'city') return { city: match.name, area: '', street: '', confirms: placeConfirmsCity(match) };
       if (match.kind === 'area') {
         return {
@@ -449,14 +466,20 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     const directory = query.length >= 2
       ? searchPlaceDirectory(query, { limit: 6 })
       : listAreasForCity(resolvedCity || '').slice(0, 6);
+    const cleanQuery = normalizeDirectoryText(query);
+    const exactNameCount = directory.filter(
+      (place) => normalizeDirectoryText(place.name) === cleanQuery
+    ).length;
     const directoryRows: SuggestionRow[] = directory.map((place) => ({
       key: place.id,
       title: place.name,
+      // A city row names the governorate it belongs to, an area row the city.
       // A place the owner gave an address for shows that address, so the
       // customer recognises it; the name itself never changes.
       subtitle: place.kind === 'city'
-        ? `محافظة · ${place.city}`
+        ? `محافظة · ${place.governorate}`
         : `منطقة · ${place.address ?? place.city}`,
+      autoPickable: exactNameCount === 1 && normalizeDirectoryText(place.name) === cleanQuery,
       onPick: () => {
         setSingleOpen(false);
         setSingleQuery(place.kind === 'city' ? place.name : `${place.name}، ${place.city}`);
@@ -537,7 +560,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
             onFocus={() => { setSingleOpen(true); setStreetQuery(singleQuery); }}
             onBlur={(event) => { onBlur?.(event); window.setTimeout(() => setSingleOpen(false), 120); }}
             onKeyDown={(event) => {
-              if (event.key === 'Enter' && singleOpen && singleRows[0]) {
+              if (event.key === 'Enter' && singleOpen && singleRows[0] && singleRows[0].autoPickable !== false) {
                 event.preventDefault();
                 singleRows[0].onPick();
                 return;

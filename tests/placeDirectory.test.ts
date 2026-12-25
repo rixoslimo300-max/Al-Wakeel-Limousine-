@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-20.8');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.1');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -196,7 +196,7 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['القاهرة الجديدة', 'فيليت', 'Villette'],
   ['القاهرة الجديدة', 'ماونتن فيو آي سيتي', 'Mountain View iCity'],
   ['القاهرة الجديدة', '٩٧ هيلز', '97 Hills'],
-  ['القاهرة الجديدة', 'كاتاميا هايتس', 'Katameya Heights'],
+  ['القاهرة الجديدة', 'قطامية هايتس', 'Katameya Heights'],
   ['٦ أكتوبر', 'بادي', 'Badya'],
   ['٦ أكتوبر', 'دريم لاند', 'Dream Land'],
   ['٦ أكتوبر', 'مينا جاردن سيتي', 'Mena Garden City'],
