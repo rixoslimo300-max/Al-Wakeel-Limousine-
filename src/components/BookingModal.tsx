@@ -2000,7 +2000,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onBlur={(event) => advanceToNextRequiredField('pickupLocation', event)}
                           pricingRules={pricingRules}
                           placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
-                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
+                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none transition-none ${
                             errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
                         />
