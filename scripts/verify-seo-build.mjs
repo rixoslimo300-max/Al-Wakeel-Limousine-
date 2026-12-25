@@ -154,7 +154,8 @@ for (const route of publicRoutes) {
   if (route.kind === 'service' || route.kind === 'section') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const staticEnd = html.indexOf('</div>', html.indexOf('</main>', staticStart));
+    const mainEnd = html.indexOf('</main>', staticStart);
+    const staticEnd = html.indexOf('</div>', mainEnd >= 0 ? mainEnd : staticStart);
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
@@ -169,7 +170,8 @@ for (const route of publicRoutes) {
   if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const staticEnd = html.indexOf('</div>', html.indexOf('</main>', staticStart));
+    const mainEnd = html.indexOf('</main>', staticStart);
+    const staticEnd = html.indexOf('</div>', mainEnd >= 0 ? mainEnd : staticStart);
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
