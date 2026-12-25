@@ -456,24 +456,53 @@ export default function App() {
       void startLiveCatalogSync();
     };
 
+    // The homepage is fully usable from its local, verified catalog snapshot.
+    // Do not download Firestore's large client SDK during the first paint:
+    // start synchronization on the visitor's first real interaction, or after
+    // a short post-load grace period for visitors who simply wait. Booking,
+    // pricing verification and authenticated flows still trigger the same
+    // authoritative listener; no data or pricing rules are removed.
+    let syncScheduled = false;
+    let fallbackHandle: number | undefined;
     const scheduleLiveSync = () => {
-      if (cancelled) return;
+      if (cancelled || syncScheduled) return;
+      syncScheduled = true;
+      window.removeEventListener('pointerdown', scheduleLiveSync);
+      window.removeEventListener('touchstart', scheduleLiveSync);
+      window.removeEventListener('keydown', scheduleLiveSync);
+      window.removeEventListener('scroll', scheduleLiveSync);
+      if (fallbackHandle !== undefined) window.clearTimeout(fallbackHandle);
       if (typeof window.requestIdleCallback === 'function') {
         idleHandle = window.requestIdleCallback(beginLiveSync, { timeout: 1200 });
-        return;
+      } else {
+        idleHandle = window.setTimeout(beginLiveSync, 0);
       }
-      idleHandle = window.setTimeout(beginLiveSync, 400);
     };
 
+    const armFallback = () => {
+      if (cancelled || syncScheduled) return;
+      fallbackHandle = window.setTimeout(scheduleLiveSync, 5000);
+    };
+
+    window.addEventListener('pointerdown', scheduleLiveSync, { once: true, passive: true });
+    window.addEventListener('touchstart', scheduleLiveSync, { once: true, passive: true });
+    window.addEventListener('keydown', scheduleLiveSync, { once: true });
+    window.addEventListener('scroll', scheduleLiveSync, { once: true, passive: true });
+
     if (document.readyState === 'complete') {
-      scheduleLiveSync();
+      armFallback();
     } else {
-      window.addEventListener('load', scheduleLiveSync, { once: true });
+      window.addEventListener('load', armFallback, { once: true });
     }
 
     return () => {
       cancelled = true;
-      window.removeEventListener('load', scheduleLiveSync);
+      window.removeEventListener('load', armFallback);
+      window.removeEventListener('pointerdown', scheduleLiveSync);
+      window.removeEventListener('touchstart', scheduleLiveSync);
+      window.removeEventListener('keydown', scheduleLiveSync);
+      window.removeEventListener('scroll', scheduleLiveSync);
+      if (fallbackHandle !== undefined) window.clearTimeout(fallbackHandle);
       if (idleHandle !== undefined) {
         if (typeof window.cancelIdleCallback === 'function') {
           window.cancelIdleCallback(idleHandle);
