@@ -520,6 +520,7 @@ export default function App() {
 
   const presentBooking = () => {
     if (showsInlineBookingForm) {
+      setHasMountedBooking(true);
       setInlineExpanded(true);
       return;
     }
