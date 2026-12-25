@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { PushForegroundListener, PushNotificationControl } from './components/PushNotificationControl';
 import { Hero } from './components/Hero';
@@ -139,6 +139,28 @@ export default function App() {
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
   const [inlineExpanded, setInlineExpanded] = useState<boolean>(false);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
+  const bookingSectionRef = useRef<HTMLElement | null>(null);
+
+  // The booking form is below the hero and is not needed to paint the first screen.
+  // Mount its lazy chunk only as the customer approaches the form, or immediately
+  // when a booking route/action explicitly requires it.
+  useEffect(() => {
+    if (hasMountedBooking || isStandaloneBookingPage) return;
+    const target = bookingSectionRef.current;
+    if (!target) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setHasMountedBooking(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setHasMountedBooking(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '700px 0px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMountedBooking, isStandaloneBookingPage]);
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>('transfer');
   const [preselectedDailyPackageId, setPreselectedDailyPackageId] = useState<DailyRentalPackageId | null>(null);
@@ -788,9 +810,9 @@ export default function App() {
             onOpenBooking={handleOpenBooking}
             onNavigateServices={() => handleNavigateSection('fleet')}
           />
-          <section id="home-booking" className="px-4 sm:px-6 pt-6 pb-8" aria-label="استمارة الحجز">
+          <section id="home-booking" ref={bookingSectionRef} className="px-4 sm:px-6 pt-6 pb-8" aria-label="استمارة الحجز">
             <div className="max-w-4xl mx-auto">
-              <BookingModalErrorBoundary>
+              {hasMountedBooking ? <BookingModalErrorBoundary>
                 <Suspense
                   fallback={
                     <div className="rounded-3xl border border-[#C9A96B]/30 bg-[#171717] p-8 text-center text-sm text-[#C9A96B]" role="status" aria-live="polite">
@@ -808,7 +830,9 @@ export default function App() {
                     />
                   </BookingModalChunkReady>
                 </Suspense>
-              </BookingModalErrorBoundary>
+              </BookingModalErrorBoundary> : (
+                <div className="min-h-[180px] rounded-3xl border border-[#C9A96B]/20 bg-[#171717]" aria-hidden="true" />
+              )}
             </div>
           </section>
           <ServicesSection
