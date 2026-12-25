@@ -196,6 +196,8 @@ test('the home page carries the booking form and the header lifts that same form
   // The inline quick form is gone; the booking form itself now sits in the page.
   await expect(page.locator('#quick-booking-bar')).toHaveCount(0);
   const inline = page.locator('#home-booking #booking-form-root');
+  // The home form is intentionally deferred until its section approaches the viewport.
+  await page.locator('#home-booking').scrollIntoViewIfNeeded();
   await expect(inline).toBeVisible();
   await expect(inline.locator('#bk-pickup')).toBeVisible();
   await expect(inline.locator('#bk-passengers')).toBeVisible();
