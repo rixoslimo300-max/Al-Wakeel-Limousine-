@@ -622,7 +622,7 @@ function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): str
   }
   const links = DESTINATION_PAGE_SLUGS
     .map((slug) => '<li><a href="/destinations/' + slug + '/">' + escapeHtmlText(DESTINATION_PAGES[slug].h1) + '</a></li>')
-    .join('') + '<li><a href="/el-alamein-airport/">مطار العلمين الدولي (DBB)</a></li>'
+    .join('')
     + ALL_SERVICE_SLUGS.map((slug) => '<li><a href="' + escapeHtmlAttr(SERVICE_SEO_CATALOG[slug].path + '/') + '">فئة ' + escapeHtmlText(SERVICE_SEO_CATALOG[slug].nameAr) + '</a></li>').join('')
     + '<li><a href="/about/">عن الوكيل</a></li>';
   return injectStaticSeoContent(

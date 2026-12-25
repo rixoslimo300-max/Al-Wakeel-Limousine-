@@ -139,6 +139,7 @@ for (const route of publicRoutes) {
     for (const slug of serviceSlugs) {
       assert.match(html, new RegExp('href="/services/' + slug + '/"'), '/destinations/: must link to every service category');
     }
+    assert.doesNotMatch(html, /href="\/el-alamein-airport\/"/, '/destinations/: must link directly to the canonical DBB destination page, not its legacy redirect');
   }
   if (route.kind === 'service' || (route.kind === 'destination' && route.path !== '/destinations/')) {
     const faqNode = nodes.find((node) => hasType(node, 'FAQPage'));
