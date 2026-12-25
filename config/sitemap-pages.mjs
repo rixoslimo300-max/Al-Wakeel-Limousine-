@@ -41,6 +41,7 @@ const COMPANY_PAGE_SOURCES = [
 
 const DESTINATION_PAGE_SOURCES = [
   'src/data/destinationPages.ts',
+  'src/data/destinationSchema.ts',
   'src/components/DestinationPage.tsx',
 ];
 
