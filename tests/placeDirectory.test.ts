@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.2');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.3');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -450,4 +450,113 @@ test('the road names customers use reach the corniche entry', () => {
   for (const typed of ['طريق الجيش', 'طريق ٢٦ يوليو', 'طريق 26 يوليو', 'الكورنيش']) {
     assert.equal(searchPlaceDirectory(typed, { city: 'الإسكندرية', limit: 1 })[0]?.name, 'كورنيش الإسكندرية', typed);
   }
+});
+
+/**
+ * The compounds added in the 2026-12-25.3 pass, each checked against a source.
+ *
+ * السيوف: جميلة سيتي (listings on Property Finder, Aqarzy, Dubizzle and Yojad,
+ * all in حي أول المنتزة), جاردينيا السيوف (Aqarzy, Beldo, Yojad) and المنتزه
+ * هايتس (deeproperties.com, Property Finder, Aqarmix).
+ * سموحة: سموحة جرين (greenrealestateeg.com, Property Finder), فالوري سموحة
+ * (elghoniemy.com), سموحة رويال بلازا (amyalelkhaleej.com, Property Finder),
+ * سكاي لاين العروبة and يو بارك سموحة and جاكراندا and ذا وان سموحة and سموحة
+ * جراند فيو and سموحة ايست and سالوجا and ديفا صواري (the project list on
+ * smouha.org, each with its area), ميدوز فيلاز سموحة (aqarsky.com, Property
+ * Finder), جرين تاورز (lesoll.com, professional-re.com, Property Finder),
+ * فراندا سموحة = Veranda Smouha (the developer's own site solikgroup.com),
+ * البروج سموحة (Yojad, Property Finder, Beldo, شارع النصر).
+ * أنطونيادس: the district itself, now also answering the spelling customers use.
+ * الإسكندرية الجديدة: صواري, already listed, and the الإسكندرية الجديدة projects above.
+ * فيكتوريا: فيكتوريا الجديدة (amlak-egypt.com, جريدة الراية).
+ * شرق الإسكندرية: الكرمة (Property Finder's guide, onedayproperty.net,
+ * yallahome.com — near سيدي بشر).
+ * برج العرب الجديدة: ملاذ برج العرب (malaazdevelopments.com) and سولي في
+ * (solvahomes.com, deeproperties.com).
+ */
+const ALEXANDRIA_COMPOUNDS: Array<[name: string, english: string, city: string]> = [
+  ['جميلة سيتي', 'Gamila City', 'الإسكندرية'],
+  ['جاردينيا السيوف', 'Gardenia El Seyouf', 'الإسكندرية'],
+  ['المنتزه هايتس', 'Montazah Heights', 'الإسكندرية'],
+  ['سموحة جرين', 'Smouha Green', 'الإسكندرية'],
+  ['فالوري سموحة', 'Valore Smouha', 'الإسكندرية'],
+  ['سموحة رويال بلازا', 'Smouha Royal Plaza', 'الإسكندرية'],
+  ['سكاي لاين العروبة', 'Orouba Skyline', 'الإسكندرية'],
+  ['يو بارك سموحة', 'U Park Smouha', 'الإسكندرية'],
+  ['جاكراندا', 'Jacaranda', 'الإسكندرية'],
+  ['ذا وان سموحة', 'The One Smouha', 'الإسكندرية'],
+  ['سموحة جراند فيو', 'Smouha Grand View', 'الإسكندرية'],
+  ['سموحة ايست', 'Smouha East', 'الإسكندرية'],
+  ['ميدوز فيلاز سموحة', 'Meadows Villas Smouha', 'الإسكندرية'],
+  ['جرين تاورز', 'Green Towers', 'الإسكندرية'],
+  ['فراندا سموحة', 'Veranda Smouha', 'الإسكندرية'],
+  ['البروج سموحة', 'Al Burouj Smouha', 'الإسكندرية'],
+  ['ديفا صواري', 'Diva Sawary', 'الإسكندرية'],
+  ['سالوجا', 'Saluga', 'الإسكندرية'],
+  ['فيكتوريا الجديدة', 'New Victoria', 'الإسكندرية'],
+  ['الكرمة', 'El Karma', 'الإسكندرية'],
+  ['كليوباترا بلازا', 'Cleopatra Plaza', 'الإسكندرية'],
+  ['ملاذ برج العرب', 'Malaaz Borg El Arab', 'برج العرب الجديدة'],
+  ['سولي في', 'Soly Vie', 'برج العرب الجديدة'],
+];
+
+test('every compound is listed once, in its own city, and asks for a price review', () => {
+  for (const [name, , city] of ALEXANDRIA_COMPOUNDS) {
+    const matches = DIRECTORY_PLACES.filter(
+      (place) => normalizeDirectoryText(place.name) === normalizeDirectoryText(name)
+    );
+    assert.equal(matches.length, 1, `${name} must be listed once, found ${matches.length}`);
+    assert.equal(matches[0]?.city, city, `${name} is filed under ${matches[0]?.city}`);
+    assert.equal(matches[0]?.governorate, 'الإسكندرية');
+    assert.equal(matches[0]?.kind, 'area');
+    assert.equal(areaConfirmsCity(matches[0]!), false, `${name} must not confirm a fare on its own`);
+  }
+});
+
+test('every compound is found by its Arabic name, its English name and inside its city', () => {
+  for (const [name, english, city] of ALEXANDRIA_COMPOUNDS) {
+    assert.equal(searchPlaceDirectory(name, { city, limit: 1 })[0]?.name, name, `Arabic: ${name}`);
+    assert.equal(searchPlaceDirectory(english, { city, limit: 1 })[0]?.name, name, `English: ${english}`);
+    assert.ok(
+      searchPlaceDirectory(name, { city, strictCity: true, limit: 10 }).some((place) => place.name === name),
+      `${name} is not suggested inside ${city}`
+    );
+  }
+});
+
+test('the spellings customers type reach the right compound', () => {
+  const typed: Array<[typed: string, expected: string]> = [
+    ['جميلة سيتى', 'جميلة سيتي'],
+    ['صوارى', 'صواري'],
+    ['بروج', 'البروج سموحة'],
+    ['البروج', 'البروج سموحة'],
+    ['جرين تاور', 'جرين تاورز'],
+    ['فراندا', 'فراندا سموحة'],
+    ['فيراندا', 'فراندا سموحة'],
+    ['ميدوز', 'ميدوز فيلاز سموحة'],
+    ['يو بارك', 'يو بارك سموحة'],
+    ['رويال بلازا', 'سموحة رويال بلازا'],
+    ['انطونيويادس', 'أنطونيادس'],
+    ['سولي ڤي', 'سولي في'],
+  ];
+  for (const [typing, expected] of typed) {
+    assert.equal(
+      searchPlaceDirectory(typing, { city: 'الإسكندرية', limit: 1 })[0]?.name,
+      expected,
+      `typing ${typing}`
+    );
+  }
+  // برج العرب الجديدة keeps its own compound.
+  assert.equal(searchPlaceDirectory('ملاذ', { city: 'برج العرب الجديدة', limit: 1 })[0]?.name, 'ملاذ برج العرب');
+});
+
+test('typing كومباوند in front of a name still reaches the place', () => {
+  for (const typed of ['كومباوند انطونيويادس', 'كمبوند فراندا', 'كومباوند جميلة سيتي', 'compound Veranda']) {
+    assert.ok(
+      searchPlaceDirectory(typed, { city: 'الإسكندرية', limit: 3 }).some((place) => place.city === 'الإسكندرية'),
+      `typing ${typed} returned nothing in Alexandria`
+    );
+  }
+  assert.equal(searchPlaceDirectory('كومباوند انطونيويادس', { limit: 1 })[0]?.name, 'أنطونيادس');
+  assert.equal(searchPlaceDirectory('كومباوند', { limit: 5 }).length, 0);
 });

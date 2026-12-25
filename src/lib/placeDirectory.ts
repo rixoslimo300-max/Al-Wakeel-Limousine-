@@ -97,6 +97,17 @@ export function setPlaceDirectoryForTests(places: readonly DirectoryPlace[]): vo
   indexPlaces(places);
 }
 
+/**
+ * Customers often type «كومباوند» (or «كمبوند», «compound») in front of the name
+ * they mean, as in «كومباوند انطونيويادس». The word says nothing about which
+ * place it is, so it is dropped before the name is looked up.
+ */
+const COMPOUND_WORD = /^(?:كومباوند|كمباوند|كومبوند|كمبوند|compound)\s+/;
+
+function stripCompoundWord(query: string): string {
+  return query.replace(COMPOUND_WORD, '');
+}
+
 function scoreOf(entry: IndexedPlace, query: string): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
@@ -123,7 +134,7 @@ export interface DirectorySearchOptions {
  * offers the priced city first and its neighbourhoods after it.
  */
 export function searchPlaceDirectory(query: string, options: DirectorySearchOptions = {}): DirectoryPlace[] {
-  const cleanQuery = normalizeDirectoryText(query);
+  const cleanQuery = stripCompoundWord(normalizeDirectoryText(query));
   if (cleanQuery.length < 2) return [];
   const limit = options.limit ?? 6;
   const cityKey = normalizeDirectoryText(options.city ?? '');
