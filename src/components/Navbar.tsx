@@ -395,7 +395,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Desktop Minimalist Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-6" aria-label="التنقل الرئيسي">
+          <nav className="hidden lg:flex items-center gap-3" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
@@ -426,6 +426,24 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
               );
             })}
+            <a
+              href={`${DESTINATION_HUB_PATH}/`}
+              onClick={(event) => followLink(event, () => onNavigateDestinationsHub?.())}
+              aria-current={destinationsHubOpen ? "page" : undefined}
+              className={`relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-md ${
+                destinationsActive
+                  ? 'text-white font-semibold'
+                  : 'text-[#F6F5F1]/75 hover:text-white'
+              }`}
+            >
+              <span>الوجهات</span>
+              {destinationsActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 right-0 left-0 h-0.5 bg-[#C9A96B] rounded-full"
+                />
+              )}
+            </a>
           </nav>
 
           {/* Primary CTA, Auth & Mobile Menu Toggle */}
