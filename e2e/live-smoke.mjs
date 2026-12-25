@@ -123,10 +123,7 @@ let popupText = '';
 try {
   const [popup] = await Promise.all([
     page.waitForEvent('popup', { timeout: 20000 }),
-    page.evaluate(() => {
-      const button = [...document.querySelectorAll('button')].find((item) => /دخول/.test(item.textContent || ''));
-      if (button) button.click();
-    }),
+    page.getByRole('button', { name: /دخول/ }).first().click(),
   ]);
   await popup.waitForLoadState('domcontentloaded').catch(() => {});
   await popup.waitForTimeout(4000);
