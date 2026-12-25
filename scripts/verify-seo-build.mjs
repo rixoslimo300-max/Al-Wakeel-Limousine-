@@ -111,7 +111,7 @@ for (const route of publicRoutes) {
   assert.equal(h1s.length, 1, route.path + ': exactly one prerendered H1 is required');
   assert.ok(h1s[0].replace(/<[^>]+>/g, '').trim(), route.path + ': H1 must not be empty');
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
-  assert.match(html, /<noscript><div class=["'][^"']*aw-static-seo-content/i, route.path + ': crawlable static HTML must live outside the React root');
+  assert.match(html, /<div id=["']aw-static-seo-content["'][^>]*>/i, route.path + ': crawlable static HTML must live outside the React root');
 
   const schema = getJsonLd(html, 'al-wakeel-schema-ld');
   const nodes = graphNodes(schema);
@@ -154,7 +154,7 @@ for (const route of publicRoutes) {
   if (route.kind === 'service' || route.kind === 'section') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const staticEnd = html.indexOf('</div>', staticStart);
+    const staticEnd = html.indexOf('</div>', html.indexOf('</main>', staticStart));
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
@@ -169,7 +169,7 @@ for (const route of publicRoutes) {
   if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const staticEnd = html.indexOf('</div>', staticStart);
+    const staticEnd = html.indexOf('</div>', html.indexOf('</main>', staticStart));
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
