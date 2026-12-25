@@ -11,6 +11,7 @@ const files = {
   seo: read('src/data/seoCatalog.ts'),
   policies: read('src/data/companyPageContent.ts'),
   app: read('src/App.tsx'),
+  routes: read('src/lib/appRoutes.ts'),
   vite: read('vite.config.ts'),
   html: read('index.html'),
   bookingModal: read('src/components/BookingModal.tsx'),
@@ -88,7 +89,9 @@ requireText('faq', 'مطار العلمين الدولي (DBB)', 'DBB coverage F
 requireText('categories', 'مطار العلمين الدولي (DBB)', 'DBB service-category content');
 requireText('seo', "iataCode: 'DBB', icaoCode: 'HEAL'", 'DBB airport entity in structured data');
 requireText('policies', "'el-alamein-airport':", 'dedicated DBB landing page content');
-requireText('app', "'/el-alamein-airport': 'el-alamein-airport'", 'dedicated DBB landing page route');
+// The app's address tables live in one module now (src/lib/appRoutes.ts); the
+// DBB page keeps its own address there, and '/' + slug builds the route.
+requireText('routes', "'el-alamein-airport': true", 'dedicated DBB landing page route');
 requireText('vite', "'el-alamein-airport': { title:", 'dedicated DBB SEO metadata');
 requireText('booking', "'dbb'", 'DBB airport code alias');
 forbidText('booking', 'route-alex-alamein', 'unapproved fixed price for DBB route');
