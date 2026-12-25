@@ -673,15 +673,10 @@ export default function App() {
       }
       const element = document.getElementById(target === 'fleet' ? 'services' : target);
       if (element) {
-        element.scrollIntoView({ behavior: attempt === 0 ? 'smooth' : 'auto', block: 'start' });
-        // The page keeps growing while images and sections settle, so a single
-        // smooth scroll can stop short. Re-aim until the section is at the top.
-        if (attempt < 4) {
-          setTimeout(() => {
-            const rect = element.getBoundingClientRect();
-            if (Math.abs(rect.top) > 120) scrollTarget(attempt + 1);
-          }, 450);
-        }
+        // Section and image dimensions are reserved in the layout, so one
+        // scroll is enough. Avoid a post-scroll geometry read that forces
+        // synchronous layout on the main thread.
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
       // The section may not be mounted yet when another screen was on top of
