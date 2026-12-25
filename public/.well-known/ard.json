@@ -5,27 +5,5 @@
     "identifier": "https://al-wakeel-limousine.pages.dev/",
     "documentationUrl": "https://al-wakeel-limousine.pages.dev/llms.txt"
   },
-  "entries": [
-    {
-      "identifier": "urn:air:al-wakeel-limousine.pages.dev:website",
-      "displayName": "Al Wakeel Limousine – Official Website",
-      "type": "text/html",
-      "url": "https://al-wakeel-limousine.pages.dev/",
-      "description": "الموقع الرسمي للوكيل لخدمات الليموزين والنقل الخاص مع سائق في الإسكندرية ومحافظات مصر، ويضم صفحات الخدمات والوجهات والمطارات وسياسات الحجز.",
-      "representativeQueries": [
-        "حجز ليموزين خاص من الإسكندرية إلى المطارات",
-        "سيارة بسائق من الإسكندرية إلى القاهرة والساحل الشمالي",
-        "اختيار فئة سيارة مناسبة للركاب والحقائب",
-        "معلومات خدمات الوكيل لليموزين وسياسات الحجز"
-      ],
-      "tags": [
-        "limousine",
-        "private-transfer",
-        "chauffeur",
-        "Alexandria",
-        "Egypt",
-        "airport-transfer"
-      ]
-    }
-  ]
+  "entries": []
 }
