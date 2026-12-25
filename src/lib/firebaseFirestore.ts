@@ -37,7 +37,10 @@ function createFirestoreInstance(): Firestore {
     return initializeFirestore(
       app,
       {
-        experimentalForceLongPolling: true,
+        // Let the SDK use the normal transport when it is healthy and switch
+        // to long polling only when the network requires it. Forcing long
+        // polling on every client can add avoidable latency to live listeners.
+        experimentalAutoDetectLongPolling: true,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
