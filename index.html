@@ -10,6 +10,26 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="الوكيل" />
+    <!-- Preload the exact responsive hero assets so the browser discovers the LCP image
+         from the initial HTML, before React renders the Hero component. Media conditions
+         ensure only the matching device asset is requested. Vite rewrites these source
+         asset URLs to their fingerprinted production URLs during the build. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/src/assets/images/hero_soueast_s07_sm.webp"
+      media="(max-width: 1023px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/src/assets/images/hero_soueast_s07.webp"
+      media="(min-width: 1024px)"
+      fetchpriority="high"
+    />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261218" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png?v=20261201" />
     <link rel="icon" type="image/svg+xml" href="/brand-mark.svg?v=20261201" />
