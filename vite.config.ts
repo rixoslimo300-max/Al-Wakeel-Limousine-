@@ -16,6 +16,7 @@ import {
   resolveSiteOrigin,
 } from './src/data/seoCatalog.ts';
 import { SERVICE_FAQ_ITEMS } from './src/data/serviceFaqs.ts';
+import { buildDestinationSchemaGraph } from './src/data/destinationSchema.ts';
 import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
 import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_WORKER_PATH } from './src/lib/pwa';
 import {
@@ -50,7 +51,7 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   // so it cannot flash over, conflict with, or be mistaken for the live booking UI.
   return baseHtml.replace(
     rootPattern,
-    '<div id="root"></div><noscript><div class="aw-static-seo-content">' + content + '</div></noscript>'
+    '<div id="root"></div><div id="aw-static-seo-content" class="aw-static-seo-content">' + content + '</div>'
   );
 }
 
@@ -649,91 +650,7 @@ function injectDestinationSeoHtml(baseHtml: string, slug: DestinationPageSlug, s
   html = replaceTagAttr(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtmlAttr(entry.ogDescription)}" />`);
   html = replaceTagAttr(html, /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i, `<meta name="twitter:image" content="${escapeHtmlAttr(ogImageUrl)}" />`);
 
-  const homeSchema = buildHomeSchemaGraph(siteOrigin);
-  const homeGraph = Array.isArray(homeSchema['@graph']) ? homeSchema['@graph'] as Array<Record<string, unknown>> : [];
-  const approved = approvedFareForRoute(entry.routeId);
-  const offers = approved
-    ? [
-        ...(approved.sedanPrice !== null ? [{ '@type': 'Offer', name: 'سيدان مريحة', price: approved.sedanPrice, priceCurrency: 'EGP', url: pageUrl }] : []),
-        ...(approved.suvPrice !== null ? [{ '@type': 'Offer', name: 'بريميوم', price: approved.suvPrice, priceCurrency: 'EGP', url: pageUrl }] : []),
-      ]
-    : [];
-  const faqNode = buildFaqPageNode(pageUrl, entry.faqs);
-  // Give airport and destination pages a stable, page-local place entity.
-  // Keep airport aliases on one entity to avoid creating duplicate places.
-  const airportBySlug: Partial<Record<DestinationPageSlug, Record<string, unknown>>> = {
-    'alexandria-borg-el-arab-airport': {
-      '@type': 'Airport', '@id': `${pageUrl}#airport`,
-      name: 'مطار الإسكندرية الدولي',
-      alternateName: ['مطار برج العرب الدولي', 'Borg El Arab Airport'],
-      iataCode: 'ALY', icaoCode: 'HEAX',
-    },
-    'alexandria-cairo-airport': {
-      '@type': 'Airport', '@id': `${pageUrl}#airport`,
-      name: 'مطار القاهرة الدولي', alternateName: 'Cairo International Airport',
-      iataCode: 'CAI',
-    },
-    'alexandria-sphinx-airport': {
-      '@type': 'Airport', '@id': `${pageUrl}#airport`,
-      name: 'مطار سفنكس الدولي', alternateName: 'Sphinx International Airport',
-      iataCode: 'SPX',
-    },
-    'alexandria-alamein-airport': {
-      '@type': 'Airport', '@id': `${pageUrl}#airport`,
-      name: 'مطار العلمين الدولي',
-      alternateName: ['مطار الضبعة', 'Al Alamein International Airport', 'El Dabaa Airport'],
-      iataCode: 'DBB',
-    },
-  };
-  const placeEntity = airportBySlug[slug] || (slug === 'alexandria-north-coast-marina'
-    ? {
-        '@type': 'TouristDestination', '@id': `${pageUrl}#destination`,
-        name: 'مارينا العلمين', alternateName: 'مارينا الساحل الشمالي',
-        description: entry.description, url: pageUrl,
-      }
-    : null);
-  const placeId = placeEntity ? String(placeEntity['@id']) : null;
-  const schema = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
-      ...(placeEntity ? [placeEntity] : []),
-      {
-        '@type': 'Service',
-        '@id': `${pageUrl}#service`,
-        name: entry.h1,
-        serviceType: 'Private chauffeur transfer',
-        description: entry.description,
-        url: pageUrl,
-        provider: { '@id': `${siteOrigin}/#organization` },
-        areaServed: placeId ? { '@id': placeId } : entry.h1,
-        ...(offers.length ? { offers } : {}),
-      },
-      {
-        '@type': 'WebPage',
-        '@id': `${pageUrl}#webpage`,
-        url: pageUrl,
-        name: entry.title,
-        description: entry.description,
-        inLanguage: 'ar-EG',
-        isPartOf: { '@id': `${siteOrigin}/#website` },
-        about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
-        mainEntity: { '@id': `${pageUrl}#service` },
-        breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
-        ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
-      },
-      {
-        '@type': 'BreadcrumbList',
-        '@id': `${pageUrl}#breadcrumb`,
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'الرئيسية', item: `${siteOrigin}/` },
-          { '@type': 'ListItem', position: 2, name: 'الوجهات', item: `${siteOrigin}/destinations/` },
-          { '@type': 'ListItem', position: 3, name: entry.h1, item: pageUrl },
-        ],
-      },
-      ...(faqNode ? [faqNode] : []),
-    ],
-  };
+  const schema = buildDestinationSchemaGraph(slug, siteOrigin);
   const schemaTag = `<script id="al-wakeel-schema-ld" type="application/ld+json">${JSON.stringify(schema)}</script>`;
   if (/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i.test(html)) {
     html = html.replace(/<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i, schemaTag);
