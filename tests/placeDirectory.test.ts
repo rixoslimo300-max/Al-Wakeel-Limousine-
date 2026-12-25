@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.1');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.2');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -368,4 +368,86 @@ test('Caesar is listed inside Ras El Hikma and nowhere else', () => {
   assert.equal(searchPlaceDirectory('Caesar')[0]?.name, 'كايزر');
   assert.deepEqual(searchPlaceDirectory('كايزر', { city: '٦ أكتوبر', strictCity: true }), []);
   assert.equal(caesar[0]?.pricingReview, true);
+});
+
+
+/** The Alexandria places added in the 2026-12-25.2 expansion, each checked against a source. */
+const NEW_ALEXANDRIA_PLACES: Array<[name: string, english: string]> = [
+  // Neighbourhoods: the governorate's own list of areas (alexandria.gov.eg «المناطق»),
+  // its administrative units (ويكيبيديا: قائمة الوحدات الإدارية في محافظة الإسكندرية)
+  // and the neighbourhood list on المعرفة.
+  ['كامب شيزار', 'Camp Caesar'],
+  ['مينا البصل', 'Mina El Basal'],
+  ['السرايا', 'El Saraya'],
+  ['ثروت', 'Tharwat'],
+  ['المسلة', 'El Masalla'],
+  ['الإقبال', 'El Ekbal'],
+  ['شدس', 'Sheds'],
+  ['الصالحية', 'El Salhia'],
+  ['المتراس', 'El Metras'],
+  ['صفر', 'Safar'],
+  ['وادي القمر', 'Wadi El Qamar'],
+  ['راغب باشا', 'Ragheb Pasha'],
+  ['أمبروز', 'Ambrouz'],
+  ['المفروزة', 'El Mafruza'],
+  ['العامود', 'El Amoud'],
+  ['السيالة', 'El Sayala'],
+  ['بحري', 'Bahary'],
+  // Streets and roads: طريق الحرية = شارع أبو قير (محافظة الإسكندرية, 2026),
+  // ويكيبيديا for شارع فؤاد وشارع النبي دانيال والطريق الدائري ومحور المحمودية،
+  // and the tourism administration for شارع السبع بنات.
+  ['شارع أبو قير', 'Abu Qir Street'],
+  ['شارع سوريا', 'Syria Street'],
+  ['شارع النبي دانيال', 'Nabi Daniel Street'],
+  ['شارع فؤاد', 'Fouad Street'],
+  ['طريق قناة السويس', 'Suez Canal Road'],
+  ['الطريق الدائري', 'Alexandria Ring Road'],
+  ['محور المحمودية', 'Mahmoudiya Axis'],
+  ['شارع السبع بنات', 'Saba Banat Street'],
+  ['كوبري مصطفى كامل', 'Mostafa Kamel Bridge'],
+  // Landmarks: جامعة الإسكندرية (alexu.edu.eg), سيتي سنتر الإسكندرية (ويكيبيديا,
+  // ماجد الفطيم), حدائق الشلالات (الإدارة المركزية للسياحة والمصايف),
+  // ستاد الإسكندرية, جامع أبو العباس المرسي (محافظة الإسكندرية), ميدان أحمد عرابي (ويكيبيديا).
+  ['جامعة الإسكندرية', 'Alexandria University'],
+  ['سيتي سنتر الإسكندرية', 'City Centre Alexandria'],
+  ['حدائق الشلالات', 'Shalalat Gardens'],
+  ['ستاد الإسكندرية', 'Alexandria Stadium'],
+  ['جامع أبو العباس المرسي', 'Abu El Abbas El Mursi Mosque'],
+  ['ميدان أحمد عرابي', 'Orabi Square'],
+  // Compounds: مروج سموحة (the project's own pages and three broker listings),
+  // كريكس (Elsewhere Developments' own site).
+  ['مروج سموحة', 'Muruj Smouha'],
+  ['كريكس', 'Creeks'],
+];
+
+test('the Alexandria expansion stays inside Alexandria and asks for a price review', () => {
+  for (const [name] of NEW_ALEXANDRIA_PLACES) {
+    const matches = DIRECTORY_PLACES.filter(
+      (place) => normalizeDirectoryText(place.name) === normalizeDirectoryText(name)
+    );
+    assert.equal(matches.length, 1, `${name} must be listed once, found ${matches.length}`);
+    assert.equal(matches[0]?.city, 'الإسكندرية', `${name} is filed under ${matches[0]?.city}`);
+    assert.equal(matches[0]?.governorate, 'الإسكندرية');
+    assert.equal(areaConfirmsCity(matches[0]!), false, `${name} must not confirm a fare on its own`);
+  }
+  assert.ok(listAreasForCity('الإسكندرية').length >= 130, 'Alexandria lost areas');
+});
+
+test('every new Alexandria place is found in Arabic and English and ranked inside Alexandria', () => {
+  for (const [name, english] of NEW_ALEXANDRIA_PLACES) {
+    assert.equal(searchPlaceDirectory(name, { city: 'الإسكندرية', limit: 1 })[0]?.name, name, `Arabic: ${name}`);
+    assert.equal(searchPlaceDirectory(english, { city: 'الإسكندرية', limit: 1 })[0]?.name, name, `English: ${english}`);
+    assert.ok(
+      searchPlaceDirectory(name, { city: 'الإسكندرية', strictCity: true, limit: 10 }).some(
+        (place) => place.name === name
+      ),
+      `${name} is not suggested inside Alexandria`
+    );
+  }
+});
+
+test('the road names customers use reach the corniche entry', () => {
+  for (const typed of ['طريق الجيش', 'طريق ٢٦ يوليو', 'طريق 26 يوليو', 'الكورنيش']) {
+    assert.equal(searchPlaceDirectory(typed, { city: 'الإسكندرية', limit: 1 })[0]?.name, 'كورنيش الإسكندرية', typed);
+  }
 });

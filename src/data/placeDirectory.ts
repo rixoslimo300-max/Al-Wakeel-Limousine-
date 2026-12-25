@@ -22,7 +22,7 @@
  * day keeps the date and adds a suffix (2026-12-20.2).
  */
 
-export const PLACE_DIRECTORY_VERSION = '2026-12-25.1';
+export const PLACE_DIRECTORY_VERSION = '2026-12-25.2';
 
 export type DirectoryPlaceKind = 'city' | 'area';
 
