@@ -1,0 +1,60 @@
+# Al Wakeel Limousine | الوكيل لخدمات الليموزين
+
+> دليل رسمي لخدمات النقل الخاص والليموزين مع سائق في الإسكندرية ومحافظات مصر، وانتقالات المطارات والرحلات بين المدن.
+
+## نبذة عن الشركة
+
+الوكيل لخدمات الليموزين والنقل السياحي شركة تقدم خدمات النقل الخاص بسيارات يقودها سائقون محترفون، مع نقطة انطلاق رئيسية في الإسكندرية. تشمل الخدمات استقبال وتوصيل المطارات، والتنقل بين المدن، والتأجير اليومي بسيارة وسائق. الخدمة متاحة على مدار الساعة طوال أيام الأسبوع، ويُعرض السعر المعتمد قبل تأكيد الحجز.
+
+- الموقع الرسمي: https://al-wakeel-limousine.pages.dev/
+- التواصل والحجز: https://al-wakeel-limousine.pages.dev/contact/
+- طلب الحجز: https://al-wakeel-limousine.pages.dev/book/
+- دليل الخدمات: https://al-wakeel-limousine.pages.dev/services/
+- دليل الوجهات: https://al-wakeel-limousine.pages.dev/destinations/
+
+## فئات السيارات والخدمات
+
+- [سيدان كومفورت](https://al-wakeel-limousine.pages.dev/services/sedan-comfort/): تنقل خاص بسيارة سيدان.
+- [بريميوم](https://al-wakeel-limousine.pages.dev/services/premium/): فئة أعلى من سيارات السيدان.
+- [ميني فان](https://al-wakeel-limousine.pages.dev/services/mini-van/): خيار للرحلات التي تتطلب مساحة إضافية للركاب والأمتعة.
+- [ميني فان فخمة](https://al-wakeel-limousine.pages.dev/services/mini-van-premium/): نقل جماعي خاص بمستوى تجهيز أعلى.
+- [فان](https://al-wakeel-limousine.pages.dev/services/van/): رحلات تتطلب سعة أكبر.
+- [انتقالات المطارات](https://al-wakeel-limousine.pages.dev/airport-transfers/): استقبال وتوصيل من وإلى المطارات.
+- [التأجير اليومي مع سائق](https://al-wakeel-limousine.pages.dev/daily-rental/): سيارة خاصة مع سائق وفق المدة المتاحة.
+
+اختيار فئة السيارة يعتمد على عدد الركاب والحقائب ومتطلبات الرحلة والتوافر. اختيار الفئة لا يضمن موديلًا محددًا ما لم يتم تثبيت ذلك عند تأكيد الحجز.
+
+## أدلة المطارات والوجهات
+
+- [مطار الإسكندرية الدولي – برج العرب سابقًا](https://al-wakeel-limousine.pages.dev/destinations/alexandria-borg-el-arab-airport/)
+- [مطار القاهرة الدولي](https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-airport/)
+- [مطار سفنكس الدولي](https://al-wakeel-limousine.pages.dev/destinations/alexandria-sphinx-airport/)
+- [مطار العلمين الدولي DBB](https://al-wakeel-limousine.pages.dev/destinations/alexandria-alamein-airport/)
+- [الساحل الشمالي ومارينا](https://al-wakeel-limousine.pages.dev/destinations/alexandria-north-coast-marina/)
+- [الإسكندرية والقاهرة – تنقل بين المدن](https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-city/)
+
+## معلومات الحجز والسياسات
+
+- [الركاب والأمتعة واختيار الفئة](https://al-wakeel-limousine.pages.dev/passengers-luggage/)
+- [الأسعار وعروض الأسعار](https://al-wakeel-limousine.pages.dev/pricing-quotes/)
+- [جدولة موعد التحرك](https://al-wakeel-limousine.pages.dev/schedule-pickup/)
+- [التعديلات والإلغاء](https://al-wakeel-limousine.pages.dev/changes-cancellation/)
+- [سياسة الانتظار والطوارئ](https://al-wakeel-limousine.pages.dev/waiting-emergencies/)
+- [الدفع](https://al-wakeel-limousine.pages.dev/payment/)
+- [مسؤوليات العميل](https://al-wakeel-limousine.pages.dev/customer-responsibilities/)
+- [سياسة الشركة](https://al-wakeel-limousine.pages.dev/company-policy/)
+- [الشروط والتحديثات](https://al-wakeel-limousine.pages.dev/terms-updates/)
+- [الخصوصية](https://al-wakeel-limousine.pages.dev/privacy-policy/)
+
+## أسئلة يمكن أن يساعد هذا الموقع في الإجابة عنها
+
+- كيف أحجز سيارة خاصة من الإسكندرية إلى مطار برج العرب أو مطار القاهرة؟
+- ما فئة السيارة المناسبة لعدد الركاب والحقائب؟
+- هل تتوفر سيارة بسائق من الإسكندرية إلى مطار العلمين أو سفنكس؟
+- كيف أعرف السعر قبل تأكيد رحلة الليموزين؟
+- هل يمكن حجز سيارة مع سائق لعدة ساعات أو ليوم كامل؟
+
+## خرائط وملفات الموقع
+
+- خريطة الموقع: https://al-wakeel-limousine.pages.dev/sitemap.xml
+- تعليمات الزحف: https://al-wakeel-limousine.pages.dev/robots.txt
