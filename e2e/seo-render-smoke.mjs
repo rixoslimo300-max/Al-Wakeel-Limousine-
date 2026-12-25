@@ -6,10 +6,10 @@ import { chromium } from '@playwright/test';
 
 const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
 const airports = [
-  { path: '/destinations/alexandria-borg-el-arab-airport/', name: 'مطار الإسكندرية الدولي', code: 'ALY' },
-  { path: '/destinations/alexandria-cairo-airport/', name: 'مطار القاهرة الدولي', code: 'CAI' },
-  { path: '/destinations/alexandria-sphinx-airport/', name: 'مطار سفنكس الدولي', code: 'SPX' },
-  { path: '/destinations/alexandria-alamein-airport/', name: 'مطار العلمين الدولي', code: 'DBB' },
+  { path: '/destinations/alexandria-borg-el-arab-airport/', name: 'مطار الإسكندرية الدولي', heading: 'ليموزين مطار برج العرب من الإسكندرية واستقبال المطار بسيارة خاصة', code: 'ALY' },
+  { path: '/destinations/alexandria-cairo-airport/', name: 'مطار القاهرة الدولي', heading: 'توصيل مطار القاهرة من الإسكندرية واستقبال المطار إلى الإسكندرية', code: 'CAI' },
+  { path: '/destinations/alexandria-sphinx-airport/', name: 'مطار سفنكس الدولي', heading: 'ليموزين مطار سفنكس من الإسكندرية واستقبال SPX', code: 'SPX' },
+  { path: '/destinations/alexandria-alamein-airport/', name: 'مطار العلمين الدولي', heading: 'ليموزين مطار العلمين والضبعة من الإسكندرية واستقبال DBB', code: 'DBB' },
 ];
 
 function nodesOf(schema) {
@@ -60,7 +60,7 @@ try {
     const staticText = (await staticContent.innerText()).replace(/\s+/g, ' ').trim();
     const wordCount = (staticText.match(/[\p{L}\p{N}]+/gu) || []).length;
     assert.ok(wordCount >= 275, url + ' must deliver at least 275 words of static destination content; got ' + wordCount);
-    assert.match(staticText, new RegExp(airport.name));
+    assert.ok(staticText.includes(airport.heading), url + ' must contain the page-specific H1 and static destination copy');
     assert.equal(await noJsPage.locator('#root').innerHTML(), '', url + ' must keep the React mount empty before startup');
     const staticSchema = parseSchema(await noJsPage.content());
     verifyAirportSchema(staticSchema, url, airport);
