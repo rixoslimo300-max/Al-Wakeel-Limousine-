@@ -192,9 +192,6 @@ footer[id] {
 /* Premium Card Surface Elevation & Champagne-Gold Light Reflection (Desktop Pointer Only) */
 .luxury-card-surface {
   position: relative;
-  transition: border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 320ms cubic-bezier(0.16, 1, 0.3, 1),
-              transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .luxury-card-sheen {
@@ -203,7 +200,6 @@ footer[id] {
   inset: 0;
   opacity: 0;
   border-radius: inherit;
-  transition: opacity 320ms ease;
   background: radial-gradient(
     420px circle at var(--mx, 50%) var(--my, 30%),
     rgba(198, 166, 107, 0.12),
