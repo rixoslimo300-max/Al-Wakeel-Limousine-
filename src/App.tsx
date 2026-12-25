@@ -157,7 +157,7 @@ export default function App() {
         setHasMountedBooking(true);
         observer.disconnect();
       }
-    }, { rootMargin: '700px 0px' });
+    }, { rootMargin: '150px 0px' });
     observer.observe(target);
     return () => observer.disconnect();
   }, [hasMountedBooking, isStandaloneBookingPage]);
