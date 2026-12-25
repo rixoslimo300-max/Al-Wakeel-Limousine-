@@ -46,11 +46,16 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   }
 
   // React owns #root and createRoot() must never receive prerendered SEO markup
-  // as if it were application state. Keep the no-JS fallback outside that root
-  // so it cannot flash over, conflict with, or be mistaken for the live booking UI.
+  // as if it were application state. The crawler copy therefore sits outside
+  // that root and inside <noscript>: a browser that runs the app never renders
+  // it, so the whole SEO text can no longer paint over the page while the
+  // bundle is still downloading (customers saw that as a flash of Arabic
+  // paragraphs on every load, especially on a phone network), while a crawler
+  // that does not run JavaScript still receives exactly the same words.
   return baseHtml.replace(
     rootPattern,
-    '<div id="root"></div><div id="aw-static-seo-content" class="aw-static-seo-content">' + content + '</div>'
+    '<div id="root"></div><noscript><div id="aw-static-seo-content" class="aw-static-seo-content">'
+      + content + '</div></noscript>'
   );
 }
 
@@ -412,13 +417,14 @@ function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title:
     else html = html.replace('</head>', `  ${replacement}\n</head>`);
   }
   // Keep the static fallback in ordinary HTML for crawlers that do not execute
-  // JavaScript. src/main.tsx removes it synchronously before React mounts.
+  // JavaScript, and inside <noscript> so a browser that does run the app never
+  // paints it before React takes over.
   const sectionFallback = page.staticSections.map((section) =>
     '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>'
   ).join('');
-  const fallback = '<div id="aw-static-seo-content" class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
+  const fallback = '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
     + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p>'
-    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></div>';
+    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></div></noscript>';
   html = /<noscript>[\s\S]*?<\/noscript>/i.test(html)
     ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, fallback)
     : html.replace('</body>', fallback + '\n</body>');

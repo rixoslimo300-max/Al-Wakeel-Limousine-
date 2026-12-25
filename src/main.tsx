@@ -12,6 +12,9 @@ window.addEventListener('vite:preloadError', (event) => {
 import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
+// The crawler copy of each page ships inside <noscript>, so a browser that
+// runs the app never paints it. This only catches a document that still carries
+// the old, unwrapped block.
 document.getElementById('aw-static-seo-content')?.remove();
 
 const rootElement = document.getElementById('root');

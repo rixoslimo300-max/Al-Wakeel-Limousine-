@@ -40,14 +40,20 @@ import { getPricingAuthorityMessage, resolveCustomerPricingRules, type PricingAu
 import {
   DESTINATION_HUB_PATH,
   getDestinationPath,
-  parseDestinationSlugFromLocation,
   type DestinationPageSlug,
 } from './data/destinationPages';
 import {
   ServiceCategorySlug,
-  parseServiceSlugFromLocation,
   getServiceCategoryPath,
 } from './data/seoCatalog';
+import {
+  COMPANY_PAGE_TABS,
+  ROUTE_PATHS,
+  SECTION_PAGE_TABS,
+  normalizePath,
+  resolveRoute,
+  type AppRoute,
+} from './lib/appRoutes';
 import { syncMyBookingsSeo, syncPageSeoAndSchema } from './lib/seoAndShare';
 
 
@@ -70,45 +76,11 @@ const LazyBookingModal = React.lazy(() =>
   }))
 );
 
-const COMPANY_PAGE_PATHS: Record<string, CompanyPageSlug> = {
-  '/about': 'about', '/vision': 'vision', '/privacy-policy': 'privacy-policy', '/company-policy': 'company-policy',
-  '/el-alamein-airport': 'el-alamein-airport',
-  '/booking-confirmation': 'booking-confirmation', '/pricing-quotes': 'pricing-quotes',
-  '/service-category': 'service-category', '/passengers-luggage': 'passengers-luggage',
-  '/schedule-pickup': 'schedule-pickup', '/changes-cancellation': 'changes-cancellation',
-  '/waiting-emergencies': 'waiting-emergencies', '/payment': 'payment',
-  '/customer-responsibilities': 'customer-responsibilities',
-  '/communication-complaints': 'communication-complaints', '/terms-updates': 'terms-updates',
-};
-const SECTION_PAGE_TABS = new Set(['airport-transfers', 'services', 'daily-rental-page', 'contact-page']);
-const COMPANY_PAGE_TABS = new Set(['about', 'vision', 'privacy-policy', 'company-policy',
-  'el-alamein-airport', 'booking-confirmation', 'pricing-quotes', 'service-category', 'passengers-luggage',
-  'schedule-pickup', 'changes-cancellation', 'waiting-emergencies', 'payment',
-  'customer-responsibilities', 'communication-complaints', 'terms-updates']);
-const ROUTE_PATHS: Record<string, string> = {
-  'airport-transfers': '/airport-transfers', services: '/services', 'daily-rental-page': '/daily-rental', 'contact-page': '/contact',
-  about: '/about', vision: '/vision', 'privacy-policy': '/privacy-policy', 'el-alamein-airport': '/el-alamein-airport',
-  'company-policy': '/company-policy', 'booking-confirmation': '/booking-confirmation',
-  'pricing-quotes': '/pricing-quotes', 'service-category': '/service-category',
-  'passengers-luggage': '/passengers-luggage', 'schedule-pickup': '/schedule-pickup',
-  'changes-cancellation': '/changes-cancellation', 'waiting-emergencies': '/waiting-emergencies',
-  payment: '/payment', 'customer-responsibilities': '/customer-responsibilities',
-  'communication-complaints': '/communication-complaints', 'terms-updates': '/terms-updates',
-  profile: '/profile', 'my-bookings': '/my-bookings', admin: '/admin'
-};
-
-function getInitialTab(): string {
-  if (typeof window === 'undefined') return 'home';
-      const path = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/airport-transfers') return 'airport-transfers';
-  if (path === '/services') return 'services';
-  if (path === '/daily-rental') return 'daily-rental-page';
-  if (path === '/contact') return 'contact-page';
-  if (COMPANY_PAGE_PATHS[path]) return COMPANY_PAGE_PATHS[path];
-  if (path === '/profile') return 'profile';
-  if (path === '/my-bookings') return 'my-bookings';
-  if (path === '/admin') return 'admin';
-  return 'home';
+function readInitialRoute(): AppRoute {
+  if (typeof window === 'undefined') {
+    return { tab: 'home', categorySlug: null, destinationSlug: null, destinationsHubOpen: false };
+  }
+  return resolveRoute(window.location.pathname, window.location.search, window.location.hash);
 }
 
 const CATALOG_CACHE_KEY = 'alwakeel_catalog_cache_v3';
@@ -158,24 +130,12 @@ function writeCatalogCache(services: Service[], vehicles: Vehicle[], pricingRule
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>(getInitialTab);
-  const [activeCategorySlug, setActiveCategorySlug] = useState<ServiceCategorySlug | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseServiceSlugFromLocation(
-      window.location.pathname,
-      window.location.search,
-      window.location.hash
-    );
-  });
-  const isStandaloneBookingPage = typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/book';
-  const [destinationsHubOpen, setDestinationsHubOpen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.pathname.replace(/\/+$/, '') === '/destinations';
-  });
-  const [activeDestinationSlug, setActiveDestinationSlug] = useState<DestinationPageSlug | null>(() => {
-    if (typeof window === 'undefined') return null;
-    return parseDestinationSlugFromLocation(window.location.pathname);
-  });
+  const [initialRoute] = useState<AppRoute>(readInitialRoute);
+  const [activeTab, setActiveTab] = useState<string>(initialRoute.tab);
+  const [activeCategorySlug, setActiveCategorySlug] = useState<ServiceCategorySlug | null>(initialRoute.categorySlug);
+  const isStandaloneBookingPage = typeof window !== 'undefined' && normalizePath(window.location.pathname) === '/book';
+  const [destinationsHubOpen, setDestinationsHubOpen] = useState<boolean>(initialRoute.destinationsHubOpen);
+  const [activeDestinationSlug, setActiveDestinationSlug] = useState<DestinationPageSlug | null>(initialRoute.destinationSlug);
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
   const [inlineExpanded, setInlineExpanded] = useState<boolean>(false);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
@@ -211,18 +171,14 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
-      const slug = parseServiceSlugFromLocation(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash
-      );
-      setActiveCategorySlug(slug);
-      setActiveDestinationSlug(parseDestinationSlugFromLocation(window.location.pathname));
-      setDestinationsHubOpen(window.location.pathname.replace(/\/+$/, '') === '/destinations');
-      const path = window.location.pathname.replace(/\/+$/, '') || '/';
-      if (COMPANY_PAGE_PATHS[path]) setActiveTab(COMPANY_PAGE_PATHS[path]);
-      else if (path === '/profile' || path === '/my-bookings' || path === '/admin') setActiveTab(path.slice(1));
-      else setActiveTab('home');
+      // The same reader the first render uses: a menu page, a company page, a
+      // destination guide or a service category comes back as itself instead of
+      // dropping the visitor on the home screen.
+      const route = resolveRoute(window.location.pathname, window.location.search, window.location.hash);
+      setActiveCategorySlug(route.categorySlug);
+      setActiveDestinationSlug(route.destinationSlug);
+      setDestinationsHubOpen(route.destinationsHubOpen);
+      setActiveTab(route.tab);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('popstate', handlePopState);
@@ -297,7 +253,7 @@ export default function App() {
   // home screen. Typed booking data survives until he closes the form himself.
   useEffect(() => {
     setUpdateHold(() => isBookingOpen || inlineExpanded || window.location.pathname !== '/');
-  }, [isBookingOpen, inlineExpanded]);
+  }, [isBookingOpen, inlineExpanded, activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen]);
 
   // A booking the worker did not accept waits in the local queue; this is the
   // "next visit" half of the retry, plus the moment the browser comes back.

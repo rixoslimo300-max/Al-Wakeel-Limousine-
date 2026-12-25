@@ -111,6 +111,9 @@ jobs:
       - name: Stale chunk recovery
         run: npm run test:chunk-reload
 
+      - name: Address to screen routing
+        run: npm run test:routes
+
       - name: Visible copy interpolation
         run: npm run test:visible-copy
 

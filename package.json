@@ -27,6 +27,7 @@
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:auth-browser": "tsx --test tests/authBrowser.test.ts",
     "test:chunk-reload": "tsx --test tests/chunkReload.test.ts",
+    "test:routes": "tsx --test tests/appRoutes.test.ts",
     "test:visible-copy": "tsx --test tests/visibleCopyInterpolation.test.ts",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs tests/placeSearchAiFunction.test.mjs && tsx --test tests/placeSearchClient.test.ts",
     "test:firebase-boundaries": "node scripts/verify-firebase-boundaries.mjs",
