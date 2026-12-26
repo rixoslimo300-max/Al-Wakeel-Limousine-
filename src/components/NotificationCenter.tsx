@@ -20,7 +20,7 @@ import {
   resolveNotificationType,
 } from '../lib/notificationPresentation';
 import type { NotificationType, UserNotification } from '../types';
-import { PushNotificationControl } from './PushNotificationControl';
+import { PushNotificationControl } from './PushNotificationControlUI';
 
 interface NotificationCenterProps {
   isOpen: boolean;
