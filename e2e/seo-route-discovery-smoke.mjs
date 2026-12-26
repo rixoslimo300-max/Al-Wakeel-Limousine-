@@ -40,7 +40,7 @@ const context = await browser.newContext({
 const page = await context.newPage();
 
 try {
-  const failures = [];
+  const results = [];
   for (const route of routes) {
     const url = new URL(route, SITE).href;
     const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -53,7 +53,7 @@ try {
     const heading = (await headings.first().innerText()).trim();
     assert.ok(heading.length > 0, route + ' must expose a non-empty static H1');
 
-    const text = (await fallback.innerText()).replace(/\\s+/g, ' ').trim();
+    const text = (await fallback.innerText()).replace(/\s+/g, ' ').trim();
     assert.ok(text.length >= 80, route + ' must expose meaningful page copy without JavaScript');
 
     const links = await fallback.locator('a[href]').evaluateAll((nodes) =>
@@ -67,14 +67,14 @@ try {
 
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
     assert.equal(new URL(canonical || '', SITE).pathname, route, route + ' canonical must match the requested route');
-    failures.push({ route, heading, links: links.length, words: (text.match(/[\\p{L}\\p{N}]+/gu) || []).length });
+    results.push({ route, heading, links: links.length, words: (text.match(/[\p{L}\p{N}]+/gu) || []).length });
   }
 
   console.log(
-    'No-JavaScript crawlability passed for ' + failures.length + ' public routes. ' +
+    'No-JavaScript crawlability passed for ' + results.length + ' public routes. ' +
     'Every route returned HTTP 200 with one H1, meaningful static copy, an internal link and a matching canonical.',
   );
-  for (const result of failures) {
+  for (const result of results) {
     console.log(result.route + ' | links=' + result.links + ' | ' + result.heading);
   }
 } finally {
