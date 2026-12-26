@@ -151,6 +151,28 @@ jobs:
             ['Cumulative Layout Shift', metric('cumulative-layout-shift')],
             ['Speed Index', metric('speed-index')],
           ];
+          const lcpNode = audits['largest-contentful-paint-element']?.details?.items?.[0]?.node;
+          const lcpElement = lcpNode?.snippet ?? lcpNode?.nodeLabel ?? lcpNode?.selector ?? 'not reported';
+          const opportunities = Object.values(audits)
+            .filter((audit) => audit.details?.type === 'opportunity')
+            .map((audit) => ({
+              title: audit.title,
+              displayValue: audit.displayValue,
+              savingsMs: audit.details?.overallSavingsMs ?? 0,
+              savingsBytes: audit.details?.overallSavingsBytes ?? 0,
+            }))
+            .filter((audit) => audit.savingsMs > 0 || audit.savingsBytes > 0)
+            .sort((a, b) => b.savingsMs - a.savingsMs || b.savingsBytes - a.savingsBytes)
+            .slice(0, 8);
+          const opportunityLines = opportunities.length
+            ? opportunities.map((audit) => {
+                const savings = [
+                  audit.savingsMs ? `${Math.round(audit.savingsMs)} ms` : '',
+                  audit.savingsBytes ? `${Math.round(audit.savingsBytes / 1024)} KiB` : '',
+                ].filter(Boolean).join(' · ');
+                return `- ${audit.title}: ${audit.displayValue ?? savings}`;
+              })
+            : ['- No measurable opportunity savings were reported.'];
           const markdown = [
             '### Mobile Lighthouse — production',
             '',
@@ -158,9 +180,26 @@ jobs:
             '|---|---:|',
             ...rows.map(([name, value]) => `|${name}|${value}|`),
             '',
+            '#### LCP element',
+            '',
+            lcpElement,
+            '',
+            '#### Highest estimated opportunities',
+            '',
+            ...opportunityLines,
+            '',
             `Report generated: ${new Date().toISOString()}`,
             '',
           ].join('\\n');
           console.log(markdown);
           appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
           NODE
+
+      - name: Upload mobile Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-mobile-${{ github.sha }}
+          path: /tmp/lighthouse-mobile.json
+          if-no-files-found: ignore
+          retention-days: 7
