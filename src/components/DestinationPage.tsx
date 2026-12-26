@@ -78,7 +78,7 @@ export const DestinationPage: React.FC<{
   }, [entry, pageUrl]);
 
   return (
-    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+    <main id="main-content" tabIndex={-1} className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
       <div className="bg-[#171717]/85 border-b border-[#C9A96B]/15">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-3 flex items-center gap-2 text-xs text-[#9A9A96]">
           <button type="button" onClick={onNavigateHome} className="hover:text-[#DFC89B]">الرئيسية</button>
@@ -233,7 +233,7 @@ export const DestinationsHubPage: React.FC<{
   }, [pageUrl]);
 
   return (
-    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+    <main id="main-content" tabIndex={-1} className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
       <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-8 sm:pt-12 text-right">
         <p className="font-label text-[#C9A96B] text-xs tracking-[0.18em]">AL WAKEEL LIMOUSINE</p>
         <h1 className="font-card-heading text-2xl sm:text-3xl leading-snug mt-2">{DESTINATIONS_HUB.h1}</h1>
