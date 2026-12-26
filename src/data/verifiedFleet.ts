@@ -1,3 +1,4 @@
+import { buildFleetImageAlt } from '../lib/imageAlt';
 import soueastS07Img from '../assets/images/fleet_soueast_s07.webp';
 import kiaSportageImg from '../assets/images/fleet_kia_sportage_2027.webp';
 import kiaCarnivalImg from '../assets/images/fleet_kia_carnival_2027.webp';
@@ -224,6 +225,5 @@ export function getVerifiedFleetModelById(id: VerifiedFleetModel['id']): Verifie
 
 export function describeVerifiedFleetImageAlt(id: VerifiedFleetModel['id']): string {
   const model = getVerifiedFleetModelById(id);
-  const color = model.colorConfirmed ? ` باللون ${model.colorLabelAr}` : '';
-  return `${model.nameAr}${color} ضمن أسطول الوكيل لخدمات الليموزين`;
+  return buildFleetImageAlt(model.nameAr, model.colorConfirmed, model.colorLabelAr);
 }
