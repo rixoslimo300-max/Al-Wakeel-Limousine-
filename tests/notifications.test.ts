@@ -208,8 +208,6 @@ test('uses one data-only notification path and records a nonce-protected display
   const rules = readFileSync(join(process.cwd(), 'firestore.rules'), 'utf8');
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
-
   const foregroundListener = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
   assert.doesNotMatch(foregroundListener, /user\.isAnonymous/);
   assert.match(app, /<PushForegroundListener \/>/);
