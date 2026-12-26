@@ -221,3 +221,9 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
 export function getVerifiedFleetModelById(id: VerifiedFleetModel['id']): VerifiedFleetModel {
   return VERIFIED_FLEET_MODELS.find((m) => m.id === id) || VERIFIED_FLEET_MODELS[0];
 }
+
+export function describeVerifiedFleetImageAlt(id: VerifiedFleetModel['id']): string {
+  const model = getVerifiedFleetModelById(id);
+  const color = model.colorConfirmed ? ` باللون ${model.colorLabelAr}` : '';
+  return `${model.nameAr}${color} ضمن أسطول الوكيل لخدمات الليموزين`;
+}
