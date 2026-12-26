@@ -151,10 +151,8 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
-  await expect(page).toHaveURL(/\/book\/?$/);
-  await expect(page.getByRole('link', { name: /افتح واتساب وابعت التفاصيل/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
-  await expect(page.getByRole('link', { name: /افتح واتساب وابعت التفاصيل/ })).toHaveAttribute('target', '_self');
-  // No intermediate about:blank tab: the customer remains on the confirmed booking screen.
+  // Successful persistence immediately hands off to WhatsApp in the same tab.
+  await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
   await expect(page.locator('[role="status"]')).toContainText('يرجى استكمال إرسال تفاصيل الطلب عبر واتساب');
 
   const dimensions = await page.evaluate(() => ({
@@ -193,8 +191,8 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('link', { name: /افتح واتساب وابعت التفاصيل/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
-  await expect(page.getByRole('link', { name: /افتح واتساب وابعت التفاصيل/ })).toHaveAttribute('target', '_self');
+  // Daily rental uses the same automatic same-tab WhatsApp handoff.
+  await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
 });
 
 test('the home page carries the booking form and the header lifts that same form over it', async ({ page }) => {
