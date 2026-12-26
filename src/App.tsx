@@ -749,7 +749,32 @@ export default function App() {
           shared /book link opens the form, and the sheet waits until it closes. */}
       <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
-        {!isStandaloneBookingPage && <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[#C9A96B] focus:px-4 focus:py-3 focus:font-bold focus:text-[#171717]">تخطي إلى المحتوى الرئيسي</a>}
+        {!isStandaloneBookingPage && (
+          <a
+            href="#main-content"
+            style={{
+              position: 'absolute',
+              top: '1rem',
+              left: '-10000px',
+              zIndex: 200,
+              background: '#C9A96B',
+              color: '#171717',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.5rem',
+              fontWeight: 700,
+            }}
+            onFocus={(event) => {
+              event.currentTarget.style.left = '1rem';
+              event.currentTarget.style.right = '1rem';
+            }}
+            onBlur={(event) => {
+              event.currentTarget.style.left = '-10000px';
+              event.currentTarget.style.right = 'auto';
+            }}
+          >
+            تخطي إلى المحتوى الرئيسي
+          </a>
+        )}
 
       {/* A status line, not a banner: it sits over the page instead of pushing
           the header down every time the price catalogue is re-checked. */}
