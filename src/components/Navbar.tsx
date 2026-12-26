@@ -68,6 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const closeNotifications = useCallback(() => setNotificationsOpen(false), []);
 
   useEffect(() => {
     const updateScrollState = () => setIsScrolled(window.scrollY > 12);
@@ -818,7 +819,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <React.Suspense fallback={null}>
           <LazyNotificationCenter
             isOpen={notificationsOpen}
-            onClose={() => setNotificationsOpen(false)}
+            onClose={closeNotifications}
             onOpenDrawer={() => setNotificationsOpen(true)}
             onNavigateTarget={(target) => handleNav(target)}
           />
