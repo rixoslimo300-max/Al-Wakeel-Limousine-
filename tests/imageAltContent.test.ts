@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DESTINATION_PAGE_SLUGS, DESTINATION_PAGES } from '../src/data/destinationPages';
 import { ORDERED_SERVICE_CATEGORY_SPECS } from '../src/data/serviceCategoriesContent';
+import { describeVerifiedFleetImageAlt, VERIFIED_FLEET_MODELS } from '../src/data/verifiedFleet';
 
 const genericAltPatterns = [
   /^صورة تمثيلية/i,
@@ -38,5 +39,15 @@ test('every destination social image has a route-specific Arabic description', (
     assert.ok(page.ogImageAltAr.length <= 180, `${slug} social image alt must fit the media library limit`);
     assert.match(page.ogImageAltAr, /الإسكندرية/);
     assert.ok(!genericAltPatterns.some((pattern) => pattern.test(page.ogImageAltAr)), `${slug} social image alt must not be generic`);
+  }
+});
+
+test('fleet image descriptions use the verified Arabic model and confirmed color', () => {
+  for (const model of VERIFIED_FLEET_MODELS.filter((item) => item.imageUrl)) {
+    const alt = describeVerifiedFleetImageAlt(model.id);
+    assert.ok(alt.startsWith(model.nameAr), `${model.id} alt must use the verified Arabic model name`);
+    assert.ok(alt.includes('ضمن أسطول الوكيل لخدمات الليموزين'), `${model.id} alt must identify the service context`);
+    if (model.colorConfirmed) assert.ok(alt.includes(model.colorLabelAr), `${model.id} alt must use its confirmed color`);
+    assert.ok(alt.length <= 180, `${model.id} alt must fit the media library limit`);
   }
 });
