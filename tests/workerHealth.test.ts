@@ -7,9 +7,8 @@ import {
 } from '../src/lib/workerHealth.ts';
 
 /**
- * The reminders worker runs every minute. These tests pin the rule the admin
- * banner uses to decide it has stopped, so the banner cannot cry wolf or stay
- * quiet through a real outage.
+ * The reminders worker runs every five minutes. The 20-minute stale threshold
+ * allows four missed cycles before the admin banner reports an outage.
  */
 
 const NOW = Date.parse('2026-12-19T15:00:00.000Z');
@@ -48,7 +47,6 @@ test('the banner sentence names the last run and how old it is', () => {
   assert.match(sentence, /لن تصل/);
 });
 
-test('the threshold stays close to the one-minute cron, not hours', () => {
-  assert.ok(BOOKING_WORKER_STALE_AFTER_MINUTES >= 10);
-  assert.ok(BOOKING_WORKER_STALE_AFTER_MINUTES <= 30);
+test('the stale threshold allows four five-minute cron cycles before reporting an outage', () => {
+  assert.equal(BOOKING_WORKER_STALE_AFTER_MINUTES, 20);
 });

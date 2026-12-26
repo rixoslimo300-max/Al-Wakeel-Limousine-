@@ -3,7 +3,7 @@
  *
  * The worker stamps `workerState/booking-scan-cursor` with
  * `lastSuccessfulBookingScanAt` at the end of every successful cron run (it
- * runs every minute). Nothing used to read that stamp, so a worker that stopped
+ * runs every five minutes). Nothing used to read that stamp, so a worker that stopped
  * was discovered only when a customer phoned about a reminder that never came.
  */
 
