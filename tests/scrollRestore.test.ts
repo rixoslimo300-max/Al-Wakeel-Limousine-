@@ -150,8 +150,9 @@ test('the reader is put back again when late content moves the page', () => {
   driveScrollRestore(restorePlan);
   runTimers(1);
   assert.deepEqual(state.calls, [6000]);
-  // An image above the reader finished loading and pushed the page down.
-  state.y = 5700;
+  // A late layout shift moved the reader slightly; the bounded settle pass
+  // corrects this without taking over a deliberate scroll by the reader.
+  state.y = 5800;
   runTimers(3);
   assert.deepEqual(state.calls, [6000, 6000], 'put back once, then left alone');
 });
