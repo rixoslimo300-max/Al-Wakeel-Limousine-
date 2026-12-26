@@ -210,7 +210,8 @@ test('uses one data-only notification path and records a nonce-protected display
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
 
-  assert.doesNotMatch(pushControl.slice(pushControl.indexOf('export const PushForegroundListener')), /user\.isAnonymous/);
+  const foregroundListener = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  assert.doesNotMatch(foregroundListener, /user\.isAnonymous/);
   assert.match(app, /<PushForegroundListener \/>/);
   assert.doesNotMatch(navbar, /<PushForegroundListener \/>/);
   assert.match(pushWorker, /Use data-only messages/);
@@ -256,8 +257,7 @@ test('uses one global explicit opt-in action and bounds every device-registratio
 
 
 test('renders foreground FCM messages inside the open PWA with a same-origin navigation target', () => {
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
-  const listener = pushControl.slice(pushControl.indexOf('export const PushForegroundListener'));
+  const listener = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
 
   assert.match(listener, /setForegroundToast\(\{ id: toastId, title, body, url: targetUrl \}\)/);
   assert.match(listener, /new URL\(requestedUrl, window\.location\.origin\)/);
