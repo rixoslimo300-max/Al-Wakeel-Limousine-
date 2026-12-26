@@ -2,7 +2,7 @@ import React from 'react';
 import { useNotifications } from '../contexts/NotificationContext';
 
 const LazyPushNotificationControl = React.lazy(() =>
-  import('./PushNotificationControl').then((mod) => ({
+  import('./PushNotificationControlUI').then((mod) => ({
     default: mod.PushNotificationControl,
   }))
 );
