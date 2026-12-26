@@ -101,11 +101,14 @@ test('lazy booking modal has a one-time reload guard and visible contact fallbac
   assert.ok(contact.includes("'201000053774'"));
   assert.ok(boundary.includes('role="alert"'));
 });
-test('scheduled Worker no longer lists the entire bookings collection', () => {
+test('scheduled Worker no longer lists the entire bookings collection and limits cron frequency to protect Firestore free quota', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.doesNotMatch(worker, /listDocuments\(env,\s*token,\s*["']bookings["']\)/);
   assert.match(worker, /documents:runQuery/);
   assert.match(worker, /booking-scan-cursor/);
+  const wrangler = readFileSync(join(process.cwd(), 'workers/booking-reminders/wrangler.toml'), 'utf8');
+  assert.match(wrangler, /crons = \[\"\\*\\/5 \\* \\* \\* \\*\"\]/);
+  assert.match(worker, /op:\s*[\"']IN[\"']/);
 });
 
 test('reverse geocoder resolves Alexandria governorate when the locality is Bab Sharq', () => {
