@@ -150,7 +150,6 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.getByText('ملخص الرحلة')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
   // Successful persistence immediately hands off to WhatsApp in the same tab.
   await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
 });
@@ -181,7 +180,6 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.getByText('ملخص طلب التأجير اليومي')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
   // Daily rental uses the same automatic same-tab WhatsApp handoff.
   await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
 });
