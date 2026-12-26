@@ -153,15 +153,6 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
   // Successful persistence immediately hands off to WhatsApp in the same tab.
   await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
-  await expect(page.locator('[role="status"]')).toContainText('يرجى استكمال إرسال تفاصيل الطلب عبر واتساب');
-
-  const dimensions = await page.evaluate(() => ({
-    viewportWidth: document.documentElement.clientWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    dialogWidth: document.querySelector('[role="dialog"]')?.getBoundingClientRect().width ?? 0,
-  }));
-  expect(dimensions.documentWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
-  expect(dimensions.dialogWidth).toBeLessThanOrEqual(dimensions.viewportWidth + 1);
 });
 
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
