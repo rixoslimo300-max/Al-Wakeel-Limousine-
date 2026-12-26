@@ -363,6 +363,7 @@ export function buildOrganizationNode(
       streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
       addressLocality: 'الإسكندرية',
       addressCountry: 'EG',
+      postalCode: '21529',
     },
     areaServed: [
       { '@type': 'City', name: 'الإسكندرية' },
