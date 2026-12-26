@@ -15,7 +15,6 @@ const MAX_AGE_MS = 30_000;
 // A phone on a slow network can take a while to lay the page out far enough to
 // hold the reader's place; the old six seconds gave up in the middle of it.
 const DEFAULT_TIMEOUT_MS = 20_000;
-const SETTLE_MS = 800;
 const SETTLE_MIN_DRIFT_PX = 8;
 const SETTLE_MAX_DRIFT_PX = 240;
 // Content above the reader keeps arriving after the first jump (a lazy section,

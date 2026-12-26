@@ -73,7 +73,7 @@ export interface UpdateController {
 export function createUpdateController(env: UpdateEnv): UpdateController {
   const threshold = env.thresholdMs ?? HIDDEN_BEFORE_SWAP_MS;
   let pending = false;
-  let hold: () => boolean = () => false;
+  let hold: () => boolean = env.held;
   let hiddenSince: number | null = null;
   let timer: unknown = null;
   let swapping = false;
@@ -102,7 +102,7 @@ export function createUpdateController(env: UpdateEnv): UpdateController {
   const evaluate = (): void => {
     if (!pending || swapping) return;
     const away = hiddenForMs();
-    if (shouldApplyUpdate({ pending, held: env.held(), hiddenForMs: away }, threshold)) {
+    if (shouldApplyUpdate({ pending, held: hold(), hiddenForMs: away }, threshold)) {
       swap(env.hidden() ? 'update-hidden' : 'update-return');
       return;
     }
@@ -134,7 +134,7 @@ export function createUpdateController(env: UpdateEnv): UpdateController {
     },
     onVisible() {
       const away = hiddenForMs();
-      if (pending && !swapping && shouldApplyUpdate({ pending, held: env.held(), hiddenForMs: away }, threshold)) {
+      if (pending && !swapping && shouldApplyUpdate({ pending, held: hold(), hiddenForMs: away }, threshold)) {
         // The app was away long enough to count as a fresh open, and the swap
         // never ran while it was in the background (a frozen timer, a device
         // that suspended the page). Do it now, at the moment of opening.
