@@ -18,6 +18,19 @@ test('public/_headers is generated from the security policy config', () => {
     'public/_headers drifted from config/security-policy.mjs — run npm run headers:generate');
 });
 
+test('published headers prevent clickjacking', () => {
+  const headers = renderHeadersFile();
+  assert.match(headers, /^  X-Frame-Options: DENY$/m,
+    'the site must prevent framing in browsers that honor X-Frame-Options');
+
+  const cspLine = headers.split('\\n').find((line) =>
+    line.trim().startsWith('Content-Security-Policy:')
+  );
+  assert.ok(cspLine, 'the site must publish a Content-Security-Policy header');
+  assert.match(cspLine, /(?:^|;\\s*)frame-ancestors 'none'(?:;|$)/,
+    'the CSP frame-ancestors directive must block all framing origins');
+});
+
 test('Google sign-in sources are allowed by the policy', () => {
   assert.ok(CONTENT_SECURITY_POLICY['script-src'].includes('https://apis.google.com'),
     'the auth popup loads its helper script from apis.google.com');
