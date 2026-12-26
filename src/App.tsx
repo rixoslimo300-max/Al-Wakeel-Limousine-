@@ -749,6 +749,7 @@ export default function App() {
           shared /book link opens the form, and the sheet waits until it closes. */}
       <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
+        {!isStandaloneBookingPage && <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-[#C9A96B] focus:px-4 focus:py-3 focus:font-bold focus:text-[#171717]">تخطي إلى المحتوى الرئيسي</a>}
 
       {/* A status line, not a banner: it sits over the page instead of pushing
           the header down every time the price catalogue is re-checked. */}
@@ -810,7 +811,7 @@ export default function App() {
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && !activeDestinationSlug && !destinationsHubOpen && (
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <Hero
             onOpenBooking={handleOpenBooking}
             onNavigateServices={() => handleNavigateSection('fleet')}
