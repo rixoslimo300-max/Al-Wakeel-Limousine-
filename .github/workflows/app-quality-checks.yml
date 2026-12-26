@@ -117,5 +117,8 @@ jobs:
       - name: Visible copy interpolation
         run: npm run test:visible-copy
 
+      - name: Image alt content regression tests
+        run: npm run test:image-alt
+
       - name: Build production bundle
         run: npm run build

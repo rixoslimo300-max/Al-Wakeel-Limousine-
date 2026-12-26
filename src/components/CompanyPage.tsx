@@ -115,7 +115,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       ['property', 'og:description', description],
       ['property', 'og:url', pageUrl],
       ['property', 'og:image', `${origin}/og/al-wakeel-home.jpg`],
-      ['property', 'og:image:alt', 'الوكيل لخدمات الليموزين والنقل الخاص'],
+      ['property', 'og:image:alt', 'الصورة التعريفية لخدمات الوكيل ليموزين للانتقالات الخاصة بسيارة وسائق من الإسكندرية إلى المطارات والمدن'],
       ['name', 'twitter:card', 'summary_large_image'],
       ['name', 'twitter:title', `${pageTitle} | Al Wakeel Limousine`],
       ['name', 'twitter:description', description],

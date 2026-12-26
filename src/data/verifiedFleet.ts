@@ -1,3 +1,4 @@
+import { buildFleetImageAlt } from '../lib/imageAlt';
 import soueastS07Img from '../assets/images/fleet_soueast_s07.webp';
 import kiaSportageImg from '../assets/images/fleet_kia_sportage_2027.webp';
 import kiaCarnivalImg from '../assets/images/fleet_kia_carnival_2027.webp';
@@ -220,4 +221,9 @@ export const VERIFIED_FLEET_MODELS: VerifiedFleetModel[] = [
 
 export function getVerifiedFleetModelById(id: VerifiedFleetModel['id']): VerifiedFleetModel {
   return VERIFIED_FLEET_MODELS.find((m) => m.id === id) || VERIFIED_FLEET_MODELS[0];
+}
+
+export function describeVerifiedFleetImageAlt(id: VerifiedFleetModel['id']): string {
+  const model = getVerifiedFleetModelById(id);
+  return buildFleetImageAlt(model.nameAr, model.colorConfirmed, model.colorLabelAr);
 }

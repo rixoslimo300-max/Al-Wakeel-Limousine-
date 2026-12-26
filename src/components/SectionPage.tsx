@@ -55,7 +55,7 @@ export const SectionPage: React.FC<SectionPageProps> = ({ path, title, descripti
     setMeta('property', 'og:description', description);
     setMeta('property', 'og:url', pageUrl);
     setMeta('property', 'og:image', `${ORIGIN}/og/al-wakeel-home.jpg`);
-    setMeta('property', 'og:image:alt', 'الوكيل لخدمات الليموزين والنقل الخاص');
+    setMeta('property', 'og:image:alt', 'صورة تعريفية لخدمات الوكيل ليموزين والانتقالات الخاصة بسيارة وسائق');
     setMeta('name', 'twitter:card', 'summary_large_image');
     setMeta('name', 'twitter:title', pageTitle);
     setMeta('name', 'twitter:description', description);
