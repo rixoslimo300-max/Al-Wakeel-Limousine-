@@ -6,6 +6,17 @@ workers_dev = true
 [triggers]
 crons = ["*/5 * * * *"]
 
+# Keep scheduled-run diagnostics enabled across every Wrangler deployment.
+# Logs are available for live diagnosis without persistent log retention.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+persist = false
+
 # Account-unique namespaces: per-IP burst guard and per-authenticated-user booking guard.
 [[ratelimits]]
 name = "BOOKING_IP_LIMITER"
