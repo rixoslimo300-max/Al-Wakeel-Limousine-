@@ -786,7 +786,7 @@ export default function App() {
             }}
           >
             تخطي إلى المحتوى الرئيسي
-          </a>>
+          </a>
         )}
 
       {/* A status line, not a banner: it sits over the page instead of pushing
