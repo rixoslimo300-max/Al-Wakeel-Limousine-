@@ -47,3 +47,27 @@ broken deploy is visible immediately.
 Flows that need a real account (a signed-in session, enabling notifications for
 a user, the admin pricing tab) are not covered by that job yet; they need a test
 account and are tracked as remaining work.
+
+## Search engines are told about changed pages
+
+The deploy job ends with `scripts/indexnow-ping.mjs`, which submits the pages
+this push changed to [IndexNow](https://www.indexnow.org/) (`api.indexnow.org`,
+shared by Bing, Yandex, Seznam and Naver). Google ignores IndexNow; it is told
+about pages through the sitemap and Search Console.
+
+- Which pages count as changed comes from `config/sitemap-pages.mjs`, the same
+  `sourcePaths` that give each page its `<lastmod>`: a page is submitted when
+  one of its copy files changed between the commit that was live before the push
+  (`github.event.before`) and the commit being deployed. A change to
+  `vite.config.ts`, `config/sitemap-pages.mjs` or `scripts/generate-sitemap.mjs`
+  can alter every page, so it submits all of them; so does a manual run, which
+  has no previous commit.
+- The URL list is read from the sitemap the build just produced, so a page can
+  only be submitted if it is published and in the sitemap.
+- The key lives in `public/108c808d391e494a80ffaca41ac96512.txt`: IndexNow wants
+  the file name and its content to be the same key, so the script reads both
+  from that file. Rotating the key means replacing that one file.
+- It can never fail the deploy. The step is `continue-on-error`, the script
+  times out after 20 seconds and exits 0 on any error, and a rejection is logged
+  as a workflow warning. `INDEXNOW_DRY_RUN=1 node scripts/indexnow-ping.mjs`
+  prints the request it would send without calling the API.

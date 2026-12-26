@@ -13,6 +13,10 @@ name: Deploy site to Cloudflare Pages
 #
 # If the integration is ever switched back on, stop this job first (or set it to
 # workflow_dispatch only) so a push cannot publish twice.
+#
+# The last step of the deploy job tells IndexNow (Bing, Yandex, Seznam, Naver)
+# which pages changed. It runs only after the site answers, and it can never
+# fail the deploy: see scripts/indexnow-ping.mjs.
 
 on:
   push:
@@ -90,6 +94,20 @@ jobs:
           echo "First 200 characters of the last response:"
           head -c 200 /tmp/live.html 2>/dev/null || echo "(no response body was written)"
           exit 1
+
+      - name: Tell IndexNow which pages changed
+        # A hint to Bing, Yandex, Seznam and Naver, never a deploy gate: the step
+        # carries continue-on-error and the script swallows its own failures, so
+        # an IndexNow error or timeout cannot turn a good deploy red. It submits
+        # only the pages whose copy changed in this push (the page-to-source map
+        # is config/sitemap-pages.mjs, the same one the sitemap's <lastmod> uses),
+        # and every published page when it cannot tell: a manual run has no
+        # previous commit, and a shared build file can change every page.
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          INDEXNOW_BEFORE_SHA: ${{ github.event.before }}
+        run: node scripts/indexnow-ping.mjs
 
   smoke:
     name: Post-deploy critical paths
