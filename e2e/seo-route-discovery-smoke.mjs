@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 
-const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
+const SITE = 'https://al-wakeel-limousine.pages.dev';
 const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
 const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'booking-confirmation',
@@ -30,9 +30,7 @@ const routes = [
   ...destinationSlugs.map((slug) => '/destinations/' + slug + '/'),
 ];
 
-const browser = await chromium.launch(
-  process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {},
-);
+const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: { width: 400, height: 900 },
   javaScriptEnabled: false,
