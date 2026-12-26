@@ -765,11 +765,22 @@ export default function App() {
             }}
             onFocus={(event) => {
               event.currentTarget.style.left = '1rem';
-              event.currentTarget.style.right = '1rem';
+              event.currentTarget.style.right = 'auto';
+              event.currentTarget.style.width = 'fit-content';
+              event.currentTarget.style.maxWidth = 'calc(100vw - 2rem)';
             }}
             onBlur={(event) => {
               event.currentTarget.style.left = '-10000px';
               event.currentTarget.style.right = 'auto';
+              event.currentTarget.style.width = 'auto';
+              event.currentTarget.style.maxWidth = 'none';
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              const mainContent = document.getElementById('main-content');
+              if (!mainContent) return;
+              mainContent.focus();
+              mainContent.scrollIntoView({ block: 'start' });
             }}
           >
             تخطي إلى المحتوى الرئيسي
@@ -779,8 +790,12 @@ export default function App() {
       {/* A status line, not a banner: it sits over the page instead of pushing
           the header down every time the price catalogue is re-checked. */}
       {pricingAuthorityMessage && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" role="status" aria-live="polite">
-          <div className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
+          role="region"
+          aria-label="تنبيهات الموقع"
+        >
+          <div role="status" aria-live="polite" className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
             {pricingAuthorityMessage}
           </div>
         </div>
