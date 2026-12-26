@@ -122,3 +122,45 @@ jobs:
 
       - name: Agent discovery endpoints and content types
         run: node e2e/agent-discovery-smoke.mjs
+      - name: Mobile Lighthouse performance measurement
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          npm install --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+          export CHROME_PATH
+          npx lighthouse https://al-wakeel-limousine.pages.dev/ \
+            --only-categories=performance \
+            --form-factor=mobile \
+            --throttling-method=simulate \
+            --chrome-flags="--headless --no-sandbox" \
+            --output=json \
+            --output-path=/tmp/lighthouse-mobile.json \
+            --quiet
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const report = JSON.parse(readFileSync('/tmp/lighthouse-mobile.json', 'utf8'));
+          const audits = report.audits;
+          const score = Math.round((report.categories.performance?.score ?? 0) * 100);
+          const metric = (id) => audits[id]?.displayValue ?? 'n/a';
+          const rows = [
+            ['Performance', `${score}/100`],
+            ['First Contentful Paint', metric('first-contentful-paint')],
+            ['Largest Contentful Paint', metric('largest-contentful-paint')],
+            ['Total Blocking Time', metric('total-blocking-time')],
+            ['Cumulative Layout Shift', metric('cumulative-layout-shift')],
+            ['Speed Index', metric('speed-index')],
+          ];
+          const markdown = [
+            '### Mobile Lighthouse — production',
+            '',
+            '| Metric | Result |',
+            '|---|---:|',
+            ...rows.map(([name, value]) => `|${name}|${value}|`),
+            '',
+            `Report generated: ${new Date().toISOString()}`,
+            '',
+          ].join('\\n');
+          console.log(markdown);
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+          NODE
