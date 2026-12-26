@@ -202,6 +202,12 @@ for (const route of publicRoutes) {
     route.path + ': a browser without JavaScript must still see the crawlable copy'
   );
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
+  const staticBlock = /<div id=["']aw-static-seo-content["'][^>]*>[\s\S]*?<\/div>/i.exec(html)?.[0] || '';
+  const staticInternalLinks = staticBlock.match(/href=["'](?:\/|https:\/\/al-wakeel-limousine\.pages\.dev)/gi) || [];
+  assert.ok(
+    staticInternalLinks.length >= 5,
+    route.path + ': static HTML must provide at least five internal links for reliable route discovery; found ' + staticInternalLinks.length
+  );
 
   const schema = getJsonLd(html, 'al-wakeel-schema-ld');
   const nodes = graphNodes(schema);

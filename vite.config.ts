@@ -443,8 +443,22 @@ function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title:
   const sectionFallback = page.staticSections.map((section) =>
     '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>'
   ).join('');
+  const sectionRelatedPages = [
+    { href: '/', label: 'الصفحة الرئيسية' },
+    { href: '/airport-transfers/', label: 'ليموزين المطارات' },
+    { href: '/services/', label: 'فئات السيارات والخدمات' },
+    { href: '/daily-rental/', label: 'التأجير اليومي مع سائق' },
+    { href: '/destinations/', label: 'وجهات الرحلات من الإسكندرية' },
+    { href: '/contact/', label: 'التواصل مع مكتب الحجز' },
+    { href: '/about/', label: 'من نحن' },
+    { href: '/company-policy/', label: 'سياسة الشركة وشروط الخدمة' },
+  ].filter((item) => item.href !== page.path + '/')
+    .map((item) => '<li><a href="' + escapeHtmlAttr(item.href) + '">' + escapeHtmlText(item.label) + '</a></li>')
+    .join('');
   const sectionContent = '<h1>' + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p>'
-    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p>';
+    + sectionFallback
+    + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p>'
+    + '<nav aria-label="صفحات الوكيل ذات الصلة"><h2>استكشف خدمات ووجهات الوكيل</h2><ul>' + sectionRelatedPages + '</ul></nav>';
   const block = renderStaticSeoBlock(sectionContent, ' lang="ar" dir="rtl"');
   html = STATIC_SEO_BLOCK_PATTERN.test(html)
     ? html.replace(STATIC_SEO_BLOCK_PATTERN, () => block)

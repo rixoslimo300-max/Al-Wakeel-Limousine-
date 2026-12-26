@@ -65,10 +65,12 @@ try {
     const links = await fallback.locator('a[href]').evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('href') || '').filter(Boolean),
     );
-    assert.ok(links.length > 0, entry.path + ' must expose crawlable links without JavaScript');
+    const internalLinks = links.filter((href) =>
+      href.startsWith('/') || href.startsWith('https://al-wakeel-limousine.pages.dev/'),
+    );
     assert.ok(
-      links.some((href) => href.startsWith('/') || href.startsWith('https://al-wakeel-limousine.pages.dev/')),
-      entry.path + ' must expose at least one internal HTML link without JavaScript',
+      internalLinks.length >= 5,
+      entry.path + ' must expose at least five useful internal HTML links without JavaScript',
     );
 
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
@@ -78,7 +80,7 @@ try {
 
   console.log(
     'No-JavaScript crawlability passed for ' + results.length + ' public routes. ' +
-    'Every route returned HTTP 200 with one H1, meaningful static copy, an internal link and a matching canonical.',
+    'Every route returned HTTP 200 with one H1, meaningful static copy, at least five internal links and a matching canonical.',
   );
   for (const result of results) {
     console.log(result.route + ' | links=' + result.links + ' | ' + result.heading);
