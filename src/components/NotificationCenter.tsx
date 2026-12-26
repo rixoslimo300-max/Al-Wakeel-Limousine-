@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Bell,
@@ -66,14 +66,25 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [markingAll, setMarkingAll] = useState(false);
   const [expandedNotificationIds, setExpandedNotificationIds] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') { onClose(); return; }
+      if (event.key !== 'Tab') return;
+      const dialog = dialogRef.current; if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
+      if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0]; const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener('keydown', handleKeyDown); if (previouslyFocused?.isConnected) previouslyFocused.focus(); };
   }, [isOpen, onClose]);
 
   const visibleNotifications = useMemo(
@@ -83,7 +94,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
 
   if (!user) {
     return isOpen ? (
-      <div className="fixed inset-0 z-[95] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="مركز الإشعارات">
+      <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[95] flex justify-start" dir="rtl" role="dialog" aria-modal="true" aria-label="مركز الإشعارات">
         <button type="button" aria-label="إغلاق مركز الإشعارات" className="fixed inset-0 bg-[#101010]/75 backdrop-blur-sm" onClick={onClose} />
         <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#C9A96B]/25 bg-[#171717] p-5 text-[#F6F5F1] shadow-2xl">
           <div className="flex items-center justify-between border-b border-[#C9A96B]/20 pb-4">
@@ -91,7 +102,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
               <Bell className="h-5 w-5 text-[#DFC89B]" />
               <h2 className="text-base font-bold text-white">مركز الإشعارات</h2>
             </div>
-            <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-lg p-2 text-[#9A9A96] hover:text-white">
+            <button ref={closeButtonRef} type="button" onClick={onClose} aria-label="إغلاق مركز الإشعارات" className="rounded-lg p-2 text-[#9A9A96] hover:text-white">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -192,6 +203,8 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
       {/* Notification Center Drawer */}
       {isOpen && (
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           className="fixed inset-0 z-[95] flex justify-start"
           dir="rtl"
           role="dialog"
@@ -217,6 +230,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                 </div>
               </div>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق مركز الإشعارات"

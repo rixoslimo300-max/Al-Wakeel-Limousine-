@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Booking, Service, Vehicle, PricingRule, BookingStatus, ServiceCategoryKey, Driver, FleetVehicle, BookingOperation, PaymentStatus } from '../types';
 import { auth } from '../lib/firebaseAuth';
 import {
@@ -104,6 +104,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'bookings' | 'pricing' | 'fleet' | 'admins' | 'messages' | 'drivers' | 'analytics' | 'fleetInternal' | 'audit' | 'members' | 'presence' | 'content' | 'media'>('bookings');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
+  const customerHistoryDialogRef = useRef<HTMLElement>(null);
+  const customerHistoryCloseRef = useRef<HTMLButtonElement>(null);
   const [fleetVehicles, setFleetVehicles] = useState<FleetVehicle[]>([]);
   const [bookingOperations, setBookingOperations] = useState<Record<string, BookingOperation>>({});
   const [assignedFleetVehicleIdInput, setAssignedFleetVehicleIdInput] = useState('');
@@ -113,6 +115,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const structuredRules = extractStructuredRouteRules(pricingRules);
+
+  useEffect(() => {
+    if (!selectedCustomerId) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = window.requestAnimationFrame(() => customerHistoryCloseRef.current?.focus());
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setSelectedCustomerId(null); return; }
+      if (event.key !== 'Tab') return;
+      const dialog = customerHistoryDialogRef.current; if (!dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
+      if (focusable.length === 0) { event.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0]; const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener('keydown', handleKeyDown); if (previouslyFocused?.isConnected) previouslyFocused.focus(); };
+  }, [selectedCustomerId]);
 
 
   // Route Pricing Configuration Form State (Add or Edit)
@@ -1729,8 +1749,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {selectedCustomerId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <section dir="rtl" className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A96B]/30 bg-[#242424] p-5 text-white shadow-2xl">
-            <div className="mb-4 flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">السجل الكامل للعميل</h2><p className="mt-1 text-xs text-zinc-400">{bookings.filter(b=>b.customerId===selectedCustomerId)[0]?.customerName || 'عميل'}</p></div><button onClick={()=>setSelectedCustomerId(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm">إغلاق</button></div>
+          <section ref={customerHistoryDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="customer-history-title" dir="rtl" className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A96B]/30 bg-[#242424] p-5 text-white shadow-2xl">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><h2 id="customer-history-title" className="text-lg font-bold">السجل الكامل للعميل</h2><p className="mt-1 text-xs text-zinc-400">{bookings.filter(b=>b.customerId===selectedCustomerId)[0]?.customerName || 'عميل'}</p></div><button ref={customerHistoryCloseRef} type="button" onClick={()=>setSelectedCustomerId(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm">إغلاق</button></div>
             <div className="mb-4 grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-xl bg-[#101010] p-3">إجمالي الرحلات<strong className="mt-1 block text-lg text-[#DFC89B]">{bookings.filter(b=>b.customerId===selectedCustomerId).length}</strong></div><div className="rounded-xl bg-[#101010] p-3">المكتملة<strong className="mt-1 block text-lg text-emerald-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='completed').length}</strong></div><div className="rounded-xl bg-[#101010] p-3">الملغاة<strong className="mt-1 block text-lg text-red-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='cancelled').length}</strong></div></div>
             <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice ?? b.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {bookingOperations[b.id]?.assignedVehicleModel || b.assignedVehicleModel || 'غير مخصصة'} · السائق: {bookingOperations[b.id]?.assignedDriverName || b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}<BookingFlightDetails booking={b} />{b.hasReturnTrip && <p className="mt-2 text-xs text-[#DFC89B]">رحلة العودة: {b.returnPickupLocation} ← {b.returnDropoffLocation} · {b.returnPickupDateTime?.replace('T',' ')}</p>}</article>)}</div>
           </section>

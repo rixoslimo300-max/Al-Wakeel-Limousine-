@@ -234,7 +234,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   }, [pageTitle, description, slug, isPolicyIndex, detail]);
 
   return (
-    <main className="min-h-[70vh] bg-[#171717] text-[#F6F5F1]">
+    <main id="main-content" tabIndex={-1} className="min-h-[70vh] bg-[#171717] text-[#F6F5F1]">
       <section className="relative overflow-hidden border-b border-[#C9A96B]/20 bg-[radial-gradient(ellipse_at_85%_0%,rgba(201,169,107,.18),transparent_45%),linear-gradient(145deg,#222222,#171717_65%)]">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-12 sm:py-16 text-right">
           <button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-[#C9A96B] hover:text-[#DFC89B] mb-8">

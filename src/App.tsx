@@ -749,12 +749,69 @@ export default function App() {
           shared /book link opens the form, and the sheet waits until it closes. */}
       <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
+        {!isStandaloneBookingPage && (
+          <a
+            href="#main-content"
+            style={{
+              position: 'fixed',
+              top: '1rem',
+              left: '1rem',
+              right: 'auto',
+              zIndex: 200,
+              display: 'block',
+              transform: 'translateY(-200%)',
+              width: 'fit-content',
+              maxWidth: 'calc(100vw - 2rem)',
+              pointerEvents: 'none',
+              background: '#C9A96B',
+              color: '#171717',
+              padding: '0.75rem 1rem',
+              borderRadius: '0.5rem',
+              fontWeight: 700,
+            }}
+            onFocus={(event) => {
+              event.currentTarget.style.transform = 'translateY(0)';
+              event.currentTarget.style.pointerEvents = 'auto';
+            }}
+            onBlur={(event) => {
+              event.currentTarget.style.transform = 'translateY(-200%)';
+              event.currentTarget.style.pointerEvents = 'none';
+            }}
+            onClick={(event) => {
+              event.preventDefault();
+              const focusMainContent = () => {
+                const mainContent = document.getElementById('main-content');
+                if (!mainContent) return false;
+                mainContent.scrollIntoView({ block: 'start' });
+                mainContent.focus({ preventScroll: true });
+                return true;
+              };
+
+              // Destination and service pages are lazy-loaded. If the link is
+              // activated while their Suspense boundary is still loading,
+              // wait for the real main landmark instead of silently doing nothing.
+              if (!focusMainContent()) {
+                const observer = new MutationObserver(() => {
+                  if (focusMainContent()) observer.disconnect();
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+                window.setTimeout(() => observer.disconnect(), 10000);
+              }
+            }}
+          >
+            تخطي إلى المحتوى الرئيسي
+          </a>
+        )}
 
       {/* A status line, not a banner: it sits over the page instead of pushing
           the header down every time the price catalogue is re-checked. */}
       {pricingAuthorityMessage && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4" role="status" aria-live="polite">
-          <div className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
+        <div
+          className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
+          role="region"
+          aria-label="تنبيهات الموقع"
+        >
+          <div role="status" aria-live="polite" className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
             {pricingAuthorityMessage}
           </div>
         </div>
@@ -810,7 +867,7 @@ export default function App() {
       )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && !activeCategorySlug && !activeDestinationSlug && !destinationsHubOpen && (
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <Hero
             onOpenBooking={handleOpenBooking}
             onNavigateServices={() => handleNavigateSection('fleet')}
