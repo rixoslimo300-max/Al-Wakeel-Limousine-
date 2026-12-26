@@ -779,10 +779,24 @@ export default function App() {
             }}
             onClick={(event) => {
               event.preventDefault();
-              const mainContent = document.getElementById('main-content');
-              if (!mainContent) return;
-              mainContent.scrollIntoView({ block: 'start' });
-              mainContent.focus({ preventScroll: true });
+              const focusMainContent = () => {
+                const mainContent = document.getElementById('main-content');
+                if (!mainContent) return false;
+                mainContent.scrollIntoView({ block: 'start' });
+                mainContent.focus({ preventScroll: true });
+                return true;
+              };
+
+              // Destination and service pages are lazy-loaded. If the link is
+              // activated while their Suspense boundary is still loading,
+              // wait for the real main landmark instead of silently doing nothing.
+              if (!focusMainContent()) {
+                const observer = new MutationObserver(() => {
+                  if (focusMainContent()) observer.disconnect();
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+                window.setTimeout(() => observer.disconnect(), 10000);
+              }
             }}
           >
             تخطي إلى المحتوى الرئيسي
