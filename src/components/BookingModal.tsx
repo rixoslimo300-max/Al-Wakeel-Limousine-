@@ -1275,8 +1275,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       // The booking is already persisted. Navigate in this same tab so the
-      // universal wa.me link can open the WhatsApp app or fall back to WhatsApp Web.
-      // Same-tab navigation is not subject to popup blocking and creates no blank tab.
+      // Keep a recoverable confirmation if navigation itself fails, then hand off
+      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
+      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
       window.location.assign(waUrl);
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
@@ -1355,8 +1356,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       });
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
       // The booking is already persisted. Navigate in this same tab so the
-      // universal wa.me link can open the WhatsApp app or fall back to WhatsApp Web.
-      // Same-tab navigation is not subject to popup blocking and creates no blank tab.
+      // Keep a recoverable confirmation if navigation itself fails, then hand off
+      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
+      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
       window.location.assign(waUrl);
     } catch (error) {
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
