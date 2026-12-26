@@ -107,7 +107,7 @@ test('scheduled Worker no longer lists the entire bookings collection and limits
   assert.match(worker, /documents:runQuery/);
   assert.match(worker, /booking-scan-cursor/);
   const wrangler = readFileSync(join(process.cwd(), 'workers/booking-reminders/wrangler.toml'), 'utf8');
-  assert.match(wrangler, /crons = \[\"\\*\\/5 \\* \\* \\* \\*\"\]/);
+  assert.ok(wrangler.includes('crons = ["*/5 * * * *"]'));
   assert.match(worker, /op:\s*[\"']IN[\"']/);
 });
 
