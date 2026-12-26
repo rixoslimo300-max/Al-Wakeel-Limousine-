@@ -593,36 +593,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen, bookingMode]);
 
-  // The embedded form opens on the customer's first real choice, not on a
-  // default the app filled in for him. The address field mounts late, so the
-  // caret is placed once it exists and re-asserted if a re-render drops it —
-  // but never after the customer has touched anything himself.
-  useEffect(() => {
-    if (!isInline || expanded) return;
-    let cancelled = false;
-    let attempts = 0;
-    const cancel = () => { cancelled = true; };
-    document.addEventListener('pointerdown', cancel, true);
-    document.addEventListener('keydown', cancel, true);
-    document.addEventListener('touchstart', cancel, true);
-    const tick = () => {
-      if (cancelled) return;
-      attempts += 1;
-      const target = document.getElementById('bk-pickup');
-      const active = document.activeElement;
-      const free = !active || active === document.body;
-      if (target && free) target.focus({ preventScroll: true });
-      else if (target && active !== target) return;
-      if (attempts < 10) window.setTimeout(tick, 150);
-    };
-    const frame = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      document.removeEventListener('pointerdown', cancel, true);
-      document.removeEventListener('keydown', cancel, true);
-      document.removeEventListener('touchstart', cancel, true);
-    };
-  }, [isInline, expanded]);
+  // The embedded form never places the caret by itself. It mounts as the reader
+  // scrolls near it, and focusing a field at that moment scrolls the field into
+  // view (and opens the keyboard on a phone), which is exactly what used to
+  // yank the page back up over the booking form. The customer taps the field
+  // they want; nothing is focused, scrolled or expanded until they do.
 
   const pricingSummary = useMemo(
     () => computeBookingPricingSummary(formData, pricingRules),
@@ -1988,7 +1963,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           showLabel={false}
                           id="bk-pickup"
                           icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={!formData.pickupLocation.trim()}
+                          autoFocus={!isInline && !formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
                           resolvedCity={formData.pickupCity}
                           searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
@@ -2078,7 +2053,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           showLabel={false}
                           id="bk-dropoff"
                           icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
+                          autoFocus={!isInline && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
                           resolvedCity={formData.dropoffCity}
                           searchContextCity={formData.pickupCity}
@@ -2145,7 +2120,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         label="وقت الرحلة *"
                         hintId="bk-time-spoken"
                         value={formData.tripTime}
-                        autoFocus={Boolean(formData.tripDate) && !formData.tripTime}
+                        autoFocus={!isInline && Boolean(formData.tripDate) && !formData.tripTime}
                         invalid={Boolean(errors.tripTime)}
                         onChange={(next) => updateField('tripTime', next)}
                         onBlur={(event) => advanceToNextRequiredField('tripTime', event)}
@@ -2806,7 +2781,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <input
                           id="bk-fullname"
                           name="name"
-                          autoFocus={!formData.fullName.trim()}
+                          autoFocus={!isInline && !formData.fullName.trim()}
                           type="text"
                           required
                           autoComplete="name"
@@ -2839,7 +2814,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <input
                           id="bk-phone"
                           name="tel"
-                          autoFocus={Boolean(formData.fullName.trim()) && !formData.phone.trim()}
+                          autoFocus={!isInline && Boolean(formData.fullName.trim()) && !formData.phone.trim()}
                           type="tel"
                           dir="ltr"
                           required
