@@ -1278,7 +1278,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       // Keep a recoverable confirmation if navigation itself fails, then hand off
       // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
       setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
-      window.location.assign(waUrl);
+      try { window.location.assign(waUrl); } catch (handoffError) {
+        console.warn('Booking saved, but automatic WhatsApp navigation failed:', handoffError);
+      }
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
@@ -1359,7 +1361,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       // Keep a recoverable confirmation if navigation itself fails, then hand off
       // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
       setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
-      window.location.assign(waUrl);
+      try { window.location.assign(waUrl); } catch (handoffError) {
+        console.warn('Daily rental booking saved, but automatic WhatsApp navigation failed:', handoffError);
+      }
     } catch (error) {
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
