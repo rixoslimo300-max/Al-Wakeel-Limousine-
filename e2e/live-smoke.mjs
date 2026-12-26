@@ -87,8 +87,8 @@ check(
 );
 check(
   'the live CSP prevents framing with frame-ancestors none',
-  /(?:^|[;,]\\s*)frame-ancestors\\s+'none'(?:[;,]|$)/i.test(csp),
-  csp.match(/(?:^|[;,])\\s*frame-ancestors\\s+[^;,]*/i)?.[0]?.trim() || `directive missing; received CSP: ${csp || '(empty)'}`,
+  /(?:^|[;,]\s*)frame-ancestors\s+'none'(?:[;,]|$)/i.test(csp),
+  csp.match(/(?:^|[;,])\s*frame-ancestors\s+[^;,]*/i)?.[0]?.trim() || ('directive missing; received CSP: ' + (csp || '(empty)')),
 );
 check(
   'script-src allows apis.google.com',
