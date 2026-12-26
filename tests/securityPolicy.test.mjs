@@ -23,11 +23,11 @@ test('published headers prevent clickjacking', () => {
   assert.match(headers, /^  X-Frame-Options: DENY$/m,
     'the site must prevent framing in browsers that honor X-Frame-Options');
 
-  const cspLine = headers.split('\\n').find((line) =>
+  const cspLine = headers.split('\n').find((line) =>
     line.trim().startsWith('Content-Security-Policy:')
   );
   assert.ok(cspLine, 'the site must publish a Content-Security-Policy header');
-  assert.match(cspLine, /(?:^|;\\s*)frame-ancestors 'none'(?:;|$)/,
+  assert.match(cspLine, /(?:^|;\s*)frame-ancestors 'none'(?:;|$)/,
     'the CSP frame-ancestors directive must block all framing origins');
 });
 
