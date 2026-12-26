@@ -721,7 +721,11 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // 'prompt' on purpose: 'autoUpdate' makes the plugin inject
+        // skipWaiting() + clientsClaim() into the worker, which lets a new build
+        // take over the page that is already open. This app registers the worker
+        // itself and applies updates at a moment nobody is reading.
+        registerType: 'prompt',
         injectRegister: null,
         // A new path is the only way out for a device whose old worker still
         // controls navigation: the browser never asks the old worker about a
