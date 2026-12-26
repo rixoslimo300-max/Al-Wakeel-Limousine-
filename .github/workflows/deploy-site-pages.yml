@@ -137,6 +137,8 @@ jobs:
 
       - name: Static and hydrated SEO checks for airport guides
         run: node e2e/seo-render-smoke.mjs
+      - name: No-JavaScript crawlability checks for every public route
+        run: node e2e/seo-route-discovery-smoke.mjs
 
       - name: Agent discovery endpoints and content types
         run: node e2e/agent-discovery-smoke.mjs
