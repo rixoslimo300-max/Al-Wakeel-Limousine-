@@ -1255,8 +1255,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    // Reserve the tab during the user's click so the browser does not block
-    // WhatsApp navigation after the server-authoritative booking write completes.
+    // Save first; WhatsApp opens only after the customer taps the handoff link.
     try {
       const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'transfer');
       const authoritativeSummary = {
@@ -1502,7 +1501,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               role="status"
               aria-live="polite"
               className={`bg-[#101010] border rounded-2xl p-4 sm:p-5 space-y-4 ${
-                preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning
+                preparedSubmission.confirmed && !preparedSubmission.persistenceWarning
                   ? 'border-[#C9A96B]/60'
                   : 'border-amber-400/70'
               }`}
@@ -1536,8 +1535,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
                 <a
                   href={preparedSubmission.waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target="_self"
                   className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Send className="w-4 h-4 shrink-0" />
