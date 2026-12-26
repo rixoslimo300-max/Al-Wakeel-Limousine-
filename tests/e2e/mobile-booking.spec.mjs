@@ -151,6 +151,10 @@ test('mobile customer can submit a transfer booking from the final review on a p
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' })).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\\/book\\/?$/);
+  await expect(page.getByRole('link', { name: /افتح واتساب وابعت التفاصيل/ })).toHaveAttribute('href', /^https:\\/\\/wa\\.me\\//);
+  // No intermediate about:blank tab: the customer remains on the confirmed booking screen.
+  await expect(page.locator('[role="status"]')).toContainText('يرجى استكمال إرسال تفاصيل الطلب عبر واتساب');
 
   const dimensions = await page.evaluate(() => ({
     viewportWidth: document.documentElement.clientWidth,
