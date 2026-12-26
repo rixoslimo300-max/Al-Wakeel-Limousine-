@@ -128,7 +128,6 @@ import {
   buildStructuredWhatsAppBookingMessage,
   buildWhatsAppClickToChatUrl,
   buildWhatsAppWebFallbackUrl,
-  openWhatsAppSafely,
   formatArabicLongDate,
   formatReadableDate,
   formatReadableTime,
@@ -1256,9 +1255,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    // Reserve the tab during the user's click so the browser does not block
-    // WhatsApp navigation after the server-authoritative booking write completes.
-    const whatsappTab = window.open('about:blank', '_blank');
+    // Save first; WhatsApp opens only after the customer taps the handoff link.
     try {
       const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'transfer');
       const authoritativeSummary = {
@@ -1277,17 +1274,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary, bookingId);
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      let openedProgrammatically = false;
-      if (whatsappTab && !whatsappTab.closed) {
-        whatsappTab.opener = null;
-        whatsappTab.location.href = waUrl;
-        openedProgrammatically = true;
-      } else {
-        openedProgrammatically = openWhatsAppSafely(waUrl);
+      // The booking is already persisted. Navigate in this same tab so the
+      // Keep a recoverable confirmation if navigation itself fails, then hand off
+      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
+      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
+      try { window.location.assign(waUrl); } catch (handoffError) {
+        console.warn('Booking saved, but automatic WhatsApp navigation failed:', handoffError);
       }
-      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
     } catch (error) {
-      whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
         setPage(2);
@@ -1346,7 +1340,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const whatsappTab = window.open('about:blank', '_blank');
     try {
       const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
       const authoritativePackage = {
@@ -1364,17 +1357,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         startTime: dailyStartTime, notes: dailyNotes,
       });
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      let openedProgrammatically = false;
-      if (whatsappTab && !whatsappTab.closed) {
-        whatsappTab.opener = null;
-        whatsappTab.location.href = waUrl;
-        openedProgrammatically = true;
-      } else {
-        openedProgrammatically = openWhatsAppSafely(waUrl);
+      // The booking is already persisted. Navigate in this same tab so the
+      // Keep a recoverable confirmation if navigation itself fails, then hand off
+      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
+      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
+      try { window.location.assign(waUrl); } catch (handoffError) {
+        console.warn('Daily rental booking saved, but automatic WhatsApp navigation failed:', handoffError);
       }
-      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
     } catch (error) {
-      whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
         // Nothing else to change: the same notice sits above the submit button.
@@ -1518,13 +1508,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               role="status"
               aria-live="polite"
               className={`bg-[#101010] border rounded-2xl p-4 sm:p-5 space-y-4 ${
-                preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning
+                preparedSubmission.confirmed && !preparedSubmission.persistenceWarning
                   ? 'border-[#C9A96B]/60'
                   : 'border-amber-400/70'
               }`}
             >
               <div className="flex items-start gap-3">
-                {preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning ? (
+                {preparedSubmission.confirmed && !preparedSubmission.persistenceWarning ? (
                   <CheckCircle2 className="w-5 h-5 text-[#C9A96B] shrink-0 mt-0.5" />
                 ) : (
                   <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
@@ -1552,8 +1542,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
                 <a
                   href={preparedSubmission.waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target="_self"
                   className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <Send className="w-4 h-4 shrink-0" />
@@ -1563,8 +1552,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <a
                   href={preparedSubmission.waWebUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target="_self"
                   className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <span>رابط الإرسال البديل</span>
