@@ -102,14 +102,19 @@ export function createUpdateController(env: UpdateEnv): UpdateController {
   const evaluate = (): void => {
     if (!pending || swapping) return;
     const away = hiddenForMs();
-    if (shouldApplyUpdate({ pending, held: hold(), hiddenForMs: away }, threshold)) {
+    const isHeld = hold();
+    if (shouldApplyUpdate({ pending, held: isHeld, hiddenForMs: away }, threshold)) {
       swap(env.hidden() ? 'update-hidden' : 'update-return');
       return;
     }
     if (env.hidden()) {
+      // An open booking or other protected task must never create a zero-delay
+      // timer loop after the normal wait has elapsed. setHold() re-evaluates
+      // immediately when that task is released.
+      clearTimer();
+      if (isHeld) return;
       // Still away from the page: come back exactly when the app has been out
       // of sight long enough, not before.
-      clearTimer();
       timer = env.schedule(() => {
         timer = null;
         evaluate();
@@ -136,7 +141,7 @@ export function createUpdateController(env: UpdateEnv): UpdateController {
       const away = hiddenForMs();
       if (pending && !swapping && shouldApplyUpdate({ pending, held: hold(), hiddenForMs: away }, threshold)) {
         // The app was away long enough to count as a fresh open, and the swap
-        // never ran while it was in the background (a frozen timer, a device
+        // never ran while the page was in the background (a frozen timer, a device
         // that suspended the page). Do it now, at the moment of opening.
         swap('update-return');
       }
