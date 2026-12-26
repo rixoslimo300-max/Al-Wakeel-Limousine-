@@ -196,8 +196,9 @@ export const AdminMediaPanel: React.FC = () => {
           <input value={form.url} maxLength={2048} onChange={(event) => setForm((current) => ({ ...current, url: event.target.value }))} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#101010] px-3 text-sm text-white" placeholder="https://... أو /assets/..." dir="ltr" />
         </label>
         <label className="block text-xs text-zinc-400">الوصف البديل للصورة
-          <input value={form.altText} maxLength={180} onChange={(event) => setForm((current) => ({ ...current, altText: event.target.value }))} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#101010] px-3 text-sm text-white" placeholder="وصف واضح للصورة وإمكانية الوصول" />
+          <input value={form.altText} maxLength={180} onChange={(event) => setForm((current) => ({ ...current, altText: event.target.value }))} className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-[#101010] px-3 text-sm text-white" placeholder="مثال: الواجهة الأمامية لسيارة سوإيست S07 ضمن فئة بريميوم" />
         </label>
+        <p className="text-[11px] leading-6 text-zinc-500">اكتب ما يظهر في الصورة بدقة: نوع السيارة وموديلها وزاوية التصوير أو الجزء الظاهر. أضف اسم المدينة أو الخدمة فقط إذا كان السياق مرتبطًا بها، وتجنب تكرار الكلمات المفتاحية أو وصف شيء غير ظاهر.</p>
         {form.url && validMediaUrl(form.url) && (
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#101010] p-3">
             <img src={form.url} alt={form.altText || 'معاينة الوسيط'} loading="lazy" className="h-20 w-28 rounded-lg object-cover" />
