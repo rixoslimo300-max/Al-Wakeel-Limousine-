@@ -4,7 +4,7 @@ compatibility_date = "2026-12-02"
 workers_dev = true
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["*/5 * * * *"]
 
 # Account-unique namespaces: per-IP burst guard and per-authenticated-user booking guard.
 [[ratelimits]]
