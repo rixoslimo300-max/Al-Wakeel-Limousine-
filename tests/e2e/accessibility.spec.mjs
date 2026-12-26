@@ -16,7 +16,10 @@ const publicRoutes = [
   "/destinations/alexandria-north-coast-marina",
   "/destinations/alexandria-cairo-city",
   "/destinations/alexandria-alamein-airport",
-  "/book"
+  "/airport-transfers",
+  "/services",
+  "/daily-rental",
+  "/contact"
 ];
 
 for (const route of publicRoutes) {
