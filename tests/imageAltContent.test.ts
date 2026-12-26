@@ -51,7 +51,7 @@ test('every destination social image has a route-specific Arabic description', (
 test('allocated fleet images use a canonical Arabic model-and-color description', () => {
   assert.equal(
     buildFleetImageAlt('سوايست S07 2027', true, 'أسود'),
-    'سوايست S07 2027 باللون أسود ضمن أسطول الوكيل لخدمات الليموزين',
+    'سوايست S07 2027 بلون أسود ضمن أسطول الوكيل لخدمات الليموزين',
   );
   assert.equal(
     buildFleetImageAlt('جيتور X70', false, 'أسود'),
