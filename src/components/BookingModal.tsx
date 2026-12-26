@@ -1274,10 +1274,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary, bookingId);
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      // Do not open an about:blank tab after the async save. On mobile browsers
-      // that tab can remain white when the external WhatsApp handoff is blocked.
-      // Keep the customer on the confirmed screen and let their next tap open WhatsApp.
-      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
+      // The booking is already persisted. Navigate in this same tab so the
+      // universal wa.me link can open the WhatsApp app or fall back to WhatsApp Web.
+      // Same-tab navigation is not subject to popup blocking and creates no blank tab.
+      window.location.assign(waUrl);
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
@@ -1354,9 +1354,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         startTime: dailyStartTime, notes: dailyNotes,
       });
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      // Keep the confirmed booking screen in the current tab. The customer
-      // explicitly taps the WhatsApp link below, preserving mobile user activation.
-      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
+      // The booking is already persisted. Navigate in this same tab so the
+      // universal wa.me link can open the WhatsApp app or fall back to WhatsApp Web.
+      // Same-tab navigation is not subject to popup blocking and creates no blank tab.
+      window.location.assign(waUrl);
     } catch (error) {
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
