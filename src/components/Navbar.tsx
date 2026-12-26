@@ -63,6 +63,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const mobileMenuDialogRef = useRef<HTMLDivElement>(null);
   const mobileMenuCloseRef = useRef<HTMLButtonElement>(null);
   const [authConflictOpen, setAuthConflictOpen] = useState(false);
+  const authConflictDialogRef = useRef<HTMLDivElement>(null);
+  const authConflictCloseRef = useRef<HTMLButtonElement>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -107,6 +109,15 @@ export const Navbar: React.FC<NavbarProps> = ({
         return;
       }
 
+      const activeDialog = authConflictOpen ? authConflictDialogRef.current : mobileMenuOpen ? mobileMenuDialogRef.current : null;
+      if (e.key === 'Tab' && activeDialog) {
+        const focusable = Array.from(activeDialog.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')).filter((element) => element.getAttribute('aria-hidden') !== 'true' && element.getClientRects().length > 0);
+        if (focusable.length === 0) { e.preventDefault(); activeDialog.focus(); return; }
+        const first = focusable[0]; const last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !activeDialog.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !activeDialog.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+        return;
+      }
       if (e.key !== 'Tab' || !mobileMenuOpen) return;
       const dialog = mobileMenuDialogRef.current;
       if (!dialog) return;
@@ -137,7 +148,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, authConflictOpen]);
+
+  useEffect(() => {
+    if (!authConflictOpen) return;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const frame = window.requestAnimationFrame(() => authConflictCloseRef.current?.focus());
+    return () => { window.cancelAnimationFrame(frame); if (previouslyFocused?.isConnected) previouslyFocused.focus(); };
+  }, [authConflictOpen]);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -767,17 +785,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Credential Already In Use Conflict Dialog */}
       {authConflictOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101010]/85 backdrop-blur-md" role="dialog" aria-modal="true">
+        <div ref={authConflictDialogRef} tabIndex={-1} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101010]/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="google-account-conflict-title">
           <div className="bg-[#252525] border border-[#C9A96B]/35 rounded-3xl p-6 sm:p-7 max-w-md w-full space-y-4 text-right shadow-2xl text-[#F6F5F1]">
             <div className="flex items-center gap-2.5 text-[#C9A96B]">
               <AlertTriangle className="w-5 h-5 shrink-0" />
-              <h3 className="font-card-heading text-white">حساب جوجل مسجل مسبقاً</h3>
+              <h3 id="google-account-conflict-title" className="font-card-heading text-white">حساب جوجل مسجل مسبقاً</h3>
             </div>
             <p className="font-sub text-[#F6F5F1]/90 leading-relaxed">
               حساب جوجل الذي اخترته مرتبط بحساب عميل سابق ولا يمكن دمجه تلقائياً مع جلسة الضيف الحالية. يمكنك التبديل إلى حسابك المسجل (وستبقى حجوزات جلسة الضيف محفوظة على متصفحك الحالي فقط ما لم تنشئ حجزاً من داخل الحساب المسجل) أو البقاء في جلسة الضيف الحالية.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
               <button
+                ref={authConflictCloseRef}
                 type="button"
                 onClick={handleSwitchToExistingGoogle}
                 className="flex-1 min-h-[44px] rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#171717] font-bold text-sm px-4 disabled:opacity-50"
