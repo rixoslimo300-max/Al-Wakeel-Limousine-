@@ -1,8 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BellRing, CheckCircle2, Smartphone, X } from 'lucide-react';
 import { useNotifications } from '../contexts/NotificationContext';
-import { describePushFailure, needsIosInstallGuidance, shouldOpenPushOnboarding } from '../lib/pushOnboarding';
+import {
+  describePushFailureInfo,
+  needsIosInstallGuidance,
+  resolvePushSheetView,
+  shouldOpenPushOnboarding,
+  type PushFailureInfo,
+} from '../lib/pushOnboarding';
 import { isRunningInstalled } from '../lib/pwaInstallPrompt';
+
+/**
+ * The device's last failed registration, kept so the screen keeps telling the
+ * truth after a reload instead of falling back to "this device is registered".
+ */
+function storedFailureKey(uid: string): string {
+  return `aw-push-failure-${uid}`;
+}
+
+function readStoredFailure(uid: string): PushFailureInfo | null {
+  try {
+    const raw = localStorage.getItem(storedFailureKey(uid));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PushFailureInfo>;
+    if (!parsed || typeof parsed.message !== 'string' || !parsed.message) return null;
+    return {
+      step: (parsed.step as PushFailureInfo['step']) || 'unknown',
+      message: parsed.message,
+      code: typeof parsed.code === 'string' ? parsed.code : 'unknown',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function storeFailure(uid: string, failure: PushFailureInfo | null): void {
+  try {
+    if (failure) localStorage.setItem(storedFailureKey(uid), JSON.stringify(failure));
+    else localStorage.removeItem(storedFailureKey(uid));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOnly?: boolean; suppressOnboarding?: boolean }> = ({ compact = false, onboardingOnly = false, suppressOnboarding = false }) => {
   const { user } = useNotifications();
@@ -12,6 +51,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
+  const [failure, setFailure] = useState<PushFailureInfo | null>(null);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const iosInstallGuidance = needsIosInstallGuidance({
@@ -20,6 +60,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
   });
   const [successNotice, setSuccessNotice] = useState(false);
   const configured = Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY);
+  const sheetView = resolvePushSheetView({ permissionDenied, failure: Boolean(failure), iosInstallGuidance });
 
   useEffect(() => {
     const currentUid = user?.uid || null;
@@ -34,11 +75,13 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       setEnabled(false);
       setOnboardingOpen(false);
       setPermissionDenied(false);
+      setFailure(null);
     } else {
       const completed = localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done';
       const permissionGranted = typeof Notification !== 'undefined' && Notification.permission === 'granted';
       setEnabled(completed && permissionGranted);
       setPermissionDenied(typeof Notification !== 'undefined' && Notification.permission === 'denied');
+      setFailure(completed && permissionGranted ? null : readStoredFailure(user.uid));
       setOnboardingOpen(shouldOpenPushOnboarding({
         signedIn: true,
         anonymous: false,
@@ -51,14 +94,26 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     }
 
     // A browser can rotate the token while the app is closed. Re-registering on
-    // open keeps exactly one live document per device and retires the old one;
-    // failures stay silent so a background refresh never nags the customer.
+    // open keeps exactly one live document per device and retires the old one.
+    // A failure here is not cosmetic: the device is not receiving anything, so
+    // the app stops saying that it is and shows the reason instead.
     if (user && !user.isAnonymous && typeof Notification !== 'undefined' &&
         Notification.permission === 'granted' &&
         localStorage.getItem(`aw-push-onboarding-${user.uid}`) === 'done') {
+      const uid = user.uid;
       void import('../lib/firebaseMessaging')
         .then(({ enablePushNotifications }) => enablePushNotifications('granted'))
-        .catch((error) => { console.warn('[Push] Background token refresh skipped:', error); });
+        .catch((error) => {
+          console.warn('[Push] Background token refresh failed:', error);
+          const info = describePushFailureInfo(error);
+          if (info.step === 'token' || info.step === 'server' || info.step === 'service-worker') {
+            localStorage.removeItem(`aw-push-onboarding-${uid}`);
+            storeFailure(uid, info);
+            setEnabled(false);
+            setFailure(info);
+            window.dispatchEvent(new Event('aw-push-registration-updated'));
+          }
+        });
     }
 
     const syncRegistrationState = () => {
@@ -97,6 +152,7 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     if (busy || !user || user.isAnonymous || !supported || !configured) return;
     setBusy(true);
     setMessage('');
+    setFailure(null);
     try {
       if (typeof Notification === 'undefined') throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
       // Request permission before the first await so the browser still recognizes the click gesture.
@@ -107,6 +163,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       const { enablePushNotifications } = await import('../lib/firebaseMessaging');
       await enablePushNotifications(permission);
       setEnabled(true);
+      setFailure(null);
+      storeFailure(user.uid, null);
       setMessage('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح.');
       localStorage.setItem(`aw-push-onboarding-${user.uid}`, 'done');
       window.dispatchEvent(new Event('aw-push-registration-updated'));
@@ -117,8 +175,10 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     } catch (error) {
       // The browser's own wording never reaches a customer; the raw error stays
       // in the console for whoever is diagnosing the device.
-      console.warn('[Push] Enabling notifications failed:', error);
-      setMessage(describePushFailure(error));
+      const info = describePushFailureInfo(error);
+      console.warn('[Push] Enabling notifications failed:', info.step, info.code, error);
+      setFailure(info);
+      if (user) storeFailure(user.uid, info);
       if (typeof Notification !== 'undefined' && Notification.permission === 'denied') setPermissionDenied(true);
     } finally {
       setBusy(false);
@@ -130,17 +190,20 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
     if (busy || !user) return;
     setBusy(true);
     setMessage('');
+    setFailure(null);
     try {
       const { disablePushNotifications } = await import('../lib/firebaseMessaging');
       await disablePushNotifications();
       setEnabled(false);
       setSuccessNotice(false);
       localStorage.removeItem(`aw-push-onboarding-${user.uid}`);
+      storeFailure(user.uid, null);
       window.dispatchEvent(new Event('aw-push-registration-updated'));
       setMessage('تم إيقاف الإشعارات على هذا الجهاز.');
     } catch (error) {
-      console.warn('[Push] Disabling notifications failed:', error);
-      setMessage(describePushFailure(error));
+      const info = describePushFailureInfo(error);
+      console.warn('[Push] Disabling notifications failed:', info.step, info.code, error);
+      setFailure(info);
     } finally {
       setBusy(false);
     }
@@ -168,9 +231,12 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
           ? 'هذا المتصفح أو وضع التصفح الحالي لا يدعم إشعارات Firebase.'
           : enabled
             ? 'تم تسجيل هذا الجهاز لاستقبال التنبيهات.'
-            : (typeof Notification !== 'undefined' && Notification.permission === 'granted'
-              ? 'الإذن متاح؛ اضغط لتفعيل التنبيهات على هذا الجهاز.'
-              : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
+            : failure
+              // Never say the device is set up while the last attempt failed.
+              ? 'الإشعارات غير مفعّلة على هذا الجهاز.'
+              : (typeof Notification !== 'undefined' && Notification.permission === 'granted'
+                ? 'الإذن متاح؛ اضغط لتفعيل التنبيهات على هذا الجهاز.'
+                : 'فعّل الإشعارات لاستقبال تنبيهات الحجز على هذا الجهاز.');
 
   return (
     <div className={onboardingOnly ? 'contents' : compact
@@ -192,6 +258,11 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
         </button>
       )}
 
+      {failure && (
+        <p role="status" className="w-full text-xs leading-6 text-amber-200">
+          {failure.message} <span className="text-[10px] text-amber-200/60">({failure.code})</span>
+        </p>
+      )}
       {message && <p role="status" className="w-full text-xs text-[#DFC89B]">{message}</p>}
       </>}
       {onboardingOnly && successNotice && (
@@ -210,9 +281,17 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
             <p className="mb-2 text-center decorative-en-small font-semibold tracking-[0.18em] text-[#C9A96B]">AL WAKEEL™ LIMOUSINE</p>
             <h2 id="aw-push-onboarding-title" className="text-center text-xl font-bold sm:text-2xl">رحلتك… وإحنا معاك في كل تحديث</h2>
             <p className="mt-3 text-center text-sm leading-7 text-[#D5D2C9]">استقبل تأكيد الحجز وأي تحديث مهم يخص رحلتك فور صدوره، من غير ما تحتاج تتابع التطبيق بنفسك.</p>
-            {permissionDenied ? (
+            {sheetView === 'permission-denied' ? (
               <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
                 الإشعارات مرفوضة من إعدادات المتصفح حاليًا. افتح إعدادات الموقع من علامة القفل بجوار عنوان الصفحة، وغيّر الإشعارات إلى «السماح»، ثم ارجع واضغط إعادة المحاولة.
+              </div>
+            ) : sheetView === 'failed' ? (
+              // One state, one truth: the attempt failed, so the screen says that
+              // and nothing above it may claim the setup is done.
+              <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-right">
+                <p className="text-sm font-semibold leading-7 text-amber-100">التسجيل ما اتمش على هذا الجهاز</p>
+                <p className="mt-2 text-xs leading-6 text-amber-100/90">{failure?.message}</p>
+                <p className="mt-2 text-[10px] leading-5 text-amber-100/50">تفاصيل تقنية: {failure?.code}</p>
               </div>
             ) : (
               <div className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-black/20 p-4 text-right">
@@ -222,21 +301,18 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
                   : 'لما تضغط «تفعيل إشعارات رحلتك»، هيظهر طلب السماح من المتصفح. بمجرد موافقتك، التطبيق هيسجل هذا الجهاز بأمان لاستقبال تأكيدات الحجز وتحديثات الرحلة. مش هنبدأ التسجيل قبل موافقتك.'}</p>
               </div>
             )}
-            {message && !permissionDenied && (
-              <p role="status" aria-live="polite" className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-center text-xs leading-6 text-amber-100">{message}</p>
-            )}
-            {iosInstallGuidance && (
+            {sheetView === 'ios-install' && (
               <div className="mt-5 rounded-xl border border-[#C9A96B]/30 bg-[#C9A96B]/10 p-4 text-right text-sm leading-7 text-[#F0E6D2]">
                 على الآيفون، الإشعارات بتشتغل بعد إضافة التطبيق إلى الشاشة الرئيسية: اضغط زر المشاركة في سفاري، ثم «إضافة إلى الشاشة الرئيسية»، وافتح التطبيق من الأيقونة الجديدة. بعد كده تقدر تفعّل الإشعارات من هنا. حجوزاتك وتحديثاتها موجودة دائمًا في «حجوزاتي» داخل التطبيق.
               </div>
             )}
             <div className="mt-6 flex flex-col gap-3">
-              {!permissionDenied && !iosInstallGuidance && (
+              {sheetView !== 'permission-denied' && sheetView !== 'ios-install' && (
                 <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] shadow-lg shadow-[#C9A96B]/10 transition hover:bg-[#D8B978] disabled:opacity-60">
-                  {busy ? 'جارٍ تفعيل التنبيهات…' : 'تفعيل إشعارات رحلتك'}
+                  {busy ? 'جارٍ تفعيل التنبيهات…' : sheetView === 'failed' ? 'إعادة المحاولة' : 'تفعيل إشعارات رحلتك'}
                 </button>
               )}
-              {permissionDenied && (
+              {sheetView === 'permission-denied' && (
                 <button type="button" disabled={busy} onClick={() => void handleEnable()} className="w-full rounded-xl bg-[#C9A96B] px-5 py-3.5 text-sm font-bold text-[#171717] disabled:opacity-60">
                   {busy ? 'جارٍ التحقق…' : 'إعادة المحاولة بعد السماح'}
                 </button>

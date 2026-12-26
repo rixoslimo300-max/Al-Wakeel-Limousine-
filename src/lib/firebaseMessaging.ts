@@ -1,7 +1,8 @@
 import { getApp } from 'firebase/app';
-import { deleteToken, getMessaging, getToken } from 'firebase/messaging';
+import { deleteToken, getMessaging, getToken, type Messaging } from 'firebase/messaging';
 import { isPushMessagingSupported } from './firebaseMessagingCore';
 export { isPushMessagingSupported, listenForForegroundPush } from './firebaseMessagingCore';
+import { PushRegistrationError } from './pushOnboarding';
 import { auth } from './firebaseAuth';
 import { db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebaseFirestore';
 
@@ -52,31 +53,29 @@ async function tokenDocumentId(uid: string, token: string): Promise<string> {
 
 export async function enablePushNotifications(permission: NotificationPermission): Promise<void> {
   const user = auth.currentUser;
-  if (!user) throw new Error('سجّل الدخول أولًا لتفعيل إشعارات الهاتف.');
-  if (!VAPID_KEY?.trim()) throw new Error('إعداد مفتاح Web Push في Firebase لم يكتمل بعد.');
+  if (!user) throw new PushRegistrationError('account', 'سجّل الدخول أولًا لتفعيل إشعارات الهاتف.', 'not-signed-in');
+  if (!VAPID_KEY?.trim()) throw new PushRegistrationError('support', 'إعداد مفتاح Web Push في Firebase لم يكتمل بعد.', 'missing-vapid-key');
   if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) {
-    throw new Error('هذا المتصفح لا يدعم إشعارات الويب.');
+    throw new PushRegistrationError('support', 'هذا المتصفح لا يدعم إشعارات الويب.', 'no-web-push');
   }
 
   // Permission is requested by the click handler before its first await, preserving browser user activation.
   // Device-token creation and Firestore registration happen only after permission is granted.
   if (permission !== 'granted' || Notification.permission !== 'granted') {
-    throw new Error('لم يتم منح إذن إشعارات الهاتف.');
+    throw new PushRegistrationError('permission', 'لم يتم منح إذن إشعارات الهاتف.', 'permission-not-granted');
   }
-  if (!(await isPushMessagingSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase Push.');
+  if (!(await isPushMessagingSupported())) throw new PushRegistrationError('support', 'هذا المتصفح لا يدعم إشعارات Firebase Push.', 'firebase-unsupported');
 
   const registration = await withTimeout(
     navigator.serviceWorker.ready,
     12000,
     'استغرق تجهيز خدمة الإشعارات وقتًا أطول من اللازم. حاول مرة أخرى.'
-  );
+  ).catch((error: unknown) => {
+    throw asStep('service-worker', error, 'service-worker-timeout');
+  });
   const messaging = getMessaging(getApp());
-  const token = await withTimeout(
-    getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
-    20000,
-    'تعذر تجهيز رمز الإشعارات في الوقت المحدد. حاول مرة أخرى.'
-  );
-  if (!token) throw new Error('لم يتمكن المتصفح من إنشاء رمز الإشعارات.');
+  const token = await requestDeviceToken(messaging, registration);
+  if (!token) throw new PushRegistrationError('token', 'لم يتمكن المتصفح من إنشاء رمز الإشعارات.', 'empty-token');
 
   const id = await tokenDocumentId(user.uid, token);
   // A token that Firebase rotated away from can never receive a message again;
@@ -95,8 +94,74 @@ export async function enablePushNotifications(permission: NotificationPermission
     }, { merge: true }),
     20000,
     'لم يؤكد الخادم حفظ تسجيل هذا الجهاز خلال 20 ثانية. لم نعلن اكتمال التفعيل؛ يمكنك المحاولة مرة أخرى.'
-  );
+  ).catch((error: unknown) => {
+    throw asStep('server', error, 'token-save-failed');
+  });
   rememberTokenDocument(user.uid, id);
+}
+
+/**
+ * A device can sit in a push state nothing on the screen can get it out of:
+ * Chrome keeps handing back a stored subscription whose registration Google's
+ * push service no longer accepts, and FCM keeps answering the token request
+ * with an error. Repeating the same call reproduces the same failure forever,
+ * which is why a single unretried attempt left customers (and the owner's own
+ * phone) stuck on "service not available on this device".
+ *
+ * Clearing both — the browser subscription and the FCM token/installation —
+ * and asking once more is what actually recovers that device.
+ */
+async function clearStaleDeviceRegistration(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<void> {
+  const existing = await registration.pushManager.getSubscription().catch(() => null);
+  if (existing) {
+    await existing.unsubscribe().catch(() => { /* already gone */ });
+  }
+  try { await deleteToken(messaging); } catch { /* nothing was registered */ }
+}
+
+function isPermissionFailure(error: unknown): boolean {
+  const raw = error instanceof Error ? `${error.name} ${error.message}` : String(error ?? '');
+  const lower = raw.toLowerCase();
+  return lower.includes('permission') || lower.includes('notallowed') || lower.includes('denied');
+}
+
+function asStep(step: 'service-worker' | 'token' | 'server', error: unknown, fallbackCode: string): PushRegistrationError {
+  if (error instanceof PushRegistrationError) return error;
+  const message = error instanceof Error ? error.message.trim() : '';
+  const arabic = /[\u0600-\u06FF]/.test(message);
+  const raw = error instanceof Error ? `${error.name} ${error.message}` : String(error ?? '');
+  const firebaseCode = raw.match(/messaging\/[a-z-]+/i);
+  const code = firebaseCode ? firebaseCode[0] : error instanceof Error && error.name !== 'Error' ? error.name : fallbackCode;
+  // Our own messages are already the sentence a customer should read; anything
+  // the browser threw is classified into one in pushOnboarding.
+  return new PushRegistrationError(step, arabic ? message : '', code, raw);
+}
+
+/**
+ * One device-token request, with one self-heal retry. The first failure clears
+ * the stored subscription and FCM token, then the same request runs again.
+ */
+async function requestDeviceToken(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<string> {
+  try {
+    return await withTimeout(
+      getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
+      20000,
+      'تعذر تجهيز رمز الإشعارات في الوقت المحدد. حاول مرة أخرى.'
+    );
+  } catch (error) {
+    if (isPermissionFailure(error)) throw asStep('token', error, 'token-permission');
+    console.warn('[Push] Device registration failed; clearing the stored subscription and token before one retry:', error);
+    await clearStaleDeviceRegistration(messaging, registration);
+    const token = await withTimeout(
+      getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
+      25000,
+      'تعذر تجهيز رمز الإشعارات في الوقت المحدد. حاول مرة أخرى.'
+    ).catch((retryError: unknown) => {
+      throw asStep('token', retryError, 'token-subscribe-failed');
+    });
+    console.info('[Push] Device registration recovered after clearing a stale push subscription and token.');
+    return token;
+  }
 }
 
 

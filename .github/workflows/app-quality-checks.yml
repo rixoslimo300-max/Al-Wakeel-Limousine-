@@ -44,6 +44,9 @@ jobs:
       - name: Run account-bound notification tests
         run: npm run test:notifications
 
+      - name: Run push onboarding and device registration tests
+        run: npm run test:push-onboarding
+
       - name: Run customer recipient directory tests
         run: npm run test:customer-directory
 

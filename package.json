@@ -20,6 +20,7 @@
     "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
     "test:catalog-authority": "tsx --test tests/catalogAuthority.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
+    "test:push-onboarding": "tsx --test tests/pushOnboarding.test.ts",
     "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs",
     "test:admin-push-endpoint": "node --test tests/adminPushTestEndpoint.test.mjs",

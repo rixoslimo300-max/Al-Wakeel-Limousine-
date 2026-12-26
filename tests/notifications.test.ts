@@ -559,5 +559,5 @@ test('a refused permission is never asked for again, and iOS asks for an install
   assert.equal(needsIosInstallGuidance({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)', standalone: true }), false);
   assert.equal(needsIosInstallGuidance({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)', standalone: false }), false);
   assert.match(control, /needsIosInstallGuidance\(/);
-  assert.match(control, /iosInstallGuidance && \(/);
+  assert.match(control, /sheetView === 'ios-install' && \(/);
 });
