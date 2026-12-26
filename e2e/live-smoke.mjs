@@ -121,9 +121,23 @@ check(
 let popupUrl = '';
 let popupText = '';
 try {
+  const loginButton = page.getByRole('button', { name: /دخول/ }).first();
+  // The app intentionally preloads Firebase Auth on focus intent. Wait for that
+  // deferred module to arrive before the trusted click, as a customer can do
+  // while navigating to the sign-in control with a keyboard or pointer.
+  const authChunkLoaded = page.waitForResponse(
+    (response) =>
+      response.url().includes('/assets/') &&
+      response.request().resourceType() === 'script' &&
+      response.status() === 200,
+    { timeout: 15000 },
+  );
+  await loginButton.focus();
+  await authChunkLoaded;
+  await page.waitForTimeout(150);
   const [popup] = await Promise.all([
     page.waitForEvent('popup', { timeout: 20000 }),
-    page.getByRole('button', { name: /دخول/ }).first().click(),
+    loginButton.click(),
   ]);
   await popup.waitForLoadState('domcontentloaded').catch(() => {});
   await popup.waitForTimeout(4000);
