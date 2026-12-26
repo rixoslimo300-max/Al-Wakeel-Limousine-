@@ -106,7 +106,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
   };
 
   return (
-    <main className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+    <main id="main-content" tabIndex={-1} className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
       {/* Top Breadcrumb & Direct Share Bar */}
       <div className="bg-[#171717]/85 border-b border-[#C9A96B]/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
