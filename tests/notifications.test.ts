@@ -243,7 +243,11 @@ test('uses one global explicit opt-in action and bounds every device-registratio
   assert.match(messagingClient, /setDoc\([\s\S]*?20000/);
   assert.match(pushControl, /await enablePushNotifications\(permission\)/);
   assert.match(pushControl, /تفعيل إشعارات رحلتك/);
-  assert.match(app, /<PushNotificationControl onboardingOnly suppressOnboarding=\{isBookingOpen\} \/>/);
+  const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
+  assert.match(app, /<PushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
+  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControl'\)/);
+  assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
+  assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
   assert.match(notificationCenter, /<PushNotificationControl suppressOnboarding \/>/);
   assert.match(adminNotifications, /<PushNotificationControl compact suppressOnboarding \/>/);
   assert.doesNotMatch(pushControl, /requestAdminPushTest\(/);
@@ -465,7 +469,11 @@ test('the push opt-in never stands in front of a shared booking link', () => {
   const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
   assert.match(pushControl, /shouldOpenPushOnboarding\(/);
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
-  assert.match(app, /<PushNotificationControl onboardingOnly suppressOnboarding=\{isBookingOpen\} \/>/);
+  const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
+  assert.match(app, /<PushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
+  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControl'\)/);
+  assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
+  assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
 });
 
 test('a browser push failure reaches the customer in Arabic, never raw', () => {
