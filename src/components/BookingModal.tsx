@@ -128,7 +128,6 @@ import {
   buildStructuredWhatsAppBookingMessage,
   buildWhatsAppClickToChatUrl,
   buildWhatsAppWebFallbackUrl,
-  openWhatsAppSafely,
   formatArabicLongDate,
   formatReadableDate,
   formatReadableTime,
@@ -1258,7 +1257,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const bookingId = getStableSubmissionBookingId();
     // Reserve the tab during the user's click so the browser does not block
     // WhatsApp navigation after the server-authoritative booking write completes.
-    const whatsappTab = window.open('about:blank', '_blank');
     try {
       const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'transfer');
       const authoritativeSummary = {
@@ -1277,17 +1275,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary, bookingId);
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      let openedProgrammatically = false;
-      if (whatsappTab && !whatsappTab.closed) {
-        whatsappTab.opener = null;
-        whatsappTab.location.href = waUrl;
-        openedProgrammatically = true;
-      } else {
-        openedProgrammatically = openWhatsAppSafely(waUrl);
-      }
-      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
+      // Do not open an about:blank tab after the async save. On mobile browsers
+      // that tab can remain white when the external WhatsApp handoff is blocked.
+      // Keep the customer on the confirmed screen and let their next tap open WhatsApp.
+      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
     } catch (error) {
-      whatsappTab?.close();
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
         setPage(2);
@@ -1346,7 +1338,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     submissionLockRef.current = true;
     setIsSubmitting(true);
     const bookingId = getStableSubmissionBookingId();
-    const whatsappTab = window.open('about:blank', '_blank');
     try {
       const savedRecord = await persistBookingBeforeWhatsApp(bookingId, 'daily_rental');
       const authoritativePackage = {
@@ -1364,17 +1355,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         startTime: dailyStartTime, notes: dailyNotes,
       });
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      let openedProgrammatically = false;
-      if (whatsappTab && !whatsappTab.closed) {
-        whatsappTab.opener = null;
-        whatsappTab.location.href = waUrl;
-        openedProgrammatically = true;
-      } else {
-        openedProgrammatically = openWhatsAppSafely(waUrl);
-      }
-      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically, persistenceWarning: null, confirmed: true });
+      // Keep the confirmed booking screen in the current tab. The customer
+      // explicitly taps the WhatsApp link below, preserving mobile user activation.
+      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
     } catch (error) {
-      whatsappTab?.close();
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
         // Nothing else to change: the same notice sits above the submit button.
@@ -1524,7 +1508,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               }`}
             >
               <div className="flex items-start gap-3">
-                {preparedSubmission.openedProgrammatically && !preparedSubmission.persistenceWarning ? (
+                {preparedSubmission.confirmed && !preparedSubmission.persistenceWarning ? (
                   <CheckCircle2 className="w-5 h-5 text-[#C9A96B] shrink-0 mt-0.5" />
                 ) : (
                   <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
