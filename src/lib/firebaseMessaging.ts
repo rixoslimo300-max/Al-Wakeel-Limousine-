@@ -1,6 +1,7 @@
 import { getApp } from 'firebase/app';
 import { deleteToken, getMessaging, getToken } from 'firebase/messaging';
 import { isPushMessagingSupported } from './firebaseMessagingCore';
+import { PWA_WORKER_PATH } from './pwa';
 export { isPushMessagingSupported, listenForForegroundPush } from './firebaseMessagingCore';
 import { auth } from './firebaseAuth';
 import { db, addDoc, collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from './firebaseFirestore';
@@ -17,6 +18,32 @@ function withTimeout<T>(operation: Promise<T>, timeoutMs: number, message: strin
   ]).finally(() => {
     if (timeoutId) clearTimeout(timeoutId);
   });
+}
+
+/**
+ * Bind Firebase Messaging to the app's own root-scoped PWA registration.
+ * serviceWorker.ready by itself does not express which script the caller
+ * intends to use while an older registration is being replaced.
+ */
+async function getPushServiceWorkerRegistration(timeoutMessage: string): Promise<ServiceWorkerRegistration> {
+  const expectedScope = new URL('/', window.location.origin).href;
+  const registration = await withTimeout(
+    navigator.serviceWorker.register(PWA_WORKER_PATH, { scope: '/', updateViaCache: 'none' }),
+    12000,
+    timeoutMessage
+  );
+  const readyRegistration = await withTimeout(
+    navigator.serviceWorker.ready,
+    12000,
+    timeoutMessage
+  );
+  if (registration.scope !== expectedScope || readyRegistration.scope !== registration.scope) {
+    throw new Error('تعذر ربط إشعارات Firebase بخدمة التطبيق المسجلة على النطاق الصحيح.');
+  }
+  if (!readyRegistration.active) {
+    throw new Error('لم يتم تنشيط خدمة التطبيق اللازمة لتسجيل إشعارات الهاتف.');
+  }
+  return readyRegistration;
 }
 
 // A device keeps the id of the token document it wrote last, so a rotated
@@ -65,11 +92,7 @@ export async function enablePushNotifications(permission: NotificationPermission
   }
   if (!(await isPushMessagingSupported())) throw new Error('هذا المتصفح لا يدعم إشعارات Firebase Push.');
 
-  const registration = await withTimeout(
-    navigator.serviceWorker.ready,
-    12000,
-    'استغرق تجهيز خدمة الإشعارات وقتًا أطول من اللازم. حاول مرة أخرى.'
-  );
+  const registration = await getPushServiceWorkerRegistration('استغرق تجهيز خدمة الإشعارات وقتًا أطول من اللازم. حاول مرة أخرى.');
   const messaging = getMessaging(getApp());
   const token = await withTimeout(
     getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration }),
@@ -164,11 +187,7 @@ export async function requestAdminPushTest(onStage?: (message: string) => void):
   }
 
   onStage?.('جارٍ فحص تسجيل خدمة الإشعارات في المتصفح...');
-  const registration = await withTimeout(
-    navigator.serviceWorker.ready,
-    12000,
-    'توقف المتصفح أثناء تجهيز خدمة الإشعارات (Service Worker). لم يُرسل طلب الاختبار إلى الخادم.'
-  );
+  const registration = await getPushServiceWorkerRegistration('توقف المتصفح أثناء تجهيز خدمة الإشعارات (Service Worker). لم يُرسل طلب الاختبار إلى الخادم.');
   onStage?.('خدمة الإشعارات جاهزة؛ جارٍ التحقق من تسجيل هذا الجهاز...');
   const messaging = getMessaging(getApp());
   const token = await withTimeout(
@@ -271,7 +290,7 @@ export async function disablePushNotifications(): Promise<void> {
   const user = auth.currentUser;
   if (!user || !(await isPushMessagingSupported())) return;
   const messaging = getMessaging(getApp());
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await getPushServiceWorkerRegistration('تعذر تجهيز خدمة الإشعارات لإيقاف تسجيل هذا الجهاز.');
   const token = await getToken(messaging, VAPID_KEY ? { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration } : { serviceWorkerRegistration: registration });
   if (token) {
     const id = await tokenDocumentId(user.uid, token);
