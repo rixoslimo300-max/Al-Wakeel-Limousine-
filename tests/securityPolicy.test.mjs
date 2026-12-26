@@ -67,3 +67,15 @@ test('the document sends a referrer policy and denies unused browser features', 
   }
   assert.equal(renderPermissionsPolicy(), DENIED_BROWSER_FEATURES.map((f) => `${f}=()`).join(', '));
 });
+
+test('Cloudflare Pages routes document requests through the security middleware but skips static assets', () => {
+  const routes = JSON.parse(readFileSync(join(process.cwd(), 'public/_routes.json'), 'utf8'));
+  assert.deepEqual(routes.include, ['/*']);
+  for (const assetRoute of ['/assets/*', '/fonts/*', '/sw.js', '/manifest.webmanifest']) {
+    assert.ok(routes.exclude.includes(assetRoute), `${assetRoute} must bypass Functions execution`);
+  }
+  const middleware = readFileSync(join(process.cwd(), 'functions/_middleware.js'), 'utf8');
+  assert.match(middleware, /export async function onRequest/);
+  assert.match(middleware, /renderContentSecurityPolicy\(\)/);
+  assert.match(middleware, /X-Frame-Options/);
+});
