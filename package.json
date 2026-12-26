@@ -26,6 +26,7 @@
     "test:booking-pricing": "node --test tests/bookingPricingWorker.test.mjs",
     "test:auth-proxy": "node --test tests/firebaseAuthProxy.test.mjs",
     "test:auth-browser": "tsx --test tests/authBrowser.test.ts",
+    "test:image-alt": "tsx --test tests/imageAltContent.test.ts",
     "test:chunk-reload": "tsx --test tests/chunkReload.test.ts tests/scrollRestore.test.ts tests/appUpdate.test.ts",
     "test:routes": "tsx --test tests/appRoutes.test.ts",
     "test:scroll-restore": "tsx --test tests/scrollRestore.test.ts",
