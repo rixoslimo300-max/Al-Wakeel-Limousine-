@@ -753,10 +753,16 @@ export default function App() {
           <a
             href="#main-content"
             style={{
-              position: 'absolute',
+              position: 'fixed',
               top: '1rem',
-              left: '-10000px',
+              left: '1rem',
+              right: 'auto',
               zIndex: 200,
+              display: 'block',
+              transform: 'translateY(-200%)',
+              width: 'fit-content',
+              maxWidth: 'calc(100vw - 2rem)',
+              pointerEvents: 'none',
               background: '#C9A96B',
               color: '#171717',
               padding: '0.75rem 1rem',
@@ -764,27 +770,23 @@ export default function App() {
               fontWeight: 700,
             }}
             onFocus={(event) => {
-              event.currentTarget.style.left = '1rem';
-              event.currentTarget.style.right = 'auto';
-              event.currentTarget.style.width = 'fit-content';
-              event.currentTarget.style.maxWidth = 'calc(100vw - 2rem)';
+              event.currentTarget.style.transform = 'translateY(0)';
+              event.currentTarget.style.pointerEvents = 'auto';
             }}
             onBlur={(event) => {
-              event.currentTarget.style.left = '-10000px';
-              event.currentTarget.style.right = 'auto';
-              event.currentTarget.style.width = 'auto';
-              event.currentTarget.style.maxWidth = 'none';
+              event.currentTarget.style.transform = 'translateY(-200%)';
+              event.currentTarget.style.pointerEvents = 'none';
             }}
             onClick={(event) => {
               event.preventDefault();
               const mainContent = document.getElementById('main-content');
               if (!mainContent) return;
-              mainContent.focus();
               mainContent.scrollIntoView({ block: 'start' });
+              mainContent.focus({ preventScroll: true });
             }}
           >
             تخطي إلى المحتوى الرئيسي
-          </a>
+          </a>>
         )}
 
       {/* A status line, not a banner: it sits over the page instead of pushing
