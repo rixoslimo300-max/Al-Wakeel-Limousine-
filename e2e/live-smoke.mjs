@@ -81,6 +81,16 @@ const headers = documentResponse?.headers() || {};
 const csp = headers['content-security-policy'] || '';
 check('the live document sends a Content-Security-Policy', csp.length > 0);
 check(
+  'the live document prevents framing with X-Frame-Options',
+  (headers['x-frame-options'] || '').trim().toLowerCase() === 'deny',
+  headers['x-frame-options'] || 'header missing',
+);
+check(
+  'the live CSP prevents framing with frame-ancestors none',
+  /(?:^|;\\s*)frame-ancestors\\s+'none'(?:;|$)/i.test(csp),
+  csp.match(/(?:^|;)\\s*frame-ancestors\\s+[^;]*/i)?.[0]?.trim() || 'directive missing',
+);
+check(
   'script-src allows apis.google.com',
   /script-src[^;]*https:\/\/apis\.google\.com/.test(csp),
   csp.match(/script-src[^;]*/)?.[0]?.slice(0, 160) || '',
