@@ -40,7 +40,7 @@ const page = await context.newPage();
 try {
   const results = [];
   for (const route of routes) {
-    const url = new URL(route, SITE).href;
+    const url = SITE + route;
     const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
     assert.equal(response?.status(), 200, route + ' must return HTTP 200 without JavaScript');
 
@@ -64,7 +64,7 @@ try {
     );
 
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-    assert.equal(new URL(canonical || '', SITE).pathname, route, route + ' canonical must match the requested route');
+    assert.equal(canonical, url, route + ' canonical must match the requested route');
     results.push({ route, heading, links: links.length, words: (text.match(/[\p{L}\p{N}]+/gu) || []).length });
   }
 
