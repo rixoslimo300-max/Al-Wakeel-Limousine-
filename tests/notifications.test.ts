@@ -169,7 +169,7 @@ test('configures explicit Firebase Cloud Messaging opt-in and background deliver
   const messagingWorker = readFileSync(join(process.cwd(), 'public/firebase-messaging-sw.js'), 'utf8');
   const bookingWorker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   const pwaConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
 
   assert.match(messagingClient, /firebase\/messaging/);
   assert.match(messagingClient, /getToken\s*\(/);
@@ -208,7 +208,7 @@ test('uses one data-only notification path and records a nonce-protected display
   const rules = readFileSync(join(process.cwd(), 'firestore.rules'), 'utf8');
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
 
   assert.doesNotMatch(pushControl.slice(pushControl.indexOf('export const PushForegroundListener')), /user\.isAnonymous/);
   assert.match(app, /<PushForegroundListener \/>/);
@@ -227,7 +227,7 @@ test('uses one data-only notification path and records a nonce-protected display
 
 test('uses one global explicit opt-in action and bounds every device-registration stage', () => {
   const messagingClient = readFileSync(join(process.cwd(), 'src/lib/firebaseMessaging.ts'), 'utf8');
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const notificationCenter = readFileSync(join(process.cwd(), 'src/components/NotificationCenter.tsx'), 'utf8');
   const adminNotifications = readFileSync(join(process.cwd(), 'src/components/AdminOperationalNotifications.tsx'), 'utf8');
@@ -245,7 +245,7 @@ test('uses one global explicit opt-in action and bounds every device-registratio
   assert.match(pushControl, /تفعيل إشعارات رحلتك/);
   const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
   assert.match(app, /<PushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
-  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControl'\)/);
+  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControlUI'\)/);
   assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
   assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
   assert.match(notificationCenter, /<PushNotificationControl suppressOnboarding \/>/);
@@ -256,7 +256,7 @@ test('uses one global explicit opt-in action and bounds every device-registratio
 
 
 test('renders foreground FCM messages inside the open PWA with a same-origin navigation target', () => {
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   const listener = pushControl.slice(pushControl.indexOf('export const PushForegroundListener'));
 
   assert.match(listener, /setForegroundToast\(\{ id: toastId, title, body, url: targetUrl \}\)/);
@@ -466,12 +466,12 @@ test('the push opt-in never stands in front of a shared booking link', () => {
   assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, dismissedThisSession: true }), false);
   assert.equal(shouldOpenPushOnboarding({ ...signedInFirstVisit, completed: true, permissionGranted: true }), false);
 
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   assert.match(pushControl, /shouldOpenPushOnboarding\(/);
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
   assert.match(app, /<PushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
-  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControl'\)/);
+  assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControlUI'\)/);
   assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
   assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
 });
@@ -489,7 +489,7 @@ test('a browser push failure reaches the customer in Arabic, never raw', () => {
   assert.equal(describePushFailure(new Error(ownArabic)), ownArabic);
   assert.match(describePushFailure('something odd'), /[\u0600-\u06FF]/);
 
-  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const pushControl = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   assert.doesNotMatch(pushControl, /setMessage\(error instanceof Error \? error\.message/);
   assert.match(pushControl, /console\.warn\('\[Push\] Enabling notifications failed:'/);
 });
@@ -524,7 +524,7 @@ test('a rotated or abandoned device token never stays registered', () => {
 });
 
 test('a rotated browser token is re-registered when the app opens', () => {
-  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   assert.match(control, /Notification\.permission === 'granted'/);
   assert.match(control, /enablePushNotifications\('granted'\)/);
   assert.match(control, /Background token refresh skipped/);
@@ -553,7 +553,7 @@ test('a refused permission is never asked for again, and iOS asks for an install
   // Once the customer blocks the prompt, the browser will not show it again, so
   // reopening the sheet only nags. The in-app inbox is the path.
   assert.equal(shouldOpenPushOnboarding({ ...base, permissionDenied: true }), false);
-  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
+  const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   assert.match(control, /permissionDenied: typeof Notification !== 'undefined' && Notification.permission === 'denied'/);
 
   // iPhone Safari in a tab cannot receive web push at all.
