@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { User as UserIcon, LogOut, Calendar, Wrench, PhoneCall, MessageCircle, Menu, X, ChevronLeft, ChevronDown, MapPin, Link2, AlertTriangle, Bell } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useNotifications } from '../contexts/NotificationContext';
-import { NotificationCenter } from './NotificationCenter';
+const LazyNotificationCenter = React.lazy(() =>
+  import('./NotificationCenter').then((mod) => ({ default: mod.NotificationCenter }))
+);
 import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import { describeGoogleAuthFailure } from '../lib/authBrowser';
 import { isPlainLeftClick } from '../lib/linkActivation';
@@ -793,12 +795,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       )}
-      <NotificationCenter
-        isOpen={notificationsOpen}
-        onClose={() => setNotificationsOpen(false)}
-        onOpenDrawer={() => setNotificationsOpen(true)}
-        onNavigateTarget={(target) => handleNav(target)}
-      />
+      {notificationsOpen && (
+        <React.Suspense fallback={null}>
+          <LazyNotificationCenter
+            isOpen={notificationsOpen}
+            onClose={() => setNotificationsOpen(false)}
+            onOpenDrawer={() => setNotificationsOpen(true)}
+            onNavigateTarget={(target) => handleNav(target)}
+          />
+        </React.Suspense>
+      )}
     </>
   );
 };
