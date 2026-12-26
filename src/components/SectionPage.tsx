@@ -86,7 +86,7 @@ export const SectionPage: React.FC<SectionPageProps> = ({ path, title, descripti
   }, [path, title, description]);
 
   return (
-    <main className="bg-[#171717] text-[#F6F5F1]">
+    <main id="main-content" tabIndex={-1} className="bg-[#171717] text-[#F6F5F1]">
       <div className="mx-auto max-w-5xl px-5 pt-10 sm:px-8">
         <p className="font-latin decorative-en-small tracking-[0.3em] text-[#C9A96B]" dir="ltr">{eyebrow}</p>
         <h1 className="mt-3 font-card-heading text-3xl leading-snug text-white sm:text-4xl">{title}</h1>
