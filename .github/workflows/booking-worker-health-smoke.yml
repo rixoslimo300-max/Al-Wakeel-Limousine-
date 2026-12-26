@@ -9,13 +9,19 @@ on:
     workflows: ["Deploy booking Worker to production"]
     types: [completed]
     branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "workers/booking-reminders/**"
+      - ".github/workflows/deploy-booking-worker.yml"
+      - ".github/workflows/booking-worker-health-smoke.yml"
 
 permissions:
   contents: read
 
 jobs:
   production-endpoint:
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -32,7 +38,7 @@ jobs:
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
 
       - name: Verify the reminders cron is still completing runs
-        if: ${{ github.event_name == 'schedule' }}
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || github.event_name == 'push' }}
         shell: bash
         run: |
           set -euo pipefail
