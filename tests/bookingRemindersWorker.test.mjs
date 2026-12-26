@@ -972,6 +972,12 @@ test('the cancellation sweep alerts once, marks the booking, and never repeats',
   }
 });
 
+test('scheduled worker runs expose starts and rethrow failures for monitoring', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /console\.log\("Booking reminder scheduled run started"/);
+  assert.match(worker, /console\.error\("Booking reminder scheduled run failed"[\s\S]*?throw error;/);
+});
+
 test('the sweep is wired into the scheduled run and needs no composite index', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.match(worker, /await sweepUnnotifiedAdminCancellations\(env,token,tokenIndex\)/);

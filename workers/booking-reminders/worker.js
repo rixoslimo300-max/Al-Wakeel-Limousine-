@@ -2252,6 +2252,18 @@ async function handleAdminPushTest(request, env) {
 }
 
 export default {
-  async scheduled(controller,env,ctx) { ctx.waitUntil(run(env).catch(error => { console.error('Booking reminder scheduled run failed', String(error).slice(0,500)); })); },
+  async scheduled(controller,env,ctx) {
+    console.log("Booking reminder scheduled run started", {
+      cron: controller.cron,
+      scheduledTime: new Date(controller.scheduledTime).toISOString()
+    });
+    // Let a failed run remain a failed invocation: the cron smoke test and
+    // Cloudflare observability must not mistake a swallowed exception for
+    // a healthy scheduled execution.
+    ctx.waitUntil(run(env).catch(error => {
+      console.error("Booking reminder scheduled run failed", String(error).slice(0,500));
+      throw error;
+    }));
+  },
   async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
 };
