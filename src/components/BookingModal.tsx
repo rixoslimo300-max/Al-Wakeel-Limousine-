@@ -105,7 +105,7 @@ import {
   isAirportLocation,
   syncTripTypeWithRoute,
 } from '../lib/bookingEngine';
-import { REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
+import { getVerifiedFleetModelById, REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import { buildPushSafeBody } from '../lib/notifications';
@@ -2675,7 +2675,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     pricingSummary.outboundAllocation.representativeVehicleId
                                   ]
                                 }
-                                alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                                alt={`${getVerifiedFleetModelById(pricingSummary.outboundAllocation.representativeVehicleId).nameAr} باللون ${pricingSummary.outboundAllocation.representativeColorAr} ضمن أسطول الوكيل لخدمات الليموزين`}
                                 width={1000}
                                 height={558}
                                 loading="eager"
@@ -2943,7 +2943,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   pricingSummary.outboundAllocation.representativeVehicleId
                                 ]
                               }
-                              alt={`${effectiveCategoryMeta?.titleEn || pricingSummary.outboundAllocation.representativeModelNameEn} (${pricingSummary.outboundAllocation.representativeColorAr})`}
+                              alt={`${getVerifiedFleetModelById(pricingSummary.outboundAllocation.representativeVehicleId).nameAr} باللون ${pricingSummary.outboundAllocation.representativeColorAr} ضمن أسطول الوكيل لخدمات الليموزين`}
                               width={1000}
                               height={558}
                               loading="eager"
