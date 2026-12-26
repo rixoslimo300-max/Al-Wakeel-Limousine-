@@ -151,6 +151,13 @@ for (const route of publicRoutes) {
   const descriptions = findTags(html, 'meta', 'name', 'description');
   assert.equal(descriptions.length, 1, route.path + ': exactly one meta description is required');
   assert.ok(getAttribute(descriptions[0], 'content').trim(), route.path + ': description must not be empty');
+  // Bing's site scan reports a description outside 70-160 characters, so the gate
+  // holds every page to that range instead of letting the copy drift past it.
+  const descriptionLength = getAttribute(descriptions[0], 'content').trim().length;
+  assert.ok(
+    descriptionLength >= 70 && descriptionLength <= 160,
+    route.path + ': meta description must be 70-160 characters; found ' + descriptionLength
+  );
 
   const canonicals = findTags(html, 'link', 'rel', 'canonical');
   assert.equal(canonicals.length, 1, route.path + ': exactly one canonical URL is required');
@@ -167,6 +174,16 @@ for (const route of publicRoutes) {
   const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) || [];
   assert.equal(h1s.length, 1, route.path + ': exactly one prerendered H1 is required');
   assert.ok(h1s[0].replace(/<[^>]+>/g, '').trim(), route.path + ': H1 must not be empty');
+  // A heading inside <noscript> is not part of the document a crawler reads when
+  // it does not run JavaScript, which is how the home page came to be reported as
+  // having no H1. The single H1 therefore sits in ordinary HTML, inside the
+  // visually hidden wrapper src/main.tsx removes before React paints.
+  const noscriptIndex = html.indexOf('<noscript>');
+  assert.ok(
+    noscriptIndex === -1 || html.indexOf(h1s[0]) < noscriptIndex,
+    route.path + ': the H1 must be outside <noscript> so a crawler without JavaScript still reads it'
+  );
+  assert.match(html, /<div id=["']aw-seo-heading["'][^>]*><h1/i, route.path + ': the crawlable H1 needs its hidden wrapper');
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
   assert.match(html, /<div id=["']aw-static-seo-content["'][^>]*>/i, route.path + ': crawlable static HTML must live outside the React root');
 

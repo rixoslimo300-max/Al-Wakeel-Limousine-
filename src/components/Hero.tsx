@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, Crown, Plane, Sparkles } from 'lucide-react';
 import heroSuvImg from '../assets/images/hero_soueast_s07.webp';
 import heroSuvSmImg from '../assets/images/hero_soueast_s07_sm.webp';
+import { HOME_SEO } from '../data/seoCatalog';
 
 interface HeroProps {
   onOpenBooking: () => void;
@@ -26,7 +27,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           <small dir="ltr">SINCE 2014</small>
         </div>
         <p className="aw-home-hero-eyebrow" dir="ltr">PRIVATE LIMOUSINE · AIRPORT TRANSFERS · EXECUTIVE MOBILITY</p>
-        <h1 id="welcome-title">ليموزين الإسكندرية لرحلات خاصة تليق بوجهتك<span>.</span></h1>
+        <h1 id="welcome-title">{HOME_SEO.h1}<span>.</span></h1>
         <p className="aw-home-hero-description">من الإسكندرية إلى مطار برج العرب أو القاهرة أو العلمين، ومن مشاوير المدينة إلى الانتقالات بين المحافظات: سيارة خاصة بفئة تناسب عدد الركاب والحقائب، وسعر المسار المعتمد أو عرض واضح بعد مراجعة التفاصيل، قبل تأكيد الرحلة.</p>
         <div className="aw-home-hero-actions">
           <button type="button" onClick={onOpenBooking} className="aw-home-hero-primary">ابدأ حجز رحلتك <ArrowLeft aria-hidden="true" size={18} /></button>

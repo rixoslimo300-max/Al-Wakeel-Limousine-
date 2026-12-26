@@ -39,6 +39,21 @@ function escapeHtmlText(value: string): string {
   return escapeHtmlAttr(value).replace(/'/g, '&#39;');
 }
 
+// A heading inside <noscript> is not part of the document a crawler reads when it
+// does not run JavaScript, which is how Bing's site scan came to report a missing
+// H1 on the home page while the rendered app had one. Each page's single H1 is
+// therefore emitted in ordinary HTML, inside a wrapper that occupies no pixels,
+// and src/main.tsx removes it before React paints so the document keeps exactly
+// one H1. The no-JS copy keeps the same words as an H2.
+const STATIC_SEO_HEADING_STYLE = 'font-size:2em;font-weight:bold;margin:0.67em 0';
+function buildCrawlableHeading(headingHtml: string): string {
+  return '<div id="aw-seo-heading" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">'
+    + '<h1>' + headingHtml + '</h1></div>';
+}
+function buildStaticSeoHeading(headingHtml: string): string {
+  return '<h2 class="aw-static-seo-heading" style="' + STATIC_SEO_HEADING_STYLE + '">' + headingHtml + '</h2>';
+}
+
 function injectStaticSeoContent(baseHtml: string, content: string): string {
   const rootPattern = /<div id="root"><\/div>/i;
   if (!rootPattern.test(baseHtml)) {
@@ -46,16 +61,27 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   }
 
   // React owns #root and createRoot() must never receive prerendered SEO markup
-  // as if it were application state. The crawler copy therefore sits outside
+  // as if it were application state. The long crawler copy therefore sits outside
   // that root and inside <noscript>: a browser that runs the app never renders
   // it, so the whole SEO text can no longer paint over the page while the
   // bundle is still downloading (customers saw that as a flash of Arabic
   // paragraphs on every load, especially on a phone network), while a crawler
   // that does not run JavaScript still receives exactly the same words.
+  //
+  // The heading is the exception: see buildCrawlableHeading.
+  const headingMatch = /<h1(?:\s[^>]*)?>([\s\S]*?)<\/h1>/i.exec(content);
+  if (!headingMatch) {
+    throw new Error('SEO prerender content is missing its H1');
+  }
+  const headingHtml = headingMatch[1];
+  const noscriptContent = content.replace(headingMatch[0], () => buildStaticSeoHeading(headingHtml));
+  const crawlableHeading = buildCrawlableHeading(headingHtml);
+
   return baseHtml.replace(
     rootPattern,
-    '<div id="root"></div><noscript><div id="aw-static-seo-content" class="aw-static-seo-content">'
-      + content + '</div></noscript>'
+    () => '<div id="root"></div>' + crawlableHeading
+      + '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content">'
+      + noscriptContent + '</div></noscript>'
   );
 }
 
@@ -114,7 +140,7 @@ function buildHomeStaticSeoContent(): string {
     { href: '/contact/', label: 'التواصل مع مكتب الحجز' },
   ].map((page) => '<li><a href="' + escapeHtmlAttr(page.href) + '">' + escapeHtmlText(page.label) + '</a></li>').join('');
   const sections = '<section><h2>صفحات الخدمة</h2><ul>' + sectionPages + '</ul></section>';
-  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.title) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + sections + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
+  return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(HOME_SEO.h1) + '</h1><p>' + escapeHtmlText(HOME_SEO.metaDescription) + '</p>' + context + destinations + '<h2>فئات خدمة الليموزين</h2>' + services + sections + '<p>للاطلاع على تفاصيل الشركة والخدمات، يمكنك زيارة <a href="/about/">من نحن</a> أو <a href="/company-policy/">سياسة الشركة وشروط الخدمة</a>.</p></main>';
 }
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
@@ -339,7 +365,7 @@ const SECTION_PAGES: Array<{
   {
     path: '/airport-transfers',
     title: 'ليموزين مطارات من الإسكندرية | توصيل واستقبال خاص – الوكيل',
-    description: 'احجز ليموزين من الإسكندرية إلى مطار برج العرب (مطار الإسكندرية الدولي) أو القاهرة أو سفنكس أو العلمين DBB، واطلب استقبالًا من المطار إلى عنوانك. حدّد الاتجاه والحمولة لمراجعة السعر أو عرض السعر.',
+    description: 'توصيل واستقبال المطارات من الإسكندرية: برج العرب والقاهرة وسفنكس والعلمين DBB. حدد الاتجاه والركاب والحقائب وراجع السعر قبل التأكيد.',
     staticSections: [
       { heading: "حدد المطار من التذكرة لا من اسم المدينة", body: "تختلف وجهات المطارات في مسارات الحجز: مطار برج العرب هو مطار الإسكندرية الدولي، بينما مطار القاهرة وسفنكس والعلمين الدولي DBB مطارات مستقلة. ويُعرف DBB أيضًا بمطار الضبعة. راجع الاسم والرمز الظاهرين في تذكرتك قبل اختيار الوجهة؛ فاختيار مطار مختلف يغيّر المسار والتكلفة ونقطة الوصول." },
       { heading: "إذا كنت مسافرًا من الإسكندرية إلى المطار", body: "أدخل عنوان الاستلام الفعلي والوقت الذي تريد التحرك فيه، ولا تستخدم موعد إقلاع الطائرة باعتباره موعد السيارة. خطط للوصول إلى مبنى الركاب قبل الرحلة بوقت يسمح بإجراءات شركة الطيران والحقائب، واترك هامشًا لحركة الطريق. لا يوجد زمن قيادة واحد يصلح لكل أحياء الإسكندرية وكل المطارات." },
@@ -353,7 +379,7 @@ const SECTION_PAGES: Array<{
   {
     path: '/services',
     title: 'فئات سيارات ليموزين الإسكندرية | سيدان وبريميوم وفان – الوكيل',
-    description: 'قارن سيدان وبريميوم وميني فان وميني فان فخمة وفان لرحلات المطارات والانتقالات الخاصة من الإسكندرية. اختر الفئة حسب تركيبة الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر.',
+    description: 'قارن سيدان وبريميوم وميني فان وفان لرحلات الإسكندرية والمطارات. اختر الفئة حسب الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر.',
     staticSections: [
       { heading: "الفئة تصف الخدمة ولا تضمن موديلًا بعينه", body: "اختيارك في الموقع يكون لفئة الخدمة المناسبة، أما السيارة الفعلية فتتحدد وفق التوافر والسعة ومتطلبات الرحلة. صورة السيارة تساعدك على تصور الفئة، لكنها لا تعني تخصيص موديل محدد تلقائيًا. إذا كان لديك شرط لموديل أو تجهيز بعينه، اذكره قبل التأكيد وانتظر موافقة صريحة." },
       { heading: "سيدان مريحة: للرحلات الصغيرة والحمولة المحدودة", body: "تصل سعة السيدان المعلنة إلى ثلاثة ركاب وثلاث حقائب. تناسب انتقال فرد أو اثنين أو أسرة صغيرة عندما تكون الحقائب ضمن هذا الحد. إذا زاد عدد القطع أو كان بينها أمتعة كبيرة الحجم، فلا تعتمد على عدد المقاعد وحده؛ راجع بريميوم أو فئة أوسع قبل إرسال الطلب." },
@@ -381,7 +407,7 @@ const SECTION_PAGES: Array<{
   {
     path: '/contact',
     title: 'مكتب حجز ليموزين الإسكندرية | تواصل مع الوكيل',
-    description: 'تواصل مع مكتب حجز ليموزين الإسكندرية لترتيب سيارة خاصة إلى المطارات أو استقبال الوصول. أرسل العنوان والموعد والركاب والحقائب لمراجعة الفئة والسعر أو طلب عرض سعر.',
+    description: 'تواصل مع مكتب حجز ليموزين الإسكندرية لترتيب سيارة خاصة إلى المطارات أو استقبال الوصول. أرسل العنوان والموعد والركاب والحقائب لمراجعة السعر.',
     staticSections: [
       { heading: "ابدأ ببيانات الرحلة الأساسية", body: "للحصول على رد مفيد، اكتب تاريخ الرحلة ووقت التحرك ونقطة البداية والوجهة النهائية وعدد الركاب والحقائب. لا تكتفِ باسم المحافظة إذا كان العنوان داخل حي أو قرية؛ اذكر الشارع أو المنشأة أو البوابة حتى يمكن مراجعة المسار الفعلي." },
       { heading: "في استقبال المطار أضف بيانات الطائرة", body: "أرسل اسم المطار كما في التذكرة ورقم الرحلة وشركة الطيران وموعد الوصول ومبنى الركاب إذا كان معلومًا. ثم اكتب عنوان النزول النهائي. وإذا تغير موعد الرحلة أو رقمها بعد إرسال الطلب، أبلغ المكتب بالتحديث حتى تتم مراجعة ترتيبات الاستقبال." },
@@ -422,12 +448,13 @@ function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title:
   const sectionFallback = page.staticSections.map((section) =>
     '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>'
   ).join('');
-  const fallback = '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content" lang="ar" dir="rtl"><h1>'
-    + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p>'
+  const fallback = '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content" lang="ar" dir="rtl">'
+    + buildStaticSeoHeading(escapeHtmlText(page.title)) + '<p>' + escapeHtmlText(page.description) + '</p>'
     + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></div></noscript>';
+  const sectionHeading = buildCrawlableHeading(escapeHtmlText(page.title));
   html = /<noscript>[\s\S]*?<\/noscript>/i.test(html)
-    ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, fallback)
-    : html.replace('</body>', fallback + '\n</body>');
+    ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, () => sectionHeading + fallback)
+    : html.replace('</body>', () => sectionHeading + fallback + '\n</body>');
   // The shared schema graph must describe this page and only this page: the
   // gate allows exactly one WebPage node and it has to match the canonical.
   const schemaMatch = /<script id="al-wakeel-schema-ld" type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);

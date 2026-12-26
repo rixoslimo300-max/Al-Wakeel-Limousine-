@@ -16,8 +16,11 @@ import { PWA_WORKER_PATH } from './lib/pwa';
 
 // The crawler copy of each page ships inside <noscript>, so a browser that
 // runs the app never paints it. This only catches a document that still carries
-// the old, unwrapped block.
+// the old, unwrapped block. The crawler-visible H1 sits in ordinary HTML right
+// beside the mount point, so it is taken out here: the app's own H1 is the only
+// one left in the document.
 document.getElementById('aw-static-seo-content')?.remove();
+document.getElementById('aw-seo-heading')?.remove();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
