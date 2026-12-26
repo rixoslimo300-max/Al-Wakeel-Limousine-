@@ -777,8 +777,14 @@ export default defineConfig(({ mode }) => {
         workbox: {
           importScripts: [PWA_MESSAGING_WORKER_PATH, PWA_CLEANUP_SCRIPT_PATH],
           cacheId: PWA_CACHE_ID,
-          skipWaiting: true,
-          clientsClaim: true,
+          // A new build installs and then waits. It must not take the page over
+          // on its own: skipping the wait (and claiming the open page) is what
+          // reloaded a reader back to the top of the home page mid-scroll, and
+          // it also threw away the cached chunks that page was still using.
+          // The page asks the waiting worker to step aside at a quiet moment
+          // (src/lib/appUpdate.ts, message handled in public/sw-cleanup.js).
+          skipWaiting: false,
+          clientsClaim: false,
           cleanupOutdatedCaches: true,
           navigateFallback: null,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

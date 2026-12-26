@@ -1,4 +1,7 @@
 // A stale tab can request lazy chunks that were removed by a newer deployment.
+import { logReload } from './reloadLog';
+import { reloadKeepingPlace } from './scrollRestore';
+
 const RELOAD_MARK_KEY = 'aw:stale-chunk-reload-at';
 const RELOAD_GUARD_MS = 60_000;
 
@@ -24,11 +27,14 @@ function sessionStorageOrNull(): ReloadMarkStorage | null {
   }
 }
 
-/** Reloads at most once per guard window. */
+/** Reloads at most once per guard window, keeping the reader's place. */
 export function reloadOnceForStaleChunk(
   storage: ReloadMarkStorage | null = sessionStorageOrNull(),
   now: number = Date.now(),
-  reload: () => void = () => window.location.reload(),
+  reload: () => void = () => {
+    logReload('stale-chunk');
+    reloadKeepingPlace();
+  },
 ): boolean {
   if (!storage) return false;
   try {

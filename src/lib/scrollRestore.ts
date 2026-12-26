@@ -12,10 +12,16 @@
 
 const SCROLL_KEY = 'aw:update-reload-scroll';
 const MAX_AGE_MS = 30_000;
-const DEFAULT_TIMEOUT_MS = 6_000;
+// A phone on a slow network can take a while to lay the page out far enough to
+// hold the reader's place; the old six seconds gave up in the middle of it.
+const DEFAULT_TIMEOUT_MS = 20_000;
 const SETTLE_MS = 800;
 const SETTLE_MIN_DRIFT_PX = 8;
 const SETTLE_MAX_DRIFT_PX = 240;
+// Content above the reader keeps arriving after the first jump (a lazy section,
+// an image that was not reserved). These looks put the reader back each time,
+// and stop for good the moment the reader scrolls somewhere themselves.
+const REASSERT_MS = [250, 750, 1_500];
 
 export type ScrollStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -99,15 +105,27 @@ export function takeSavedPlace(
 }
 
 /**
- * Puts the reader back once the page can hold them, then checks once more after
- * a moment: content above the reader can finish loading after the first jump.
- * The second look only nudges the page when the reader has not taken over the
- * scroll themselves.
+ * Puts the reader back once the page can hold them, then keeps putting them
+ * back for a moment: content above the reader can finish loading after the
+ * first jump and shove the page around. Every look is skipped once the reader
+ * has taken over the scroll themselves, so this never fights a thumb.
  */
 export function driveScrollRestore(plan: RestorePlan): void {
   const timeoutMs = plan.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const settleMs = plan.settleMs ?? SETTLE_MS;
   const startedAt = plan.now();
+  let placed = false;
+  let readerTookOver = false;
+
+  const reassert = (): void => {
+    if (readerTookOver || !placed) return;
+    const drift = Math.abs(plan.scrollY() - plan.targetY);
+    if (drift > SETTLE_MAX_DRIFT_PX) {
+      // The reader has scrolled somewhere else on purpose: leave them there.
+      readerTookOver = true;
+      return;
+    }
+    if (drift > SETTLE_MIN_DRIFT_PX) plan.scrollTo(plan.targetY);
+  };
 
   const tick = (): void => {
     const tallEnough = plan.pageHeight() >= plan.targetY + plan.viewportHeight();
@@ -116,11 +134,8 @@ export function driveScrollRestore(plan: RestorePlan): void {
       return;
     }
     plan.scrollTo(plan.targetY);
-    if (settleMs <= 0) return;
-    plan.schedule(() => {
-      const drift = Math.abs(plan.scrollY() - plan.targetY);
-      if (drift > SETTLE_MIN_DRIFT_PX && drift < SETTLE_MAX_DRIFT_PX) plan.scrollTo(plan.targetY);
-    }, settleMs);
+    placed = true;
+    for (const delay of REASSERT_MS) plan.schedule(reassert, delay);
   };
 
   plan.schedule(tick, 0);

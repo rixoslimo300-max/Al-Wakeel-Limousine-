@@ -5,12 +5,13 @@ import { reloadOnceForStaleChunk } from './lib/chunkReload';
 import './index.css';
 
 // A tab left open across a deploy asks for lazy chunks that no longer exist.
-// Reloading once (guarded) recovers it instead of leaving a dead page.
+// Reloading once (guarded, keeping the reader's place) recovers it instead of
+// leaving a dead page.
 window.addEventListener('vite:preloadError', (event) => {
-  if (reloadOnceForStaleChunk(undefined, undefined, () => reloadKeepingPlace())) event.preventDefault();
+  if (reloadOnceForStaleChunk()) event.preventDefault();
 });
-import { applyUpdateIfSafe, markUpdateReady } from './lib/appUpdate';
-import { reloadKeepingPlace, restorePlaceAfterReload } from './lib/scrollRestore';
+import { markUpdateReady, noteAppHidden, noteAppVisible, setUpdatingRegistration } from './lib/appUpdate';
+import { restorePlaceAfterReload } from './lib/scrollRestore';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
 // The crawler copy of each page ships inside <noscript>, so a browser that
@@ -37,9 +38,9 @@ createRoot(rootElement).render(
 // explicit because injectRegister is disabled in vite.config.ts.
 if ('serviceWorker' in navigator) {
   if (import.meta.env.PROD) {
-    // A new build is installed, but the page is not reloaded here: a reload
-    // while someone is filling the booking form throws their work away. The app
-    // decides when it is safe (see src/lib/appUpdate.ts).
+    // A worker that takes control of this page means a newer build is in
+    // charge. It is never swapped in while the page is on screen; the update
+    // waits for a moment nobody is reading (see src/lib/appUpdate.ts).
     const hadController = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController) return;
@@ -58,12 +59,29 @@ if ('serviceWorker' in navigator) {
       })
       .catch(() => {});
 
+    // The worker no longer skips waiting on its own: a new build installs and
+    // stays parked so the open page keeps the build and the cached chunks it
+    // started with. This is what notices the parked build.
+    const watchForParkedBuild = (registration: ServiceWorkerRegistration) => {
+      const watchInstalling = () => {
+        const installing = registration.installing;
+        if (!installing) return;
+        installing.addEventListener('statechange', () => {
+          if (installing.state === 'installed' && navigator.serviceWorker.controller) markUpdateReady();
+        });
+      };
+      registration.addEventListener('updatefound', watchInstalling);
+      if (registration.waiting && navigator.serviceWorker.controller) markUpdateReady();
+    };
+
     let registration: ServiceWorkerRegistration | null = null;
     const registerServiceWorker = () => {
       navigator.serviceWorker
         .register(PWA_WORKER_PATH, { scope: '/', updateViaCache: 'none' })
         .then((registered) => {
           registration = registered;
+          setUpdatingRegistration(registered);
+          watchForParkedBuild(registered);
           registered.update().catch(() => {});
         })
         .catch((error: unknown) => {
@@ -79,16 +97,21 @@ if ('serviceWorker' in navigator) {
 
     // An installed app is resumed, not reloaded: Android brings the same page
     // back to the foreground for days, so a deploy can sit unnoticed behind it.
-    // Ask for the current service worker every time the app comes forward, when
-    // the network returns, and every quarter of an hour while it stays open. A
-    // new worker claims the page and the controllerchange above reloads it.
+    // Ask for the current worker every time the app comes forward, when the
+    // network returns, and every quarter of an hour while it stays open.
     const checkForUpdate = () => {
       if (document.visibilityState !== 'visible') return;
       registration?.update().catch(() => {});
     };
     document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        // The only moment a finished build is swapped in: the page is out of
+        // sight, so nothing the reader is doing is taken away from them.
+        noteAppHidden();
+        return;
+      }
+      noteAppVisible();
       checkForUpdate();
-      applyUpdateIfSafe();
     });
     window.addEventListener('online', checkForUpdate);
     window.setInterval(checkForUpdate, 15 * 60 * 1000);

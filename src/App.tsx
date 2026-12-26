@@ -270,11 +270,15 @@ export default function App() {
     // Only the address the page was opened with matters for this landing.
   }, [isStandaloneBookingPage]);
 
-  // A deploy may install itself at any time, but the reload waits until the
-  // customer is not in the middle of anything: no open form, and back on the
-  // home screen. Typed booking data survives until he closes the form himself.
+  // A deploy installs itself in the background, and the swap waits until the app
+  // has been out of sight for a while (src/lib/appUpdate.ts). What is still held
+  // back beyond that is work in progress: a booking form the customer is filling
+  // in, or the admin panel. Typed booking data survives until they close the form
+  // themselves.
   useEffect(() => {
-    setUpdateHold(() => isBookingOpen || inlineExpanded || window.location.pathname !== '/');
+    setUpdateHold(
+      () => isBookingOpen || inlineExpanded || window.location.pathname.startsWith('/admin'),
+    );
   }, [isBookingOpen, inlineExpanded, activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen]);
 
   // A booking the worker did not accept waits in the local queue; this is the

@@ -1,5 +1,7 @@
 import React from 'react';
 import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { logReload } from '../lib/reloadLog';
+import { reloadKeepingPlace } from '../lib/scrollRestore';
 
 const BOOKING_CHUNK_RELOAD_KEY = 'alwakeel_booking_chunk_reload_attempted_v1';
 
@@ -26,7 +28,11 @@ export class BookingModalErrorBoundary extends React.Component<
     try {
       if (window.sessionStorage.getItem(BOOKING_CHUNK_RELOAD_KEY) !== '1') {
         window.sessionStorage.setItem(BOOKING_CHUNK_RELOAD_KEY, '1');
-        window.location.reload();
+        logReload('booking-chunk', { message: error?.message ?? '' });
+        // The form could not be loaded at all, so the page has to come back;
+        // the reader's place is written down first so they are not dropped at
+        // the top of the home page.
+        reloadKeepingPlace();
       }
     } catch {
       // Keep the visible recovery screen when storage is unavailable.

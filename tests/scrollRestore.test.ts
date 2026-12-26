@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { updateReloadDelay } from '../src/lib/appUpdate';
 import {
   driveScrollRestore,
   reloadKeepingPlace,
@@ -93,7 +92,7 @@ test('the restore waits for the page to be tall enough before it scrolls', () =>
   state.height = 6000 + state.viewport;
   runTimers(1);
   assert.deepEqual(state.calls, [6000]);
-  assert.equal(timers.length, 1, 'one settle look is left, nothing loops');
+  assert.equal(timers.length, 3, 'the settle looks are queued once, nothing loops');
 });
 
 test('the restore still lands at the timeout when the page never grows', () => {
@@ -145,8 +144,14 @@ test('a reload still happens when storage is unavailable', () => {
   assert.equal(reloads, 1);
 });
 
-test('an update reload waits for a moving page to stop', () => {
-  assert.equal(updateReloadDelay(10_000, 0), 0, 'nothing has scrolled yet');
-  assert.equal(updateReloadDelay(10_000, 9_900), 600, 'a thumb is still moving');
-  assert.equal(updateReloadDelay(10_000, 9_000), 0, 'the page has been still for long enough');
+test('the reader is put back again when late content moves the page', () => {
+  const { state, restorePlan, runTimers } = plan({ targetY: 6000 });
+  state.height = 9000;
+  driveScrollRestore(restorePlan);
+  runTimers(1);
+  assert.deepEqual(state.calls, [6000]);
+  // An image above the reader finished loading and pushed the page down.
+  state.y = 5700;
+  runTimers(3);
+  assert.deepEqual(state.calls, [6000, 6000], 'put back once, then left alone');
 });
