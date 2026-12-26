@@ -259,8 +259,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
       )}
 
       {failure && (
-        <p role="status" className="w-full text-xs leading-6 text-amber-200">
-          {failure.message} <span className="text-[10px] text-amber-200/60">({failure.code})</span>
+        <p role="status" className="w-full text-xs text-[#DFC89B]">
+          {failure.message} <span className="text-[#A9A69E]">({failure.code})</span>
         </p>
       )}
       {message && <p role="status" className="w-full text-xs text-[#DFC89B]">{message}</p>}
@@ -290,8 +290,8 @@ export const PushNotificationControl: React.FC<{ compact?: boolean; onboardingOn
               // and nothing above it may claim the setup is done.
               <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-right">
                 <p className="text-sm font-semibold leading-7 text-amber-100">التسجيل ما اتمش على هذا الجهاز</p>
-                <p className="mt-2 text-xs leading-6 text-amber-100/90">{failure?.message}</p>
-                <p className="mt-2 text-[10px] leading-5 text-amber-100/50">تفاصيل تقنية: {failure?.code}</p>
+                <p className="mt-2 text-xs leading-6 text-amber-100">{failure?.message}</p>
+                <p className="mt-2 text-xs text-amber-100">تفاصيل تقنية: {failure?.code}</p>
               </div>
             ) : (
               <div className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-black/20 p-4 text-right">

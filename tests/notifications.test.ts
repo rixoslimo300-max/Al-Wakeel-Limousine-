@@ -525,7 +525,7 @@ test('a rotated browser token is re-registered when the app opens', () => {
   const control = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlUI.tsx'), 'utf8');
   assert.match(control, /Notification\.permission === 'granted'/);
   assert.match(control, /enablePushNotifications\('granted'\)/);
-  assert.match(control, /Background token refresh skipped/);
+  assert.match(control, /Background token refresh failed/);
 });
 
 test('a device push never carries a name, a phone, a pickup point or a destination', () => {
