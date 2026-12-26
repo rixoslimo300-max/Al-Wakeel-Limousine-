@@ -70,8 +70,9 @@ export function buildBookingScanPlan(now = Date.now(), lastSuccessfulScanAt = nu
   const cursor = hasStoredCursor ? storedCursor : now - 24 * HOUR;
   const createdFrom = new Date(Math.max(0, cursor - (hasStoredCursor ? 2 * 60 * 1000 : 0))).toISOString();
   const createdTo = new Date(now).toISOString();
+  // Five-minute cron cadence with a bounded overlap for scheduler jitter and one delayed run.
   const dueWindows = [24 * HOUR, 12 * HOUR, 0].map(offset => ({
-    from: cairoLocalMinute(now + offset - 5 * 60 * 1000),
+    from: cairoLocalMinute(now + offset - 7 * 60 * 1000),
     to: cairoLocalMinute(now + offset)
   }));
   return { createdFrom, createdTo, dueWindows };
@@ -90,14 +91,18 @@ function andFilters(...filters) {
 }
 
 async function queryDocumentsByStatuses(env, token, collectionName, statuses, extraFilters = []) {
-  const resultSets = await Promise.all(statuses.map(status => {
-    const statusFilter = stringFieldFilter("status", "EQUAL", status);
-    const where = extraFilters.length ? andFilters(statusFilter, ...extraFilters) : statusFilter;
-    return queryDocuments(env, token, collectionName, where);
-  }));
-  const unique = new Map();
-  for (const document of resultSets.flat()) unique.set(document.name, document);
-  return [...unique.values()];
+  // One Firestore IN query replaces one query per status. Besides reducing
+  // request overhead, this lowers the minimum billed reads for empty queues.
+  if (!Array.isArray(statuses) || statuses.length === 0) return [];
+  const statusFilter = {
+    fieldFilter: {
+      field: { fieldPath: "status" },
+      op: "IN",
+      value: { arrayValue: { values: statuses.map(status => ({ stringValue: status })) } }
+    }
+  };
+  const where = extraFilters.length ? andFilters(statusFilter, ...extraFilters) : statusFilter;
+  return queryDocuments(env, token, collectionName, where);
 }
 
 async function queryDocuments(env, token, collectionName, where) {
@@ -1951,8 +1956,8 @@ async function run(env) {
       if(!tripAt) continue;
       for(const [label,delta] of [["24h",24*HOUR],["12h",12*HOUR],["at",0]]) {
         const due=tripAt-delta;
-        // Cron runs every minute; allow a small retry window, never six hours of late delivery.
-        if(now<due || now-due>5*60*1000) continue;
+        // Five-minute cron uses a bounded seven-minute catch-up window; deterministic alert IDs prevent duplicates.
+        if(now<due || now-due>7*60*1000) continue;
         const title=label==="24h"?"تذكير: الرحلة بعد 24 ساعة":label==="12h"?"تذكير: الرحلة بعد 12 ساعة":"موعد تنفيذ الرحلة";
         const body="العميل: "+customer+"\n"+leg.from+" ← "+leg.to+"\nموعد الرحلة: "+leg.time+"\n"+(val(doc,"assignmentStatus")==="assigned"?"تم تخصيص سيارة وسائق.":"لم يكتمل تخصيص السيارة والسائق بعد.");
         for(const uid of recipients) await createAlert(env,token,uid,id,leg.key+"-"+label,title,body,tokenIndex);
