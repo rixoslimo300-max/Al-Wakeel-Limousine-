@@ -14,11 +14,11 @@ import { markUpdateReady, noteAppHidden, noteAppVisible, setUpdatingRegistration
 import { restorePlaceAfterReload } from './lib/scrollRestore';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
-// The crawler copy of each page ships inside <noscript>, so a browser that
-// runs the app never paints it. This only catches a document that still carries
-// the old, unwrapped block. The crawler-visible H1 sits in ordinary HTML right
-// beside the mount point, so it is taken out here: the app's own H1 is the only
-// one left in the document.
+// The crawler copy of each page ships as ordinary HTML beside the mount point,
+// hidden with an inline display:none and revealed only when scripts are off.
+// Take it out before React paints, so the app's own copy and its single H1 are
+// the only ones left in the document. The second lookup only catches a document
+// served by an older build.
 document.getElementById('aw-static-seo-content')?.remove();
 document.getElementById('aw-seo-heading')?.remove();
 

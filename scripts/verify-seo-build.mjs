@@ -174,18 +174,34 @@ for (const route of publicRoutes) {
   const h1s = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) || [];
   assert.equal(h1s.length, 1, route.path + ': exactly one prerendered H1 is required');
   assert.ok(h1s[0].replace(/<[^>]+>/g, '').trim(), route.path + ': H1 must not be empty');
-  // A heading inside <noscript> is not part of the document a crawler reads when
-  // it does not run JavaScript, which is how the home page came to be reported as
-  // having no H1. The single H1 therefore sits in ordinary HTML, inside the
-  // visually hidden wrapper src/main.tsx removes before React paints.
-  const noscriptIndex = html.indexOf('<noscript>');
+  // A heading or a link inside <noscript> is not part of the document a crawler
+  // parses, which is how the home page came to be reported as having no H1 and
+  // how the pages it linked to were never discovered. The single H1 and the
+  // whole copy therefore sit in ordinary HTML, hidden until src/main.tsx removes
+  // the block before React paints, and turned back on without JavaScript by the
+  // <noscript> style that travels with it.
+  const staticStart = html.indexOf('<div id="aw-static-seo-content"');
+  assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist outside the React root');
   assert.ok(
-    noscriptIndex === -1 || html.indexOf(h1s[0]) < noscriptIndex,
-    route.path + ': the H1 must be outside <noscript> so a crawler without JavaScript still reads it'
+    html.indexOf(h1s[0]) > staticStart,
+    route.path + ': the single H1 must live inside the crawlable static copy'
   );
-  assert.match(html, /<div id=["']aw-seo-heading["'][^>]*><h1/i, route.path + ': the crawlable H1 needs its hidden wrapper');
+  assert.doesNotMatch(
+    html,
+    /<noscript>\s*<div id=["']aw-static-seo-content/i,
+    route.path + ': the crawlable copy must not sit inside <noscript>, where a crawler never reads it'
+  );
+  assert.match(
+    html,
+    /<div id=["']aw-static-seo-content["'][^>]*style=["']display:none["']/i,
+    route.path + ': the crawlable copy must stay hidden until React takes over'
+  );
+  assert.match(
+    html,
+    /<noscript><style>#aw-static-seo-content\{display:block !important\}<\/style><\/noscript>/i,
+    route.path + ': a browser without JavaScript must still see the crawlable copy'
+  );
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
-  assert.match(html, /<div id=["']aw-static-seo-content["'][^>]*>/i, route.path + ': crawlable static HTML must live outside the React root');
 
   const schema = getJsonLd(html, 'al-wakeel-schema-ld');
   const nodes = graphNodes(schema);

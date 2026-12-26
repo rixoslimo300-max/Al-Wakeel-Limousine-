@@ -39,19 +39,29 @@ function escapeHtmlText(value: string): string {
   return escapeHtmlAttr(value).replace(/'/g, '&#39;');
 }
 
-// A heading inside <noscript> is not part of the document a crawler reads when it
-// does not run JavaScript, which is how Bing's site scan came to report a missing
-// H1 on the home page while the rendered app had one. Each page's single H1 is
-// therefore emitted in ordinary HTML, inside a wrapper that occupies no pixels,
-// and src/main.tsx removes it before React paints so the document keeps exactly
-// one H1. The no-JS copy keeps the same words as an H2.
-const STATIC_SEO_HEADING_STYLE = 'font-size:2em;font-weight:bold;margin:0.67em 0';
-function buildCrawlableHeading(headingHtml: string): string {
-  return '<div id="aw-seo-heading" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0">'
-    + '<h1>' + headingHtml + '</h1></div>';
-}
-function buildStaticSeoHeading(headingHtml: string): string {
-  return '<h2 class="aw-static-seo-heading" style="' + STATIC_SEO_HEADING_STYLE + '">' + headingHtml + '</h2>';
+// Each page ships its own copy, its single H1 and its internal links as ordinary
+// HTML, beside the React mount point, so a crawler reads them without running
+// JavaScript. A <noscript> block is not part of the document a crawler parses,
+// which is why the copy used to be invisible to Google: it sat inside one and
+// the pages it linked to were never discovered.
+//
+// The block is hidden from the first paint by an inline display:none, and the
+// <noscript> style that travels with it turns it back on when scripts are off.
+// A browser that runs the app therefore never paints it while the bundle is
+// still downloading (customers saw that as a flash of Arabic paragraphs on
+// every load, especially on a phone network), and src/main.tsx removes the
+// element before React paints, so the document keeps exactly one H1.
+const STATIC_SEO_START = '<!--aw-static-seo-->';
+const STATIC_SEO_END = '<!--/aw-static-seo-->';
+const STATIC_SEO_NOSCRIPT_STYLE = '<noscript><style>#aw-static-seo-content{display:block !important}</style></noscript>';
+const STATIC_SEO_BLOCK_PATTERN = /<!--aw-static-seo-->[\s\S]*?<!--\/aw-static-seo-->/;
+
+function renderStaticSeoBlock(content: string, attributes = ''): string {
+  return STATIC_SEO_START
+    + STATIC_SEO_NOSCRIPT_STYLE
+    + '<div id="aw-static-seo-content" class="aw-static-seo-content" style="display:none"' + attributes + '>'
+    + content + '</div>'
+    + STATIC_SEO_END;
 }
 
 function injectStaticSeoContent(baseHtml: string, content: string): string {
@@ -59,29 +69,15 @@ function injectStaticSeoContent(baseHtml: string, content: string): string {
   if (!rootPattern.test(baseHtml)) {
     throw new Error('SEO prerender could not find the #root mount point in index.html');
   }
-
-  // React owns #root and createRoot() must never receive prerendered SEO markup
-  // as if it were application state. The long crawler copy therefore sits outside
-  // that root and inside <noscript>: a browser that runs the app never renders
-  // it, so the whole SEO text can no longer paint over the page while the
-  // bundle is still downloading (customers saw that as a flash of Arabic
-  // paragraphs on every load, especially on a phone network), while a crawler
-  // that does not run JavaScript still receives exactly the same words.
-  //
-  // The heading is the exception: see buildCrawlableHeading.
-  const headingMatch = /<h1(?:\s[^>]*)?>([\s\S]*?)<\/h1>/i.exec(content);
-  if (!headingMatch) {
+  if (!/<h1(?:\s[^>]*)?>[\s\S]*?<\/h1>/i.test(content)) {
     throw new Error('SEO prerender content is missing its H1');
   }
-  const headingHtml = headingMatch[1];
-  const noscriptContent = content.replace(headingMatch[0], () => buildStaticSeoHeading(headingHtml));
-  const crawlableHeading = buildCrawlableHeading(headingHtml);
 
+  // React owns #root and createRoot() must never receive prerendered SEO markup
+  // as if it were application state, so the block sits outside that root.
   return baseHtml.replace(
     rootPattern,
-    () => '<div id="root"></div>' + crawlableHeading
-      + '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content">'
-      + noscriptContent + '</div></noscript>'
+    () => '<div id="root"></div>' + renderStaticSeoBlock(content)
   );
 }
 
@@ -443,18 +439,16 @@ function injectSectionPageSeoHtml(baseHtml: string, page: { path: string; title:
     else html = html.replace('</head>', `  ${replacement}\n</head>`);
   }
   // Keep the static fallback in ordinary HTML for crawlers that do not execute
-  // JavaScript, and inside <noscript> so a browser that does run the app never
-  // paints it before React takes over.
+  // JavaScript; renderStaticSeoBlock keeps it hidden until React takes over.
   const sectionFallback = page.staticSections.map((section) =>
     '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>'
   ).join('');
-  const fallback = '<noscript><div id="aw-static-seo-content" class="aw-static-seo-content" lang="ar" dir="rtl">'
-    + buildStaticSeoHeading(escapeHtmlText(page.title)) + '<p>' + escapeHtmlText(page.description) + '</p>'
-    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p></div></noscript>';
-  const sectionHeading = buildCrawlableHeading(escapeHtmlText(page.title));
-  html = /<noscript>[\s\S]*?<\/noscript>/i.test(html)
-    ? html.replace(/<noscript>[\s\S]*?<\/noscript>/i, () => sectionHeading + fallback)
-    : html.replace('</body>', () => sectionHeading + fallback + '\n</body>');
+  const sectionContent = '<h1>' + escapeHtmlText(page.title) + '</h1><p>' + escapeHtmlText(page.description) + '</p>'
+    + sectionFallback + '<p><a href="/book/">ابدأ طلب الحجز بعد مراجعة تفاصيل رحلتك</a></p>';
+  const block = renderStaticSeoBlock(sectionContent, ' lang="ar" dir="rtl"');
+  html = STATIC_SEO_BLOCK_PATTERN.test(html)
+    ? html.replace(STATIC_SEO_BLOCK_PATTERN, () => block)
+    : html.replace('</body>', () => block + '\n</body>');
   // The shared schema graph must describe this page and only this page: the
   // gate allows exactly one WebPage node and it has to match the canonical.
   const schemaMatch = /<script id="al-wakeel-schema-ld" type="application\/ld\+json">([\s\S]*?)<\/script>/i.exec(html);
