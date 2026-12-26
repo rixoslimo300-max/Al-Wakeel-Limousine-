@@ -77,5 +77,5 @@ test('Cloudflare Pages routes document requests through the security middleware 
   const middleware = readFileSync(join(process.cwd(), 'functions/_middleware.js'), 'utf8');
   assert.match(middleware, /export async function onRequest/);
   assert.match(middleware, /Content-Security-Policy/);
-  assert.match(middleware, /frame-ancestors/);
+  assert.match(middleware, /renderContentSecurityPolicy\(\)/);
 });
