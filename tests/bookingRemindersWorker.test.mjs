@@ -75,9 +75,9 @@ test('booking scan plan uses a short overlap cursor and only reminder-due trip w
   assert.equal(plan.createdFrom, '2026-12-11T11:56:00.000Z');
   assert.equal(plan.createdTo, '2026-12-11T12:00:00.000Z');
   assert.deepEqual(plan.dueWindows, [
-    { from: '2026-12-12T13:55', to: '2026-12-12T14:00' },
-    { from: '2026-12-12T01:55', to: '2026-12-12T02:00' },
-    { from: '2026-12-11T13:55', to: '2026-12-11T14:00' },
+    { from: '2026-12-12T13:53', to: '2026-12-12T14:00' },
+    { from: '2026-12-12T01:53', to: '2026-12-12T02:00' },
+    { from: '2026-12-11T13:53', to: '2026-12-11T14:00' },
   ]);
   const firstRun = buildBookingScanPlan(now);
   assert.equal(firstRun.createdFrom, '2026-12-10T12:00:00.000Z');
