@@ -118,23 +118,14 @@ check(
 );
 
 // 4. Signing in still reaches Google, and nothing in the console is broken.
+// The account control is intentionally hidden from the 400px mobile header;
+// exercise the customer sign-in action on its real /profile route instead.
+await page.goto(new URL('/profile', SITE).href, { waitUntil: 'load' });
+const loginButton = page.getByRole('button', { name: /الدخول باستخدام Google/ });
 let popupUrl = '';
 let popupText = '';
 try {
-  const loginButton = page.getByRole('button', { name: /دخول/ }).first();
-  // The app intentionally preloads Firebase Auth on focus intent. Wait for that
-  // deferred module to arrive before the trusted click, as a customer can do
-  // while navigating to the sign-in control with a keyboard or pointer.
-  const authChunkLoaded = page.waitForResponse(
-    (response) =>
-      response.url().includes('/assets/') &&
-      response.request().resourceType() === 'script' &&
-      response.status() === 200,
-    { timeout: 15000 },
-  );
-  await loginButton.focus();
-  await authChunkLoaded;
-  await page.waitForTimeout(150);
+  await loginButton.waitFor({ state: 'visible', timeout: 10000 });
   const [popup] = await Promise.all([
     page.waitForEvent('popup', { timeout: 20000 }),
     loginButton.click(),
@@ -145,9 +136,9 @@ try {
   popupText = await popup.evaluate(() => document.body.innerText).catch(() => '');
   await popup.close().catch(() => {});
 } catch (error) {
-  popupUrl = `popup-failed: ${String(error).slice(0, 120)}`;
+  popupUrl = `popup-failed: ${String(error).slice(0, 160)}`;
 }
-check('the Google popup reaches accounts.google.com', popupUrl.startsWith('https://accounts.google.com/'), popupUrl.slice(0, 120));
+check('the Google popup reaches accounts.google.com', popupUrl.startsWith('https://accounts.google.com/'), popupUrl.slice(0, 160));
 check('the Google popup renders its sign-in form', /Sign in|تسجيل الدخول|Email or phone|البريد الإلكتروني/.test(popupText));
 check(
   'no Content-Security-Policy violation is logged',
