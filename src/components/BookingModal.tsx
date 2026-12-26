@@ -1545,8 +1545,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <a
                   href={preparedSubmission.waWebUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  target="_self"
                   className="min-h-[48px] px-4 py-2.5 rounded-xl bg-[#242424] hover:bg-[#303030] border border-[#C9A96B]/35 text-[#F6F5F1] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
                 >
                   <span>رابط الإرسال البديل</span>
