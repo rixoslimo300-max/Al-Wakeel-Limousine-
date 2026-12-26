@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
-import { PushForegroundListener, PushNotificationControl } from './components/PushNotificationControl';
+import { PushForegroundListener } from './components/PushNotificationControl';
+import { PushNotificationControlGate } from './components/PushNotificationControlGate';
 import { Hero } from './components/Hero';
 import { ServicesSection, AirportTransferSelection } from './components/ServicesSection';
 import { DailyRentalSection } from './components/DailyRentalSection';
@@ -747,7 +748,7 @@ export default function App() {
       <PushForegroundListener />
       {/* The opt-in never stands between a customer and the booking form: a
           shared /book link opens the form, and the sheet waits until it closes. */}
-      <PushNotificationControl onboardingOnly suppressOnboarding={isBookingOpen} />
+      <PushNotificationControlGate suppressOnboarding={isBookingOpen} />
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
         {!isStandaloneBookingPage && (
           <a
