@@ -28,6 +28,32 @@ for (const route of publicRoutes) {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toBeVisible();
 
+    const skipLink = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
+    await expect(skipLink).toHaveCount(1);
+    await skipLink.focus();
+    await expect(skipLink).toBeVisible();
+    await skipLink.press('Enter');
+    await expect(page.locator('#main-content')).toBeFocused();
+
+    const structuralIssues = await page.evaluate(() => {
+      const ids = Array.from(document.querySelectorAll('[id]')).map((node) => node.id);
+      const accessKeys = Array.from(document.querySelectorAll('[accesskey]'))
+        .map((node) => (node.getAttribute('accesskey') || '').trim().toLowerCase())
+        .filter(Boolean);
+      return {
+        duplicateIds: ids.filter((id, index) => ids.indexOf(id) !== index),
+        positiveTabindex: Array.from(document.querySelectorAll('[tabindex]'))
+          .filter((node) => Number(node.getAttribute('tabindex')) > 0)
+          .map((node) => node.outerHTML.slice(0, 180)),
+        duplicateAccessKeys: accessKeys.filter((key, index) => accessKeys.indexOf(key) !== index),
+      };
+    });
+    expect(structuralIssues).toEqual({
+      duplicateIds: [],
+      positiveTabindex: [],
+      duplicateAccessKeys: [],
+    });
+
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
       .analyze();
