@@ -65,6 +65,8 @@ for (const routeUrl of routes) {
       ids: [...document.querySelectorAll('[id]')].map(n => n.id)
     }));
     entry.title = snapshot.title;
+    if (entry.pageErrors.length) failures.push({ page: routeUrl, kind: 'page-runtime-error', errors: entry.pageErrors });
+    if (entry.consoleErrors.length) warnings.push({ page: routeUrl, kind: 'console-error', errors: entry.consoleErrors });
     pages.push(entry);
     for (const a of snapshot.anchors) {
       const parsed = classifyLink(a.href || '', routeUrl);
@@ -81,32 +83,50 @@ for (const routeUrl of routes) {
           }
         }
         if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
-        else if (parsed.kind === 'external' && (checked.status === 403 || checked.status === 429 || checked.error)) warnings.push(item);
+        else if (parsed.kind === 'external' && (checked.error || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
         else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
       } else if (parsed.kind === 'invalid' || (parsed.valid === false)) failures.push(item);
       else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
       links.push(item);
     }
     for (const b of snapshot.buttons) buttons.push({ page: routeUrl, ...b, exercised: false, outcome: 'inventory-only' });
-    // Exercise only disclosure controls that are not inside a form. Never submit,
-    // sign in, create a booking, open a phone/WhatsApp action, or mutate records.
-    const safeDisclosure = page.locator('button[aria-controls][aria-expanded="false"]:not(:disabled)');
-    const count = Math.min(await safeDisclosure.count().catch(() => 0), 12);
-    for (let i = 0; i < count; i++) {
-      const control = safeDisclosure.nth(i);
-      const label = ((await control.innerText().catch(() => '')) || (await control.getAttribute('aria-label')) || '').trim();
-      if (/حجز|إرسال|تأكيد|دخول|واتساب|اتصال|حذف|حفظ|دفع|booking|submit|login|whatsapp|phone|delete|save|pay/i.test(label)) continue;
-      const inForm = await control.evaluate(el => !!el.closest('form')).catch(() => true);
-      if (inForm) continue;
-      const controls = await control.getAttribute('aria-controls').catch(() => null);
-      const before = await control.getAttribute('aria-expanded');
-      await control.click({ timeout: 2500 }).catch(() => {});
+    // Snapshot the safe disclosures first: querying a live locator while
+    // aria-expanded changes can shift its indexes and skip controls.
+    // Never submit, sign in, create a booking, open phone/WhatsApp, or mutate records.
+    const disclosureCandidates = await page.locator('button[aria-controls][aria-expanded="false"]:not(:disabled)').evaluateAll(els =>
+      els.map(el => ({
+        controls: el.getAttribute('aria-controls') || '',
+        label: ((el.innerText || el.getAttribute('aria-label') || '').trim()).slice(0, 160),
+        inForm: !!el.closest('form')
+      }))
+    );
+    for (const candidate of disclosureCandidates) {
+      const { controls, label, inForm } = candidate;
+      if (!controls || inForm || /حجز|إرسال|تأكيد|دخول|واتساب|اتصال|حذف|حفظ|دفع|booking|submit|login|whatsapp|phone|delete|save|pay/i.test(label)) continue;
+      const control = page.locator('button[aria-controls="' + controls.replaceAll('"', '\\"') + '"]');
+      const target = page.locator('[id="' + controls.replaceAll('"', '\\"') + '"]');
+      const before = await control.getAttribute('aria-expanded').catch(() => null);
+      const targetBefore = await target.isVisible().catch(() => false);
+      let clickError = '';
+      try {
+        await control.click({ timeout: 4000 });
+      } catch (error) {
+        clickError = String(error).slice(0, 300);
+      }
+      if (!clickError) await page.waitForTimeout(250);
       const after = await control.getAttribute('aria-expanded').catch(() => null);
+      const targetAfter = await target.isVisible().catch(() => false);
+      const changed = before !== after || targetBefore !== targetAfter;
       const idx = buttons.findIndex(x => x.page === routeUrl && x.controls === controls && x.text === label);
       if (idx >= 0) {
-        buttons[idx].exercised = true;
-        buttons[idx].outcome = before !== after ? 'aria-expanded-changed' : 'clicked-no-state-change';
+        buttons[idx].exercised = !clickError;
+        buttons[idx].targetVisibleBefore = targetBefore;
+        buttons[idx].targetVisibleAfter = targetAfter;
+        buttons[idx].outcome = clickError ? 'click-error' : changed ? 'state-changed' : 'clicked-no-state-change';
+        if (clickError) buttons[idx].clickError = clickError;
       }
+      if (clickError) failures.push({ page: routeUrl, kind: 'safe-control-click', text: label, controls, error: clickError });
+      else if (!changed) warnings.push({ page: routeUrl, kind: 'safe-control-no-state-change', text: label, controls });
     }
   } catch (error) {
     entry.error = String(error).slice(0, 400);
