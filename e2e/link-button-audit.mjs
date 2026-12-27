@@ -160,10 +160,12 @@ for (const routeUrl of routes) {
         try { await closeButton.click({ timeout: 3000 }); } catch (error) { closeError = String(error).slice(0, 300); }
         if (!closeError) await page.waitForTimeout(150);
         const closed = !(await target.isVisible().catch(() => false));
-        buttons.push({ page: routeUrl, text: 'إغلاق القائمة', type: 'button', disabled: false, inForm: false, expanded: null,
-          controls: 'mobile-navigation-dialog', selector: '#mobile-navigation-dialog button[aria-label="إغلاق القائمة"]', section: 'mobile-drawer',
-          exercised: !closeError && closed, outcome: closeError ? 'click-error' : closed ? 'close-verified' : 'close-did-not-hide-drawer',
-          ...(closeError ? { clickError: closeError } : {}) });
+        const closeIndex = buttons.findIndex(x => x.page === routeUrl && x.section === 'mobile-drawer' && x.text === 'إغلاق القائمة');
+        if (closeIndex >= 0) {
+          buttons[closeIndex].exercised = !closeError && closed;
+          buttons[closeIndex].outcome = closeError ? 'click-error' : closed ? 'close-verified' : 'close-did-not-hide-drawer';
+          if (closeError) buttons[closeIndex].clickError = closeError;
+        }
         if (closeError || !closed) failures.push({ page: routeUrl, kind: 'mobile-drawer-close', error: closeError || 'Drawer remained visible after close click' });
       }
     }
