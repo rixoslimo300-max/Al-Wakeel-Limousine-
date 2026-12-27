@@ -125,3 +125,33 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+  production-link-button-audit:
+    name: Production link and button audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install isolated Playwright runner
+        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Crawl production links and safe controls
+        env:
+          E2E_SITE_URL: https://al-wakeel-limousine.pages.dev
+        run: node e2e/link-button-audit.mjs
+      - name: Upload exhaustive audit inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-link-button-audit
+          path: artifacts/link-button-audit/
+          if-no-files-found: warn
+          retention-days: 14
