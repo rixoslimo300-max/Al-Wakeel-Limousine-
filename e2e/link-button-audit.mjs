@@ -1,0 +1,122 @@
+import { chromium } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const SITE = new URL(process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev');
+const TIMEOUT = 15000;
+const failures = [];
+const warnings = [];
+const links = [];
+const buttons = [];
+const pages = [];
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await context.newPage();
+page.setDefaultTimeout(5000);
+
+function classifyLink(raw, source) {
+  let url;
+  try { url = new URL(raw, source); } catch { return { kind: 'invalid', url: raw }; }
+  if (url.protocol === 'mailto:') return { kind: 'mailto', url: url.href, valid: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(decodeURIComponent(url.pathname)) };
+  if (url.protocol === 'tel:') return { kind: 'tel', url: url.href, valid: /^\+?[0-9().\-\s]{7,}$/.test(url.pathname) };
+  if (/^(whatsapp:)$/.test(url.protocol)) return { kind: 'app-deep-link', url: url.href, valid: true };
+  if (!['http:', 'https:'].includes(url.protocol)) return { kind: 'unsupported-scheme', url: url.href };
+  if (url.origin === SITE.origin) return { kind: 'internal', url: url.href };
+  return { kind: 'external', url: url.href };
+}
+async function getStatus(url) {
+  try {
+    const response = await context.request.get(url, { timeout: TIMEOUT, maxRedirects: 10, failOnStatusCode: false });
+    return { status: response.status(), finalUrl: response.url(), contentType: response.headers()['content-type'] || '' };
+  } catch (error) {
+    return { error: String(error).slice(0, 300) };
+  }
+}
+const sitemapResponse = await context.request.get(new URL('/sitemap.xml', SITE).href, { timeout: TIMEOUT });
+if (!sitemapResponse.ok()) throw new Error('Cannot fetch sitemap.xml: HTTP ' + sitemapResponse.status());
+const sitemap = await sitemapResponse.text();
+const routes = [...new Set([...sitemap.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map(m => m[1].trim()))];
+if (!routes.length) throw new Error('sitemap.xml contains no <loc> entries');
+
+for (const routeUrl of routes) {
+  const entry = { route: routeUrl, status: null, pageErrors: [], consoleErrors: [] };
+  page.removeAllListeners('pageerror');
+  page.removeAllListeners('console');
+  page.on('pageerror', e => entry.pageErrors.push(String(e).slice(0, 250)));
+  page.on('console', m => { if (m.type() === 'error') entry.consoleErrors.push(m.text().slice(0, 250)); });
+  try {
+    const response = await page.goto(routeUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    entry.status = response?.status() ?? null;
+    await page.waitForTimeout(1200);
+    const snapshot = await page.evaluate(() => ({
+      title: document.title,
+      anchors: [...document.querySelectorAll('a[href]')].map((a, i) => ({
+        href: a.getAttribute('href'), text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().slice(0, 160),
+        target: a.target || '', rel: a.rel || '', selector: a.id ? '#' + a.id : a.getAttribute('data-testid') ? '[data-testid="' + a.getAttribute('data-testid') + '"]' : 'a:nth-of-type(' + (i + 1) + ')'
+      })),
+      buttons: [...document.querySelectorAll('button,[role="button"],input[type="button"],input[type="submit"]')].map((b, i) => ({
+        text: (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || b.value || '').trim().slice(0, 160),
+        type: b.getAttribute('type') || '', disabled: !!b.disabled || b.getAttribute('aria-disabled') === 'true',
+        expanded: b.getAttribute('aria-expanded'), controls: b.getAttribute('aria-controls'),
+        inForm: !!b.closest('form'), selector: b.id ? '#' + b.id : b.getAttribute('data-testid') ? '[data-testid="' + b.getAttribute('data-testid') + '"]' : 'button:nth-of-type(' + (i + 1) + ')'
+      })),
+      ids: [...document.querySelectorAll('[id]')].map(n => n.id)
+    }));
+    entry.title = snapshot.title;
+    pages.push(entry);
+    for (const a of snapshot.anchors) {
+      const parsed = classifyLink(a.href || '', routeUrl);
+      const item = { page: routeUrl, text: a.text, raw: a.href, target: a.target, rel: a.rel, selector: a.selector, ...parsed };
+      if (parsed.kind === 'internal' || parsed.kind === 'external') {
+        const checked = await getStatus(parsed.url);
+        Object.assign(item, checked);
+        if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
+        else if (parsed.kind === 'external' && (checked.status === 403 || checked.status === 429 || checked.error)) warnings.push(item);
+        else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
+      } else if (parsed.kind === 'invalid' || (parsed.valid === false)) failures.push(item);
+      else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
+      links.push(item);
+    }
+    for (const b of snapshot.buttons) buttons.push({ page: routeUrl, ...b, exercised: false, outcome: 'inventory-only' });
+    // Exercise only disclosure controls that are not inside a form. Never submit,
+    // sign in, create a booking, open a phone/WhatsApp action, or mutate records.
+    const safeDisclosure = page.locator('button[aria-controls][aria-expanded="false"]:not(:disabled)').filter({ hasNot: page.locator('form') });
+    const count = Math.min(await safeDisclosure.count().catch(() => 0), 12);
+    for (let i = 0; i < count; i++) {
+      const control = safeDisclosure.nth(i);
+      const label = ((await control.innerText().catch(() => '')) || (await control.getAttribute('aria-label')) || '').trim();
+      if (/حجز|إرسال|تأكيد|دخول|واتساب|اتصال|حذف|حفظ|دفع|booking|submit|login|whatsapp|phone|delete|save|pay/i.test(label)) continue;
+      const before = await control.getAttribute('aria-expanded');
+      await control.click({ timeout: 2500 }).catch(() => {});
+      const after = await control.getAttribute('aria-expanded').catch(() => null);
+      const idx = buttons.findIndex(x => x.page === routeUrl && x.controls === (await control.getAttribute('aria-controls').catch(() => null)) && x.text === label);
+      if (idx >= 0) {
+        buttons[idx].exercised = true;
+        buttons[idx].outcome = before !== after ? 'aria-expanded-changed' : 'clicked-no-state-change';
+      }
+    }
+  } catch (error) {
+    entry.error = String(error).slice(0, 400);
+    failures.push({ page: routeUrl, kind: 'page-load', error: entry.error });
+    pages.push(entry);
+  }
+}
+
+await mkdir('artifacts/link-button-audit', { recursive: true });
+const report = {
+  generatedAt: new Date().toISOString(), site: SITE.href, routeCount: routes.length,
+  pageCount: pages.length, anchors: links.length, buttons: buttons.length,
+  internal: links.filter(x => x.kind === 'internal').length,
+  external: links.filter(x => x.kind === 'external').length,
+  failures: failures.length, warnings: warnings.length, pages, links, buttons, failures, warnings
+};
+await writeFile('artifacts/link-button-audit/report.json', JSON.stringify(report, null, 2));
+const csvRows = [['page','kind','raw','resolved','status','finalUrl','text','selector','error'],
+  ...links.map(x => [x.page,x.kind,x.raw,x.url,x.status ?? '',x.finalUrl ?? '',x.text,x.selector,x.error ?? ''])];
+const csv = csvRows.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\n');
+await writeFile('artifacts/link-button-audit/links.csv', csv);
+const buttonCsv = [['page','text','type','disabled','inForm','ariaExpanded','ariaControls','exercised','outcome','selector'],
+  ...buttons.map(x => [x.page,x.text,x.type,x.disabled,x.inForm,x.expanded,x.controls,x.exercised,x.outcome,x.selector])];
+await writeFile('artifacts/link-button-audit/buttons.csv', buttonCsv.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\n'));
+console.log(JSON.stringify({ site: report.site, pages: report.pageCount, anchors: report.anchors, buttons: report.buttons, internal: report.internal, external: report.external, failures: report.failures, warnings: report.warnings }, null, 2));
+await browser.close();
+if (failures.length) process.exit(1);
