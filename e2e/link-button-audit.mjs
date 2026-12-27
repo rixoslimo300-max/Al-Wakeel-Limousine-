@@ -46,6 +46,9 @@ for (const routeUrl of routes) {
   try {
     const response = await page.goto(routeUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
     entry.status = response?.status() ?? null;
+    if (entry.status === null || entry.status < 200 || entry.status >= 400) {
+      failures.push({ page: routeUrl, kind: 'page-response', status: entry.status });
+    }
     await page.waitForTimeout(1200);
     const snapshot = await page.evaluate(() => ({
       title: document.title,
