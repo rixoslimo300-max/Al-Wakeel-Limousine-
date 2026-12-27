@@ -231,10 +231,10 @@ for (const routeUrl of routes) {
 await mkdir('artifacts/link-button-audit', { recursive: true });
 const report = {
   generatedAt: new Date().toISOString(), site: SITE.href, routeCount: routes.length,
-  pageCount: pages.length, anchors: links.length, buttons: buttons.length,
+  pageCount: pages.length, anchors: links.length, buttonCount: buttons.length,
   internal: links.filter(x => x.kind === 'internal').length,
   external: links.filter(x => x.kind === 'external').length,
-  failures: failures.length, warnings: warnings.length, pages, links, buttons, failures, warnings
+  failureCount: failures.length, warningCount: warnings.length, pages, links, buttons, failures, warnings
 };
 await writeFile('artifacts/link-button-audit/report.json', JSON.stringify(report, null, 2));
 const csvRows = [['page','kind','raw','resolved','status','finalUrl','text','selector','error','section'],
