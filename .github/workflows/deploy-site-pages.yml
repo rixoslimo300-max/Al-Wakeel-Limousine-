@@ -135,6 +135,9 @@ jobs:
       - name: Live sign-in, headers and bundle checks
         run: node e2e/live-smoke.mjs
 
+      - name: Verify live sitemap and robots for browser and Googlebot user agents
+        run: node e2e/live-sitemap-smoke.mjs
+
       - name: Static and hydrated SEO checks for airport guides
         run: node e2e/seo-render-smoke.mjs
       - name: No-JavaScript crawlability checks for every public route
