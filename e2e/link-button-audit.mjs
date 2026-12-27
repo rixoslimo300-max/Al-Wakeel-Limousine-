@@ -23,13 +23,19 @@ function classifyLink(raw, source) {
   if (url.origin === SITE.origin) return { kind: 'internal', url: url.href };
   return { kind: 'external', url: url.href };
 }
+const statusCache = new Map();
 async function getStatus(url) {
-  try {
-    const response = await context.request.get(url, { timeout: TIMEOUT, maxRedirects: 10, failOnStatusCode: false });
-    return { status: response.status(), finalUrl: response.url(), contentType: response.headers()['content-type'] || '' };
-  } catch (error) {
-    return { error: String(error).slice(0, 300) };
-  }
+  if (statusCache.has(url)) return statusCache.get(url);
+  const result = (async () => {
+    try {
+      const response = await context.request.get(url, { timeout: TIMEOUT, maxRedirects: 10, failOnStatusCode: false });
+      return { status: response.status(), finalUrl: response.url(), contentType: response.headers()['content-type'] || '' };
+    } catch (error) {
+      return { error: String(error).slice(0, 300) };
+    }
+  })();
+  statusCache.set(url, result);
+  return result;
 }
 const sitemapResponse = await context.request.get(new URL('/sitemap.xml', SITE).href, { timeout: TIMEOUT });
 if (!sitemapResponse.ok()) throw new Error('Cannot fetch sitemap.xml: HTTP ' + sitemapResponse.status());
