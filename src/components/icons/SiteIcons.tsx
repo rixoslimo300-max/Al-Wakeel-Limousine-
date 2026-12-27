@@ -4,7 +4,7 @@ import React from 'react';
  * Al Wakeel's own icon family — drawn for this site, not taken from a library.
  *
  * Rules every glyph follows:
- *  - 24 × 24 grid, 1.6 stroke on that grid, round caps and joins, no fills
+ *  - 24 × 24 grid, 1.7 stroke on that grid, round caps and joins, no fills
  *    except a single accent dot where a glyph needs one.
  *  - `currentColor`, so a glyph takes the gold it is placed in (`#C9A96B`) or
  *    the lighter gold (`#DFC89B`) without a second component.
@@ -21,7 +21,7 @@ export interface SiteIconProps extends Omit<React.SVGProps<SVGSVGElement>, 'chil
 
 const Glyph: React.FC<SiteIconProps & { children: React.ReactNode }> = ({
   size = 24,
-  strokeWidth = 1.6,
+  strokeWidth = 1.7,
   children,
   ...rest
 }) => (

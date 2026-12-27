@@ -1,5 +1,6 @@
 import React from 'react';
 import { CategoryCapacity } from './CategoryCapacity';
+import { LuggageIcon, PassengerIcon } from './icons/SiteIcons';
 import type { CategoryCapacityDisplayAr } from '../data/serviceCategoriesContent';
 
 const CATEGORIES: Array<{
@@ -31,7 +32,13 @@ export const ServiceCategoriesEditorial: React.FC = () => (
           <thead className="bg-[#242424] text-[#DFC89B]">
             <tr>
               <th className="p-4 font-semibold">الفئة</th>
-              <th className="p-4 font-semibold">السعة المعتمدة</th>
+              <th className="p-4 font-semibold">
+                <span className="inline-flex items-center gap-1.5">
+                  <PassengerIcon className="h-[18px] w-[18px] shrink-0 text-[#DFC89B]" />
+                  <LuggageIcon className="h-[18px] w-[18px] shrink-0 text-[#DFC89B]" />
+                  <span>السعة المعتمدة</span>
+                </span>
+              </th>
               <th className="p-4 font-semibold">متى تختارها؟</th>
             </tr>
           </thead>

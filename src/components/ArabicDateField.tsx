@@ -55,7 +55,7 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
           }`}
         >
           <span className={empty ? 'text-[#9A9A96]' : 'text-white'}>{empty ? 'يوم / شهر / سنة' : readable}</span>
-          <TripDateIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+          <TripDateIcon className="h-5 w-5 shrink-0 text-[#C9A96B]" />
         </div>
         <input
           id={`${id}-picker`}

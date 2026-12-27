@@ -79,7 +79,7 @@ export const ArabicTimeField: React.FC<ArabicTimeFieldProps> = ({
       <div>
         <div className="grid grid-cols-3 gap-2" dir="rtl">
           <div className="relative">
-            <TripTimeIcon className="pointer-events-none absolute right-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" />
+            <TripTimeIcon className="pointer-events-none absolute right-3.5 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" />
             <select
               id={`${id}-hour`}
               aria-label="الساعة"

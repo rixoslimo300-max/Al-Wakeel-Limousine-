@@ -33,6 +33,10 @@ export const CategoryCapacity: React.FC<CategoryCapacityProps> = ({
   }
 
   const isRows = variant === 'rows';
+  // The comparison table puts one pair of glyphs in its column heading and
+  // leaves the rows as plain numbers; cards and panels carry them per row.
+  // #DFC89B on the near-black card body, full gold on the lighter panel.
+  const iconTone = variant === 'panel' ? 'text-[#C9A96B]' : 'text-[#DFC89B]';
   const withNote = showNote ?? !isRows;
   const rows = display.kind === 'combinations' ? display.rows : null;
 
@@ -50,14 +54,14 @@ export const CategoryCapacity: React.FC<CategoryCapacityProps> = ({
               className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 py-1.5 font-body tabular-nums"
             >
               <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#F6F5F1]">
-                <PassengerIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+                {!isRows && <PassengerIcon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />}
                 <span className="min-w-0">{row.passengersAr}</span>
               </span>
               <span className="text-[#C9A96B]" aria-hidden="true">
                 ←
               </span>
               <span className="flex min-w-0 items-center gap-1.5 text-[#DFC89B]">
-                <LuggageIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+                {!isRows && <LuggageIcon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />}
                 <span className="min-w-0">{row.luggageAr}</span>
               </span>
             </li>
@@ -67,8 +71,8 @@ export const CategoryCapacity: React.FC<CategoryCapacityProps> = ({
         <p
           className={`${isRows ? '' : 'mt-1.5 '}flex items-center gap-1.5 font-body font-semibold text-[#F6F5F1] tabular-nums`}
         >
-          <PassengerIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
-          <LuggageIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+          {!isRows && <PassengerIcon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />}
+          {!isRows && <LuggageIcon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />}
           {display.kind === 'single' ? display.lineAr : null}
         </p>
       )}
