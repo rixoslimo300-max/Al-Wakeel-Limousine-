@@ -110,7 +110,6 @@ import {
 import { describeVerifiedFleetImageAlt, REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
 import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
-import { buildPushSafeBody } from '../lib/notifications';
 import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
   TRIP_TYPE_OPTIONS,
@@ -1166,16 +1165,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         targetRoute: 'my-bookings', dedupeKey: 'booking-received:' + bookingId,
       });
     } catch (error) { console.warn('Booking saved, but inbox notification failed:', error); }
-    try {
-      const pushRef = doc(db, 'pushQueue', notificationId);
-      await setDoc(pushRef, {
-        targetUid: customerId, bookingId, title: 'تم استلام طلب الحجز',
-        // The full receipt (name, route, price) stays in the inbox; the lock
-        // screen gets a reference only.
-        body: buildPushSafeBody({ bookingId, summary: 'تم استلام طلب الحجز' }),
-        type: 'booking_received', targetRoute: 'my-bookings', createdAt, status: 'pending', attempts: 0,
-      });
-    } catch (error) { console.warn('Booking saved, but push queue failed:', error); }
+    // The device push for a new booking is queued by the booking Worker only.
     try { onBookingSubmitted?.(); } catch (error) { console.warn('Post-booking callback failed:', error); }
     try { window.sessionStorage.removeItem(DRAFT_STORAGE_KEY); } catch { /* ignore */ }
     return savedRecord;
