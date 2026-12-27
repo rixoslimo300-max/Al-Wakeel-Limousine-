@@ -187,7 +187,7 @@ describe("Firestore booking rules", () => {
       status: "pending",
       attempts: 0,
     };
-    await assertSucceeds(setDoc(doc(ownerDb(), "pushQueue/booking_received_push-booking-owner"), queuePayload));
+    await assertFails(setDoc(doc(ownerDb(), "pushQueue/booking_received_push-booking-owner"), queuePayload));
     await assertFails(setDoc(doc(otherDb(), "pushQueue/forged-push-booking"), {
       ...queuePayload,
       targetUid: OTHER_UID,

@@ -357,12 +357,9 @@ test('creates the initial customer booking push queue item and runs it through t
       bookingHandler.indexOf("await createServerAuthoritativeBooking({"),
     'Customer directory indexing must run only after the booking is persisted'
   );
-  assert.match(bookingHandler, /doc\(db, 'pushQueue', notificationId\)/);
-  assert.match(bookingHandler, /targetUid:\s*customerId/);
-  assert.match(bookingHandler, /bookingId, title:\s*'تم استلام طلب الحجز'/);
-  assert.match(bookingHandler, /type:\s*'booking_received'/);
-  assert.match(bookingHandler, /targetRoute:\s*'my-bookings'/);
-  assert.match(bookingHandler, /status:\s*'pending', attempts:\s*0/);
+  // Only the Worker queues the receipt push; the browser must not.
+  assert.doesNotMatch(bookingHandler, /'pushQueue'/);
+  assert.match(worker, /await ensureRecentCustomerBookingReceipt\(env, token, created\.data/);
   assert.match(messagingClient, /setDoc\(doc\(db, 'fcmTokens', id\)/);
   assert.match(dispatcher, /sendPushToUid\(/);
   assert.match(dispatcher, /bookingId,/);
@@ -534,8 +531,9 @@ test('a device push never carries a name, a phone, a pickup point or a destinati
   assert.ok(body.length <= 180);
   assert.doesNotMatch(body, /الإسكندرية|مطار|01[0-9]{9}/);
 
-  const modal = readFileSync(join(process.cwd(), 'src/components/BookingModal.tsx'), 'utf8');
-  assert.match(modal, /body: buildPushSafeBody\(\{ bookingId, summary: 'تم استلام طلب الحجز' \}\)/);
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  assert.match(worker, /const pushBody=bookingReceiptPushBody\(bookingId\)/);
+  assert.match(worker, /body:strField\(pushBody\)/);
   const admin = readFileSync(join(process.cwd(), 'src/components/AdminDashboard.tsx'), 'utf8');
   const safeWrites = admin.match(/body: buildPushSafeBody\(\{ bookingId, summary: notificationPayload\.title \}\)/g) || [];
   assert.equal(safeWrites.length, 2, 'both admin push writes must use the safe body');
