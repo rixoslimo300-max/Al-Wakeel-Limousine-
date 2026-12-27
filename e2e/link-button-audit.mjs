@@ -79,16 +79,19 @@ for (const routeUrl of routes) {
     for (const b of snapshot.buttons) buttons.push({ page: routeUrl, ...b, exercised: false, outcome: 'inventory-only' });
     // Exercise only disclosure controls that are not inside a form. Never submit,
     // sign in, create a booking, open a phone/WhatsApp action, or mutate records.
-    const safeDisclosure = page.locator('button[aria-controls][aria-expanded="false"]:not(:disabled)').filter({ hasNot: page.locator('form') });
+    const safeDisclosure = page.locator('button[aria-controls][aria-expanded="false"]:not(:disabled)');
     const count = Math.min(await safeDisclosure.count().catch(() => 0), 12);
     for (let i = 0; i < count; i++) {
       const control = safeDisclosure.nth(i);
       const label = ((await control.innerText().catch(() => '')) || (await control.getAttribute('aria-label')) || '').trim();
       if (/حجز|إرسال|تأكيد|دخول|واتساب|اتصال|حذف|حفظ|دفع|booking|submit|login|whatsapp|phone|delete|save|pay/i.test(label)) continue;
+      const inForm = await control.evaluate(el => !!el.closest('form')).catch(() => true);
+      if (inForm) continue;
+      const controls = await control.getAttribute('aria-controls').catch(() => null);
       const before = await control.getAttribute('aria-expanded');
       await control.click({ timeout: 2500 }).catch(() => {});
       const after = await control.getAttribute('aria-expanded').catch(() => null);
-      const idx = buttons.findIndex(x => x.page === routeUrl && x.controls === (await control.getAttribute('aria-controls').catch(() => null)) && x.text === label);
+      const idx = buttons.findIndex(x => x.page === routeUrl && x.controls === controls && x.text === label);
       if (idx >= 0) {
         buttons[idx].exercised = true;
         buttons[idx].outcome = before !== after ? 'aria-expanded-changed' : 'clicked-no-state-change';
