@@ -269,9 +269,9 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2026-12-21"
       },
       {
-        "label": "دليل المسافر ومباني الركاب والخدمات",
+        "label": "معلومات عن مطار القاهرة وخدماته ومباني الركاب",
         "publisher": "شركة ميناء القاهرة الجوي",
-        "href": "https://www.cairo-airport.com/en-us/Airport/Guide",
+        "href": "https://www.cairo-airport.com/ar-eg/المطار/معلومات-عن-المطار",
         "checkedOn": "2026-12-21"
       }
     ],
@@ -372,7 +372,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2026-12-21"
       },
       {
-        "label": "مطار سفنكس: التطوير والطاقة التشغيلية وحركة الركاب خلال 2025",
+        "label": "جولة تفقدية لمطار سفنكس استعدادًا لافتتاح المتحف المصري الكبير – 21 أكتوبر 2025",
         "publisher": "وزارة الطيران المدني المصرية",
         "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1590",
         "checkedOn": "2026-12-21"
