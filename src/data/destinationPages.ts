@@ -116,7 +116,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "تفاصيل مبنى الركاب الثاني والترماك والمرافق الصديقة للبيئة – 7 نوفمبر 2024",
         "publisher": "وزارة الطيران المدني المصرية",
-        "href": "https://civilaviation.gov.eg/Media/NewsDetails?NewsID=1397",
+        "href": "https://civilaviation.gov.eg/Media/NewsDetails?NewsID=1397&title=%D8%AE%D9%84%D8%A7%D9%84+%D8%B2%D9%8A%D8%A7%D8%B1%D8%A9+%D9%85%D8%AD%D8%B1%D8%B1%D9%8A+%D8%B4%D8%A6%D9%88%D9%86+%D8%A7%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A+%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%A7%D9%84%D8%B1%D9%83%D8%A7%D8%A8+%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF+%D8%A8%D9%85%D8%B7%D8%A7%D8%B1+%D8%A8%D8%B1%D8%AC+%D8%A7%D9%84%D8%B9%D8%B1%D8%A8+%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%89+%D8%A5%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7+%D9%84%D8%A8%D8%AF%D8%A1+%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84+%D8%A7%D9%84%D9%81%D8%B9%D9%84%D9%8A+%D9%84%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%B9%D9%82%D8%A8+%D8%A7%D9%84%D8%A5%D9%86%D8%AA%D9%87%D8%A7%D8%A1+%D9%85%D9%86+%D8%A3%D8%B9%D9%85%D8%A7%D9%84+%D8%AA%D9%88%D8%B3%D8%B9%D8%AA%D9%87+%D9%88%D8%AA%D8%B7%D9%88%D9%8A",
         "checkedOn": "2026-12-25"
       },
       {
@@ -269,9 +269,9 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2026-12-21"
       },
       {
-        "label": "دليل المسافر ومباني الركاب والخدمات",
+        "label": "معلومات عن مطار القاهرة وخدماته ومباني الركاب",
         "publisher": "شركة ميناء القاهرة الجوي",
-        "href": "https://www.cairo-airport.com/en-us/Airport/Guide",
+        "href": "https://www.cairo-airport.com/ar-eg/المطار/معلومات-عن-المطار",
         "checkedOn": "2026-12-21"
       }
     ],
@@ -372,7 +372,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2026-12-21"
       },
       {
-        "label": "مطار سفنكس: التطوير والطاقة التشغيلية وحركة الركاب خلال 2025",
+        "label": "جولة تفقدية لمطار سفنكس استعدادًا لافتتاح المتحف المصري الكبير – 21 أكتوبر 2025",
         "publisher": "وزارة الطيران المدني المصرية",
         "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1590",
         "checkedOn": "2026-12-21"
@@ -724,7 +724,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "رمز DBB وعنوان مطار العلمين الدولي",
         "publisher": "فلاي دبي – معلومات المطارات",
-        "href": "https://www.flydubai.com/ar-ir/destinations/airports/al-alamein-international-airport/",
+        "href": "https://www.flydubai.com/en-us/destinations/airports/al-alamein-international-airport/",
         "checkedOn": "2026-12-21"
       },
       {
@@ -734,15 +734,9 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2026-12-25"
       },
       {
-        "label": "تطوير مطار العلمين – الطاقة التشغيلية والمدرج ومواقف السيارات والحافلات (28 يوليو 2023)",
-        "publisher": "وزارة الطيران المدني المصرية",
-        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=204",
-        "checkedOn": "2026-12-25"
-      },
-      {
         "label": "ترخيص مطاري العلمين وسوهاج كمطارات دولية وتجديد تراخيص مطارات أخرى (4 نوفمبر 2024)",
         "publisher": "وزارة الطيران المدني المصرية",
-        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1395",
+        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1395&title=%D9%85%D9%86%D8%AD+%D9%85%D8%B7%D8%A7%D8%B1%D9%8A+%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D9%86+%D9%88%D8%B3%D9%88%D9%87%D8%A7%D8%AC+%D8%B4%D9%87%D8%A7%D8%AF%D8%A9+%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5+%D9%88%D8%A7%D8%B9%D8%AA%D9%85%D8%A7%D8%AF%D9%87%D9%85+%D9%83%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA+%D8%AF%D9%88%D9%84%D9%8A%D8%A9+%D9%85%D9%86+%D8%AC%D8%A7%D9%86%D8%A8+%D8%B3%D9%84%D8%B7%D8%A9+%D8%A7%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%89+%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89%D8%9B+%D9%88%D8%B0%D9%84%D9%83+%D9%84%D8%A3%D9%88%D9%84+%D9%85%D8%B1%D8%A9+%D9%85%D9%86%D8%B0+%D8%A8%D8%AF%D8%A1+%D8%AA%D8%B4%D8%BA%D9%8A%D9%84%D9%87%D9%85%D8%A7.",
         "checkedOn": "2026-12-25"
       }
     ],
