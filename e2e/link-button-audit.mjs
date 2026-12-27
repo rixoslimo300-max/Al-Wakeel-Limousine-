@@ -161,6 +161,52 @@ for (const routeUrl of routes) {
           selector: '#mobile-navigation-dialog button:nth-of-type(' + (i + 1) + ')'
         })));
         for (const b of drawerButtons) buttons.push({ page: routeUrl, ...b, section: 'mobile-drawer', exercised: false, outcome: 'inventory-only' });
+
+        // Test the nested destinations disclosure and inventory its newly revealed links.
+        const destinationsToggle = target.locator('button[aria-controls="drawer-destinations"]');
+        if (await destinationsToggle.count().catch(() => 0)) {
+          const beforeDestinations = await destinationsToggle.getAttribute('aria-expanded').catch(() => null);
+          const destinationsPanel = page.locator('[id="drawer-destinations"]');
+          let destinationsClickError = '';
+          let openedByAudit = false;
+          if (beforeDestinations === 'false') {
+            try { await destinationsToggle.click({ timeout: 3000 }); openedByAudit = true; }
+            catch (error) { destinationsClickError = String(error).slice(0, 300); }
+            if (!destinationsClickError) await page.waitForTimeout(150);
+          }
+          const destinationsVisible = await destinationsPanel.isVisible().catch(() => false);
+          const toggleIndex = buttons.findIndex(x => x.page === routeUrl && x.section === 'mobile-drawer' && x.controls === 'drawer-destinations');
+          if (toggleIndex >= 0) {
+            buttons[toggleIndex].exercised = !destinationsClickError && (destinationsVisible || beforeDestinations === 'true');
+            buttons[toggleIndex].outcome = destinationsClickError ? 'click-error' : destinationsVisible ? 'destinations-visible' : 'destinations-not-visible';
+            if (destinationsClickError) buttons[toggleIndex].clickError = destinationsClickError;
+          }
+          if (destinationsClickError || !destinationsVisible) {
+            failures.push({ page: routeUrl, kind: 'mobile-destinations-disclosure', error: destinationsClickError || 'Destinations panel did not become visible' });
+          } else {
+            const destinationAnchors = await destinationsPanel.locator('a[href]').evaluateAll(els => els.map((a, i) => ({
+              href: a.getAttribute('href') || '', text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().slice(0, 160),
+              target: a.target || '', rel: a.rel || '', selector: '#drawer-destinations a:nth-of-type(' + (i + 1) + ')'
+            })));
+            for (const a of destinationAnchors) {
+              const parsed = classifyLink(a.href, routeUrl);
+              const item = { page: routeUrl, text: a.text, raw: a.href, target: a.target, rel: a.rel, selector: a.selector, section: 'mobile-destinations', ...parsed };
+              if (parsed.kind === 'internal' || parsed.kind === 'external') {
+                const checked = await getStatus(parsed.url); Object.assign(item, checked);
+                if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
+                else if (parsed.kind === 'external' && (checked.error || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
+                else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
+              } else if (parsed.kind === 'invalid' || parsed.valid === false) failures.push(item);
+              else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
+              links.push(item);
+            }
+          }
+          if (openedByAudit && !destinationsClickError) {
+            await destinationsToggle.click({ timeout: 3000 }).catch(() => {});
+            await page.waitForTimeout(100);
+          }
+        }
+
         const closeButton = target.locator('button[aria-label="إغلاق القائمة"]');
         let closeError = '';
         try { await closeButton.click({ timeout: 3000 }); } catch (error) { closeError = String(error).slice(0, 300); }
