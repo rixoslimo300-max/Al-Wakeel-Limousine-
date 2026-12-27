@@ -1062,7 +1062,8 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && resource.data.uid == request.auth.uid;
     }
 
-    // Customers may enqueue only their own initial booking receipt push.
+    // Customers never write here: the booking Worker queues the receipt push
+      // with its service account. Only booking operators may enqueue updates.
     // Actual delivery is performed by the trusted scheduled Worker.
     match /pushQueue/{pushId} {
       allow create: if isAuthenticated() &&
@@ -1086,10 +1087,8 @@ service cloud.firestore {
         request.resource.data.createdAt is string &&
         request.resource.data.status == 'pending' &&
         request.resource.data.attempts == 0 &&
-        (
-          (request.auth.uid == request.resource.data.targetUid && request.resource.data.type == 'booking_received') ||
-          (hasPermission('bookings.manage') && request.resource.data.type in ['booking_status', 'assignment_confirmed', 'operational_alert'])
-        );
+        hasPermission('bookings.manage') &&
+        request.resource.data.type in ['booking_status', 'assignment_confirmed', 'operational_alert'];
       allow get, list, update, delete: if false;
     }
 
