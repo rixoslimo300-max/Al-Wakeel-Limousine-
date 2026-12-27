@@ -177,8 +177,8 @@ for (const routeUrl of routes) {
           const destinationsVisible = await destinationsPanel.isVisible().catch(() => false);
           const toggleIndex = buttons.findIndex(x => x.page === routeUrl && x.section === 'mobile-drawer' && x.controls === 'drawer-destinations');
           if (toggleIndex >= 0) {
-            buttons[toggleIndex].exercised = !destinationsClickError && (destinationsVisible || beforeDestinations === 'true');
-            buttons[toggleIndex].outcome = destinationsClickError ? 'click-error' : destinationsVisible ? 'destinations-visible' : 'destinations-not-visible';
+            buttons[toggleIndex].exercised = !destinationsClickError && openedByAudit && destinationsVisible;
+            buttons[toggleIndex].outcome = destinationsClickError ? 'click-error' : destinationsVisible ? (openedByAudit ? 'expanded-and-verified' : 'already-open-and-verified') : 'destinations-not-visible';
             if (destinationsClickError) buttons[toggleIndex].clickError = destinationsClickError;
           }
           if (destinationsClickError || !destinationsVisible) {
