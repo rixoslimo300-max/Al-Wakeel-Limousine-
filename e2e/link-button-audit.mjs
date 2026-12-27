@@ -69,6 +69,14 @@ for (const routeUrl of routes) {
       if (parsed.kind === 'internal' || parsed.kind === 'external') {
         const checked = await getStatus(parsed.url);
         Object.assign(item, checked);
+        const targetUrl = new URL(parsed.url);
+        if (parsed.kind === 'internal' && targetUrl.hash && targetUrl.pathname === new URL(routeUrl).pathname) {
+          const targetId = decodeURIComponent(targetUrl.hash.slice(1));
+          if (!snapshot.ids.includes(targetId)) {
+            item.fragmentError = 'Missing in-page target #' + targetId;
+            failures.push(item);
+          }
+        }
         if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
         else if (parsed.kind === 'external' && (checked.status === 403 || checked.status === 429 || checked.error)) warnings.push(item);
         else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
