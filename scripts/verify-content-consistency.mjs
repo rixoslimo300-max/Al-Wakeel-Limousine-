@@ -58,7 +58,11 @@ requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary')
 requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium exception');
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
 requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
-requireText('categories', '3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة', 'Mini Van capacity summary');
+requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: '5 حقائب' }", 'Mini Van capacity row');
+requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'five-passenger one-bag row');
+// Capacity is shown as one row per approved combination, not as an "or" sentence.
+requireText('services', 'CategoryCapacity', 'capacity block on the homepage category cards');
+requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
 // Customers buy a category, not a model: no model name may appear in the copy
 // the customer reads. The internal fleet map stays the only place with names.
 for (const [file, label] of [

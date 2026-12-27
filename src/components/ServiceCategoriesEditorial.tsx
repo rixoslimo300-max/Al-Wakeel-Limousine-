@@ -1,11 +1,18 @@
 import React from 'react';
+import { CategoryCapacity } from './CategoryCapacity';
+import type { CategoryCapacityDisplayAr } from '../data/serviceCategoriesContent';
 
-const CATEGORIES = [
-  {href:'/services/sedan-comfort/',name:'سيدان مريحة',capacity:'حتى 3 ركاب و3 حقائب',use:'للمسافر الفردي أو المجموعة الصغيرة عندما تكون الحمولة محدودة.'},
-  {href:'/services/premium/',name:'بريميوم',capacity:'3 ركاب و4 حقائب، أو 4 ركاب و1–3 حقائب، أو 5 ركاب وحقيبة واحدة',use:'عندما تحتاج مساحة أوسع من السيدان ضمن تركيبات سعة محددة.'},
-  {href:'/services/mini-van/',name:'ميني فان',capacity:'3 ركاب أو أقل و5 حقائب، أو 5 ركاب وحقيبة واحدة',use:'للعائلات والرحلات التي تكون فيها مساحة الأمتعة عاملًا أساسيًا.'},
-  {href:'/services/mini-van-premium/',name:'ميني فان فخمة',capacity:'3 ركاب أو أقل و5 حقائب، أو 5 ركاب وحقيبة واحدة',use:'للاستقبال والضيافة الخاصة ضمن حدود الحمولة نفسها.'},
-  {href:'/services/van/',name:'فان',capacity:'حتى 10 ركاب و10 حقائب',use:'للمجموعات الأكبر عندما تسمح سعة المركبة وخط السير.'},
+const CATEGORIES: Array<{
+  href: string;
+  name: string;
+  capacity: CategoryCapacityDisplayAr;
+  use: string;
+}> = [
+  {href:'/services/sedan-comfort/',name:'سيدان مريحة',capacity:{kind:'single',lineAr:'حتى 3 ركاب و3 حقائب'},use:'للمسافر الفردي أو المجموعة الصغيرة عندما تكون الحمولة محدودة.'},
+  {href:'/services/premium/',name:'بريميوم',capacity:{kind:'combinations',rows:[{passengersAr:'1–3 ركاب',luggageAr:'حتى 4 حقائب'},{passengersAr:'4 ركاب',luggageAr:'1–3 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'عندما تحتاج مساحة أوسع من السيدان ضمن تركيبات سعة محددة.'},
+  {href:'/services/mini-van/',name:'ميني فان',capacity:{kind:'combinations',rows:[{passengersAr:'3 ركاب أو أقل',luggageAr:'5 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'للعائلات والرحلات التي تكون فيها مساحة الأمتعة عاملًا أساسيًا.'},
+  {href:'/services/mini-van-premium/',name:'ميني فان فخمة',capacity:{kind:'combinations',rows:[{passengersAr:'3 ركاب أو أقل',luggageAr:'5 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'للاستقبال والضيافة الخاصة ضمن حدود الحمولة نفسها.'},
+  {href:'/services/van/',name:'فان',capacity:{kind:'single',lineAr:'حتى 10 ركاب و10 حقائب'},use:'للمجموعات الأكبر عندما تسمح سعة المركبة وخط السير.'},
 ];
 
 export const ServiceCategoriesEditorial: React.FC = () => (
@@ -32,7 +39,7 @@ export const ServiceCategoriesEditorial: React.FC = () => (
             {CATEGORIES.map((category) => (
               <tr key={category.href} className="border-t border-white/10 align-top">
                 <td className="p-4"><a className="text-white underline decoration-[#C9A96B]/60 underline-offset-4 hover:text-[#DFC89B]" href={category.href}>{category.name}</a></td>
-                <td className="p-4 leading-7 text-[#D1D1D1]">{category.capacity}</td>
+                <td className="p-4 leading-7 text-[#D1D1D1]"><CategoryCapacity display={category.capacity} variant="rows" /></td>
                 <td className="p-4 leading-7 text-[#B7B7B7]">{category.use}</td>
               </tr>
             ))}

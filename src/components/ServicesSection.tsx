@@ -21,6 +21,7 @@ import {
   extractStructuredRouteRules,
 } from '../lib/bookingEngine';
 import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
+import { CategoryCapacity } from './CategoryCapacity';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 import { shareServiceCategory } from '../lib/seoAndShare';
 
@@ -78,10 +79,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
     key: spec.categoryKey,
     image: spec.heroImageUrl,
     alt: spec.heroImageAltAr,
-    capacityBadge:
-      spec.categoryKey === 'sedan_comfort' || spec.categoryKey === 'van'
-        ? `${spec.capacitySummaryAr} · ${spec.luggageSummaryAr}`
-        : spec.capacitySummaryAr,
+    capacityDisplay: spec.capacityDisplayAr,
     headline: spec.cardHeadlineAr,
     summary: spec.cardSummaryAr,
   }));
@@ -145,9 +143,6 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           >
                             {meta.titleEn}
                           </span>
-                          <span className="font-label text-[#DFC89B]">
-                            {item.capacityBadge}
-                          </span>
                         </div>
                         <a
                           href={categoryPath}
@@ -166,6 +161,8 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                       <p className="font-body text-[#9A9A96] leading-relaxed">
                         {item.summary}
                       </p>
+
+                      <CategoryCapacity display={item.capacityDisplay} variant="card" />
 
                       {/* Official Airport Routes & Fixed Prices */}
                       <div className="relative z-20 pt-2 space-y-2">

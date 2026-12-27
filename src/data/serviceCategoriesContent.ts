@@ -45,6 +45,20 @@ export interface CategoryQaItem {
   answerAr: string;
 }
 
+export interface CategoryCapacityRowAr {
+  passengersAr: string;
+  luggageAr: string;
+}
+
+/**
+ * How one category's luggage capacity is shown to a customer: one clear line when the
+ * category is a single passenger/luggage pair, otherwise one row per approved combination.
+ * Every value mirrors the approved capacity matrix in bookingEngine.ts.
+ */
+export type CategoryCapacityDisplayAr =
+  | { kind: 'single'; lineAr: string }
+  | { kind: 'combinations'; rows: CategoryCapacityRowAr[] };
+
 export interface ServiceCategoryMarketingSpec {
   slug: ServiceCategorySlug;
   categoryKey: ServiceCategoryKey;
@@ -57,8 +71,7 @@ export interface ServiceCategoryMarketingSpec {
   heroSubtitleAr: string;
   heroImageUrl: string;
   heroImageAltAr: string;
-  capacitySummaryAr: string;
-  luggageSummaryAr: string;
+  capacityDisplayAr: CategoryCapacityDisplayAr;
   capacityRuleSummaryAr: string;
   allocationModeLabelAr: string;
   pricingHeadlineAr: string;
@@ -103,8 +116,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'سيارة خاصة لك ولمرافقيك دون مشاركة مع ركاب آخرين، بسعة تصل إلى 3 ركاب و3 حقائب. أدخل نقطة الاستلام والوجهة والموعد، وراجع السعر المعتمد للمسار قبل إرسال الطلب.',
     heroImageUrl: sedanHero,
     heroImageAltAr: 'سيارة هيونداي إلنترا CN7 ضمن فئة السيدان للانتقالات الخاصة من الإسكندرية',
-    capacitySummaryAr: '1–3 ركاب',
-    luggageSummaryAr: 'حتى 3 حقائب',
+    capacityDisplayAr: { kind: 'single', lineAr: 'حتى 3 ركاب و3 حقائب' },
     capacityRuleSummaryAr: 'السعة المعتمدة حتى 3 ركاب و3 حقائب.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
@@ -218,10 +230,16 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'فئة بريميوم للرحلات الخاصة من الإسكندرية، بسعة تختلف وفق عدد الركاب والحقائب. أدخل الحمولة كما هي، وسيعرض الحجز الفئة المتوافقة ثم السعر المعتمد للمسار إن كان متاحًا.',
     heroImageUrl: premiumHero,
     heroImageAltAr: 'سيارة سوايست S07 ضمن فئة بريميوم للرحلات الخاصة من الإسكندرية',
-    capacitySummaryAr: 'حتى 3 ركاب مع 4 حقائب · 4 ركاب مع 1–3 حقائب · أو 5 ركاب مع حقيبة واحدة كحد أقصى',
-    luggageSummaryAr: 'حتى 4 حقائب وفق عدد الركاب',
+    capacityDisplayAr: {
+      kind: 'combinations',
+      rows: [
+        { passengersAr: '1–3 ركاب', luggageAr: 'حتى 4 حقائب' },
+        { passengersAr: '4 ركاب', luggageAr: '1–3 حقائب' },
+        { passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' },
+      ],
+    },
     capacityRuleSummaryAr:
-      'السعة المعتمدة: حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب، أو 5 ركاب مع حقيبة واحدة كحد أقصى.',
+      'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر والتخصيص الذكي',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
     supportsAirportFixedPricing: true,
@@ -334,10 +352,15 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'فئة ميني فان مستقلة للرحلات التي تحتاج مساحة أمتعة أكبر، بسعة 3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة كحد أقصى. أرسل تفاصيل الرحلة لمراجعة السعر.',
     heroImageUrl: miniVanHero,
     heroImageAltAr: 'سيارة ميتسوبيشي إكسباندر ضمن فئة ميني فان للانتقالات العائلية والخاصة',
-    capacitySummaryAr: '3 ركاب أو أقل مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة كحد أقصى',
-    luggageSummaryAr: 'حتى 5 حقائب وفق عدد الركاب',
+    capacityDisplayAr: {
+      kind: 'combinations',
+      rows: [
+        { passengersAr: '3 ركاب أو أقل', luggageAr: '5 حقائب' },
+        { passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' },
+      ],
+    },
     capacityRuleSummaryAr:
-      'السعة المعتمدة: 3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع 0–1 حقيبة.',
+      'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,
@@ -429,8 +452,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'فئة فان للمجموعات حتى 10 ركاب و10 حقائب. أرسل عدد المجموعة والحقائب ونقطة التحرك والوجهة والموعد، لتحصل على عرض سعر مبني على الرحلة الفعلية.',
     heroImageUrl: vanHero,
     heroImageAltAr: 'سيارة تويوتا هايس ضمن فئة الفان للنقل الجماعي الخاص والرحلات بين المحافظات',
-    capacitySummaryAr: 'حتى 10 ركاب',
-    luggageSummaryAr: 'حتى 10 حقائب',
+    capacityDisplayAr: { kind: 'single', lineAr: 'حتى 10 ركاب و10 حقائب' },
     capacityRuleSummaryAr:
       'السعة القصوى المعتمدة تصل إلى 10 ركاب و10 حقائب، وأي حمولة تتجاوز ذلك تحتاج إلى ترتيب خاص.',
     allocationModeLabelAr: 'تخصيص وفق سعة المجموعات الكبيرة',
@@ -506,10 +528,15 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'فئة ضيافة مستقلة للانتقالات الخاصة واستقبال الضيوف، بسعة 3 ركاب أو أقل مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة كحد أقصى. أرسل تفاصيل المسار والموعد لمراجعة السعر والتوافر.',
     heroImageUrl: carnivalHero,
     heroImageAltAr: 'سيارة كيا كارنيفال 2027 ضمن فئة الميني فان الفخمة للضيافة والانتقالات الخاصة',
-    capacitySummaryAr: '3 ركاب أو أقل مع 5 حقائب · أو 5 ركاب مع حقيبة واحدة كحد أقصى',
-    luggageSummaryAr: 'حتى 5 حقائب كحد أقصى',
+    capacityDisplayAr: {
+      kind: 'combinations',
+      rows: [
+        { passengersAr: '3 ركاب أو أقل', luggageAr: '5 حقائب' },
+        { passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' },
+      ],
+    },
     capacityRuleSummaryAr:
-      'السعة المعتمدة: 3 ركاب مع 5 حقائب، أو 5 ركاب مع حقيبة واحدة كحد أقصى.',
+      'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
     supportsAirportFixedPricing: false,

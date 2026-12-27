@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   Users,
-  Briefcase,
   ShieldCheck,
   Maximize2,
   X,
@@ -35,6 +34,7 @@ import {
 import { shareServiceCategory } from '../lib/seoAndShare';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
+import { CategoryCapacity, capacityInlineTextAr } from './CategoryCapacity';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
@@ -186,12 +186,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 border-y border-[#C9A96B]/20 text-xs sm:text-sm text-[#DFC89B] tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                  <span>{spec.capacitySummaryAr}</span>
-                </span>
-                <span className="text-[#C9A96B]/40" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Briefcase className="w-4 h-4 text-[#C9A96B] shrink-0" />
-                  <span>{spec.luggageSummaryAr}</span>
+                  <span className="tabular-nums">{capacityInlineTextAr(spec.capacityDisplayAr)}</span>
                 </span>
                 <span className="text-[#C9A96B]/40" aria-hidden="true">·</span>
                 <span className="text-[#DFC89B]">{spec.pricingHeadlineAr}</span>
@@ -412,18 +407,8 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                 <span>المساحة المناسبة لرحلتك</span>
               </div>
 
-              <div className="space-y-2.5 text-sm border-y border-[#C9A96B]/20 py-3.5 tabular-nums">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#DFC89B]">سعة الركاب:</span>
-                  <span className="font-bold text-white">{spec.capacitySummaryAr}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#DFC89B]">سعة الحقائب:</span>
-                  <span className="font-bold text-white">{spec.luggageSummaryAr}</span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  
-                </div>
+              <div className="space-y-2.5 text-sm tabular-nums">
+                <CategoryCapacity display={spec.capacityDisplayAr} variant="panel" />
               </div>
 
               <p className="font-sub text-[#F6F5F1]/85 leading-relaxed">
@@ -530,7 +515,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                     {other.titleAr}
                   </p>
                   <p className="text-xs text-[#DFC89B] leading-relaxed tabular-nums">
-                    {other.capacitySummaryAr}
+                    {capacityInlineTextAr(other.capacityDisplayAr)}
                   </p>
                 </div>
                 <ArrowLeft className="w-4 h-4 text-[#C9A96B] shrink-0" />
