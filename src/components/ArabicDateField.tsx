@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calendar } from 'lucide-react';
+import { TripDateIcon } from './icons/SiteIcons';
 import { formatArabicLongDate } from '../lib/whatsappBooking';
 
 interface ArabicDateFieldProps {
@@ -55,7 +55,7 @@ export const ArabicDateField: React.FC<ArabicDateFieldProps> = ({
           }`}
         >
           <span className={empty ? 'text-[#9A9A96]' : 'text-white'}>{empty ? 'يوم / شهر / سنة' : readable}</span>
-          <Calendar className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+          <TripDateIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
         </div>
         <input
           id={`${id}-picker`}

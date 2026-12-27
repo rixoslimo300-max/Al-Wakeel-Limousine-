@@ -68,18 +68,11 @@ import { requestAccountSession } from '../lib/firebaseSession';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
 import {
   X,
-  Calendar,
-  Clock,
-  Users,
-  Briefcase,
-  Phone,
   User as UserIcon,
-  Plane,
   Car,
   Check,
   AlertCircle,
   ArrowLeft,
-  ArrowLeftRight,
   Edit3,
   ExternalLink,
   CheckCircle2,
@@ -87,8 +80,17 @@ import {
   Minus,
   Send,
   Info,
-  MapPin,
 } from 'lucide-react';
+import {
+  FlightIcon,
+  LuggageIcon,
+  PassengerIcon,
+  PhoneIcon,
+  PlacePinIcon,
+  RoundTripIcon,
+  TripDateIcon,
+  TripTimeIcon,
+} from './icons/SiteIcons';
 import {
   DAILY_RENTAL_PACKAGES,
   OFFICIAL_TEL_HREF,
@@ -1458,7 +1460,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             <span>{COMPANY_ADDRESS_AR}</span>
             <span aria-hidden="true">·</span>
             <a href={OFFICIAL_TEL_HREF} className="inline-flex items-center gap-1 text-[#DFC89B] hover:text-white">
-              <Phone className="h-3 w-3" aria-hidden="true" />
+              <PhoneIcon className="h-3 w-3" aria-hidden="true" />
               <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
             </a>
           </p>
@@ -1707,7 +1709,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     رقم الهاتف *
                   </label>
                   <div className="relative">
-                    <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9A9A96] pointer-events-none" />
+                    <PhoneIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9A9A96] pointer-events-none" />
                     <input
                       id="daily-phone"
                       name="tel"
@@ -1817,7 +1819,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   href={OFFICIAL_TEL_HREF}
                   className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1.5"
                 >
-                  <Phone className="w-3.5 h-3.5 text-[#C9A96B]" />
+                  <PhoneIcon className="w-3.5 h-3.5 text-[#C9A96B]" />
                   <span>اتصال مباشر:</span>
                   <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
                 </a>
@@ -1878,9 +1880,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   )}
                   {(formData.tripDate || formData.tripTime) && (
                     <div className="aw-journey-schedule">
-                      <Calendar className="w-4 h-4" aria-hidden="true" />
+                      <TripDateIcon className="w-4 h-4" aria-hidden="true" />
                       <span>{formData.tripDate ? formatArabicLongDate(formData.tripDate) : 'التاريخ غير محدد'}</span>
-                      {formData.tripTime && <><span className="aw-journey-schedule-divider" /><Clock className="w-4 h-4" aria-hidden="true" /><span>{formatReadableTime(formData.tripTime)}</span></>}
+                      {formData.tripTime && <><span className="aw-journey-schedule-divider" /><TripTimeIcon className="w-4 h-4" aria-hidden="true" /><span>{formatReadableTime(formData.tripTime)}</span></>}
                     </div>
                   )}
                 </section>
@@ -1898,7 +1900,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       onClick={handleSwapRoute}
                       className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-[#101010] border border-[#C9A96B]/30 text-xs font-medium text-[#C9A96B] hover:border-[#C9A96B] whitespace-nowrap"
                     >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      <RoundTripIcon className="w-3.5 h-3.5" />
                       <span>عكس الاتجاه</span>
                     </button>
                   </div>
@@ -1950,7 +1952,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           variant="single"
                           showLabel={false}
                           id="bk-pickup"
-                          icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
+                          icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={!isInline && !formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
                           resolvedCity={formData.pickupCity}
@@ -1994,7 +1996,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {formData.tripType === 'استقبال من المطار' && (
                       <div className="bg-[#101010]/80 border border-[#C9A96B]/25 rounded-2xl p-4 space-y-3">
                         <div className="flex items-center gap-2 font-label text-[#DFC89B]">
-                          <Plane className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                          <FlightIcon className="w-4 h-4 text-[#C9A96B] shrink-0" />
                           <span>بيانات الرحلة الجوية (اختياري)</span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2040,7 +2042,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           variant="single"
                           showLabel={false}
                           id="bk-dropoff"
-                          icon={<MapPin className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
+                          icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
                           autoFocus={!isInline && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
                           resolvedCity={formData.dropoffCity}
@@ -2229,7 +2231,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               onClick={handleAutoFillReturnFromOutbound}
                               className="text-xs text-[#C9A96B] hover:text-[#DFC89B] inline-flex items-center gap-1 whitespace-nowrap"
                             >
-                              <ArrowLeftRight className="w-3.5 h-3.5" />
+                              <RoundTripIcon className="w-3.5 h-3.5" />
                               <span>عكس مسار الذهاب</span>
                             </button>
                           </div>
@@ -2364,7 +2366,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <Minus className="w-4 h-4" />
                           </button>
                           <div className="relative flex-1">
-                            <Users className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                            <PassengerIcon className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                             <input
                               id="bk-passengers"
                               autoFocus={!isInline && !formData.passengersCount}
@@ -2430,7 +2432,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <Minus className="w-4 h-4" />
                         </button>
                         <div className="relative flex-1">
-                          <Briefcase className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                          <LuggageIcon className="absolute right-3 top-4 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
                             autoFocus={!isInline && Boolean(formData.passengersCount) && !formData.luggageCount}
@@ -2798,7 +2800,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         رقم الهاتف *
                       </label>
                       <div className="relative">
-                        <Phone className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
+                        <PhoneIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
                         <input
                           id="bk-phone"
                           name="tel"

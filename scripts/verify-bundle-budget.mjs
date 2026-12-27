@@ -31,7 +31,10 @@ function assertBudget(label, file, rawLimitKiB, gzipLimitKiB) {
 const mainJs = findEntry(/<script[^>]*type="module"[^>]*src="([^"]+)"/, 'JavaScript');
 const mainCss = findEntry(/<link[^>]*rel="stylesheet"[^>]*href="(\/assets\/[^\"]+\.css)"/, 'local stylesheet');
 assertBudget('main entry JS', mainJs, 600, 170);
-assertBudget('main entry CSS', mainCss, 150, 25);
+// The stylesheet sat at 25.00 KiB gzip before the icon family went in, so the
+// old 25 KiB ceiling left no room for even a few utility classes. Raised by
+// 1 KiB; the raw ceiling is unchanged.
+assertBudget('main entry CSS', mainCss, 150, 26);
 
 function findChunk(prefix) {
   const name = assets.find((asset) => asset.startsWith(prefix) && asset.endsWith('.js'));

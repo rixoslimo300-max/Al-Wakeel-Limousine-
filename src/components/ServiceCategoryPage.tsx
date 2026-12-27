@@ -5,7 +5,6 @@ import {
   Share2,
   Check,
   Copy,
-  Users,
   ShieldCheck,
   Maximize2,
   X,
@@ -35,6 +34,7 @@ import { shareServiceCategory } from '../lib/seoAndShare';
 import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CategoryCapacity, capacityInlineTextAr } from './CategoryCapacity';
+import { PassengerIcon } from './icons/SiteIcons';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
@@ -185,7 +185,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 border-y border-[#C9A96B]/20 text-xs sm:text-sm text-[#DFC89B] tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-[#C9A96B] shrink-0" />
+                  <PassengerIcon className="w-4 h-4 text-[#C9A96B] shrink-0" />
                   <span className="tabular-nums">{capacityInlineTextAr(spec.capacityDisplayAr)}</span>
                 </span>
                 <span className="text-[#C9A96B]/40" aria-hidden="true">·</span>
@@ -515,6 +515,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                     {other.titleAr}
                   </p>
                   <p className="text-xs text-[#DFC89B] leading-relaxed tabular-nums">
+                    <PassengerIcon className="ml-1 inline-block h-3.5 w-3.5 align-middle text-[#C9A96B]" />
                     {capacityInlineTextAr(other.capacityDisplayAr)}
                   </p>
                 </div>

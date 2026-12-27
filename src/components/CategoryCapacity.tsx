@@ -1,5 +1,6 @@
 import React from 'react';
 import type { CategoryCapacityDisplayAr } from '../data/serviceCategoriesContent';
+import { LuggageIcon, PassengerIcon } from './icons/SiteIcons';
 
 export const CAPACITY_DISTRIBUTION_NOTE_AR =
   'السعة بتتوزّع بين الركاب والحقائب، قولّنا العددين قبل الحجز.';
@@ -48,18 +49,26 @@ export const CategoryCapacity: React.FC<CategoryCapacityProps> = ({
               key={`${row.passengersAr}-${row.luggageAr}`}
               className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 py-1.5 font-body tabular-nums"
             >
-              <span className="font-semibold text-[#F6F5F1]">{row.passengersAr}</span>
+              <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#F6F5F1]">
+                <PassengerIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+                <span className="min-w-0">{row.passengersAr}</span>
+              </span>
               <span className="text-[#C9A96B]" aria-hidden="true">
                 ←
               </span>
-              <span className="text-[#DFC89B]">{row.luggageAr}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-[#DFC89B]">
+                <LuggageIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+                <span className="min-w-0">{row.luggageAr}</span>
+              </span>
             </li>
           ))}
         </ul>
       ) : (
         <p
-          className={`${isRows ? '' : 'mt-1.5 '}font-body font-semibold text-[#F6F5F1] tabular-nums`}
+          className={`${isRows ? '' : 'mt-1.5 '}flex items-center gap-1.5 font-body font-semibold text-[#F6F5F1] tabular-nums`}
         >
+          <PassengerIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
+          <LuggageIcon className="h-4 w-4 shrink-0 text-[#C9A96B]" />
           {display.kind === 'single' ? display.lineAr : null}
         </p>
       )}
