@@ -100,6 +100,8 @@ for (const routeUrl of routes) {
         inForm: !!el.closest('form')
       }))
     );
+    // Run FAQ disclosures before opening the mobile drawer so its overlay cannot block them.
+    disclosureCandidates.sort((a, b) => Number(a.controls === 'mobile-navigation-dialog') - Number(b.controls === 'mobile-navigation-dialog'));
     for (const candidate of disclosureCandidates) {
       const { controls, label, inForm } = candidate;
       if (!controls || inForm || /حجز|إرسال|تأكيد|دخول|واتساب|اتصال|حذف|حفظ|دفع|booking|submit|login|whatsapp|phone|delete|save|pay/i.test(label)) continue;
@@ -127,6 +129,43 @@ for (const routeUrl of routes) {
       }
       if (clickError) failures.push({ page: routeUrl, kind: 'safe-control-click', text: label, controls, error: clickError });
       else if (!changed) warnings.push({ page: routeUrl, kind: 'safe-control-no-state-change', text: label, controls });
+
+      // Opening the drawer reveals navigation anchors and controls absent from the initial DOM.
+      if (!clickError && controls === 'mobile-navigation-dialog' && targetAfter) {
+        const drawerAnchors = await target.locator('a[href]').evaluateAll(els => els.map((a, i) => ({
+          href: a.getAttribute('href') || '', text: (a.innerText || a.getAttribute('aria-label') || a.title || '').trim().slice(0, 160),
+          target: a.target || '', rel: a.rel || '', selector: '#mobile-navigation-dialog a:nth-of-type(' + (i + 1) + ')'
+        })));
+        for (const a of drawerAnchors) {
+          const parsed = classifyLink(a.href, routeUrl);
+          const item = { page: routeUrl, text: a.text, raw: a.href, target: a.target, rel: a.rel, selector: a.selector, section: 'mobile-drawer', ...parsed };
+          if (parsed.kind === 'internal' || parsed.kind === 'external') {
+            const checked = await getStatus(parsed.url); Object.assign(item, checked);
+            if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
+            else if (parsed.kind === 'external' && (checked.error || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
+            else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
+          } else if (parsed.kind === 'invalid' || parsed.valid === false) failures.push(item);
+          else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
+          links.push(item);
+        }
+        const drawerButtons = await target.locator('button').evaluateAll(els => els.map((b, i) => ({
+          text: (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || b.value || '').trim().slice(0, 160),
+          type: b.getAttribute('type') || '', disabled: !!b.disabled || b.getAttribute('aria-disabled') === 'true',
+          inForm: !!b.closest('form'), expanded: b.getAttribute('aria-expanded'), controls: b.getAttribute('aria-controls'),
+          selector: '#mobile-navigation-dialog button:nth-of-type(' + (i + 1) + ')'
+        })));
+        for (const b of drawerButtons) buttons.push({ page: routeUrl, ...b, section: 'mobile-drawer', exercised: false, outcome: 'inventory-only' });
+        const closeButton = target.locator('button[aria-label="إغلاق القائمة"]');
+        let closeError = '';
+        try { await closeButton.click({ timeout: 3000 }); } catch (error) { closeError = String(error).slice(0, 300); }
+        if (!closeError) await page.waitForTimeout(150);
+        const closed = !(await target.isVisible().catch(() => false));
+        buttons.push({ page: routeUrl, text: 'إغلاق القائمة', type: 'button', disabled: false, inForm: false, expanded: null,
+          controls: 'mobile-navigation-dialog', selector: '#mobile-navigation-dialog button[aria-label="إغلاق القائمة"]', section: 'mobile-drawer',
+          exercised: !closeError && closed, outcome: closeError ? 'click-error' : closed ? 'close-verified' : 'close-did-not-hide-drawer',
+          ...(closeError ? { clickError: closeError } : {}) });
+        if (closeError || !closed) failures.push({ page: routeUrl, kind: 'mobile-drawer-close', error: closeError || 'Drawer remained visible after close click' });
+      }
     }
   } catch (error) {
     entry.error = String(error).slice(0, 400);
@@ -144,12 +183,12 @@ const report = {
   failures: failures.length, warnings: warnings.length, pages, links, buttons, failures, warnings
 };
 await writeFile('artifacts/link-button-audit/report.json', JSON.stringify(report, null, 2));
-const csvRows = [['page','kind','raw','resolved','status','finalUrl','text','selector','error'],
-  ...links.map(x => [x.page,x.kind,x.raw,x.url,x.status ?? '',x.finalUrl ?? '',x.text,x.selector,x.error ?? ''])];
+const csvRows = [['page','kind','raw','resolved','status','finalUrl','text','selector','error','section'],
+  ...links.map(x => [x.page,x.kind,x.raw,x.url,x.status ?? '',x.finalUrl ?? '',x.text,x.selector,x.error ?? '',x.section ?? 'initial'])];
 const csv = csvRows.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\n');
 await writeFile('artifacts/link-button-audit/links.csv', csv);
-const buttonCsv = [['page','text','type','disabled','inForm','ariaExpanded','ariaControls','exercised','outcome','selector'],
-  ...buttons.map(x => [x.page,x.text,x.type,x.disabled,x.inForm,x.expanded,x.controls,x.exercised,x.outcome,x.selector])];
+const buttonCsv = [['page','text','type','disabled','inForm','ariaExpanded','ariaControls','exercised','outcome','selector','section','targetVisibleBefore','targetVisibleAfter','clickError'],
+  ...buttons.map(x => [x.page,x.text,x.type,x.disabled,x.inForm,x.expanded,x.controls,x.exercised,x.outcome,x.selector,x.section ?? 'initial',x.targetVisibleBefore ?? '',x.targetVisibleAfter ?? '',x.clickError ?? ''])];
 await writeFile('artifacts/link-button-audit/buttons.csv', buttonCsv.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\n'));
 console.log(JSON.stringify({ site: report.site, pages: report.pageCount, anchors: report.anchors, buttons: report.buttons, internal: report.internal, external: report.external, failures: report.failures, warnings: report.warnings }, null, 2));
 await browser.close();
