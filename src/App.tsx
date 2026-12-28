@@ -342,21 +342,33 @@ export default function App() {
   // "next visit" half of the retry, plus the moment the browser comes back.
   // Keep the recovery path, but do not compete with the first screen: load it
   // after the page load event and an idle opportunity. A restored connection
-  // still flushes immediately.
+  // still flushes immediately, and later reconnects can retry after a failure.
   useEffect(() => {
     let cancelled = false;
-    let started = false;
+    let flushInFlight = false;
     let idleHandle: number | undefined;
     let fallbackHandle: number | undefined;
+    const cancelScheduledFlush = () => {
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+        idleHandle = undefined;
+      }
+      if (fallbackHandle !== undefined) {
+        window.clearTimeout(fallbackHandle);
+        fallbackHandle = undefined;
+      }
+    };
     const flush = () => {
-      if (cancelled || started || !navigator.onLine) return;
-      started = true;
+      if (cancelled || flushInFlight || !navigator.onLine) return;
+      cancelScheduledFlush();
+      flushInFlight = true;
       void import('./lib/pendingBookings')
         .then((mod) => mod.flushPendingBookings())
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => { flushInFlight = false; });
     };
     const scheduleFlush = () => {
-      if (cancelled || started || !navigator.onLine) return;
+      if (cancelled || flushInFlight || idleHandle !== undefined || fallbackHandle !== undefined || !navigator.onLine) return;
       if (typeof window.requestIdleCallback === 'function') {
         idleHandle = window.requestIdleCallback(flush, { timeout: 5000 });
       } else {
@@ -370,10 +382,7 @@ export default function App() {
       cancelled = true;
       window.removeEventListener('load', scheduleFlush);
       window.removeEventListener('online', flush);
-      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') {
-        window.cancelIdleCallback(idleHandle);
-      }
-      if (fallbackHandle !== undefined) window.clearTimeout(fallbackHandle);
+      cancelScheduledFlush();
     };
   }, []);
 
