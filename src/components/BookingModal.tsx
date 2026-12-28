@@ -1892,7 +1892,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* STAGE 1 — TRIP DETAILS (+ SMART RETURN QUESTION)      */}
               {/* ===================================================== */}
               {page === 1 && (
-                <div className="aw-booking-stage aw-booking-stage-route space-y-4 sm:space-y-6">
+                <div className="aw-booking-stage aw-booking-stage-route space-y-6">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0"><h3 className="font-subheading text-white">تفاصيل الرحلة</h3><p className="aw-booking-stage-intro">ابدأ بمسار الرحلة وموعدها؛ وسنرتّب لك بقية التفاصيل خطوة بخطوة.</p></div>
                     <button
@@ -1946,7 +1946,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <span className="block text-xs font-bold text-[#DFC89B]">المسار</span>
                     <strong>من أين تبدأ الرحلة وإلى أين؟</strong>
                   </div>
-                  <div className="aw-booking-route-fields grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="aw-booking-route-fields grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="bk-pickup" className="block font-label text-[#DFC89B] mb-1.5">
                         نقطة التحرك *
@@ -1981,7 +1981,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               key={loc}
                               type="button"
                               onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                             >
                               {loc}
                             </button>
@@ -2376,7 +2376,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 {/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
               {page === 2 && (
-                <div className="aw-booking-stage aw-booking-stage-capacity space-y-4 sm:space-y-6">
+                <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
                     <div className="space-y-1.5 pb-1">
                       <span className="block text-xs font-bold text-[#DFC89B]">اختيار الخدمة المناسبة</span>
@@ -2791,7 +2791,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* STEP 3 — CUSTOMER DETAILS, SUMMARY & SEND             */}
               {/* ===================================================== */}
               {page === 3 && (
-                <div className="aw-booking-stage aw-booking-stage-review space-y-4 sm:space-y-6">
+                <div className="aw-booking-stage aw-booking-stage-review space-y-6">
                   <div className="space-y-1">
                     <button type="button" onClick={() => handlePreviousPage(2)} className="mb-2 min-h-[40px] inline-flex items-center gap-1.5 text-xs text-[#DFC89B] hover:text-white"><ArrowLeft className="h-3.5 w-3.5 rotate-180" /> رجوع لاختيار السيارة والسعر</button>
                     <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
