@@ -2137,13 +2137,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                     <div className="flex items-center justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
                       <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
-                      <strong className="text-xl font-bold text-[#E5CB96] tabular-nums" data-testid="early-booking-price-value">
+                      <strong className="text-xl font-bold text-[#C9A96B] tabular-nums" data-testid="early-booking-price-value">
                         {pricingSummary.outboundPriceEgp !== null ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'السعر بعد مراجعة تفاصيل المسار'}
                       </strong>
                     </div>
                     {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
                     {pricingSummary.requiresPriceReview || pricingSummary.outboundPriceEgp === null
-                      ? <p className="text-xs leading-relaxed text-amber-200" role="status">المسار ده محتاج مراجعة سعرية؛ مش هنعرض رقم تقديري على إنه سعر نهائي.</p>
+                      ? <p className="text-xs leading-relaxed text-[#E8C89A]" role="status">المسار ده محتاج مراجعة سعرية؛ مش هنعرض رقم تقديري على إنه سعر نهائي.</p>
                       : <p className="text-xs leading-relaxed text-[#A7AAA7]">السعر بيتحدث تلقائيًا لو غيّرت عدد الركاب أو الحقائب أو تفاصيل المسار.</p>}
                   </section>
 
@@ -3025,7 +3025,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
                   <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
-                    {submissionError && <div role="alert" aria-live="assertive" className="rounded-xl border border-red-400/45 bg-red-950/25 px-3.5 py-3 text-sm leading-relaxed text-red-100"><p className="font-bold">لم يتم إرسال الطلب بعد</p><p className="mt-1">{submissionError}</p><p className="mt-1 text-xs text-red-200/80">بياناتك ما زالت في الاستمارة؛ راجع الاتصال وحاول الإرسال مرة أخرى.</p></div>}
+                    {submissionError && <div role="alert" aria-live="assertive" className="rounded-xl border border-red-400 bg-[#101010] px-3.5 py-3 text-sm leading-relaxed text-red-300"><p className="font-bold">لم يتم إرسال الطلب بعد</p><p className="mt-1">{submissionError}</p><p className="mt-1 text-xs text-red-300">بياناتك ما زالت في الاستمارة؛ راجع الاتصال وحاول الإرسال مرة أخرى.</p></div>}
                     <ReassuranceLines />
                     <button
                       id="bk-submit"
