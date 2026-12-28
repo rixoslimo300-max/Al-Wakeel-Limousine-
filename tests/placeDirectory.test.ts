@@ -152,6 +152,25 @@ test('a newly listed area asks for a price review instead of carrying a fare', (
   assert.equal(areaConfirmsCity(findListedArea('الإسكندرية', 'العامرية')!), true);
 });
 
+test('Mountain View October Park accepts common compound and spelling variants', () => {
+  for (const query of [
+    'ماونتن فيو أكتوبر بارك',
+    'كومباوند ماونتن فيو اكتوبر بارك',
+    'كومباوند مونتن فيو اكتوبر بارك',
+    'مونتن فيو اكتوبر بارك',
+    'Mountain View October Park Compound',
+  ]) {
+    const match = searchPlaceDirectory(query, { city: '٦ أكتوبر', strictCity: true, limit: 6 });
+    assert.ok(
+      match.some((place) => place.name === 'ماونتن فيو أكتوبر بارك'),
+      `Mountain View October Park was not found for: ${query}`,
+    );
+  }
+  const place = findListedArea('٦ أكتوبر', 'ماونتن فيو أكتوبر بارك');
+  assert.ok(place);
+  assert.equal(areaConfirmsCity(place!), false, 'new compound must remain price-review only');
+});
+
 test('popular names reach their official entry', () => {
   assert.equal(searchPlaceDirectory('هليوبوليس')[0]?.name, 'مصر الجديدة');
   assert.equal(searchPlaceDirectory('اليكس')[0]?.name, 'الإسكندرية');
