@@ -2329,3 +2329,29 @@ button *,
   }
   .aw-booking-conversion-v2 .aw-booking-price-summary { padding: 15px; }
 }
+
+
+.aw-booking-conversion-v2 .aw-booking-subsection-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 -7px;
+  padding-inline: 2px;
+}
+.aw-booking-conversion-v2 .aw-booking-subsection-heading strong {
+  color: #F2E5C8;
+  font-size: 13px;
+  font-weight: 750;
+}
+.aw-booking-conversion-v2 .aw-premium-booking-scroll > p:first-of-type a {
+  color: #D9BC82;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 639px) {
+  .aw-booking-conversion-v2 .aw-booking-subsection-heading {
+    margin-top: 0;
+    margin-bottom: -9px;
+  }
+}
