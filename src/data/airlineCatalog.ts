@@ -82,7 +82,7 @@ export function lookupAirlineByFlightNumber(raw: string): FlightNumberLookup {
   const normalized = normalizeFlightNumber(raw);
   if (!normalized) return { status: 'empty', normalized: '', airline: null };
 
-  const prefix = /^([A-Z][A-Z0-9])/.exec(normalized);
+  const prefix = /^([A-Z0-9]{2})/.exec(normalized);
   if (!prefix || !/[A-Z]/.test(prefix[1])) return { status: 'invalid', normalized, airline: null };
 
   const remainder = normalized.slice(2);

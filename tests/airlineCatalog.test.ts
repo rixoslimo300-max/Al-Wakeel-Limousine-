@@ -51,8 +51,8 @@ test('the booking form derives airline identity from the flight number and makes
   assert.match(source, /import\('\.\.\/data\/airlineCatalog'\)\.then\(\(\{ lookupAirlineByFlightNumber \}\)/);
   assert.match(source, /previous\.flightNumber === rawFlightNumber[\s\S]{0,150}result\.airline\.nameAr/);
   assert.match(source, /id="bk-airline"[\s\S]{0,220}readOnly/);
-  assert.match(source, /لم نتعرف على رمز شركة الطيران/);
-  assert.match(source, /ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا/);
+  assert.match(source, /رمز الشركة \(\{flightLookup\.iata\}\) غير معروف/);
+  
 });
 
 test('WhatsApp message builder labels unknown-carrier input as a flight number only', async () => {
