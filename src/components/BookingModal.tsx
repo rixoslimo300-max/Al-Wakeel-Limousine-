@@ -387,7 +387,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     setIsSubmitting(false);
   };
-  const [page, setPage] = useState<1 | 2>(1);
+  const [page, setPage] = useState<1 | 2 | 3>(1);
   const [pendingBooking, setPendingBooking] = useState<{ bookingId: string; abandoned: boolean } | null>(null);
 
   // boot-recovery reloads on a missing chunk after a deploy; it must not do that
@@ -916,14 +916,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const spotlightField = (id: string) => revealField(id);
 
   /**
-   * The guided flow is on by default. Set localStorage 'aw-guided-flow' to
-   * 'off' on the device to stop it moving between fields without a deploy.
+   * Automatic focus/scroll guidance is opt-in. Customers keep control of
+   * the screen by default; keyboard Enter remains an explicit next-field action.
    */
   const isGuidedFlowEnabled = (): boolean => {
     try {
-      return window.localStorage.getItem('aw-guided-flow') !== 'off';
+      return window.localStorage.getItem('aw-guided-flow') === 'on';
     } catch {
-      return true;
+      return false;
     }
   };
 
@@ -1020,7 +1020,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       revealField(nextField.id, { focus: true });
       return;
     }
-    // Nothing left on this page: page one hands over to «متابعة», page two sends.
+    // Nothing left on this step: guide to the next explicit action, or the final send button.
     if (page === 1) {
       revealField('bk-next-page');
       return;
@@ -1034,7 +1034,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   ) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    advanceToNextRequiredField(field);
+    const visible = FLOW_FIELD_IDS.filter(({ id }) => {
+      const element = document.getElementById(id);
+      return Boolean(element && element.getClientRects().length > 0);
+    });
+    const currentIndex = visible.findIndex(({ key }) => key === field);
+    const next = currentIndex >= 0 ? visible[currentIndex + 1] : undefined;
+    if (next) focusField(next.id);
+    else if (page === 1) focusField('bk-next-page');
+    else if (page === 2) focusField('bk-next-customer');
+    else focusField('bk-submit');
   };
 
   const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
@@ -1171,19 +1180,37 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return savedRecord;
   };
 
+  const scrollBookingToTop = () => {
+    window.setTimeout(() => bookingScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }), 0);
+  };
+
+  // Step 1: route and schedule only.
   const handleNextPage = () => {
     const tripErrors = validateSectionB(formData);
-    const capacityErrors = validateSectionC(formData);
-    const combined = { ...tripErrors, ...capacityErrors };
-    if (Object.keys(combined).length > 0) {
-      setErrors((prev) => ({ ...prev, ...combined }));
-      focusFirstInvalidBookingField(combined);
+    if (Object.keys(tripErrors).length) {
+      setErrors((prev) => ({ ...prev, ...tripErrors }));
+      focusFirstInvalidBookingField(tripErrors);
       return;
     }
     setPage(2);
-    window.setTimeout(() => {
-      bookingScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 0);
+    scrollBookingToTop();
+  };
+
+  // Step 2: capacity, eligible service categories and the live quote.
+  const handleNextCapacityPage = () => {
+    const capacityErrors = validateSectionC(formData);
+    if (Object.keys(capacityErrors).length) {
+      setErrors((prev) => ({ ...prev, ...capacityErrors }));
+      focusFirstInvalidBookingField(capacityErrors);
+      return;
+    }
+    setPage(3);
+    scrollBookingToTop();
+  };
+
+  const handlePreviousPage = (target: 1 | 2) => {
+    setPage(target);
+    scrollBookingToTop();
   };
 
   /**
@@ -1235,13 +1262,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (!validation.isValid) {
       setErrors(validation.errors);
       // A trip or capacity problem sends the customer back to page one.
-      const pageOneKeys: Array<keyof WhatsAppBookingFormData> = [
+      const routeKeys: Array<keyof WhatsAppBookingFormData> = [
         'pickupLocation', 'dropoffLocation', 'tripDate', 'tripTime',
         'returnDate', 'returnTime', 'returnPickupLocation', 'returnDropoffLocation',
-        'passengersCount', 'luggageCount',
       ];
-      if (pageOneKeys.some((key) => Boolean(validation.errors[key]))) setPage(1);
-      focusFirstInvalidBookingField(validation.errors);
+      const capacityKeys: Array<keyof WhatsAppBookingFormData> = ['passengersCount', 'luggageCount', 'serviceCategory'];
+      if (routeKeys.some((key) => Boolean(validation.errors[key]))) setPage(1);
+      else if (capacityKeys.some((key) => Boolean(validation.errors[key]))) setPage(2);
+      window.setTimeout(() => focusFirstInvalidBookingField(validation.errors), 80);
       return;
     }
     submissionLockRef.current = true;
@@ -1276,7 +1304,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
-        setPage(2);
+        setPage(3);
       } else {
         const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
           ? error.message
@@ -1418,9 +1446,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <p className="font-label text-[#DFC89B] mt-1">
                 تجربة حجز واضحة · تفاصيل دقيقة
               </p>
-              <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-xs font-label text-[#DFC89B]">
-                خطوة {(bookingMode === 'daily_rental' ? dailyPage : page) === 2 ? '٢' : '١'} من ٢
-              </p>
+              {bookingMode === 'daily_rental' ? (
+                <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-xs font-label text-[#DFC89B]">خطوة {dailyPage === 2 ? '٢' : '١'} من ٢</p>
+              ) : (
+                <div className="mt-2 max-w-[260px]" aria-label={`الخطوة ${page} من 3`}>
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-[#DFC89B]">
+                    <span>الخطوة {page} من 3</span>
+                    <span>{page === 1 ? 'تفاصيل الرحلة' : page === 2 ? 'السيارة والسعر' : 'بياناتك والتأكيد'}</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#3A342A]" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={page}>
+                    <div className="h-full rounded-full bg-[#C9A96B] transition-[width] duration-300" style={{ width: `${(page / 3) * 100}%` }} />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
           <button
@@ -2330,9 +2368,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               )}
 
               {/* ===================================================== */}
-              {/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
+                            {page === 1 && (
+                <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs leading-snug text-[#9A9A96]">الخطوة التالية: تحديد الركاب والحقائب واختيار الفئة المناسبة.</p>
+                      <p className="text-xs text-[#DFC89B]">بيانات التواصل هتكون في الخطوة الأخيرة.</p>
+                    </div>
+                    <button id="bk-next-page" type="button" onClick={handleNextPage} className="shrink-0 min-h-[48px] px-6 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm shadow-lg inline-flex items-center justify-center gap-2">
+                      <span>متابعة</span><ArrowLeft className="w-4 h-4 shrink-0" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+{/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
-              {page === 1 && (
+              {page === 2 && (
                 <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
                   <div className="space-y-1">
                     <h3 className="font-subheading text-white">عدد الركاب والحقائب والسيارة</h3>
@@ -2712,38 +2764,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               )}
 
-              {page === 1 && (
+              {page === 2 && (
                 <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-xs leading-snug text-[#9A9A96]">
-                        {effectiveCategoryMeta?.fullLabelAr || 'الفئة بعد المراجعة'}
-                      </p>
+                      <p className="text-xs leading-snug text-[#9A9A96]">{effectiveCategoryMeta?.fullLabelAr || 'الفئة المناسبة لرحلتك'}</p>
                       <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
-                        {pricingSummary.totalPriceEgp !== null
-                          ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
-                          : QUOTE_REVIEW_MESSAGE_AR}
+                        {pricingSummary.totalPriceEgp !== null ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري` : QUOTE_REVIEW_MESSAGE_AR}
                       </p>
                     </div>
-                    <button
-                      id="bk-next-page"
-                      type="button"
-                      onClick={handleNextPage}
-                      className="shrink-0 min-h-[48px] px-6 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm shadow-lg inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap"
-                    >
-                      <span>متابعة</span>
-                      <ArrowLeft className="w-4 h-4 shrink-0" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => handlePreviousPage(1)} className="min-h-[48px] px-4 py-2 rounded-xl border border-[#C9A96B]/30 text-[#DFC89B] text-sm font-semibold">رجوع</button>
+                      <button id="bk-next-customer" type="button" onClick={handleNextCapacityPage} className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold text-sm shadow-lg inline-flex items-center justify-center gap-2">
+                        <span>متابعة لبياناتك</span><ArrowLeft className="w-4 h-4 shrink-0" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
 
               {/* ===================================================== */}
-              {/* PAGE 2 — CUSTOMER DETAILS, SUMMARY & SEND             */}
+              {/* STEP 3 — CUSTOMER DETAILS, SUMMARY & SEND             */}
               {/* ===================================================== */}
-              {page === 2 && (
+              {page === 3 && (
                 <div className="aw-booking-stage aw-booking-stage-review space-y-6">
                   <div className="space-y-1">
+                    <button type="button" onClick={() => handlePreviousPage(2)} className="mb-2 min-h-[40px] inline-flex items-center gap-1.5 text-xs text-[#DFC89B] hover:text-white"><ArrowLeft className="h-3.5 w-3.5 rotate-180" /> رجوع لاختيار السيارة والسعر</button>
                     <h3 className="font-subheading text-white">بيانات العميل ومراجعة الطلب</h3>
                     <p className="font-sub text-[#9A9A96]">
                       راجع التفاصيل وابعت طلبك.
@@ -2893,7 +2939,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="flex items-center gap-3">
                           <button
                             type="button"
-                            onClick={() => { setPage(1); focusField('bk-passengers'); }}
+                            onClick={() => { setPage(2); focusField('bk-passengers'); }}
                             className="text-xs text-[#DFC89B] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
