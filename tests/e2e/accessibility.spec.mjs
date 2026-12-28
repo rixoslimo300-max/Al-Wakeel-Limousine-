@@ -25,8 +25,21 @@ const publicRoutes = [
 for (const route of publicRoutes) {
   test(`axe accessibility audit: ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
+    // Keep axe measurements deterministic: reveal transitions can temporarily blend
+    // gold text with the card background before the animation reaches full opacity.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(route, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('body')).toBeVisible();
+    if (route === '/contact') {
+      await expect(page.getByRole('heading', { level: 2, name: 'تواصل لترتيب تفاصيل رحلتك' })).toBeVisible();
+    } else if (route === '/services') {
+      await expect(page.getByRole('heading', { level: 2, name: 'قبل موعد الطيران… احسم تفاصيل انتقالك من الإسكندرية' })).toBeVisible();
+    }
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+    });
 
     const skipLink = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
     await expect(skipLink).toHaveCount(1);
