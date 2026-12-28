@@ -74,10 +74,12 @@ test('booking starts without an assumed route and supports an airport pickup sel
   await expect(pickup).toHaveValue('');
   await expect(dropoff).toHaveValue('');
   await expect(pickup).toHaveAttribute('placeholder', 'ادخل مكان التحرك');
-  await expect(dropoff).toHaveAttribute('placeholder', 'الوجهة او مكان الوصول');
+  await expect(dropoff).toHaveAttribute('aria-label', 'اختر مطار الوصول');
 
   await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
-  await pickup.fill('مطار برج العرب الدولي');
+  await expect(pickup).toHaveAttribute('aria-label', 'اختر مطار التحرك');
+  await expect(dropoff).toHaveAttribute('placeholder', 'الوجهة او مكان الوصول');
+  await pickup.selectOption({ label: 'مطار برج العرب الدولي' });
   await dropoff.fill('الإسكندرية');
   await expect(pickup).toHaveValue('مطار برج العرب الدولي');
   await expect(dropoff).toHaveValue('الإسكندرية');
