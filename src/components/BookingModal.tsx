@@ -2133,7 +2133,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <p className="text-xs font-bold text-[#DFC89B]">السعر حسب بيانات الرحلة الحالية</p>
                         <p className="mt-1 text-xs text-[#A7AAA7]">محسوب مبدئيًا على {countPassengersAr(pricingSummary.passengersCount ?? 1)} و{countLuggageAr(pricingSummary.luggageCount ?? 0)}</p>
                       </div>
-                      <span className="rounded-full border border-[#C9A96B]/35 px-2.5 py-1 text-[11px] font-bold text-[#DFC89B]">تحديث مباشر</span>
+                      <span className="text-xs font-bold text-[#DFC89B]">تحديث مباشر</span>
                     </div>
                     <div className="flex items-end justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
                       <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
