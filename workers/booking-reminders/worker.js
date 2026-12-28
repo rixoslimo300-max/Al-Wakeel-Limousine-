@@ -1404,6 +1404,30 @@ export async function handleAccountDelete(request, env) {
   }
 }
 
+/**
+ * Record a booking accepted while the phone counter was unavailable, so the office
+ * can review it. Never stores the full phone number: the last four digits only.
+ */
+export async function flagPhoneLimitFallback(env, token, bookingId, phone, observedCount) {
+  const digits = normalizeBookingPhone(phone) || "";
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const path = "/projects/" + project + "/databases/" + database + "/documents/bookingLimitFallbacks/" + encodeURIComponent(bookingId);
+  try {
+    await firestore(env, token, path, {
+      method: "PATCH",
+      body: JSON.stringify({ fields: {
+        bookingId: { stringValue: bookingId },
+        phoneLast4: { stringValue: digits.slice(-4) },
+        observedCount: { integerValue: String(observedCount === null ? -1 : observedCount) },
+        createdAt: { stringValue: new Date().toISOString() },
+      } }),
+    });
+  } catch (error) {
+    console.error("Phone limit fallback flag not written", String(error).slice(0, 180));
+  }
+}
+
 async function verifyFirebaseCustomerToken(idToken, env) {
   if (!env.FIREBASE_WEB_API_KEY) throw new Error("booking_auth_not_configured");
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
@@ -1756,8 +1780,10 @@ async function submitServerAuthoritativeBooking(request, env) {
       return jsonResponse({ error: "booking_rate_limited_phone", limit: PHONE_DAILY_BOOKING_LIMIT }, 429, { ...cors, "retry-after": "3600" });
     }
   } catch (error) {
-    console.error("Phone booking limit unavailable", String(error).slice(0, 180));
-    return jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors);
+    // A counter outage must not stop customers from booking. The reservation below
+    // records the attempt when it can, and the fallback flag lets the office review
+    // any booking that was accepted without a reliable count.
+    console.error("Phone booking limit pre-check unavailable; continuing", String(error).slice(0, 180));
   }
 
   let trustedPricing;
@@ -1924,15 +1950,29 @@ async function submitServerAuthoritativeBooking(request, env) {
   authoritativeRecord.submissionFingerprint = submissionFingerprint;
   const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
   // Reserve a slot atomically before saving, so parallel requests cannot pass the cap.
-  let reserved;
+  // If the counter cannot be updated, fall back to a non-atomic read: the cap still
+  // applies whenever the count is readable, and a booking is never refused because
+  // the counter itself is down. Those bookings are flagged for the office to review.
+  let reserved = null;
   try { reserved = await adjustPhoneDailyBooking(env, token, record.customerPhone, 1); }
   catch (error) {
-    console.error("Phone booking limit unavailable", String(error).slice(0, 180));
-    return jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors);
+    console.error("Phone booking limit unavailable; using the non-atomic fallback", String(error).slice(0, 180));
+    let observed = null;
+    try { observed = await readPhoneDailyBookingCount(env, token, record.customerPhone); }
+    catch (readError) {
+      console.error("Phone booking limit fallback read failed", String(readError).slice(0, 180));
+    }
+    if (observed !== null && observed >= PHONE_DAILY_BOOKING_LIMIT) {
+      return jsonResponse({ error: "booking_rate_limited_phone", limit: PHONE_DAILY_BOOKING_LIMIT }, 429, { ...cors, "retry-after": "3600" });
+    }
+    await flagPhoneLimitFallback(env, token, bookingId, record.customerPhone, observed);
   }
-  const releaseSlot = () => adjustPhoneDailyBooking(env, token, record.customerPhone, -1)
-    .catch((error) => console.error("Phone booking slot not released", String(error).slice(0, 180)));
-  if (reserved > PHONE_DAILY_BOOKING_LIMIT) {
+  const releaseSlot = () => {
+    if (reserved === null) return Promise.resolve();
+    return adjustPhoneDailyBooking(env, token, record.customerPhone, -1)
+      .catch((error) => console.error("Phone booking slot not released", String(error).slice(0, 180)));
+  };
+  if (reserved !== null && reserved > PHONE_DAILY_BOOKING_LIMIT) {
     await releaseSlot();
     return jsonResponse({ error: "booking_rate_limited_phone", limit: PHONE_DAILY_BOOKING_LIMIT }, 429, { ...cors, "retry-after": "3600" });
   }
