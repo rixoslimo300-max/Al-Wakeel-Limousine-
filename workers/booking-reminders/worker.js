@@ -1293,13 +1293,22 @@ export async function adjustPhoneDailyBooking(env, token, phone, delta, now = Da
   if (!digits) return 0;
   if (!Number.isSafeInteger(delta) || delta === 0) throw new Error("invalid_phone_counter_delta");
   const counterPath = phoneDailyCounterPath(env, digits, now);
-  const initialized = await firestore(env, token, counterPath + "?currentDocument.exists=false", {
-    method: "PATCH",
-    body: JSON.stringify({ fields: {
-      count: { integerValue: "0" },
-      updatedAt: { stringValue: new Date(now).toISOString() },
-    } }),
-  });
+  let initialized;
+  try {
+    initialized = await firestore(env, token, counterPath + "?currentDocument.exists=false", {
+      method: "PATCH",
+      body: JSON.stringify({ fields: {
+        count: { integerValue: "0" },
+        updatedAt: { stringValue: new Date(now).toISOString() },
+      } }),
+    });
+  } catch (error) {
+    // Firestore reports a failed exists=false precondition as FAILED_PRECONDITION
+    // (HTTP 400) when another request has already created the counter.
+    const message = String(error);
+    if (!message.includes("Firestore REST 400:") || !message.includes("FAILED_PRECONDITION")) throw error;
+    initialized = { status: 409, data: null };
+  }
   if (![200, 201, 409].includes(initialized.status)) throw new Error("phone_counter_initialization_failed");
   const documentName = counterPath.slice(1);
   const databaseRoot = documentName.slice(0, documentName.indexOf("/documents/"));
