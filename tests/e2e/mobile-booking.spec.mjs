@@ -221,7 +221,8 @@ test('failed booking save stays on the review step and preserves the customer de
   await page.locator('#bk-fullname').fill('عميل اختبار');
   await page.locator('#bk-phone').fill('+201000000000');
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
-  await expect(page.getByRole('alert')).toContainText('لم يتم إرسال الطلب بعد');
+  await expect(page.getByRole('alert')).toContainText('تعذر إكمال الإرسال');
+  await expect(page.getByRole('alert')).toContainText('محفوظة على هذا الجهاز');
   await expect(page.locator('#bk-fullname')).toHaveValue('عميل اختبار');
   await expect(page.locator('#bk-phone')).toHaveValue('+201000000000');
   await expect(page).toHaveURL(/\/book\/?$/);
@@ -411,7 +412,7 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
     await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
     await expect(dialog).toContainText('الخطوة 1 من 3');
-    await expect(dialog).not.toContainText(expectedQuoteText[slug]);
+    await expect(dialog).toContainText(slug === 'alexandria-borg-el-arab-airport' ? '850' : 'السعر بعد مراجعة تفاصيل المسار');
 
     await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
     await dialog.locator('#bk-time-hour').selectOption('10');
