@@ -534,7 +534,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`text-xs sm:text-sm leading-relaxed ${
+              className={`text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
@@ -609,7 +609,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`text-xs sm:text-sm leading-relaxed ${
+              className={`text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
