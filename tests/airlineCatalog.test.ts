@@ -53,3 +53,35 @@ test('the booking form derives airline identity from the flight number and makes
   assert.match(source, /لم نتعرف على رمز شركة الطيران/);
   assert.match(source, /ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا/);
 });
+
+test('WhatsApp text labels an unrecognized carrier as a flight number only, never as a guessed airline', async () => {
+  const { buildStructuredWhatsAppBookingMessage } = await import('../src/lib/whatsappBooking.ts');
+  const { SERVICE_CATEGORIES } = await import('../src/lib/bookingEngine.ts');
+  const data = {
+    tripType: 'استقبال من المطار',
+    pickupLocation: 'مطار القاهرة الدولي',
+    dropoffLocation: 'مدينة نصر، القاهرة',
+    tripDate: '2026-12-30',
+    tripTime: '10:00',
+    isSpecialOccasionBooking: false,
+    occasionType: '',
+    occasionDetails: '',
+    airline: '',
+    flightNumber: 'ZZ 123',
+    hasReturnTrip: false,
+    returnDate: '',
+    returnTime: '',
+    returnPickupLocation: '',
+    returnDropoffLocation: '',
+    returnUseDifferentCategory: false,
+    returnServiceCategory: null,
+    passengersCount: '1',
+    luggageCount: '0',
+    serviceCategory: 'sedan_comfort',
+    fullName: 'Test',
+    phone: '01000000000',
+  };
+  const message = buildStructuredWhatsAppBookingMessage(data);
+  assert.match(message, /رقم الرحلة: ZZ 123/);
+  assert.doesNotMatch(message, /الطيران: ZZ 123/);
+});

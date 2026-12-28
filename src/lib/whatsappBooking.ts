@@ -611,8 +611,11 @@ function buildFlightLine(
   airline: string | undefined,
   flightNumber: string | undefined
 ): string | null {
-  const carrierAndFlight = [sanitizeText(airline), sanitizeText(flightNumber)].filter(Boolean).join(' ');
-  return carrierAndFlight ? 'الطيران: ' + carrierAndFlight : null;
+  const carrier = sanitizeText(airline);
+  const flight = sanitizeText(flightNumber);
+  if (!carrier && !flight) return null;
+  if (!carrier) return 'رقم الرحلة: ' + flight;
+  return 'الطيران: ' + carrier + (flight ? ' · رقم الرحلة: ' + flight : '');
 }
 
 /**
