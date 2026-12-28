@@ -210,7 +210,8 @@ test('uses one data-only notification path and records a nonce-protected display
   const navbar = readFileSync(join(process.cwd(), 'src/components/Navbar.tsx'), 'utf8');
   const foregroundListener = readFileSync(join(process.cwd(), 'src/components/PushNotificationControl.tsx'), 'utf8');
   assert.doesNotMatch(foregroundListener, /user\.isAnonymous/);
-  assert.match(app, /const LazyPushForegroundListener = React\\.lazy\\(\\(\\) =>[\\s\\S]*?import\\('\\.\\/components\\/PushNotificationControl'\\)/);\n  assert.match(app, /pushServicesReady && \\(\\s*[\\s\\S]*?<LazyPushForegroundListener \\/>/);
+  assert.match(app, /const LazyPushForegroundListener = React\.lazy\(\(\) =>[\s\S]*?import\('\.\/components\/PushNotificationControl'\)/);
+  assert.match(app, /pushServicesReady && \([\s\S]*?<LazyPushForegroundListener \/>/);
   assert.doesNotMatch(navbar, /<PushForegroundListener \/>/);
   assert.match(pushWorker, /Use data-only messages/);
   assert.match(pushWorker, /receiptRequestId/);
@@ -243,7 +244,8 @@ test('uses one global explicit opt-in action and bounds every device-registratio
   assert.match(pushControl, /await enablePushNotifications\(permission\)/);
   assert.match(pushControl, /تفعيل إشعارات رحلتك/);
   const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
-  assert.match(app, /const LazyPushNotificationControlGate = React\.lazy\(\(\) =>[\s\S]*?import\('\.\/components\/PushNotificationControlGate'\)/);\n  assert.match(app, /pushServicesReady && \([\s\S]*?<LazyPushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
+  assert.match(app, /const LazyPushNotificationControlGate = React\.lazy\(\(\) =>[\s\S]*?import\('\.\/components\/PushNotificationControlGate'\)/);
+  assert.match(app, /pushServicesReady && \([\s\S]*?<LazyPushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
   assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControlUI'\)/);
   assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
   assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
@@ -465,7 +467,8 @@ test('the push opt-in never stands in front of a shared booking link', () => {
   assert.match(pushControl, /shouldOpenPushOnboarding\(/);
   const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
   const pushGate = readFileSync(join(process.cwd(), 'src/components/PushNotificationControlGate.tsx'), 'utf8');
-  assert.match(app, /const LazyPushNotificationControlGate = React\.lazy\(\(\) =>[\s\S]*?import\('\.\/components\/PushNotificationControlGate'\)/);\n  assert.match(app, /pushServicesReady && \([\s\S]*?<LazyPushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
+  assert.match(app, /const LazyPushNotificationControlGate = React\.lazy\(\(\) =>[\s\S]*?import\('\.\/components\/PushNotificationControlGate'\)/);
+  assert.match(app, /pushServicesReady && \([\s\S]*?<LazyPushNotificationControlGate suppressOnboarding=\{isBookingOpen\} \/>/);
   assert.match(pushGate, /React\.lazy\(\(\) =>[\s\S]*?import\('\.\/PushNotificationControlUI'\)/);
   assert.match(pushGate, /if \(!user \|\| user\.isAnonymous\) return null/);
   assert.match(pushGate, /onboardingOnly[\s\S]*?suppressOnboarding=\{suppressOnboarding\}/);
