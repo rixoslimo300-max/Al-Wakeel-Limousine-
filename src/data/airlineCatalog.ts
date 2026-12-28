@@ -48,6 +48,7 @@ export const AIRLINE_CATALOG: readonly AirlineRecord[] = [
   { nameAr: 'ويز إير', nameEn: 'Wizz Air', iata: 'W6', icao: 'WZZ' },
   { nameAr: 'ويز إير مالطا', nameEn: 'Wizz Air Malta', iata: 'W4', icao: 'WMT' },
   { nameAr: 'ويز إير أبوظبي', nameEn: 'Wizz Air Abu Dhabi', iata: '5W', icao: 'WAZ' },
+  { nameAr: 'بلغاريا إير', nameEn: 'Bulgaria Air', iata: 'FB', icao: 'LZB' },
 ] as const;
 
 const AIRLINES_BY_IATA = new Map(AIRLINE_CATALOG.map((airline) => [airline.iata, airline]));

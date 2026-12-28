@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AIRLINE_CATALOG, lookupAirlineByFlightNumber, normalizeFlightNumber } from '../src/data/airlineCatalog.ts';
+import type { WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('recognizes IATA designators from common passenger flight-number formats', () => {
   for (const input of ['MS 612', 'ms612', 'MS-612', 'XY 203', '5W 123', 'E5 901']) {
@@ -56,8 +57,7 @@ test('the booking form derives airline identity from the flight number and makes
 
 test('WhatsApp text labels an unrecognized carrier as a flight number only, never as a guessed airline', async () => {
   const { buildStructuredWhatsAppBookingMessage } = await import('../src/lib/whatsappBooking.ts');
-  const { SERVICE_CATEGORIES } = await import('../src/lib/bookingEngine.ts');
-  const data = {
+  const data: WhatsAppBookingFormData = {
     tripType: 'استقبال من المطار',
     pickupLocation: 'مطار القاهرة الدولي',
     dropoffLocation: 'مدينة نصر، القاهرة',
