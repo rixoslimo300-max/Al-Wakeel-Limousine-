@@ -333,7 +333,7 @@ test('transfer booking separates trip, capacity and customer details into three 
 test('a destination page opens the route first and shows its quote in the vehicle step', async ({ page }) => {
   const expectedQuoteText = {
     'alexandria-borg-el-arab-airport': '850',
-    'alexandria-cairo-city': 'عرض سعر بعد مراجعة تفاصيل الرحلة',
+    'alexandria-cairo-city': 'عرض سعر بعد مراجعة التفاصيل',
   };
   for (const slug of Object.keys(expectedQuoteText)) {
     await page.goto(`/destinations/${slug}`);
