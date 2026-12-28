@@ -97,7 +97,7 @@ const SuggestionList: React.FC<{ id: string; rows: SuggestionRow[]; empty?: stri
           aria-selected={false}
           onMouseDown={(event) => event.preventDefault()}
           onClick={row.onPick}
-          className="block w-full min-h-[52px] border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+          className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none" style={{ minHeight: 52 }}
         >
           <span className="block text-sm font-semibold text-white">{row.title}</span>
           {row.subtitle && <span className="mt-0.5 block text-xs font-medium text-[#D7BD8A]">{row.subtitle}</span>}
