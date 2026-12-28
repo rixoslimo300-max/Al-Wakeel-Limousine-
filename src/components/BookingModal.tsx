@@ -395,7 +395,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [flightLookup, setFlightLookup] = useState<{
     status: 'empty' | 'loading' | 'incomplete' | 'invalid' | 'unknown' | 'known';
     iata?: string;
-    airline?: { nameAr: string; iata: string; icao: string };
+    airline?: { nameAr: string; iata: string; icao: string } | null;
   }>({ status: 'empty' });
 
   // Load the airline catalog only when a flight number is entered. This keeps
