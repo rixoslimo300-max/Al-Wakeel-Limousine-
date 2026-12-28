@@ -306,7 +306,7 @@ test('transfer booking separates trip, capacity and customer details into three 
   await page.locator('#bk-passengers').fill('2');
   await page.locator('#bk-luggage').fill('1');
   await expect(page.locator('#bk-luggage')).toHaveValue('1');
-  await expect(dialog).toContainText('إجمالي');
+  await expect(dialog).toContainText('الإجمالي');
   await page.getByRole('button', { name: 'متابعة لبياناتك' }).click();
 
   // Step 3: contact details and the final review.
