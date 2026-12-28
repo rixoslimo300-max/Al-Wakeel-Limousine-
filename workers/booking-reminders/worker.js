@@ -1360,6 +1360,7 @@ export async function handleAccountDelete(request, env) {
     const remove = (name) => firestore(env, token, "/" + name, { method: "DELETE" });
     const admin = await firestore(env, token, root + "adminUsers/" + encodeURIComponent(uid));
     if (admin.status === 200) return jsonResponse({ error: "admin_account" }, 403, cors);
+    if (admin.status !== 404) throw new Error("admin_lookup_failed");
 
     const bookings = await queryByField(env, token, "bookings", "customerId", uid);
     if (bookings.some((doc) => !["completed", "cancelled"].includes(val(doc, "status")))) {
@@ -1933,8 +1934,34 @@ async function submitServerAuthoritativeBooking(request, env) {
       body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
     });
   } catch (error) {
-    await releaseSlot();
-    throw error;
+    // A network/5xx failure can happen after Firestore committed the booking.
+    // Verify the document before releasing its reserved slot; otherwise a
+    // committed booking could be omitted from the daily phone limit.
+    let retry;
+    try {
+      retry = await firestore(env, token, documentPath);
+    } catch (verificationError) {
+      console.error("Booking persistence outcome is uncertain; keeping the reserved phone slot", {
+        bookingId,
+        error: String(verificationError).slice(0, 180)
+      });
+      return jsonResponse({ error: "booking_persistence_uncertain" }, 503, cors);
+    }
+    if (retry.status === 200 && retry.data?.fields) {
+      const saved = decodeFirestoreDocument(retry.data);
+      if (saved.customerId === customer.uid && saved.submissionFingerprint === submissionFingerprint) {
+        created = { status: 200, data: retry.data };
+      } else {
+        await releaseSlot();
+        return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
+      }
+    } else if (retry.status === 404) {
+      await releaseSlot();
+      throw error;
+    } else {
+      console.error("Booking persistence outcome is uncertain; keeping the reserved phone slot", { bookingId });
+      return jsonResponse({ error: "booking_persistence_uncertain" }, 503, cors);
+    }
   }
   if (![200, 201].includes(created.status) || !created.data?.fields) await releaseSlot();
   if (created.status === 409) {
