@@ -3,8 +3,16 @@ import assert from 'node:assert/strict';
 import { AIRLINE_CATALOG, lookupAirlineByFlightNumber, normalizeFlightNumber } from '../src/data/airlineCatalog.ts';
 
 test('recognizes IATA designators from common passenger flight-number formats', () => {
-  for (const input of ['MS 612', 'ms612', 'MS-612', 'XY 203', '5W 123', 'E5 901']) {
+  for (const input of ['MS 612', 'ms612', 'MS-612', 'XY 203', '5W 123', 'E5 901', 'SV411', 'sv 411']) {
     assert.equal(lookupAirlineByFlightNumber(input).status, 'known', input);
+  }
+  const saudi = lookupAirlineByFlightNumber('SV411');
+  assert.equal(saudi.status, 'known');
+  if (saudi.status === 'known') {
+    assert.equal(saudi.airline.nameAr, 'الخطوط السعودية');
+    assert.equal(saudi.airline.iata, 'SV');
+    assert.equal(saudi.airline.icao, 'SVA');
+    assert.equal(saudi.flightDigits, '411');
   }
   const egyptAir = lookupAirlineByFlightNumber('ms 612');
   assert.equal(egyptAir.status, 'known');
