@@ -44,7 +44,7 @@ Present Al Wakeel as a premium private-transfer and chauffeur service through a 
 - No fake urgency, fabricated availability, or unverified trust claims.
 
 ## Visual implementation scope
-This change scopes visual refinements to `.aw-booking-conversion-v2` and adds one interaction refinement: desktop pointer/keyboard users retain guided first-field focus, while touch devices no longer trigger the on-screen keyboard automatically when the form opens. Route, fare, capacity, persistence, authentication, and WhatsApp business logic remain unchanged.
+This change refines the existing booking CSS rules in place rather than appending a second theme layer, to avoid unnecessary bundle growth. It also adds one interaction refinement: desktop pointer/keyboard users retain guided first-field focus, while touch devices no longer trigger the on-screen keyboard automatically when the form opens. Route, fare, capacity, persistence, authentication, and WhatsApp business logic remain unchanged.
 
 ## Release acceptance checklist
 - [ ] `npm run lint`
