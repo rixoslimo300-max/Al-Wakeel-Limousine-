@@ -545,7 +545,8 @@ export default function App() {
     activeTab === 'home' &&
     !activeCategorySlug &&
     !activeDestinationSlug &&
-    !destinationsHubOpen;
+    !destinationsHubOpen &&
+    !isBookingOpen;
 
   const presentBooking = () => {
     if (showsInlineBookingForm) {
