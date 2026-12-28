@@ -1073,7 +1073,11 @@ export default function App() {
           title="تواصل مع مكتب حجز ليموزين الإسكندرية"
           description="لترتيب سيارة خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو استقبال مطار القاهرة والعلمين إلى عنوانك، أرسل تفاصيل المسار والموعد والركاب والحقائب لمراجعة الفئة والسعر."
         >
-          <ContactSection />
+          <DeferredSection placeholderMinHeight={320}>
+            <Suspense fallback={<div style={{ minHeight: 320 }} aria-hidden="true" />}>
+              <LazyContactSection />
+            </Suspense>
+          </DeferredSection>
         </SectionPage>
       )}
 
