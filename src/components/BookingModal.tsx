@@ -820,6 +820,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
   };
 
+  // Place picks write their coordinates under explicit keys, so a picked point
+  // stays tied to its own leg instead of riding along on a generic field update.
+  const applyPlaceCoordinates = (
+    leg: 'pickup' | 'dropoff' | 'returnPickup' | 'returnDropoff',
+    place: { latitude?: number; longitude?: number },
+  ) => {
+    resetSubmissionBookingId();
+    setFormData((prev) => {
+      if (leg === 'pickup') return { ...prev, pickupLatitude: place.latitude, pickupLongitude: place.longitude };
+      if (leg === 'dropoff') return { ...prev, dropoffLatitude: place.latitude, dropoffLongitude: place.longitude };
+      if (leg === 'returnPickup') return { ...prev, returnPickupLatitude: place.latitude, returnPickupLongitude: place.longitude };
+      return { ...prev, returnDropoffLatitude: place.latitude, returnDropoffLongitude: place.longitude };
+    });
+  };
   const handleAirportEndpointSelection = (
     field: 'pickupLocation' | 'dropoffLocation' | 'returnPickupLocation' | 'returnDropoffLocation',
     cityField: 'pickupCity' | 'dropoffCity' | 'returnPickupCity' | 'returnDropoffCity',
@@ -2021,7 +2035,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             excludeAirports={isAirportLocation(formData.dropoffLocation)}
                             onChange={(value) => { if (handleEndpointChange('pickupLocation', value)) updateField('pickupCity', ''); }}
                             onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('pickupCity', city); }}
-                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('pickup', place); }}
                             onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                             pricingRules={pricingRules}
                             placeholder="ادخل مكان التحرك"
@@ -2122,7 +2136,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             excludeAirports={isAirportLocation(formData.pickupLocation)}
                             onChange={(value) => { if (handleEndpointChange('dropoffLocation', value)) updateField('dropoffCity', ''); }}
                             onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('dropoffCity', city); }}
-                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('dropoff', place); }}
                             onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                             pricingRules={pricingRules}
                             placeholder="الوجهة او مكان الوصول"
@@ -2392,7 +2406,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
                                   onChange={(value) => { if (handleEndpointChange('returnPickupLocation', value)) updateField('returnPickupCity', ''); }}
                                   onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnPickupCity', city); }}
-                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnPickup', place); }}
                                   onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                   pricingRules={pricingRules}
                                   placeholder="اكتب مدينة أو منطقة العودة"
@@ -2433,7 +2447,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   excludeAirports={isAirportLocation(formData.returnPickupLocation)}
                                   onChange={(value) => { if (handleEndpointChange('returnDropoffLocation', value)) updateField('returnDropoffCity', ''); }}
                                   onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnDropoffCity', city); }}
-                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnDropoff', place); }}
                                   onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                   pricingRules={pricingRules}
                                   placeholder="اكتب وجهة العودة"
