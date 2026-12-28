@@ -319,12 +319,7 @@ test('transfer booking separates trip, capacity and customer details into three 
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
 });
 
-test('a destination page opens the booking form with no category preselected', async ({ page }) => {
-  // The destination CTA supplies the route but must not preselect a category.
-  // The form opens on one passenger and no bags, so a route with a published
-  // fare shows that fare at once and a route without one asks for a review.
-  // The header CTA opens the default Alexandria -> Borg El Arab trip on both
-  // pages, and that trip has a published fare: the form shows it at once.
+test('a destination page opens the route first and shows its quote in the vehicle step', async ({ page }) => {
   const expectedPriceText = {
     'alexandria-borg-el-arab-airport': '850',
     'alexandria-cairo-city': '850',
@@ -336,6 +331,15 @@ test('a destination page opens the booking form with no category preselected', a
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
     await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
+    await expect(dialog).toContainText('الخطوة 1 من 3');
+    await expect(dialog).not.toContainText(expectedPriceText[slug]);
+
+    await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
+    await page.locator('#bk-time-hour').selectOption('10');
+    await page.locator('#bk-time-minute').selectOption('30');
+    await page.locator('#bk-time-period').selectOption('am');
+    await dialog.getByRole('button', { name: 'متابعة', exact: true }).click();
+    await expect(dialog).toContainText('الخطوة 2 من 3');
     await expect(dialog).toContainText(expectedPriceText[slug]);
     await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
     await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
