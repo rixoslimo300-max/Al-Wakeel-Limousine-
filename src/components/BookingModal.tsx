@@ -2164,7 +2164,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <p className="text-xs text-amber-300" role="status" aria-live="polite">
                             راجع صيغة رقم الرحلة. اكتب رمز الشركة المكوّن من حرفين ثم رقم الرحلة، مثل MS 612.
                           </p>
-                        )}}
+                        )}
                       </div>
                     )}
 
