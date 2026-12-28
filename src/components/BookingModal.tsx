@@ -923,7 +923,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     try {
       return window.localStorage.getItem('aw-guided-flow') === 'on';
     } catch {
-      return true;
+      return false;
     }
   };
 
@@ -1020,7 +1020,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       revealField(nextField.id, { focus: true });
       return;
     }
-    // Nothing left on this page: page one hands over to «متابعة», page two sends.
+    // Nothing left on this step: guide to the next explicit action, or the final send button.
     if (page === 1) {
       revealField('bk-next-page');
       return;
@@ -2784,7 +2784,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               )}
 
               {/* ===================================================== */}
-              {/* PAGE 2 — CUSTOMER DETAILS, SUMMARY & SEND             */}
+              {/* STEP 3 — CUSTOMER DETAILS, SUMMARY & SEND             */}
               {/* ===================================================== */}
               {page === 3 && (
                 <div className="aw-booking-stage aw-booking-stage-review space-y-6">
