@@ -86,12 +86,27 @@ test('the counter initializes a first-use phone number and increments atomically
     assert.equal(stored, 2);
     assert.equal(calls.filter((x) => x.method === 'PATCH').length, 2);
     assert.equal(calls.filter((x) => x.method === 'POST').length, 2);
-    assert.ok(calls.every((x) => x.path.includes('bookingRateLimits/phone-')));
+    assert.ok(calls.filter((x) => x.method === 'PATCH').every((x) => x.path.includes('bookingRateLimits/phone-')));
+    assert.ok(calls.filter((x) => x.method === 'POST').every((x) =>
+      x.path.endsWith('/documents:commit') &&
+      x.body.writes[0].transform.document.includes('bookingRateLimits/phone-')
+    ));
     assert.equal(calls[0].body.fields.count.integerValue, '0');
     assert.equal(calls[2].path.includes('currentDocument.exists=false'), true);
   } finally {
     globalThis.fetch = previous;
   }
+});
+
+test('an ambiguous Firestore write is verified before its reserved phone slot is released', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const start = worker.indexOf('let created;');
+  const end = worker.indexOf('if (created.status === 409)', start);
+  const persistence = worker.slice(start, end);
+  assert.match(persistence, /firestore\(env, token, documentPath\)/);
+  assert.match(persistence, /booking_persistence_uncertain/);
+  assert.ok(persistence.indexOf('retry.status === 200') < persistence.indexOf('await releaseSlot()'));
+  assert.match(persistence, /saved\.submissionFingerprint === submissionFingerprint/);
 });
 
 test('the booking endpoint reserves a slot before saving the sixth booking can happen', () => {
