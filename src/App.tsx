@@ -56,7 +56,7 @@ import {
   type AppRoute,
 } from './lib/appRoutes';
 import { syncMyBookingsSeo, syncPageSeoAndSchema } from './lib/seoAndShare';
-import { isInstallLinkRequested, withoutInstallLinkParam } from './lib/installLink';
+import { isInstallLinkRequested, isInstallPagePath, withoutInstallLinkParam } from './lib/installLink';
 
 
 
@@ -149,17 +149,21 @@ export default function App() {
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
   const bookingSectionRef = useRef<HTMLElement | null>(null);
 
-  // `/?install=1` opens on the install card (see src/lib/installLink.ts).
+  // `/?install=1` and the share address `/install/` open the install card
+  // (see src/lib/installLink.ts).
   const [installCardOpen, setInstallCardOpen] = useState<boolean>(
-    () => typeof window !== 'undefined' && isInstallLinkRequested(window.location.search)
+    () =>
+      typeof window !== 'undefined' &&
+      (isInstallLinkRequested(window.location.search) || isInstallPagePath(window.location.pathname))
   );
   const closeInstallCard = useCallback(() => {
     setInstallCardOpen(false);
-    window.history.replaceState(
-      window.history.state,
-      '',
-      withoutInstallLinkParam(window.location.pathname, window.location.search, window.location.hash)
-    );
+    // On the share address the customer continues on the site itself; on the
+    // home address only the install parameter is removed.
+    const nextAddress = isInstallPagePath(window.location.pathname)
+      ? '/' + window.location.hash
+      : withoutInstallLinkParam(window.location.pathname, window.location.search, window.location.hash);
+    window.history.replaceState(window.history.state, '', nextAddress);
   }, []);
 
   // The booking form is below the hero and is not needed to paint the first screen.

@@ -26,6 +26,15 @@ import {
   approvedFareForRoute,
   type DestinationPageSlug,
 } from './src/data/destinationPages';
+import {
+  INSTALL_SHARE_DESCRIPTION,
+  INSTALL_SHARE_IMAGE_ALT,
+  INSTALL_SHARE_IMAGE_HEIGHT,
+  INSTALL_SHARE_IMAGE_PATH,
+  INSTALL_SHARE_IMAGE_WIDTH,
+  INSTALL_SHARE_PATH,
+  INSTALL_SHARE_TITLE,
+} from './config/install-share.mjs';
 
 function escapeHtmlAttr(value: string): string {
   return value
@@ -306,6 +315,124 @@ function injectBookingSeoHtml(baseHtml: string, siteOrigin: string): string {
   return html;
 }
 
+
+/**
+ * The install share link, `/install/`.
+ *
+ * The page renders the same install card as `/?install=1`, but it is its own
+ * document so a crawler that never runs JavaScript (WhatsApp, Facebook,
+ * LinkedIn, Telegram) reads this page's title, description and image instead
+ * of the homepage's. The values come from config/install-share.mjs, which the
+ * build gate reads too, so the published card cannot drift from the source.
+ */
+function injectInstallShareSeoHtml(baseHtml: string, siteOrigin: string): string {
+  const pageUrl = siteOrigin + INSTALL_SHARE_PATH + '/';
+  const imageUrl = siteOrigin + INSTALL_SHARE_IMAGE_PATH;
+  const schemaJson = JSON.stringify(
+    {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          '@id': pageUrl + '#webpage',
+          url: pageUrl,
+          name: INSTALL_SHARE_TITLE,
+          description: INSTALL_SHARE_DESCRIPTION,
+          inLanguage: 'ar-EG',
+          isPartOf: { '@id': siteOrigin + '/#website' },
+        },
+      ],
+    },
+    null,
+    2
+  );
+
+  let html = baseHtml;
+  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlText(INSTALL_SHARE_TITLE) + '</title>');
+  html = replaceTagAttr(
+    html,
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    '<meta name="description" content="' + escapeHtmlAttr(INSTALL_SHARE_DESCRIPTION) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    '<link rel="canonical" href="' + escapeHtmlAttr(pageUrl) + '" />'
+  );
+  // The install screen is a conversion step, not a landing page: keep it out of
+  // the index while still letting a crawler follow its link back to the site.
+  const robotsTag = '<meta name="robots" content="noindex,follow" />';
+  html = /<meta\s+name="robots"[^>]*>/i.test(html)
+    ? html.replace(/<meta\s+name="robots"[^>]*>/i, robotsTag)
+    : html.replace('</head>', '    ' + robotsTag + '\n  </head>');
+  html = replaceTagAttr(html, /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i, '<meta property="og:type" content="website" />');
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:title" content="' + escapeHtmlAttr(INSTALL_SHARE_TITLE) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:description" content="' + escapeHtmlAttr(INSTALL_SHARE_DESCRIPTION) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:url" content="' + escapeHtmlAttr(pageUrl) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:image" content="' + escapeHtmlAttr(imageUrl) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:image:width"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:image:width" content="' + INSTALL_SHARE_IMAGE_WIDTH + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:image:height"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:image:height" content="' + INSTALL_SHARE_IMAGE_HEIGHT + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+    '<meta property="og:image:alt" content="' + escapeHtmlAttr(INSTALL_SHARE_IMAGE_ALT) + '" />'
+  );
+  html = replaceTagAttr(html, /<meta\s+name="twitter:card"\s+content="[^"]*"\s*\/?>/i, '<meta name="twitter:card" content="summary_large_image" />');
+  html = replaceTagAttr(
+    html,
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+    '<meta name="twitter:title" content="' + escapeHtmlAttr(INSTALL_SHARE_TITLE) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+    '<meta name="twitter:description" content="' + escapeHtmlAttr(INSTALL_SHARE_DESCRIPTION) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+    '<meta name="twitter:image" content="' + escapeHtmlAttr(imageUrl) + '" />'
+  );
+  html = replaceTagAttr(
+    html,
+    /<script[^>]*id="al-wakeel-schema-ld"[^>]*>[\s\S]*?<\/script>/i,
+    '<script id="al-wakeel-schema-ld" type="application/ld+json">' + schemaJson + '</script>'
+  );
+
+  // Without JavaScript the install card cannot run, so the same page carries a
+  // short, honest fallback that points at the site instead of an empty screen.
+  return injectStaticSeoContent(
+    html,
+    '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(INSTALL_SHARE_TITLE) + '</h1>'
+      + '<p>' + escapeHtmlText(INSTALL_SHARE_DESCRIPTION) + '</p>'
+      + '<p>ثبّت التطبيق من قائمة المتصفح: في Chrome اختر «تثبيت التطبيق»، وفي iPhone أضفه من مشاركة ← إضافة إلى الشاشة الرئيسية.</p>'
+      + '<p><a href="/">فتح موقع الوكيل ليموزين</a></p></main>'
+  );
+}
 
 const PRIVATE_ROUTE_SEO: Record<string, { title: string }> = {
   'my-bookings': { title: 'حجوزاتي | الوكيل لخدمات الليموزين' },
@@ -908,9 +1035,29 @@ export default defineConfig(({ mode }) => {
             const [pathnameOnly, queryOnly] = rawUrl.split('?');
             if (
               req.method !== 'GET' ||
-              (pathnameOnly !== '/book' && (!pathnameOnly.startsWith('/services/') || pathnameOnly.includes('.')))
+              (pathnameOnly !== '/book' &&
+                pathnameOnly !== INSTALL_SHARE_PATH &&
+                pathnameOnly !== INSTALL_SHARE_PATH + '/' &&
+                (!pathnameOnly.startsWith('/services/') || pathnameOnly.includes('.')))
             ) {
               next();
+              return;
+            }
+
+            if (pathnameOnly === INSTALL_SHARE_PATH || pathnameOnly === INSTALL_SHARE_PATH + '/') {
+              try {
+                const templatePath = path.resolve(import.meta.dirname, 'index.html');
+                const rawHtml = fs.readFileSync(templatePath, 'utf-8');
+                const transformed = await server.transformIndexHtml(rawUrl, rawHtml);
+                const reqOrigin = req.headers.host
+                  ? `http://${req.headers.host}`
+                  : siteOrigin;
+                res.statusCode = 200;
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                res.end(injectInstallShareSeoHtml(transformed, reqOrigin));
+              } catch (err) {
+                next(err as Error);
+              }
               return;
             }
 
@@ -1036,6 +1183,19 @@ export default defineConfig(({ mode }) => {
             fs.writeFileSync(
               path.resolve(routeDir, 'index.html'),
               injectPrivateRouteRobotsHtml(baseHtml, slug, siteOrigin),
+              'utf-8'
+            );
+          }
+
+          // The install share link: its own document, so a link posted to
+          // WhatsApp or Facebook previews the install card instead of the
+          // homepage. The page renders the same install screen as ?install=1.
+          {
+            const installDir = path.resolve(distDir, INSTALL_SHARE_PATH.replace(/^\//, ''));
+            fs.mkdirSync(installDir, { recursive: true });
+            fs.writeFileSync(
+              path.resolve(installDir, 'index.html'),
+              injectInstallShareSeoHtml(baseHtml, siteOrigin),
               'utf-8'
             );
           }

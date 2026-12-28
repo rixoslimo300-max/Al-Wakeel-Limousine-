@@ -118,6 +118,17 @@ const CACHE_AND_ROBOTS_RULES = `
   X-Robots-Tag: noindex, nofollow
 /admin/*
   X-Robots-Tag: noindex, nofollow
+
+# The install share link answers with its own share card, and its document is
+# revalidated so a corrected card reaches the next person who opens it.
+/install
+  X-Robots-Tag: noindex, follow
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
+/install/*
+  X-Robots-Tag: noindex, follow
+  Cache-Control: no-cache
+  CDN-Cache-Control: no-store
 /profile
   X-Robots-Tag: noindex, nofollow
 /profile/*

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  INSTALL_SHARE_DESCRIPTION,
+  INSTALL_SHARE_IMAGE_ALT,
+  INSTALL_SHARE_IMAGE_HEIGHT,
+  INSTALL_SHARE_IMAGE_PATH,
+  INSTALL_SHARE_IMAGE_WIDTH,
+  INSTALL_SHARE_TITLE,
+} from '../config/install-share.mjs';
 
 const dist = join(process.cwd(), 'dist');
 const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
@@ -404,6 +412,36 @@ assert.match(robotsTxt, new RegExp(String.raw`^Sitemap:\s*${escapedOrigin}/sitem
 
 const bookingHtml = readDistFile('book/index.html');
 assert.match(bookingHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'Booking form must be noindex,follow');
+
+// The install share link is the card customers post to WhatsApp and Facebook.
+// Those crawlers never run JavaScript, so everything they show must already be
+// in this document, and the image they fetch must exist in the deployment.
+const installHtml = readDistFile('install/index.html');
+const installUrl = homeCanonical.origin + '/install/';
+const installImageUrl = homeCanonical.origin + INSTALL_SHARE_IMAGE_PATH;
+const metaContent = (html, attribute, name) => {
+  const tags = findTags(html, 'meta', attribute, name);
+  assert.equal(tags.length, 1, 'install page: exactly one ' + attribute + '="' + name + '" is required');
+  return getAttribute(tags[0], 'content');
+};
+assert.equal(metaContent(installHtml, 'property', 'og:title'), INSTALL_SHARE_TITLE, 'install page og:title must be the install card title');
+assert.equal(metaContent(installHtml, 'property', 'og:description'), INSTALL_SHARE_DESCRIPTION, 'install page og:description must be the install card description');
+assert.equal(metaContent(installHtml, 'property', 'og:url'), installUrl, 'install page og:url must be its own address');
+assert.equal(metaContent(installHtml, 'property', 'og:image'), installImageUrl, 'install page og:image must be the install card image');
+assert.equal(metaContent(installHtml, 'property', 'og:image:width'), String(INSTALL_SHARE_IMAGE_WIDTH), 'install page og:image:width must match the card');
+assert.equal(metaContent(installHtml, 'property', 'og:image:height'), String(INSTALL_SHARE_IMAGE_HEIGHT), 'install page og:image:height must match the card');
+assert.equal(metaContent(installHtml, 'property', 'og:image:alt'), INSTALL_SHARE_IMAGE_ALT, 'install page og:image:alt must describe the card');
+assert.equal(metaContent(installHtml, 'name', 'twitter:card'), 'summary_large_image', 'install page must use a large Twitter card');
+assert.equal(metaContent(installHtml, 'name', 'twitter:image'), installImageUrl, 'install page twitter:image must be the install card image');
+assert.match(installHtml, new RegExp('<title>' + INSTALL_SHARE_TITLE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</title>'), 'install page must carry the install card title');
+assert.match(installHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'install page must be noindex,follow');
+assert.match(installHtml, /<link\s+rel=["']canonical["']\s+href=["']https:\/\/al-wakeel-limousine\.pages\.dev\/install\/["']/i, 'install page must be self-canonical');
+const installImageFile = INSTALL_SHARE_IMAGE_PATH.replace(/^\/+/, '');
+assert.ok(existsSync(join(dist, installImageFile)), 'install share image is missing from the deployment: ' + installImageFile);
+const installImageBytes = readFileSync(join(dist, installImageFile)).length;
+assert.ok(installImageBytes > 20 * 1024, 'install share image looks empty: ' + installImageBytes + ' bytes');
+assert.ok(installImageBytes < 300 * 1024, 'install share image must stay under 300 KB so WhatsApp renders it: ' + installImageBytes + ' bytes');
+assert.ok(!/<loc>[^<]*\/install\/?<\/loc>/.test(readDistFile('sitemap.xml')), 'install page must stay out of the sitemap');
 for (const slug of ['admin', 'profile', 'my-bookings']) {
   const privateHtml = readDistFile(slug + '/index.html');
   assert.match(privateHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,nofollow["']/i, slug + ' must be noindex,nofollow before JavaScript');
@@ -426,6 +464,13 @@ assert.doesNotMatch(
 assert.doesNotMatch(homeHtml, /splash-reveal\.mp4|aw-splash-video|aw-startup-splash/i, 'Removed splash video and overlay must not appear in production HTML');
 for (const route of ['/admin', '/admin/*', '/profile', '/profile/*', '/my-bookings', '/my-bookings/*', '/book', '/book/*']) {
   assert.ok(headers.includes(route), 'Cloudflare _headers is missing private route rule ' + route);
+  const start = headers.indexOf(route);
+  const nextRule = headers.indexOf('\n/', start + route.length);
+  const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
+  assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
+}
+for (const route of ['/install', '/install/*']) {
+  assert.ok(headers.includes(route), 'Cloudflare _headers is missing the install share route rule ' + route);
   const start = headers.indexOf(route);
   const nextRule = headers.indexOf('\n/', start + route.length);
   const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);

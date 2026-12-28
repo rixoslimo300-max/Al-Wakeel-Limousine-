@@ -9,12 +9,27 @@
  */
 export const INSTALL_LINK_PARAM = 'install';
 
+/**
+ * The share address for the same screen: `/install/`.
+ *
+ * A query string cannot carry a share card, because WhatsApp, Facebook and
+ * LinkedIn read the document a link points at and never run its JavaScript.
+ * `/install/` is therefore published as its own document with this page's
+ * metadata, and it opens the same card as `/?install=1`.
+ */
+export const INSTALL_LINK_PATH = '/install';
+
 export function isInstallLinkRequested(search: string): boolean {
   try {
     return new URLSearchParams(search).get(INSTALL_LINK_PARAM) === '1';
   } catch {
     return false;
   }
+}
+
+/** `/install` and `/install/` are the same address to this app. */
+export function isInstallPagePath(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === INSTALL_LINK_PATH;
 }
 
 /** The same address without the install parameter; other parameters and the hash are kept. */
