@@ -521,11 +521,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* --------------------------------------------------------------------------
-   AL WAKEEL — Editorial Grand Touring Design System
-   A deliberate light/dark rhythm, restrained material palette and compact
-   mobile composition. Functional components and booking logic stay intact.
-   -------------------------------------------------------------------------- */
+
 :root {
   --aw-obsidian: #111110;
   --aw-graphite: #242421;
@@ -1912,9 +1908,7 @@ input[type="submit"] {
   }
 }
 
-/* Fields carry their own icon in the same slot (right, 14px, 16px square).
-   The browser draws a second, black calendar indicator on top of ours: hide it
-   but let it still cover the field, so tapping anywhere opens the picker. */
+
 input[type="date"]::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
@@ -2054,4 +2048,3 @@ button *,
 @media(max-width:639px){.aw-booking-conversion-v2 .aw-premium-booking-scroll{padding:14px}.aw-booking-conversion-v2 .aw-booking-stage{padding:14px;border-radius:16px}.aw-booking-conversion-v2 .aw-service-tier-card{min-height:154px;padding:13px}.aw-booking-conversion-v2 .sticky.bottom-0{margin-inline:-14px;padding-inline:14px}}
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
-
