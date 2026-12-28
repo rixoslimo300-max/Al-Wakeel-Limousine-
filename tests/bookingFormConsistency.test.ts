@@ -63,7 +63,7 @@ test('one label per field: the booking fields print their own label only', () =>
 test('a wrong phone number is reported on the field, not after send', () => {
   const source = modal();
   assert.match(source, /const validatePhoneOnBlur/);
-  assert.match(source, /onBlur=\{\(event\) => validatePhoneOnBlur\(event\)\}/);
+  assert.ok(source.includes('onBlur={validatePhoneOnBlur}'));
 });
 
 test('the daily rental date says which date it is', () => {
@@ -82,4 +82,19 @@ test('the category table says it scrolls on a phone, and the journey labels are 
   const journeyLabel = style.match(/\.aw-journey-stop>span\{([^}]*)\}/)?.[1] || '';
   const journeyLabelSize = Number(journeyLabel.match(/font-size:(\d+(?:\.\d+)?)px/)?.[1]);
   assert.ok(journeyLabelSize >= 13, `the journey labels must stay readable on a phone (got ${journeyLabelSize}px)`);
+});
+
+
+test('blur never moves the customer to another field; step changes stay explicit', () => {
+  const source = modal();
+  assert.equal(source.includes('advanceToNextRequiredField'), false);
+  assert.equal(source.includes('advanceDailyFlow'), false);
+  assert.equal(source.includes('aw-guided-flow'), false);
+  assert.equal(source.includes('onBlur={(event) => advance'), false);
+  assert.ok(source.includes('const handleNextPage = () =>'));
+  assert.ok(source.includes('const handleNextCapacityPage = () =>'));
+  assert.ok(source.includes('setPage(2);'));
+  assert.ok(source.includes('setPage(3);'));
+  // Enter remains a deliberate keyboard action, not a blur side effect.
+  assert.ok(source.includes('const handleRequiredFieldEnter = ('));
 });
