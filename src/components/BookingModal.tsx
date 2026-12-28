@@ -175,10 +175,10 @@ const QUICK_LOCATIONS = [
 
 const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   tripType: 'توصيل إلى المطار',
-  pickupLocation: 'الإسكندرية',
-  dropoffLocation: 'مطار برج العرب الدولي',
-  pickupCity: 'الإسكندرية',
-  dropoffCity: 'برج العرب',
+  pickupLocation: '',
+  dropoffLocation: '',
+  pickupCity: '',
+  dropoffCity: '',
   tripDate: '',
   tripTime: '',
   isSpecialOccasionBooking: false,
@@ -285,6 +285,24 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
           ? sanitizeIntegerInput(parsed.formData.luggageCount)
           : '',
     };
+
+    // Migrate the former implicit Alexandria to Borg El Arab route to empty endpoints.
+    // Explicit customer routes and saved custom routes are preserved.
+    if (
+      merged.pickupLocation.trim() === 'الإسكندرية' &&
+      merged.dropoffLocation.trim() === 'مطار برج العرب الدولي' &&
+      merged.pickupCity === 'الإسكندرية' &&
+      merged.dropoffCity === 'برج العرب'
+    ) {
+      merged.pickupLocation = '';
+      merged.dropoffLocation = '';
+      merged.pickupCity = '';
+      merged.dropoffCity = '';
+      delete merged.pickupLatitude;
+      delete merged.pickupLongitude;
+      delete merged.dropoffLatitude;
+      delete merged.dropoffLongitude;
+    }
 
     Object.assign(merged, normalizeAirportRouteDirection(merged));
 
@@ -448,8 +466,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     const hasExplicitRoute = Boolean(preselectedOrigin || preselectedDestination);
 
     setFormData((prev) => {
-      const nextOrigin = preselectedOrigin || prev.pickupLocation || 'الإسكندرية';
-      const nextDest = preselectedDestination || prev.dropoffLocation || 'مطار برج العرب الدولي';
+      const nextOrigin = preselectedOrigin || prev.pickupLocation || '';
+      const nextDest = preselectedDestination || prev.dropoffLocation || '';
       const nextTripType = hasExplicitRoute
         ? inferTripTypeFromRoute(nextOrigin, nextDest)
         : prev.tripType;
@@ -1944,7 +1962,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                           pricingRules={pricingRules}
-                          placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
+                          placeholder="ادخل مكان التحرك"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none transition-none ${
                             errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
@@ -2031,7 +2049,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
                           onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                           pricingRules={pricingRules}
-                          placeholder="اكتب المدينة أو المنطقة أو الكومباوند أو المعلم"
+                          placeholder="الوجهة او مكان الوصول"
                           className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
                             errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                           }`}
