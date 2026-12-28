@@ -62,25 +62,26 @@ test.use({
 });
 
 
-test('selecting airport pickup immediately changes the default route to airport -> customer', async ({ page }) => {
+test('booking starts without an assumed route and supports an airport pickup selected by the customer', async ({ page }) => {
   await page.goto('/book');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
 
   const pickup = page.locator('#bk-pickup');
   const dropoff = page.locator('#bk-dropoff');
-  await expect(pickup).toHaveValue('الإسكندرية');
-  await expect(dropoff).toHaveValue('مطار برج العرب الدولي');
+  await expect(pickup).toHaveValue('');
+  await expect(dropoff).toHaveValue('');
+  await expect(pickup).toHaveAttribute('placeholder', 'ادخل مكان التحرك');
+  await expect(dropoff).toHaveAttribute('placeholder', 'الوجهة او مكان الوصول');
 
   await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
-
-  // One field per endpoint: the airport lands in the pickup box and the other
-  // endpoint becomes the city.
+  await pickup.fill('مطار برج العرب الدولي');
+  await dropoff.fill('الإسكندرية');
   await expect(pickup).toHaveValue('مطار برج العرب الدولي');
   await expect(dropoff).toHaveValue('الإسكندرية');
 });
 
-test('restored airport-pickup draft normalizes the route to airport -> customer', async ({ page }) => {
+test('legacy implicit Alexandria-to-airport draft is cleared instead of restoring an assumed route', async ({ page }) => {
   await page.addInitScript(() => {
     window.sessionStorage.setItem('alwakeel_booking_draft_v4', JSON.stringify({
       formData: {
@@ -98,8 +99,8 @@ test('restored airport-pickup draft normalizes the route to airport -> customer'
   await page.goto('/book');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(page.locator('#bk-pickup')).toHaveValue('مطار برج العرب الدولي');
-  await expect(page.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
+  await expect(page.locator('#bk-pickup')).toHaveValue('');
+  await expect(page.locator('#bk-dropoff')).toHaveValue('');
 });
 
 test('booking dialog stays mounted while the customer types an address', async ({ page }) => {
@@ -128,7 +129,9 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
   await expect(dialog).toBeVisible();
   await expect(page.getByRole('heading', { name: 'احجز رحلتك الخاصة' })).toBeVisible();
 
-  // Step 1: route and schedule.
+  // Step 1: customer-selected route and schedule.
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -194,6 +197,8 @@ test('the home page carries the same three-step booking form and the header lift
   await expect(inline.locator('#bk-passengers')).toHaveCount(0);
   await expect(inline).toContainText('الخطوة 1 من 3');
 
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -241,9 +246,9 @@ test('the single address box resolves a listed area to its city and keeps an unk
   const pickup = page.locator('#bk-pickup');
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // Wait for the real autocomplete (not the deferred fallback) before typing.
-  await expect(page.locator('#bk-pickup-city-status')).toBeVisible();
+  // The city status is shown once the customer enters a location.
   await pickup.fill('سموحة');
+  await expect(page.locator('#bk-pickup-city-status')).toBeVisible();
   await expect(page.locator('#bk-pickup-city-status')).toHaveClass(/aw-place-resolved/);
   await expect(page.locator('#bk-pickup-city-status')).toContainText('الإسكندرية');
 
@@ -256,6 +261,8 @@ test('the trip time is chosen in Arabic and reads the same way throughout the th
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('6');
   await page.locator('#bk-time-minute').selectOption('45');
@@ -293,6 +300,8 @@ test('transfer booking separates trip, capacity and customer details into three 
   await expect(page.locator('#bk-fullname')).toHaveCount(0);
   await expect(dialog).toContainText('الخطوة 1 من 3');
   await expect(page.getByRole('button', { name: 'متابعة', exact: true })).toBeVisible();
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -326,7 +335,7 @@ test('a destination page opens the route first and shows its quote in the vehicl
   };
   for (const slug of Object.keys(expectedPriceText)) {
     await page.goto(`/destinations/${slug}`);
-    await page.locator('header').getByRole('button', { name: 'احجز', exact: true }).click();
+    await page.getByRole('button', { name: 'احجز هذه الرحلة', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
