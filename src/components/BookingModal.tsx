@@ -2031,21 +2031,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           />
                         )}
                       </div>
-                      <details className="aw-booking-quick-locations mt-2">
-                        <summary>اختيار وجهة شائعة</summary>
-                        <div className="flex flex-wrap gap-1.5 pt-2">
-                          {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.dropoffLocation) && isAirportLocation(loc))).map((loc) => (
-                            <button
-                              key={loc}
-                              type="button"
-                              onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                            >
-                              {loc}
-                            </button>
-                          ))}
-                        </div>
-                      </details>
+                      {formData.tripType !== 'استقبال من المطار' && (
+                        <details className="aw-booking-quick-locations mt-2">
+                          <summary>اختيار وجهة شائعة</summary>
+                          <div className="flex flex-wrap gap-1.5 pt-2">
+                            {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.dropoffLocation) && isAirportLocation(loc))).map((loc) => (
+                              <button
+                                key={loc}
+                                type="button"
+                                onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
+                                className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              >
+                                {loc}
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       {errors.pickupLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.pickupLocation}
@@ -2130,21 +2132,23 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           />
                         )}
                       </div>
-                      <details className="aw-booking-quick-locations mt-2">
-                        <summary>اختيار وجهة شائعة</summary>
-                        <div className="flex flex-wrap gap-1.5 pt-2">
-                          {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.pickupLocation) && isAirportLocation(loc))).map((loc) => (
-                            <button
-                              key={loc}
-                              type="button"
-                              onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                            >
-                              {loc}
-                            </button>
-                          ))}
-                        </div>
-                      </details>
+                      {formData.tripType !== 'توصيل إلى المطار' && (
+                        <details className="aw-booking-quick-locations mt-2">
+                          <summary>اختيار وجهة شائعة</summary>
+                          <div className="flex flex-wrap gap-1.5 pt-2">
+                            {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.pickupLocation) && isAirportLocation(loc))).map((loc) => (
+                              <button
+                                key={loc}
+                                type="button"
+                                onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
+                                className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              >
+                                {loc}
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       {errors.dropoffLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.dropoffLocation}
