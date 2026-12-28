@@ -743,7 +743,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
-        if (value !== 'استقبال من المطار') {
+        // A selected airport determines the direction even if the customer
+        // taps a different service tile afterward. With no airport selected,
+        // keep the chosen airport direction so its airport selector can appear.
+        if (isAirportLocation(next.pickupLocation) || isAirportLocation(next.dropoffLocation)) {
+          next.tripType = syncTripTypeWithRoute(next.tripType, next.pickupLocation, next.dropoffLocation) as WhatsAppBookingFormData['tripType'];
+        }
+        if (next.tripType !== 'استقبال من المطار') {
           next.airline = '';
           next.flightNumber = '';
         }
