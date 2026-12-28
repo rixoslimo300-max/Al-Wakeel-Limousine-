@@ -1,0 +1,39 @@
+name: Generate responsive fleet images
+
+on:
+  push:
+    branches:
+      - perf/responsive-fleet-images
+    paths:
+      - "scripts/generate-responsive-images.mjs"
+      - "src/assets/images/fleet_*.webp"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+      - name: Install image encoder
+        run: npm install --no-save --no-package-lock --no-audit --no-fund sharp@0.34.5
+      - name: Generate responsive WebP variants
+        run: node scripts/generate-responsive-images.mjs
+      - name: Commit generated variants
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/optimized/
+          if git diff --cached --quiet; then
+            echo "Responsive variants are already up to date."
+            exit 0
+          fi
+          git commit -m "chore: generate responsive fleet image variants"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
