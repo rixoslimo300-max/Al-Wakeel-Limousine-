@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
-import { PushForegroundListener } from './components/PushNotificationControl';
-import { PushNotificationControlGate } from './components/PushNotificationControlGate';
 import { Hero } from './components/Hero';
 import type { AirportTransferSelection } from './components/ServicesSection';
 
@@ -12,6 +10,15 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { BookingModalErrorBoundary, BookingModalChunkReady } from './components/BookingModalErrorBoundary';
 import { DeferredSection } from './components/DeferredSection';
+
+// Push listeners and onboarding are useful after sign-in, not for the first paint.
+// Keep their code out of the guest entry bundle and mount them once the page is idle.
+const LazyPushForegroundListener = React.lazy(() =>
+  import('./components/PushNotificationControl').then((mod) => ({ default: mod.PushForegroundListener }))
+);
+const LazyPushNotificationControlGate = React.lazy(() =>
+  import('./components/PushNotificationControlGate').then((mod) => ({ default: mod.PushNotificationControlGate }))
+);
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -177,6 +184,7 @@ export default function App() {
   const [destinationsHubOpen, setDestinationsHubOpen] = useState<boolean>(initialRoute.destinationsHubOpen);
   const [activeDestinationSlug, setActiveDestinationSlug] = useState<DestinationPageSlug | null>(initialRoute.destinationSlug);
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(isStandaloneBookingPage);
+  const [pushServicesReady, setPushServicesReady] = useState(false);
   const [inlineExpanded, setInlineExpanded] = useState<boolean>(false);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
   const bookingSectionRef = useRef<HTMLElement | null>(null);
@@ -218,6 +226,39 @@ export default function App() {
     observer.observe(target);
     return () => observer.disconnect();
   }, [hasMountedBooking, isStandaloneBookingPage]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let idleHandle: number | undefined;
+    let fallbackHandle: number | undefined;
+
+    const enableAfterLoad = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(
+          () => { if (!cancelled) setPushServicesReady(true); },
+          { timeout: 1800 }
+        );
+      } else {
+        fallbackHandle = window.setTimeout(
+          () => { if (!cancelled) setPushServicesReady(true); },
+          1200
+        );
+      }
+    };
+
+    if (document.readyState === 'complete') enableAfterLoad();
+    else window.addEventListener('load', enableAfterLoad, { once: true });
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', enableAfterLoad);
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+      }
+      if (fallbackHandle !== undefined) window.clearTimeout(fallbackHandle);
+    };
+  }, []);
 
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>('transfer');
   const [preselectedDailyPackageId, setPreselectedDailyPackageId] = useState<DailyRentalPackageId | null>(null);
@@ -837,10 +878,15 @@ export default function App() {
 
   return (
     <NotificationProvider>
-      <PushForegroundListener />
-      {/* The opt-in never stands between a customer and the booking form: a
-          shared /book link opens the form, and the sheet waits until it closes. */}
-      <PushNotificationControlGate suppressOnboarding={isBookingOpen} />
+      {/* Push is not needed to paint or book. Load its listeners after the first
+          page load/idle window; authenticated users still receive foreground
+          updates and onboarding as soon as this deferred boundary mounts. */}
+      {pushServicesReady && (
+        <Suspense fallback={null}>
+          <LazyPushForegroundListener />
+          <LazyPushNotificationControlGate suppressOnboarding={isBookingOpen} />
+        </Suspense>
+      )}
       <div className="aw-app-shell min-h-screen bg-[#171717] text-[#F6F5F1] selection:bg-[#C9A96B] selection:text-[#171717]" dir="rtl">
         {!isStandaloneBookingPage && (
           <a
