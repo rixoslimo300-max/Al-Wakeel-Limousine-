@@ -1899,7 +1899,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   {/* Route is the first decision: make the two endpoints read as one journey. */}
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 px-0.5 -mb-2">
+                  <div className="flex flex-wrap items-baseline gap-2">
                     <span className="block text-xs font-bold text-[#DFC89B]">المسار</span>
                     <strong>من أين تبدأ الرحلة وإلى أين؟</strong>
                   </div>
@@ -2475,7 +2475,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {/* Render only capacity-eligible service categories; customers choose a service tier, never a vehicle model. */}
                       {allowedCategories.length > 0 && (
                         <div className="space-y-2.5">
-                          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1 mb-3">
+                          <div className="flex flex-col sm:flex-row sm:justify-between gap-1 mb-3">
                             <div>
                               <span className="block text-xs font-bold text-[#DFC89B]">الخطوة الأهم</span>
                               <p className="font-label text-[#F2E5C8] flex items-center gap-1.5">
@@ -2523,7 +2523,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                           {meta.titleEn}
                                         </span>
                                       </div>
-                                      {isSelected && <span className="inline-flex items-center px-2 py-1 border border-[#C9A96B]/40 rounded-full bg-[#C9A96B]/10 text-[#DFC89B] text-xs font-bold whitespace-nowrap">اختيارك الحالي</span>}
+                                      {isSelected && <span className="inline-flex items-center px-2 py-1 border border-[#C9A96B]/40 rounded-full text-[#DFC89B] text-xs font-bold whitespace-nowrap">اختيارك الحالي</span>}
                                       <span
                                         className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 ${
                                           isSelected
@@ -2667,7 +2667,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
 
                       {/* Live Prominent Price Box */}
-                      <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 sm:p-5 space-y-3 text-sm shadow-lg">
+                      <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 sm:p-5 space-y-3 text-sm">
                         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#C9A96B]/20">
                           <span className="block text-xs font-bold text-[#DFC89B]">التكلفة حسب تفاصيل رحلتك</span>
                           <strong>السعر المعتمد</strong>
