@@ -13,11 +13,13 @@ const localDateAfterDays = (days) => {
 
 /** Pick a date the way the customer does: day, month in Arabic, year. */
 async function pickArabicDate(page, id, isoDate) {
-  // The date is one field with the calendar behind it: pick the day there and
-  // the stored value must be the same `YYYY-MM-DD`.
-  await page.locator(`#${id}-picker`).fill(isoDate);
-  await expect(page.locator(`#${id}-picker`)).toHaveValue(isoDate);
-  await expect(page.locator(`#${id}`)).toHaveValue(isoDate);
+  // Some destination pages keep the inline home form mounted behind the
+  // booking dialog. Scope to the last (active dialog) copy when IDs repeat.
+  const picker = page.locator(`#${id}-picker`).last();
+  const dateField = page.locator(`#${id}`).last();
+  await picker.fill(isoDate);
+  await expect(picker).toHaveValue(isoDate);
+  await expect(dateField).toHaveValue(isoDate);
 }
 
 async function mockServerBookingApi(page) {
