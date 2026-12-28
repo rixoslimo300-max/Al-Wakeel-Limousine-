@@ -87,12 +87,14 @@ test('the category table says it scrolls on a phone, and the journey labels are 
 
 test('blur never moves the customer to another field; step changes stay explicit', () => {
   const source = modal();
-  assert.doesNotMatch(source, /advanceToNextRequiredField|advanceDailyFlow|aw-guided-flow/);
-  assert.doesNotMatch(source, /onBlur=\\{\\(event\\) => advance/);
-  assert.match(source, /const handleNextPage = \\(\\) =>/);
-  assert.match(source, /const handleNextCapacityPage = \\(\\) =>/);
-  assert.match(source, /setPage\\(2\\);/);
-  assert.match(source, /setPage\\(3\\);/);
+  assert.equal(source.includes('advanceToNextRequiredField'), false);
+  assert.equal(source.includes('advanceDailyFlow'), false);
+  assert.equal(source.includes('aw-guided-flow'), false);
+  assert.equal(source.includes('onBlur={(event) => advance'), false);
+  assert.ok(source.includes('const handleNextPage = () =>'));
+  assert.ok(source.includes('const handleNextCapacityPage = () =>'));
+  assert.ok(source.includes('setPage(2);'));
+  assert.ok(source.includes('setPage(3);'));
   // Enter remains a deliberate keyboard action, not a blur side effect.
-  assert.match(source, /const handleRequiredFieldEnter = \\(/);
+  assert.ok(source.includes('const handleRequiredFieldEnter = ('));
 });
