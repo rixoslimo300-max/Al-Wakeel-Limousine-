@@ -393,7 +393,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
   const [flightLookup, setFlightLookup] = useState<{
-    status: 'empty' | 'loading' | 'incomplete' | 'invalid' | 'unknown' | 'known';
+    status: 'empty' | 'incomplete' | 'invalid' | 'unknown' | 'known';
     iata?: string;
     airline?: { nameAr: string; iata: string; icao: string } | null;
   }>({ status: 'empty' });
@@ -409,7 +409,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       return () => { cancelled = true; };
     }
 
-    setFlightLookup({ status: 'loading' });
+    setFlightLookup({ status: 'empty' });
     import('../data/airlineCatalog').then(({ lookupAirlineByFlightNumber }) => {
       if (cancelled) return;
       const result = lookupAirlineByFlightNumber(rawFlightNumber);
@@ -2147,9 +2147,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             />
                           </div>
                         </div>
-                        {flightLookup.status === 'loading' && (
-                          <p className="text-xs text-[#DFC89B]" role="status" aria-live="polite">جارٍ التعرف على شركة الطيران...</p>
-                        )}
                         {flightLookup.status === 'known' && flightLookup.airline && (
                           <p className="text-xs text-emerald-300" role="status" aria-live="polite">
                             تم التعرف على {flightLookup.airline.nameAr} · IATA {flightLookup.airline.iata} · ICAO {flightLookup.airline.icao}
@@ -2157,12 +2154,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         )}
                         {flightLookup.status === 'unknown' && (
                           <p className="text-xs text-amber-300" role="status" aria-live="polite">
-                            لم نتعرف على رمز شركة الطيران ({flightLookup.iata}). راجع رقم الرحلة؛ ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا.
+                            رمز الشركة ({flightLookup.iata}) غير معروف. راجع الرقم أو أرسل الطلب بدونه.
                           </p>
                         )}
                         {(flightLookup.status === 'invalid' || flightLookup.status === 'incomplete') && (
                           <p className="text-xs text-amber-300" role="status" aria-live="polite">
-                            راجع صيغة رقم الرحلة. اكتب رمز الشركة المكوّن من حرفين ثم رقم الرحلة، مثل MS 612.
+                            صيغة غير صحيحة. مثال: MS 612.
                           </p>
                         )}
                       </div>
