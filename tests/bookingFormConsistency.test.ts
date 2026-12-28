@@ -83,3 +83,16 @@ test('the category table says it scrolls on a phone, and the journey labels are 
   const journeyLabelSize = Number(journeyLabel.match(/font-size:(\d+(?:\.\d+)?)px/)?.[1]);
   assert.ok(journeyLabelSize >= 13, `the journey labels must stay readable on a phone (got ${journeyLabelSize}px)`);
 });
+
+
+test('blur never moves the customer to another field; step changes stay explicit', () => {
+  const source = modal();
+  assert.doesNotMatch(source, /advanceToNextRequiredField|advanceDailyFlow|aw-guided-flow/);
+  assert.doesNotMatch(source, /onBlur=\\{\\(event\\) => advance/);
+  assert.match(source, /const handleNextPage = \\(\\) =>/);
+  assert.match(source, /const handleNextCapacityPage = \\(\\) =>/);
+  assert.match(source, /setPage\\(2\\);/);
+  assert.match(source, /setPage\\(3\\);/);
+  // Enter remains a deliberate keyboard action, not a blur side effect.
+  assert.match(source, /const handleRequiredFieldEnter = \\(/);
+});
