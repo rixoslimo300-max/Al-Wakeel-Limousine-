@@ -8,6 +8,7 @@ import {
   where,
   writeBatch,
   doc,
+  getDocFromServer,
   onSnapshot,
   OperationType,
   handleFirestoreError,
@@ -187,6 +188,25 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
     }
   };
 
+  const commitCancellation = async (source: Booking) => {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'bookings', source.id), { status: 'cancelled' });
+    batch.set(doc(db, 'bookingCancellationEvents', source.id), {
+      bookingId: source.id,
+      customerId: source.customerId,
+      // An older booking may have no name stored; the security rules accept an
+      // empty value for fields the booking itself does not carry.
+      customerName: source.customerName || '',
+      customerPhone: source.customerPhone || '',
+      pickupLocation: source.pickupLocation || '',
+      dropoffLocation: source.dropoffLocation || '',
+      pickupDateTime: source.pickupDateTime || '',
+      createdAt: new Date().toISOString(),
+      status: 'pending',
+    });
+    await batch.commit();
+  };
+
   const handleCancelBooking = async (booking: Booking) => {
     if (!CANCELLABLE_STATUSES.includes(booking.status) || booking.assignmentStatus !== 'unassigned') {
       showNotice('error', booking.assignmentStatus !== 'unassigned'
@@ -198,28 +218,32 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
 
     setCancellingId(booking.id);
     try {
-      const cancelledAt = new Date().toISOString();
-      const batch = writeBatch(db);
-      batch.update(doc(db, 'bookings', booking.id), { status: 'cancelled' });
-      batch.set(doc(db, 'bookingCancellationEvents', booking.id), {
-        bookingId: booking.id,
-        customerId: booking.customerId,
-        customerName: booking.customerName || 'عميل الوكيل',
-        customerPhone: booking.customerPhone || '',
-        pickupLocation: booking.pickupLocation || '',
-        dropoffLocation: booking.dropoffLocation || '',
-        pickupDateTime: booking.pickupDateTime || '',
-        createdAt: cancelledAt,
-        status: 'pending',
-      });
-      await batch.commit();
+      try {
+        await commitCancellation(booking);
+      } catch (firstError) {
+        if (isOfflineOrNetworkError(firstError)) throw firstError;
+        // The office may have changed the trip after this page loaded, and the
+        // security rules reject a cancellation event built from the old values.
+        // Re-read the booking from the server once and retry with what it holds now.
+        const snapshot = await getDocFromServer(doc(db, 'bookings', booking.id));
+        const fresh: Booking | null = snapshot.exists()
+          ? { ...booking, ...(snapshot.data() as Partial<Booking>), id: booking.id }
+          : null;
+        if (!fresh) throw firstError;
+        if (!CANCELLABLE_STATUSES.includes(fresh.status) || fresh.assignmentStatus !== 'unassigned') {
+          setConfirmCancelId(null);
+          showNotice('error', 'حالة الحجز اتغيرت من المكتب ومبقاش ينفع يتلغي من التطبيق. تواصل مع المكتب لإتمام الإلغاء.');
+          return;
+        }
+        await commitCancellation(fresh);
+      }
       setConfirmCancelId(null);
       showNotice('success', 'تم إلغاء طلب الحجز بنجاح.');
     } catch (error) {
       if (isOfflineOrNetworkError(error)) {
         showNotice('error', 'تعذر إلغاء الحجز في وضع عدم الاتصال.');
       } else {
-        showNotice('error', 'تعذر إلغاء هذا الطلب. تأكد من أن حالته ما زالت قابلة للإلغاء.');
+        showNotice('error', 'بيانات الحجز اتغيرت، حدّث الصفحة وحاول تاني.');
         try {
           handleFirestoreError(error, OperationType.UPDATE, `bookings/${booking.id}`);
         } catch {
