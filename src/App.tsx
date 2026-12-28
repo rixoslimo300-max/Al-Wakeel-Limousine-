@@ -553,6 +553,9 @@ export default function App() {
       setInlineExpanded(true);
       return;
     }
+    // A destination/service page may be the first interaction before the
+    // deferred booking modal has mounted. Mount it before opening the dialog.
+    setHasMountedBooking(true);
     setIsBookingOpen(true);
   };
 
