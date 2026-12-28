@@ -8,6 +8,7 @@ import {
   normalizeBookingPhone,
   readPhoneDailyBookingCount,
   adjustPhoneDailyBooking,
+  flagPhoneLimitFallback,
 } from '../workers/booking-reminders/worker.js';
 
 /**
@@ -124,4 +125,46 @@ test('the form shows a readable message for the phone limit', () => {
   const api = readFileSync(join(process.cwd(), 'src/lib/bookingApi.ts'), 'utf8');
   assert.match(api, /booking_rate_limited_phone/);
   assert.match(api, /من طلبات الحجز اليوم/);
+});
+
+test('a booking accepted while the counter is down is flagged without storing the full number', async () => {
+  const calls = [];
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ path: String(url), method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  try {
+    await flagPhoneLimitFallback(env, 'token', 'booking-flag', '+20 100 005 3774', 4);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].method, 'PATCH');
+    assert.match(calls[0].path, /documents\/bookingLimitFallbacks\/booking-flag$/);
+    assert.equal(calls[0].body.fields.phoneLast4.stringValue, '3774');
+    assert.equal(calls[0].body.fields.observedCount.integerValue, '4');
+    assert.ok(!JSON.stringify(calls[0].body).includes('01000053774'));
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
+
+test('a failed fallback flag never fails the booking', async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('network down'); };
+  try {
+    await flagPhoneLimitFallback(env, 'token', 'booking-flag-2', '01000053774', null);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
+
+test('the counter being down never refuses a booking', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  // The per-IP/account burst limiter may still refuse with 503; the phone counter
+  // path inside the booking endpoint must not.
+  const submit = worker.slice(worker.indexOf('async function submitServerAuthoritativeBooking'));
+  assert.ok(submit.length > 0);
+  assert.ok(!submit.includes('booking_rate_limit_unavailable'));
+  assert.match(worker, /using the non-atomic fallback/);
+  assert.match(worker, /observed !== null && observed >= PHONE_DAILY_BOOKING_LIMIT/);
+  assert.ok(worker.indexOf('flagPhoneLimitFallback(env, token, bookingId') > 0);
 });

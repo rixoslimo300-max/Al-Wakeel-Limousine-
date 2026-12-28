@@ -410,6 +410,53 @@ describe("Firestore booking rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "bookingCancellationEvents/booking-cancel")));
   });
 
+  it("lets a legacy booking that has no stored trip details be cancelled", async () => {
+    const legacy = validBooking();
+    delete legacy.customerName;
+    delete legacy.customerPhone;
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/booking-legacy"), legacy);
+    });
+
+    const db = ownerDb();
+    const batch = writeBatch(db);
+    batch.update(doc(db, "bookings/booking-legacy"), { status: "cancelled" });
+    batch.set(doc(db, "bookingCancellationEvents", "booking-legacy"), {
+      bookingId: "booking-legacy",
+      customerId: OWNER_UID,
+      customerName: "",
+      customerPhone: "",
+      pickupLocation: legacy.pickupLocation,
+      dropoffLocation: legacy.dropoffLocation,
+      pickupDateTime: legacy.pickupDateTime,
+      createdAt: "2026-12-01T09:00:00.000Z",
+      status: "pending",
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it("still rejects a cancellation event whose trip details differ from the booking", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bookings/booking-mismatch"), validBooking());
+    });
+
+    const db = ownerDb();
+    const batch = writeBatch(db);
+    batch.update(doc(db, "bookings/booking-mismatch"), { status: "cancelled" });
+    batch.set(doc(db, "bookingCancellationEvents", "booking-mismatch"), {
+      bookingId: "booking-mismatch",
+      customerId: OWNER_UID,
+      customerName: "Test Customer",
+      customerPhone: "+201000000000",
+      pickupLocation: "مكان مختلف",
+      dropoffLocation: "مطار برج العرب الدولي",
+      pickupDateTime: "2026-12-01T10:00",
+      createdAt: "2026-12-01T09:00:00.000Z",
+      status: "pending",
+    });
+    await assertFails(batch.commit());
+  });
+
   it("blocks the owner from cancelling confirmed, in_progress, or completed bookings", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "bookings/booking-confirmed"), {
