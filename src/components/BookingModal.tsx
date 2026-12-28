@@ -1256,15 +1256,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       }
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
-      if (await reflectPendingBooking(bookingId)) {
-        setPage(3);
-      } else {
-        const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+      const savedForRetry = await reflectPendingBooking(bookingId);
+      const userMessage = savedForRetry
+        ? 'تعذر الاتصال بخدمة التسجيل الآن. تفاصيل طلبك محفوظة على هذا الجهاز وسيُعاد إرسالها تلقائيًا.'
+        : error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
           ? error.message
           : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
-        setSubmissionError(userMessage);
-        setPage(3);
-      }
+      setSubmissionError(userMessage);
+      setPage(3);
     } finally { releaseSubmissionLock(); }
   };
 
@@ -3025,7 +3024,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
                   <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
-                    {submissionError && <div role="alert" aria-live="assertive" className="rounded-xl border border-red-400 bg-[#101010] px-3.5 py-3 text-sm leading-relaxed text-red-300"><p className="font-bold">لم يتم إرسال الطلب بعد</p><p className="mt-1">{submissionError}</p><p className="mt-1 text-xs text-red-300">بياناتك ما زالت في الاستمارة؛ راجع الاتصال وحاول الإرسال مرة أخرى.</p></div>}
+                    {submissionError && <div role="alert" aria-live="assertive" className="rounded-xl border border-red-400 bg-[#101010] px-3.5 py-3 text-sm leading-relaxed text-red-300"><p className="font-bold">تعذر إكمال الإرسال</p><p className="mt-1">{submissionError}</p><p className="mt-1 text-xs text-red-300">بياناتك ما زالت في الاستمارة؛ راجع الاتصال وحاول الإرسال مرة أخرى.</p></div>}
                     <ReassuranceLines />
                     <button
                       id="bk-submit"
