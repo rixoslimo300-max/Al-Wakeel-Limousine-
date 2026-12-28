@@ -6,7 +6,6 @@ import { BookingShareButton } from './BookingShareButton';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
-import { lookupAirlineByFlightNumber } from '../data/airlineCatalog';
 
 /**
  * Two facts a first-time customer needs before pressing send. Payment terms are
@@ -336,9 +335,8 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
       delete merged.dropoffLongitude;
     }
 
-    // Never trust a manually entered or legacy stored airline name; derive it from the flight number.
-    const restoredFlightLookup = lookupAirlineByFlightNumber(merged.flightNumber);
-    merged.airline = restoredFlightLookup.status === 'known' ? restoredFlightLookup.airline.nameAr : '';
+    // Legacy airline text is not trusted; the lazy catalog resolves the company from the flight number after restore.
+    merged.airline = '';
 
     Object.assign(merged, normalizeAirportRouteDirection(merged));
 
@@ -394,6 +392,42 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
+  const [flightLookup, setFlightLookup] = useState<{
+    status: 'empty' | 'loading' | 'incomplete' | 'invalid' | 'unknown' | 'known';
+    iata?: string;
+    airline?: { nameAr: string; iata: string; icao: string };
+  }>({ status: 'empty' });
+
+  // Load the airline catalog only when a flight number is entered. This keeps
+  // the booking form's initial chunk within its strict raw/gzip budget.
+  useEffect(() => {
+    let cancelled = false;
+    const rawFlightNumber = formData.flightNumber;
+    if (!rawFlightNumber.trim()) {
+      setFlightLookup({ status: 'empty' });
+      setFormData((previous) => previous.airline ? { ...previous, airline: '' } : previous);
+      return () => { cancelled = true; };
+    }
+
+    setFlightLookup({ status: 'loading' });
+    import('../data/airlineCatalog').then(({ lookupAirlineByFlightNumber }) => {
+      if (cancelled) return;
+      const result = lookupAirlineByFlightNumber(rawFlightNumber);
+      setFlightLookup(result);
+      setFormData((previous) => previous.flightNumber === rawFlightNumber
+        ? { ...previous, airline: result.status === 'known' ? result.airline.nameAr : '' }
+        : previous);
+    }).catch(() => {
+      if (!cancelled) {
+        setFlightLookup({ status: 'invalid' });
+        setFormData((previous) => previous.flightNumber === rawFlightNumber
+          ? { ...previous, airline: '' }
+          : previous);
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [formData.flightNumber]);
   const [errors, setErrors] = useState<BookingValidationErrors>({});
 
   // Daily Rental State (preserved functional flow)
@@ -723,10 +757,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     resetSubmissionBookingId();
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
-      if (field === 'flightNumber') {
-        const flightLookup = lookupAirlineByFlightNumber(String(value ?? ''));
-        next.airline = flightLookup.status === 'known' ? flightLookup.airline.nameAr : '';
-      }
 
       const coordinateFieldsByLocation: Partial<Record<keyof WhatsAppBookingFormData, (keyof WhatsAppBookingFormData)[]>> = {
         pickupLocation: ['pickupLatitude', 'pickupLongitude'],
@@ -2117,31 +2147,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             />
                           </div>
                         </div>
-                        {(() => {
-                          const lookup = lookupAirlineByFlightNumber(formData.flightNumber);
-                          if (lookup.status === 'known') {
-                            return (
-                              <p className="text-xs text-emerald-300" role="status" aria-live="polite">
-                                تم التعرف على {lookup.airline.nameAr} · IATA {lookup.airline.iata} · ICAO {lookup.airline.icao}
-                              </p>
-                            );
-                          }
-                          if (lookup.status === 'unknown') {
-                            return (
-                              <p className="text-xs text-amber-300" role="status" aria-live="polite">
-                                لم نتعرف على رمز شركة الطيران ({lookup.iata}). راجع رقم الرحلة؛ ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا.
-                              </p>
-                            );
-                          }
-                          if (lookup.status === 'invalid' || lookup.status === 'incomplete') {
-                            return (
-                              <p className="text-xs text-amber-300" role="status" aria-live="polite">
-                                راجع صيغة رقم الرحلة. اكتب رمز الشركة المكوّن من حرفين ثم رقم الرحلة، مثل MS 612.
-                              </p>
-                            );
-                          }
-                          return null;
-                        })()}
+                        {flightLookup.status === 'loading' && (
+                          <p className="text-xs text-[#DFC89B]" role="status" aria-live="polite">جارٍ التعرف على شركة الطيران...</p>
+                        )}
+                        {flightLookup.status === 'known' && flightLookup.airline && (
+                          <p className="text-xs text-emerald-300" role="status" aria-live="polite">
+                            تم التعرف على {flightLookup.airline.nameAr} · IATA {flightLookup.airline.iata} · ICAO {flightLookup.airline.icao}
+                          </p>
+                        )}
+                        {flightLookup.status === 'unknown' && (
+                          <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                            لم نتعرف على رمز شركة الطيران ({flightLookup.iata}). راجع رقم الرحلة؛ ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا.
+                          </p>
+                        )}
+                        {(flightLookup.status === 'invalid' || flightLookup.status === 'incomplete') && (
+                          <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                            راجع صيغة رقم الرحلة. اكتب رمز الشركة المكوّن من حرفين ثم رقم الرحلة، مثل MS 612.
+                          </p>
+                        )}}
                       </div>
                     )}
 

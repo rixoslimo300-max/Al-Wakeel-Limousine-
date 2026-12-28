@@ -49,7 +49,8 @@ test('the airline catalog has unique IATA and ICAO codes and complete two/three-
 test('the booking form derives airline identity from the flight number and makes the company field read-only', async () => {
   const { readFileSync } = await import('node:fs');
   const source = readFileSync('src/components/BookingModal.tsx', 'utf8');
-  assert.match(source, /if \(field === 'flightNumber'\)[\s\S]{0,220}next\.airline = flightLookup\.status === 'known'/);
+  assert.match(source, /import\('\.\.\/data\/airlineCatalog'\)\.then\(\(\{ lookupAirlineByFlightNumber \}\)/);
+  assert.match(source, /previous\.flightNumber === rawFlightNumber[\s\S]{0,150}result\.airline\.nameAr/);
   assert.match(source, /id="bk-airline"[\s\S]{0,220}readOnly/);
   assert.match(source, /لم نتعرف على رمز شركة الطيران/);
   assert.match(source, /ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا/);
