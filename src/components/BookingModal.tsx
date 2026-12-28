@@ -109,7 +109,7 @@ import {
   syncTripTypeWithRoute,
 } from '../lib/bookingEngine';
 import { describeVerifiedFleetImageAlt, REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
-import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
+import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid, toPersistedBookingDraft } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
@@ -461,7 +461,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData: toPersistedBookingDraft(formData), expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
     } catch {
       // Ignore storage quota errors
     }
