@@ -63,7 +63,7 @@ test('one label per field: the booking fields print their own label only', () =>
 test('a wrong phone number is reported on the field, not after send', () => {
   const source = modal();
   assert.match(source, /const validatePhoneOnBlur/);
-  assert.match(source, /onBlur=\{\(event\) => validatePhoneOnBlur\(event\)\}/);
+  assert.ok(source.includes('onBlur={validatePhoneOnBlur}'));
 });
 
 test('the daily rental date says which date it is', () => {
