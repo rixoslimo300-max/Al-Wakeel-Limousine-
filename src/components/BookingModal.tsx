@@ -1365,7 +1365,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         {/* Header */}
         <div className="aw-premium-booking-header flex items-center justify-between px-4 sm:px-8 py-4 sm:py-5 bg-[#101010] border-b border-[#C9A96B]/20 gap-3">
           <div className="min-w-0 flex items-center gap-3 sm:gap-4">
-            <div className="aw-booking-brand-mark hidden sm:flex shrink-0 items-center justify-center" aria-hidden="true">
+            <div className="aw-booking-brand-mark flex shrink-0 items-center justify-center" aria-hidden="true">
               <img src="/brand-mark.svg?v=20261201" alt="" width="38" height="38" />
             </div>
             <div className="min-w-0">
@@ -1806,6 +1806,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             /* 3-STAGE CONVERSION-OPTIMIZED TRIP BOOKING FLOW            */
             /* ========================================================= */
             <form onSubmit={handleSubmitTripBooking} noValidate className="aw-booking-metal-form aw-booking-form aw-booking-transfer-form space-y-7">
+
+              <nav className="aw-booking-stepper" aria-label="مراحل الحجز">
+                {[
+                  { number: 1, label: 'الرحلة' },
+                  { number: 2, label: 'السيارة والسعر' },
+                  { number: 3, label: 'بياناتك' },
+                ].map((step) => (
+                  <div
+                    key={step.number}
+                    className="aw-booking-stepper-item"
+                    data-state={page === step.number ? 'current' : page > step.number ? 'complete' : 'upcoming'}
+                    aria-current={page === step.number ? 'step' : undefined}
+                  >
+                    <span className="aw-booking-stepper-number">
+                      {page > step.number ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : step.number}
+                    </span>
+                    <span className="aw-booking-stepper-label">{step.label}</span>
+                  </div>
+                ))}
+              </nav>
 
               {(formData.pickupLocation.trim() || formData.dropoffLocation.trim() || formData.tripDate) && (
                 <section className="aw-booking-journey-strip" aria-label="ملخص مسار الرحلة">
@@ -2667,7 +2687,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       )}
 
                       {/* Live Prominent Price Box */}
-                      <div className="bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 sm:p-5 space-y-3 text-sm">
+                      <div className="aw-booking-price-panel bg-[#101010] border border-[#C9A96B]/45 rounded-2xl p-4 sm:p-5 space-y-3 text-sm">
                         <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#C9A96B]/20">
                           <span className="block text-xs font-bold text-[#DFC89B]">التكلفة حسب تفاصيل رحلتك</span>
                           <strong>السعر المعتمد</strong>
