@@ -112,3 +112,23 @@ test('blur never moves the customer to another field; step changes stay explicit
   // Enter remains a deliberate keyboard action, not a blur side effect.
   assert.ok(source.includes('const handleRequiredFieldEnter = ('));
 });
+
+
+test('airport transfer fields switch to canonical airport selectors in both directions and on return legs', () => {
+  const source = modal();
+  assert.match(source, /const AIRPORT_LOCATION_OPTIONS = STANDARD_JOURNEY_LOCATIONS\.filter\(\(location\) => location\.isAirport\)/);
+  assert.match(source, /formData\.tripType === 'استقبال من المطار' \? \([\s\S]{0,250}<AirportLocationSelect/);
+  assert.match(source, /formData\.tripType === 'توصيل إلى المطار' \? \([\s\S]{0,250}<AirportLocationSelect/);
+  assert.match(source, /handleAirportEndpointSelection\('pickupLocation', 'pickupCity', value\)/);
+  assert.match(source, /handleAirportEndpointSelection\('dropoffLocation', 'dropoffCity', value\)/);
+  assert.match(source, /isAirportLocation\(formData\.returnPickupLocation\) \|\| \(!formData\.returnPickupLocation && isAirportLocation\(formData\.dropoffLocation\)\)/);
+  assert.match(source, /isAirportLocation\(formData\.returnDropoffLocation\) \|\| \(!formData\.returnDropoffLocation && isAirportLocation\(formData\.pickupLocation\)\)/);
+});
+
+
+test('the validator rejects stale or mismatched airport directions', () => {
+  const validation = readFileSync(join(process.cwd(), 'src/lib/whatsappBooking.ts'), 'utf8');
+  assert.match(validation, /data\.tripType === 'استقبال من المطار'[\s\S]{0,220}isAirportLocation\(pickup\)/);
+  assert.match(validation, /data\.tripType === 'توصيل إلى المطار'[\s\S]{0,320}isAirportLocation\(dropoff\)/);
+  assert.match(validation, /اختر خدمة التوصيل إلى المطار/);
+});

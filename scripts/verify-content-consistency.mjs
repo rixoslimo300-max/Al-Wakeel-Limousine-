@@ -83,7 +83,7 @@ requireText('policies', 'ليس إعلانًا تلقائيًا عن توافر 
 // El Alamein International Airport (DBB) must remain selectable and quote-first.
 requireText('booking', "canonical: 'el-alamein-airport'", 'DBB location alias');
 requireText('booking', "id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true", 'DBB quick-booking option');
-requireText('bookingModal', "'مطار العلمين الدولي (DBB)'", 'DBB full booking form option');
+requireText('bookingModal', 'const AIRPORT_LOCATION_OPTIONS = STANDARD_JOURNEY_LOCATIONS.filter((location) => location.isAirport)', 'canonical airport dropdown in the full booking form');
 requireText('services', "from '../data/airportRoutes'", 'shared airport-route catalog import on homepage');
 requireText('categoryPage', "from '../data/airportRoutes'", 'shared airport-route catalog import on category pages');
 requireText('airportRoutes', "id: 'el-alamein-airport'", 'DBB airport-transfer route selector');

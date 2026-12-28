@@ -97,6 +97,7 @@ import {
   OFFICIAL_WHATSAPP_NUMBER,
   QUOTE_REVIEW_MESSAGE_AR,
   SERVICE_CATEGORIES,
+  STANDARD_JOURNEY_LOCATIONS,
   DailyRentalPackageId,
   allocateVehicleForTrip,
   getDailyRentalPackage,
@@ -108,7 +109,7 @@ import {
   syncTripTypeWithRoute,
 } from '../lib/bookingEngine';
 import { describeVerifiedFleetImageAlt, REPRESENTATIVE_IMAGES_BY_MODEL_ID } from '../data/verifiedFleet';
-import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../lib/bookingDraft';
+import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid, toPersistedBookingDraft } from '../lib/bookingDraft';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../lib/bookingRecord';
 import { BOOKING_CONSENT_VERSION, createServerAuthoritativeBooking } from '../lib/bookingApi';
 import {
@@ -166,12 +167,42 @@ const SUBMISSION_STORAGE_KEY = DRAFT_STORAGE_KEY + '_submission_id_' + BOOKING_C
 
 const QUICK_LOCATIONS = [
   'الإسكندرية',
-  'مطار برج العرب الدولي',
-  'مطار القاهرة الدولي',
-  'مطار سفنكس الدولي',
-  'مطار العلمين الدولي (DBB)',
   'الساحل الشمالي / مارينا',
 ];
+
+const AIRPORT_LOCATION_OPTIONS = STANDARD_JOURNEY_LOCATIONS.filter((location) => location.isAirport);
+
+function AirportLocationSelect({
+  id,
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  className: string;
+}) {
+  const selectedAirport = AIRPORT_LOCATION_OPTIONS.some((airport) => airport.labelAr === value)
+    ? value
+    : '';
+  return (
+    <select
+      id={id}
+      value={selectedAirport}
+      onChange={(event) => onChange(event.target.value)}
+      aria-label={placeholder}
+      className={className}
+    >
+      <option value="">{placeholder}</option>
+      {AIRPORT_LOCATION_OPTIONS.map((airport) => (
+        <option key={airport.id} value={airport.labelAr}>{airport.labelAr}</option>
+      ))}
+    </select>
+  );
+}
 
 const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   tripType: 'توصيل إلى المطار',
@@ -430,7 +461,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData, expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
+      window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ formData: toPersistedBookingDraft(formData), expiresAt: Date.now() + BOOKING_DRAFT_TTL_MS }));
     } catch {
       // Ignore storage quota errors
     }
@@ -712,7 +743,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
-        if (value !== 'استقبال من المطار') {
+        // A selected airport determines the direction even if the customer
+        // taps a different service tile afterward. With no airport selected,
+        // keep the chosen airport direction so its airport selector can appear.
+        if (isAirportLocation(next.pickupLocation) || isAirportLocation(next.dropoffLocation)) {
+          next.tripType = syncTripTypeWithRoute(next.tripType, next.pickupLocation, next.dropoffLocation) as WhatsAppBookingFormData['tripType'];
+        }
+        if (next.tripType !== 'استقبال من المطار') {
           next.airline = '';
           next.flightNumber = '';
         }
@@ -780,6 +817,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
     if (preparedSubmission) {
       setPreparedSubmission(null);
+    }
+  };
+
+  // Place picks write their coordinates under explicit keys, so a picked point
+  // stays tied to its own leg instead of riding along on a generic field update.
+  const applyPlaceCoordinates = (
+    leg: 'pickup' | 'dropoff' | 'returnPickup' | 'returnDropoff',
+    place: { latitude?: number; longitude?: number },
+  ) => {
+    resetSubmissionBookingId();
+    setFormData((prev) => {
+      if (leg === 'pickup') return { ...prev, pickupLatitude: place.latitude, pickupLongitude: place.longitude };
+      if (leg === 'dropoff') return { ...prev, dropoffLatitude: place.latitude, dropoffLongitude: place.longitude };
+      if (leg === 'returnPickup') return { ...prev, returnPickupLatitude: place.latitude, returnPickupLongitude: place.longitude };
+      return { ...prev, returnDropoffLatitude: place.latitude, returnDropoffLongitude: place.longitude };
+    });
+  };
+  const handleAirportEndpointSelection = (
+    field: 'pickupLocation' | 'dropoffLocation' | 'returnPickupLocation' | 'returnDropoffLocation',
+    cityField: 'pickupCity' | 'dropoffCity' | 'returnPickupCity' | 'returnDropoffCity',
+    value: string
+  ) => {
+    if (handleEndpointChange(field, value)) {
+      updateField(cityField, value ? getQuickLocationCity(value) : '');
     }
   };
 
@@ -1951,42 +2012,56 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         نقطة التحرك *
                       </label>
                       <div className="relative">
-                        <PlaceAutocomplete
-                          variant="single"
-                          showLabel={false}
-                          id="bk-pickup"
-                          icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={!isInline && !formData.pickupLocation.trim()}
-                          value={formData.pickupLocation}
-                          resolvedCity={formData.pickupCity}
-                          searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
-                          excludeAirports={isAirportLocation(formData.dropoffLocation)}
-                          onChange={(value) => { if (handleEndpointChange('pickupLocation', value)) updateField('pickupCity', ''); }}
-                          onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('pickupCity', city); }}
-                          onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('pickupLatitude', place.latitude); updateField('pickupLongitude', place.longitude); }}
-                          onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
-                          pricingRules={pricingRules}
-                          placeholder="ادخل مكان التحرك"
-                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none transition-none ${
-                            errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
-                          }`}
-                        />
+                        {formData.tripType === 'استقبال من المطار' ? (
+                          <AirportLocationSelect
+                            id="bk-pickup"
+                            value={formData.pickupLocation}
+                            onChange={(value) => handleAirportEndpointSelection('pickupLocation', 'pickupCity', value)}
+                            placeholder="اختر مطار التحرك"
+                            className={`w-full min-h-[48px] bg-[#101010] border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition-none ${
+                              errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            }`}
+                          />
+                        ) : (
+                          <PlaceAutocomplete
+                            variant="single"
+                            showLabel={false}
+                            id="bk-pickup"
+                            icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
+                            autoFocus={!isInline && !formData.pickupLocation.trim()}
+                            value={formData.pickupLocation}
+                            resolvedCity={formData.pickupCity}
+                            searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
+                            excludeAirports={isAirportLocation(formData.dropoffLocation)}
+                            onChange={(value) => { if (handleEndpointChange('pickupLocation', value)) updateField('pickupCity', ''); }}
+                            onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('pickupCity', city); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('pickup', place); }}
+                            onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
+                            pricingRules={pricingRules}
+                            placeholder="ادخل مكان التحرك"
+                            className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none transition-none ${
+                              errors.pickupLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            }`}
+                          />
+                        )}
                       </div>
-                      <details className="aw-booking-quick-locations mt-2">
-                        <summary>اختيار وجهة شائعة</summary>
-                        <div className="flex flex-wrap gap-1.5 pt-2">
-                          {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.dropoffLocation) && isAirportLocation(loc))).map((loc) => (
-                            <button
-                              key={loc}
-                              type="button"
-                              onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                            >
-                              {loc}
-                            </button>
-                          ))}
-                        </div>
-                      </details>
+                      {formData.tripType !== 'استقبال من المطار' && (
+                        <details className="aw-booking-quick-locations mt-2">
+                          <summary>اختيار وجهة شائعة</summary>
+                          <div className="flex flex-wrap gap-1.5 pt-2">
+                            {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.dropoffLocation) && isAirportLocation(loc))).map((loc) => (
+                              <button
+                                key={loc}
+                                type="button"
+                                onClick={() => { if (handleEndpointChange('pickupLocation', loc)) updateField('pickupCity', getQuickLocationCity(loc)); }}
+                                className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              >
+                                {loc}
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       {errors.pickupLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.pickupLocation}
@@ -2038,42 +2113,56 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         الوجهة *
                       </label>
                       <div className="relative">
-                        <PlaceAutocomplete
-                          variant="single"
-                          showLabel={false}
-                          id="bk-dropoff"
-                          icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={!isInline && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
-                          value={formData.dropoffLocation}
-                          resolvedCity={formData.dropoffCity}
-                          searchContextCity={formData.pickupCity}
-                          excludeAirports={isAirportLocation(formData.pickupLocation)}
-                          onChange={(value) => { if (handleEndpointChange('dropoffLocation', value)) updateField('dropoffCity', ''); }}
-                          onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('dropoffCity', city); }}
-                          onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('dropoffLatitude', place.latitude); updateField('dropoffLongitude', place.longitude); }}
-                          onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
-                          pricingRules={pricingRules}
-                          placeholder="الوجهة او مكان الوصول"
-                          className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
-                            errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
-                          }`}
-                        />
+                        {formData.tripType === 'توصيل إلى المطار' ? (
+                          <AirportLocationSelect
+                            id="bk-dropoff"
+                            value={formData.dropoffLocation}
+                            onChange={(value) => handleAirportEndpointSelection('dropoffLocation', 'dropoffCity', value)}
+                            placeholder="اختر مطار الوصول"
+                            className={`w-full min-h-[48px] bg-[#101010] border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none ${
+                              errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            }`}
+                          />
+                        ) : (
+                          <PlaceAutocomplete
+                            variant="single"
+                            showLabel={false}
+                            id="bk-dropoff"
+                            icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
+                            autoFocus={!isInline && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
+                            value={formData.dropoffLocation}
+                            resolvedCity={formData.dropoffCity}
+                            searchContextCity={formData.pickupCity}
+                            excludeAirports={isAirportLocation(formData.pickupLocation)}
+                            onChange={(value) => { if (handleEndpointChange('dropoffLocation', value)) updateField('dropoffCity', ''); }}
+                            onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('dropoffCity', city); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('dropoff', place); }}
+                            onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
+                            pricingRules={pricingRules}
+                            placeholder="الوجهة او مكان الوصول"
+                            className={`w-full min-h-[48px] bg-[#101010] border rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
+                              errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
+                            }`}
+                          />
+                        )}
                       </div>
-                      <details className="aw-booking-quick-locations mt-2">
-                        <summary>اختيار وجهة شائعة</summary>
-                        <div className="flex flex-wrap gap-1.5 pt-2">
-                          {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.pickupLocation) && isAirportLocation(loc))).map((loc) => (
-                            <button
-                              key={loc}
-                              type="button"
-                              onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
-                            >
-                              {loc}
-                            </button>
-                          ))}
-                        </div>
-                      </details>
+                      {formData.tripType !== 'توصيل إلى المطار' && (
+                        <details className="aw-booking-quick-locations mt-2">
+                          <summary>اختيار وجهة شائعة</summary>
+                          <div className="flex flex-wrap gap-1.5 pt-2">
+                            {QUICK_LOCATIONS.filter((loc) => !(isAirportLocation(formData.pickupLocation) && isAirportLocation(loc))).map((loc) => (
+                              <button
+                                key={loc}
+                                type="button"
+                                onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
+                                className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              >
+                                {loc}
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
                       {errors.dropoffLocation && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
                           {errors.dropoffLocation}
@@ -2296,24 +2385,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <label htmlFor="bk-return-pickup" className="block font-label text-[#DFC89B] mb-1">
                                 نقطة التحرك (العودة) *
                               </label>
-                              <PlaceAutocomplete
-                          variant="single"
-                          showLabel={false}
-                                id="bk-return-pickup"
-                                value={formData.returnPickupLocation}
-                                resolvedCity={formData.returnPickupCity}
-                                searchContextCity={!isAirportLocation(formData.returnDropoffLocation) ? formData.returnDropoffCity : ''}
-                                excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
-                                onChange={(value) => { if (handleEndpointChange('returnPickupLocation', value)) updateField('returnPickupCity', ''); }}
-                                onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnPickupCity', city); }}
-                                onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnPickupLatitude', place.latitude); updateField('returnPickupLongitude', place.longitude); }}
-                                onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
-                                pricingRules={pricingRules}
-                                placeholder="اكتب مدينة أو منطقة العودة"
-                                className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
-                                  errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
-                                }`}
-                              />
+                              {(isAirportLocation(formData.returnPickupLocation) || (!formData.returnPickupLocation && isAirportLocation(formData.dropoffLocation))) ? (
+                                <AirportLocationSelect
+                                  id="bk-return-pickup"
+                                  value={formData.returnPickupLocation}
+                                  onChange={(value) => handleAirportEndpointSelection('returnPickupLocation', 'returnPickupCity', value)}
+                                  placeholder="اختر مطار التحرك في العودة"
+                                  className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
+                                    errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
+                                  }`}
+                                />
+                              ) : (
+                                <PlaceAutocomplete
+                                  variant="single"
+                                  showLabel={false}
+                                  id="bk-return-pickup"
+                                  value={formData.returnPickupLocation}
+                                  resolvedCity={formData.returnPickupCity}
+                                  searchContextCity={!isAirportLocation(formData.returnDropoffLocation) ? formData.returnDropoffCity : ''}
+                                  excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
+                                  onChange={(value) => { if (handleEndpointChange('returnPickupLocation', value)) updateField('returnPickupCity', ''); }}
+                                  onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnPickupCity', city); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnPickup', place); }}
+                                  onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
+                                  pricingRules={pricingRules}
+                                  placeholder="اكتب مدينة أو منطقة العودة"
+                                  className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
+                                    errors.returnPickupLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
+                                  }`}
+                                />
+                              )}
                               {errors.returnPickupLocation && (
                                 <p role="alert" className="mt-1 text-xs text-red-300">
                                   {errors.returnPickupLocation}
@@ -2325,24 +2426,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               <label htmlFor="bk-return-dropoff" className="block font-label text-[#DFC89B] mb-1">
                                 الوجهة (العودة) *
                               </label>
-                              <PlaceAutocomplete
-                          variant="single"
-                          showLabel={false}
-                                id="bk-return-dropoff"
-                                value={formData.returnDropoffLocation}
-                                resolvedCity={formData.returnDropoffCity}
-                                searchContextCity={formData.returnPickupCity}
-                                excludeAirports={isAirportLocation(formData.returnPickupLocation)}
-                                onChange={(value) => { if (handleEndpointChange('returnDropoffLocation', value)) updateField('returnDropoffCity', ''); }}
-                                onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnDropoffCity', city); }}
-                                onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; updateField('returnDropoffLatitude', place.latitude); updateField('returnDropoffLongitude', place.longitude); }}
-                                onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
-                                pricingRules={pricingRules}
-                                placeholder="اكتب وجهة العودة"
-                                className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
-                                  errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
-                                }`}
-                              />
+                              {(isAirportLocation(formData.returnDropoffLocation) || (!formData.returnDropoffLocation && isAirportLocation(formData.pickupLocation))) ? (
+                                <AirportLocationSelect
+                                  id="bk-return-dropoff"
+                                  value={formData.returnDropoffLocation}
+                                  onChange={(value) => handleAirportEndpointSelection('returnDropoffLocation', 'returnDropoffCity', value)}
+                                  placeholder="اختر مطار الوصول في العودة"
+                                  className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
+                                    errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
+                                  }`}
+                                />
+                              ) : (
+                                <PlaceAutocomplete
+                                  variant="single"
+                                  showLabel={false}
+                                  id="bk-return-dropoff"
+                                  value={formData.returnDropoffLocation}
+                                  resolvedCity={formData.returnDropoffCity}
+                                  searchContextCity={formData.returnPickupCity}
+                                  excludeAirports={isAirportLocation(formData.returnPickupLocation)}
+                                  onChange={(value) => { if (handleEndpointChange('returnDropoffLocation', value)) updateField('returnDropoffCity', ''); }}
+                                  onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnDropoffCity', city); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnDropoff', place); }}
+                                  onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
+                                  pricingRules={pricingRules}
+                                  placeholder="اكتب وجهة العودة"
+                                  className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:outline-none ${
+                                    errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
+                                  }`}
+                                />
+                              )}
                               {errors.returnDropoffLocation && (
                                 <p role="alert" className="mt-1 text-xs text-red-300">
                                   {errors.returnDropoffLocation}

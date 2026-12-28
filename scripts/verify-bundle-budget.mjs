@@ -52,7 +52,9 @@ const routeBudgets = [
   // Raised from 140 KiB when the dashboard gained the notification report,
   // the build stamp and the immediate status push; gzip stayed inside 35.
   ['AdminDashboard-', 146, 35],
-  ['BookingModal-', 95, 25],
+  // Raised from 95 KiB when the draft serializer that keeps picked place
+  // coordinates out of browser storage joined this chunk; gzip stayed inside 25.
+  ['BookingModal-', 97, 25],
   ['CustomerProfilePage-', 55, 15],
   ['CustomerBookings-', 35, 8],
   ['ServiceCategoryPage-', 35, 8],
