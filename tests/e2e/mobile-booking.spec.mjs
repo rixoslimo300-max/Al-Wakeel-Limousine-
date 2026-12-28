@@ -192,6 +192,41 @@ test('address status explicitly confirms the city and leaves an unknown place un
   await expect(page.locator('#bk-pickup-city-status')).toContainText('اختر المدينة');
 });
 
+test('failed booking save stays on the review step and preserves the customer details', async ({ page }) => {
+  await page.route('https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings', async (route) => {
+    const origin = route.request().headers().origin || 'http://localhost:4173';
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'authorization, content-type',
+      },
+      body: JSON.stringify({ ok: false, error: 'تعذر الاتصال بخدمة تسجيل الحجز' }),
+    });
+  });
+  await page.route(blockProductionGoogleApis, (route) => route.abort());
+  await page.goto('/book');
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-luggage').fill('1');
+  await page.getByRole('button', { name: 'متابعة لبياناتك' }).click();
+  await page.locator('#bk-fullname').fill('عميل اختبار');
+  await page.locator('#bk-phone').fill('+201000000000');
+  await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
+  await expect(page.getByRole('alert')).toContainText('لم يتم إرسال الطلب بعد');
+  await expect(page.locator('#bk-fullname')).toHaveValue('عميل اختبار');
+  await expect(page.locator('#bk-phone')).toHaveValue('+201000000000');
+  await expect(page).toHaveURL(/\/book\/?$/);
+});
+
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
   await mockServerBookingApi(page);
   await page.route(blockProductionGoogleApis, (route) => route.abort());
