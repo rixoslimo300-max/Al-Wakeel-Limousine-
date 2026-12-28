@@ -1283,24 +1283,125 @@ export async function readPhoneDailyBookingCount(env, token, phone, now = Date.n
   return Number.isFinite(count) && count > 0 ? count : 0;
 }
 
-/** Count a booking that was actually saved, so failed attempts cost nothing. */
-export async function recordPhoneDailyBooking(env, token, phone, now = Date.now()) {
+/** Atomically add to today's counter and return the new value.
+ * Create the per-phone document with an exists=false precondition first.
+ * Concurrent first requests may race to create it; one wins and the others
+ * receive 409, after which all requests share the atomic increment below.
+ */
+export async function adjustPhoneDailyBooking(env, token, phone, delta, now = Date.now()) {
   const digits = normalizeBookingPhone(phone);
   if (!digits) return 0;
-  const path = phoneDailyCounterPath(env, digits, now);
-  const count = await readPhoneDailyBookingCount(env, token, digits, now);
-  const next = count + 1;
-  const mask = "updateMask.fieldPaths=count&updateMask.fieldPaths=updatedAt";
-  await firestore(env, token, path + "?" + mask, {
-    method: "PATCH",
-    body: JSON.stringify({
-      fields: {
-        count: { integerValue: String(next) },
+  if (!Number.isSafeInteger(delta) || delta === 0) throw new Error("invalid_phone_counter_delta");
+  const counterPath = phoneDailyCounterPath(env, digits, now);
+  let initialized;
+  try {
+    initialized = await firestore(env, token, counterPath + "?currentDocument.exists=false", {
+      method: "PATCH",
+      body: JSON.stringify({ fields: {
+        count: { integerValue: "0" },
         updatedAt: { stringValue: new Date(now).toISOString() },
-      },
-    }),
+      } }),
+    });
+  } catch (error) {
+    // Firestore reports a failed exists=false precondition as FAILED_PRECONDITION
+    // (HTTP 400) when another request has already created the counter.
+    const message = String(error);
+    if (!message.includes("Firestore REST 400:") || !message.includes("FAILED_PRECONDITION")) throw error;
+    initialized = { status: 409, data: null };
+  }
+  if (![200, 201, 409].includes(initialized.status)) throw new Error("phone_counter_initialization_failed");
+  const documentName = counterPath.slice(1);
+  const databaseRoot = documentName.slice(0, documentName.indexOf("/documents/"));
+  const commitPath = "/" + databaseRoot + "/documents:commit";
+  const result = await firestore(env, token, commitPath, {
+    method: "POST",
+    body: JSON.stringify({ writes: [{ transform: { document: documentName, fieldTransforms: [
+      { fieldPath: "count", increment: { integerValue: String(delta) } },
+      { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" },
+    ] } }] }),
   });
-  return next;
+  const count = Number(result.data?.writeResults?.[0]?.transformResults?.[0]?.integerValue);
+  if (!Number.isSafeInteger(count) || count < 0) throw new Error("phone_counter_unavailable");
+  return count;
+}
+
+async function queryByField(env, token, collectionId, field, value) {
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const result = await firestore(env, token, "/projects/" + project + "/databases/" + database + "/documents:runQuery", {
+    method: "POST",
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId }],
+      where: { fieldFilter: { field: { fieldPath: field }, op: "EQUAL", value: { stringValue: value } } } } }),
+  });
+  if (!Array.isArray(result.data)) throw new Error("account_query_failed");
+  return result.data.map((row) => row.document).filter(Boolean);
+}
+
+export async function handleAccountDelete(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const cors = bookingCors(origin);
+  if (!strictOriginAllowed(origin)) return jsonResponse({ error: "origin_not_allowed" }, 403);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (request.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405, cors);
+  const limit = await checkBookingRateLimit(request, env);
+  if (!limit.allowed) return limit.response;
+  const header = request.headers.get("Authorization") || "";
+  const idToken = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!idToken || idToken.length > 10000) return jsonResponse({ error: "authentication_required" }, 401, cors);
+  let uid, authTime, anonymous;
+  try {
+    uid = (await verifyFirebaseCustomerToken(idToken, env)).uid;
+    // The token was just accepted by Firebase, so its claims can be read.
+    const encodedClaims = idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(atob(encodedClaims.padEnd(Math.ceil(encodedClaims.length / 4) * 4, "=")));
+    authTime = Number(claims.auth_time);
+    anonymous = claims.firebase?.sign_in_provider === "anonymous";
+    if (claims.sub !== uid || !Number.isFinite(authTime)) throw new Error("invalid_customer_claims");
+  } catch { return jsonResponse({ error: "authentication_failed" }, 401, cors); }
+  const authAgeSeconds = Date.now() / 1000 - authTime;
+  if (!anonymous && (!Number.isFinite(authAgeSeconds) || authAgeSeconds < 0 || authAgeSeconds > 300)) {
+    return jsonResponse({ error: "recent_login_required" }, 401, cors);
+  }
+
+  try {
+    const token = await accessToken(env);
+    const root = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/";
+    const remove = (name) => firestore(env, token, "/" + name, { method: "DELETE" });
+    const admin = await firestore(env, token, root + "adminUsers/" + encodeURIComponent(uid));
+    if (admin.status === 200) return jsonResponse({ error: "admin_account" }, 403, cors);
+    if (admin.status !== 404) throw new Error("admin_lookup_failed");
+
+    const bookings = await queryByField(env, token, "bookings", "customerId", uid);
+    if (bookings.some((doc) => !["completed", "cancelled"].includes(val(doc, "status")))) {
+      return jsonResponse({ error: "active_bookings" }, 409, cors);
+    }
+    // Closed trips stay as company records, without the customer's personal data.
+    const personal = ["customerId", "customerName", "customerPhone", "customerEmail", "pickupLocation", "dropoffLocation",
+      "returnPickupLocation", "returnDropoffLocation", "notes", "airline", "flightNumber", "returnAirline", "returnFlightNumber"];
+    for (const doc of bookings) {
+      const mask = personal.map((field) => "updateMask.fieldPaths=" + field).join("&");
+      await firestore(env, token, "/" + doc.name + "?" + mask, { method: "PATCH",
+        body: JSON.stringify({ fields: Object.fromEntries(personal.map((field) => [field, strField("")])) }) });
+    }
+    for (const [collection, field] of [["fcmTokens", "uid"], ["pushQueue", "targetUid"], ["bookingCancellationEvents", "customerId"]]) {
+      for (const doc of await queryByField(env, token, collection, field, uid)) await remove(doc.name);
+    }
+    const customer = "customers/" + encodeURIComponent(uid);
+    for (const sub of ["addresses", "inbox"]) {
+      for (const doc of await listDocuments(env, token, customer + "/" + sub)) await remove(doc.name);
+    }
+    await firestore(env, token, root + customer, { method: "DELETE" });
+    await firestore(env, token, root + "userPresence/" + encodeURIComponent(uid), { method: "DELETE" });
+    // The sign-in account goes last, so a failed run can simply be repeated.
+    const deleted = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken }),
+    });
+    if (!deleted.ok) throw new Error("auth_delete_failed " + deleted.status);
+    return jsonResponse({ ok: true }, 200, cors);
+  } catch (error) {
+    console.error("Account deletion failed", String(error).slice(0, 180));
+    return jsonResponse({ error: "account_delete_failed" }, 502, cors);
+  }
 }
 
 async function verifyFirebaseCustomerToken(idToken, env) {
@@ -1822,10 +1923,56 @@ async function submitServerAuthoritativeBooking(request, env) {
   }
   authoritativeRecord.submissionFingerprint = submissionFingerprint;
   const createPath = "/projects/" + project + "/databases/" + database + "/documents/bookings?documentId=" + encodeURIComponent(bookingId);
-  const created = await firestore(env, token, createPath, {
-    method: "POST",
-    body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
-  });
+  // Reserve a slot atomically before saving, so parallel requests cannot pass the cap.
+  let reserved;
+  try { reserved = await adjustPhoneDailyBooking(env, token, record.customerPhone, 1); }
+  catch (error) {
+    console.error("Phone booking limit unavailable", String(error).slice(0, 180));
+    return jsonResponse({ error: "booking_rate_limit_unavailable" }, 503, cors);
+  }
+  const releaseSlot = () => adjustPhoneDailyBooking(env, token, record.customerPhone, -1)
+    .catch((error) => console.error("Phone booking slot not released", String(error).slice(0, 180)));
+  if (reserved > PHONE_DAILY_BOOKING_LIMIT) {
+    await releaseSlot();
+    return jsonResponse({ error: "booking_rate_limited_phone", limit: PHONE_DAILY_BOOKING_LIMIT }, 429, { ...cors, "retry-after": "3600" });
+  }
+  let created;
+  try {
+    created = await firestore(env, token, createPath, {
+      method: "POST",
+      body: JSON.stringify({ fields: toFirestoreFields(authoritativeRecord) })
+    });
+  } catch (error) {
+    // A network/5xx failure can happen after Firestore committed the booking.
+    // Verify the document before releasing its reserved slot; otherwise a
+    // committed booking could be omitted from the daily phone limit.
+    let retry;
+    try {
+      retry = await firestore(env, token, documentPath);
+    } catch (verificationError) {
+      console.error("Booking persistence outcome is uncertain; keeping the reserved phone slot", {
+        bookingId,
+        error: String(verificationError).slice(0, 180)
+      });
+      return jsonResponse({ error: "booking_persistence_uncertain" }, 503, cors);
+    }
+    if (retry.status === 200 && retry.data?.fields) {
+      const saved = decodeFirestoreDocument(retry.data);
+      if (saved.customerId === customer.uid && saved.submissionFingerprint === submissionFingerprint) {
+        created = { status: 200, data: retry.data };
+      } else {
+        await releaseSlot();
+        return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
+      }
+    } else if (retry.status === 404) {
+      await releaseSlot();
+      throw error;
+    } else {
+      console.error("Booking persistence outcome is uncertain; keeping the reserved phone slot", { bookingId });
+      return jsonResponse({ error: "booking_persistence_uncertain" }, 503, cors);
+    }
+  }
+  if (![200, 201].includes(created.status) || !created.data?.fields) await releaseSlot();
   if (created.status === 409) {
     const retry = await firestore(env, token, documentPath);
     const saved = decodeFirestoreDocument(retry.data);
@@ -1835,13 +1982,6 @@ async function submitServerAuthoritativeBooking(request, env) {
     return jsonResponse({ error: "booking_id_conflict" }, 409, cors);
   }
   if (![200, 201].includes(created.status) || !created.data?.fields) return jsonResponse({ error: "booking_persistence_failed" }, 502, cors);
-  try {
-    await recordPhoneDailyBooking(env, token, record.customerPhone);
-  } catch (error) {
-    // The booking is saved and the office already has it; a counter failure must
-    // not turn a successful booking into an error for the customer.
-    console.error("Phone booking counter could not be recorded", String(error).slice(0, 180));
-  }
   // The confirmation used to wait for the next scheduled run, which could take
   // up to a minute. Queue it and send it now; the scheduled run stays the retry
   // and recovery path, and the durable receipt markers keep this from sending
@@ -2265,5 +2405,5 @@ export default {
       throw error;
     }));
   },
-  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/api/account/delete") return handleAccountDelete(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
 };

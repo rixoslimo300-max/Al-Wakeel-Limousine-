@@ -7,7 +7,7 @@ import {
   cairoDayKey,
   normalizeBookingPhone,
   readPhoneDailyBookingCount,
-  recordPhoneDailyBooking,
+  adjustPhoneDailyBooking,
 } from '../workers/booking-reminders/worker.js';
 
 /**
@@ -60,31 +60,64 @@ test('the counter reads what the day has already used', async () => {
   }
 });
 
-test('a saved booking raises the count, and an unused number starts at one', async () => {
-  const used = firestoreStub(4);
-  const fresh = firestoreStub(undefined);
+test('the counter initializes a first-use phone number and increments atomically', async () => {
   const previous = globalThis.fetch;
+  const calls = [];
+  let stored;
+  globalThis.fetch = async (url, options = {}) => {
+    const path = String(url);
+    const method = options.method || 'GET';
+    calls.push({ path, method, body: options.body ? JSON.parse(options.body) : null });
+    if (method === 'PATCH' && path.includes('currentDocument.exists=false')) {
+      if (stored !== undefined) return {
+        ok: false, status: 400,
+        text: async () => JSON.stringify({ error: { status: 'FAILED_PRECONDITION', message: 'Document already exists' } }),
+        json: async () => ({})
+      };
+      stored = 0;
+      return { ok: true, status: 200, json: async () => ({}) };
+    }
+    if (method === 'POST' && path.endsWith('/documents:commit')) {
+      const delta = Number(calls.at(-1).body.writes[0].transform.fieldTransforms[0].increment.integerValue);
+      stored = (stored || 0) + delta;
+      return { ok: true, status: 200, json: async () => ({ writeResults: [{ transformResults: [{ integerValue: String(stored) }] }] }) };
+    }
+    return { ok: false, status: 500, json: async () => ({}) };
+  };
   try {
-    globalThis.fetch = used.fetchStub;
-    assert.equal(await recordPhoneDailyBooking(env, 'token', '01000053774', Date.UTC(2026, 11, 21, 12)), 5);
-    globalThis.fetch = fresh.fetchStub;
-    assert.equal(await recordPhoneDailyBooking(env, 'token', '01000053774', Date.UTC(2026, 11, 21, 12)), 1);
+    assert.equal(await adjustPhoneDailyBooking(env, 'token', '01000053774', 1, Date.UTC(2026, 11, 21, 12)), 1);
+    assert.equal(await adjustPhoneDailyBooking(env, 'token', '01000053774', 1, Date.UTC(2026, 11, 21, 12)), 2);
+    assert.equal(stored, 2);
+    assert.equal(calls.filter((x) => x.method === 'PATCH').length, 2);
+    assert.equal(calls.filter((x) => x.method === 'POST').length, 2);
+    assert.ok(calls.filter((x) => x.method === 'PATCH').every((x) => x.path.includes('bookingRateLimits/phone-')));
+    assert.ok(calls.filter((x) => x.method === 'POST').every((x) =>
+      x.path.endsWith('/documents:commit') &&
+      x.body.writes[0].transform.document.includes('bookingRateLimits/phone-')
+    ));
+    assert.equal(calls[0].body.fields.count.integerValue, '0');
+    assert.equal(calls[2].path.includes('currentDocument.exists=false'), true);
   } finally {
     globalThis.fetch = previous;
   }
 });
 
-test('the booking endpoint refuses the sixth booking of the day for one number', () => {
+test('an ambiguous Firestore write is verified before its reserved phone slot is released', () => {
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const start = worker.indexOf('let created;');
+  const end = worker.indexOf('if (created.status === 409)', start);
+  const persistence = worker.slice(start, end);
+  assert.match(persistence, /firestore\(env, token, documentPath\)/);
+  assert.match(persistence, /booking_persistence_uncertain/);
+  assert.ok(persistence.indexOf('retry.status === 200') < persistence.indexOf('await releaseSlot()'));
+  assert.match(persistence, /saved\.submissionFingerprint === submissionFingerprint/);
+});
+
+test('the booking endpoint reserves a slot before saving the sixth booking can happen', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
   assert.equal(PHONE_DAILY_BOOKING_LIMIT, 5);
-  assert.match(worker, /phoneBookingsToday >= PHONE_DAILY_BOOKING_LIMIT/);
-  assert.match(worker, /booking_rate_limited_phone/);
-  // The counter is written only after the booking document exists.
-  const counterIndex = worker.indexOf('await recordPhoneDailyBooking(env, token, record.customerPhone)');
-  const createIndex = worker.indexOf('documents/bookings?documentId=');
-  assert.ok(createIndex > 0 && counterIndex > createIndex, 'the counter must follow the saved booking');
-  // A counter outage must not block a booking that was already saved.
-  assert.match(worker, /Phone booking counter could not be recorded/);
+  assert.match(worker, /reserved > PHONE_DAILY_BOOKING_LIMIT/);
+  assert.ok(worker.indexOf('record.customerPhone, 1)') < worker.indexOf('created = await firestore(env, token, createPath'));
 });
 
 test('the form shows a readable message for the phone limit', () => {
