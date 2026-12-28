@@ -3,14 +3,15 @@ import { Navbar } from './components/Navbar';
 import { PushForegroundListener } from './components/PushNotificationControl';
 import { PushNotificationControlGate } from './components/PushNotificationControlGate';
 import { Hero } from './components/Hero';
-import { ServicesSection, AirportTransferSelection } from './components/ServicesSection';
-import { DailyRentalSection } from './components/DailyRentalSection';
-import { WhyAlWakeelSection } from './components/WhyAlWakeelSection';
+import type { AirportTransferSelection } from './components/ServicesSection';
+
+
 import type { BookingFlowMode } from './components/BookingModal';
 import { setUpdateHold } from './lib/appUpdate';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { BookingModalErrorBoundary, BookingModalChunkReady } from './components/BookingModalErrorBoundary';
+import { DeferredSection } from './components/DeferredSection';
 
 const LazyCustomerBookings = React.lazy(() =>
   import('./components/CustomerBookings').then((mod) => ({ default: mod.CustomerBookings }))
@@ -24,13 +25,13 @@ const LazyCompanyPage = React.lazy(() =>
 const LazyCustomerProfilePage = React.lazy(() =>
   import('./components/CustomerProfilePage').then((mod) => ({ default: mod.CustomerProfilePage }))
 );
-import { Footer } from './components/Footer';
-import { DestinationsSection } from './components/DestinationsSection';
-import { ContactSection } from './components/ContactSection';
+
+
+
 import { SectionPage } from './components/SectionPage';
-import { AirportTransfersEditorial } from './components/AirportTransfersEditorial';
-import { ServiceCategoriesEditorial } from './components/ServiceCategoriesEditorial';
-import { FAQSection } from './components/FAQSection';
+
+
+
 import { WhatsAppFab } from './components/WhatsAppFab';
 import type { CompanyPageSlug } from './components/CompanyPage';
 import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
@@ -76,6 +77,37 @@ const LazyInstallLanding = React.lazy(() =>
   import('./components/InstallLanding').then((mod) => ({
     default: mod.InstallLanding,
   }))
+);
+
+// Below-the-fold sections are split into independent chunks and are not
+// requested until the visitor approaches them. Vite's static SEO documents
+// remain unchanged; this affects only when the interactive UI is downloaded.
+const LazyServicesSection = React.lazy(() =>
+  import('./components/ServicesSection').then((mod) => ({ default: mod.ServicesSection }))
+);
+const LazyDailyRentalSection = React.lazy(() =>
+  import('./components/DailyRentalSection').then((mod) => ({ default: mod.DailyRentalSection }))
+);
+const LazyWhyAlWakeelSection = React.lazy(() =>
+  import('./components/WhyAlWakeelSection').then((mod) => ({ default: mod.WhyAlWakeelSection }))
+);
+const LazyDestinationsSection = React.lazy(() =>
+  import('./components/DestinationsSection').then((mod) => ({ default: mod.DestinationsSection }))
+);
+const LazyContactSection = React.lazy(() =>
+  import('./components/ContactSection').then((mod) => ({ default: mod.ContactSection }))
+);
+const LazyAirportTransfersEditorial = React.lazy(() =>
+  import('./components/AirportTransfersEditorial').then((mod) => ({ default: mod.AirportTransfersEditorial }))
+);
+const LazyServiceCategoriesEditorial = React.lazy(() =>
+  import('./components/ServiceCategoriesEditorial').then((mod) => ({ default: mod.ServiceCategoriesEditorial }))
+);
+const LazyFAQSection = React.lazy(() =>
+  import('./components/FAQSection').then((mod) => ({ default: mod.FAQSection }))
+);
+const LazyFooter = React.lazy(() =>
+  import('./components/Footer').then((mod) => ({ default: mod.Footer }))
 );
 
 const LazyBookingModal = React.lazy(() =>
@@ -926,24 +958,46 @@ export default function App() {
               )}
             </div>
           </section>
-          <ServicesSection
-            pricingRules={customerPricingRules}
-            onSelectTransfer={handleOpenAirportTransfer}
-            onSelectCategory={handleOpenBookingWithCategory}
-            onOpenCategoryPage={handleOpenCategoryPage}
-          />
-          <DailyRentalSection
-            onSelectPackage={handleOpenDailyRental}
-          />
-          <WhyAlWakeelSection />
-          <DestinationsSection
-            services={services}
-            pricingRules={customerPricingRules}
-            onSelectDestination={handleOpenBookingWithDestination}
-            onOpenBooking={handleOpenBooking}
-          />
-          <ContactSection />
-          <FAQSection onOpenBooking={handleOpenBooking} />
+          <DeferredSection placeholderMinHeight={620}>
+            <Suspense fallback={<div style={{ minHeight: 620 }} aria-hidden="true" />}>
+              <LazyServicesSection
+                pricingRules={customerPricingRules}
+                onSelectTransfer={handleOpenAirportTransfer}
+                onSelectCategory={handleOpenBookingWithCategory}
+                onOpenCategoryPage={handleOpenCategoryPage}
+              />
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={440}>
+            <Suspense fallback={<div style={{ minHeight: 440 }} aria-hidden="true" />}>
+              <LazyDailyRentalSection onSelectPackage={handleOpenDailyRental} />
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={420}>
+            <Suspense fallback={<div style={{ minHeight: 420 }} aria-hidden="true" />}>
+              <LazyWhyAlWakeelSection/>
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={560}>
+            <Suspense fallback={<div style={{ minHeight: 560 }} aria-hidden="true" />}>
+              <LazyDestinationsSection
+                services={services}
+                pricingRules={customerPricingRules}
+                onSelectDestination={handleOpenBookingWithDestination}
+                onOpenBooking={handleOpenBooking}
+              />
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={320}>
+            <Suspense fallback={<div style={{ minHeight: 320 }} aria-hidden="true" />}>
+              <LazyContactSection/>
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={520}>
+            <Suspense fallback={<div style={{ minHeight: 520 }} aria-hidden="true" />}>
+              <LazyFAQSection onOpenBooking={handleOpenBooking} />
+            </Suspense>
+          </DeferredSection>
         </main>
       )}
 
@@ -954,13 +1008,21 @@ export default function App() {
           title="حجز ليموزين من الإسكندرية إلى المطارات واستقبال الوصول"
           description="سيارة خاصة من الإسكندرية إلى مطار برج العرب أو مطار القاهرة، واستقبال من المطارات إلى عنوانك. تشمل الوجهات مطار العلمين DBB وسفنكس؛ حدّد الاتجاه ومبنى الركاب والفئة لمراجعة السعر قبل التأكيد."
         >
-          <ServicesSection
-            pricingRules={customerPricingRules}
-            onSelectTransfer={handleOpenAirportTransfer}
-            onSelectCategory={handleOpenBookingWithCategory}
-            onOpenCategoryPage={handleOpenCategoryPage}
-          />
-          <AirportTransfersEditorial />
+          <DeferredSection placeholderMinHeight={620}>
+            <Suspense fallback={<div style={{ minHeight: 620 }} aria-hidden="true" />}>
+              <LazyServicesSection
+                pricingRules={customerPricingRules}
+                onSelectTransfer={handleOpenAirportTransfer}
+                onSelectCategory={handleOpenBookingWithCategory}
+                onOpenCategoryPage={handleOpenCategoryPage}
+              />
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={360}>
+            <Suspense fallback={<div style={{ minHeight: 360 }} aria-hidden="true" />}>
+              <LazyAirportTransfersEditorial/>
+            </Suspense>
+          </DeferredSection>
         </SectionPage>
       )}
 
@@ -971,13 +1033,21 @@ export default function App() {
           title="فئات سيارات ليموزين الإسكندرية"
           description="قارن السيدان وبريميوم وميني فان وميني فان فخمة وفان لرحلات مطار برج العرب والقاهرة والعلمين والانتقالات الخاصة. اختر الفئة حسب الركاب والحقائب وراجع السعر قبل التأكيد."
         >
-          <ServicesSection
-            pricingRules={customerPricingRules}
-            onSelectTransfer={handleOpenAirportTransfer}
-            onSelectCategory={handleOpenBookingWithCategory}
-            onOpenCategoryPage={handleOpenCategoryPage}
-          />
-          <ServiceCategoriesEditorial />
+          <DeferredSection placeholderMinHeight={620}>
+            <Suspense fallback={<div style={{ minHeight: 620 }} aria-hidden="true" />}>
+              <LazyServicesSection
+                pricingRules={customerPricingRules}
+                onSelectTransfer={handleOpenAirportTransfer}
+                onSelectCategory={handleOpenBookingWithCategory}
+                onOpenCategoryPage={handleOpenCategoryPage}
+              />
+            </Suspense>
+          </DeferredSection>
+          <DeferredSection placeholderMinHeight={360}>
+            <Suspense fallback={<div style={{ minHeight: 360 }} aria-hidden="true" />}>
+              <LazyServiceCategoriesEditorial/>
+            </Suspense>
+          </DeferredSection>
         </SectionPage>
       )}
 
@@ -988,7 +1058,11 @@ export default function App() {
           title="سيارة بسائق باليوم في الإسكندرية"
           description="احجز سيارة بسائق باليوم داخل الإسكندرية، واختر باقة 8 ساعات حتى 120 كم أو 12 ساعة حتى 150 كم. السعر وحدود الاستخدام معلنة قبل إرسال الطلب، والوجهات خارج نطاق الباقة تحتاج مراجعة."
         >
-          <DailyRentalSection onSelectPackage={handleOpenDailyRental} />
+          <DeferredSection placeholderMinHeight={440}>
+            <Suspense fallback={<div style={{ minHeight: 440 }} aria-hidden="true" />}>
+              <LazyDailyRentalSection onSelectPackage={handleOpenDailyRental} />
+            </Suspense>
+          </DeferredSection>
         </SectionPage>
       )}
 
@@ -999,7 +1073,11 @@ export default function App() {
           title="تواصل مع مكتب حجز ليموزين الإسكندرية"
           description="لترتيب سيارة خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو استقبال مطار القاهرة والعلمين إلى عنوانك، أرسل تفاصيل المسار والموعد والركاب والحقائب لمراجعة الفئة والسعر."
         >
-          <ContactSection />
+          <DeferredSection placeholderMinHeight={320}>
+            <Suspense fallback={<div style={{ minHeight: 320 }} aria-hidden="true" />}>
+              <LazyContactSection />
+            </Suspense>
+          </DeferredSection>
         </SectionPage>
       )}
 
@@ -1061,14 +1139,18 @@ export default function App() {
       )}
 
       {!isStandaloneBookingPage && (
-        <Footer
-          onNavigate={handleNavigateSection}
-          onNavigatePage={handleNavigatePage}
-          onOpenBooking={handleOpenBooking}
-          onOpenCategoryPage={handleOpenCategoryPage}
-          onNavigateDestinationsHub={handleOpenDestinationsHub}
-          onNavigateDestination={handleOpenDestinationPage}
-        />
+        <DeferredSection placeholderMinHeight={260}>
+          <Suspense fallback={<div style={{ minHeight: 260 }} aria-hidden="true" />}>
+            <LazyFooter
+              onNavigate={handleNavigateSection}
+              onNavigatePage={handleNavigatePage}
+              onOpenBooking={handleOpenBooking}
+              onOpenCategoryPage={handleOpenCategoryPage}
+              onNavigateDestinationsHub={handleOpenDestinationsHub}
+              onNavigateDestination={handleOpenDestinationPage}
+            />
+          </Suspense>
+        </DeferredSection>
       )}
 
       {installCardOpen && (
