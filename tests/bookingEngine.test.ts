@@ -8,7 +8,7 @@ import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
 import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTransferBookingRecord } from '../src/lib/bookingRecord.ts';
 
-import { BOOKING_DRAFT_TTL_MS, isBookingDraftExpiryValid } from '../src/lib/bookingDraft.ts';
+import { BOOKING_DRAFT_TTL_MS, DRAFT_COORDINATE_FIELDS, isBookingDraftExpiryValid, toPersistedBookingDraft } from '../src/lib/bookingDraft.ts';
 
 import { OFFICIAL_ROUTE_PRICING } from '../src/lib/bookingEngine.ts';
 
@@ -23,6 +23,74 @@ test('booking draft expiry accepts only finite future deadlines within the six-h
   assert.equal(isBookingDraftExpiryValid('1800000001000', now), false);
   assert.equal(isBookingDraftExpiryValid(Number.NaN, now), false);
 });
+test('a stored booking draft keeps the whole trip and drops every coordinate', () => {
+  const formData: WhatsAppBookingFormData = {
+    tripType: 'استقبال من المطار',
+    pickupLocation: 'مطار برج العرب الدولي',
+    dropoffLocation: 'سموحة، الإسكندرية',
+    pickupCity: 'برج العرب',
+    dropoffCity: 'الإسكندرية',
+    pickupLatitude: 30.9179,
+    pickupLongitude: 29.6962,
+    dropoffLatitude: 31.2156,
+    dropoffLongitude: 29.9553,
+    tripDate: '2026-12-30',
+    tripTime: '10:30',
+    isSpecialOccasionBooking: false,
+    occasionType: '',
+    occasionDetails: '',
+    airline: 'MS',
+    flightNumber: 'MS181',
+    hasReturnTrip: true,
+    returnDate: '2027-01-02',
+    returnTime: '18:00',
+    returnPickupLocation: 'سموحة، الإسكندرية',
+    returnDropoffLocation: 'مطار برج العرب الدولي',
+    returnPickupLatitude: 31.2156,
+    returnPickupLongitude: 29.9553,
+    returnDropoffLatitude: 30.9179,
+    returnDropoffLongitude: 29.6962,
+    returnUseDifferentCategory: false,
+    returnServiceCategory: null,
+    passengersCount: '2',
+    luggageCount: '2',
+    serviceCategory: 'sedan_comfort',
+    fullName: 'محمد',
+    phone: '+201000053774',
+    consentAccepted: true,
+  };
+
+  const stored = toPersistedBookingDraft(formData);
+  const storedJson = JSON.stringify(stored);
+
+  for (const coordinateField of DRAFT_COORDINATE_FIELDS) {
+    assert.equal(coordinateField in stored, false, `draft stored ${coordinateField}`);
+    assert.equal(storedJson.includes(coordinateField), false, `draft JSON stored ${coordinateField}`);
+  }
+
+  // Every field the customer has to see again after a reload survives storage.
+  for (const key of Object.keys(formData) as Array<keyof WhatsAppBookingFormData>) {
+    if ((DRAFT_COORDINATE_FIELDS as readonly string[]).includes(key)) continue;
+    assert.deepEqual(
+      (stored as unknown as Record<string, unknown>)[key],
+      formData[key],
+      `draft dropped ${key}`,
+    );
+  }
+});
+
+test('the booking form writes the coordinate-free draft into session storage', () => {
+  const source = readFileSync(join(process.cwd(), 'src/components/BookingModal.tsx'), 'utf8');
+  assert.match(
+    source,
+    /sessionStorage\.setItem\(DRAFT_STORAGE_KEY, JSON\.stringify\(\{ formData: toPersistedBookingDraft\(formData\)/,
+  );
+  assert.doesNotMatch(
+    source,
+    /sessionStorage\.setItem\(DRAFT_STORAGE_KEY, JSON\.stringify\(\{ formData,/,
+  );
+});
+
 
 
 
