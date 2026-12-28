@@ -69,7 +69,11 @@ test('the counter initializes a first-use phone number and increments atomically
     const method = options.method || 'GET';
     calls.push({ path, method, body: options.body ? JSON.parse(options.body) : null });
     if (method === 'PATCH' && path.includes('currentDocument.exists=false')) {
-      if (stored !== undefined) return { ok: false, status: 409, json: async () => ({}) };
+      if (stored !== undefined) return {
+        ok: false, status: 400,
+        text: async () => JSON.stringify({ error: { status: 'FAILED_PRECONDITION', message: 'Document already exists' } }),
+        json: async () => ({})
+      };
       stored = 0;
       return { ok: true, status: 200, json: async () => ({}) };
     }
