@@ -2051,180 +2051,23 @@ button *,
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
-/* AL WAKEEL brand refinement — booking journey, 28 Dec 2026.
-   Scoped to the booking experience: preserve pricing, routing and submission logic. */
-.aw-booking-conversion-v2 {
-  --aw-ui-ink: #111315;
-  --aw-ui-surface: #1D2023;
-  --aw-ui-raised: #262A2D;
-  --aw-ui-border: rgba(201, 169, 107, .25);
-  --aw-ui-gold: #C9A96B;
-  --aw-ui-gold-light: #E0C58E;
-  --aw-ui-text: #F4F2ED;
-  --aw-ui-muted: #B8BAB9;
-}
 
-.aw-booking-conversion-v2 .aw-premium-booking-header {
-  background:
-    radial-gradient(ellipse at 12% 0%, rgba(201,169,107,.12), transparent 44%),
-    linear-gradient(112deg, #101214 0%, #171A1C 62%, #202326 100%);
-  border-bottom-color: rgba(201,169,107,.26);
-}
-
-.aw-booking-conversion-v2 .aw-booking-stage {
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(201,169,107,.055), transparent 48%),
-    linear-gradient(145deg, #292D30 0%, #222629 66%, #1B1F22 100%);
-  border-color: rgba(201,169,107,.24);
-  box-shadow: 0 12px 28px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.025);
-}
-
-.aw-booking-conversion-v2 .aw-booking-stepper {
-  background: linear-gradient(110deg, rgba(201,169,107,.065), transparent 62%), #121517;
-  border-color: rgba(201,169,107,.24);
-}
-
-.aw-booking-conversion-v2 .aw-booking-stepper-item {
-  color: #B8BAB9;
-}
-
-.aw-booking-conversion-v2 .aw-booking-stepper-item[data-state="current"] {
-  color: #F5EBD8;
-  background: rgba(201,169,107,.12);
-  border-color: rgba(201,169,107,.55);
-}
-
-.aw-booking-conversion-v2 .aw-booking-journey-strip {
-  background:
-    radial-gradient(ellipse at 92% 0%, rgba(201,169,107,.09), transparent 48%),
-    linear-gradient(135deg, #282D30 0%, #202528 60%, #191E21 100%);
-  border-color: rgba(201,169,107,.28);
-}
-
-.aw-booking-conversion-v2 .aw-booking-route-fields > div {
-  background: rgba(15,18,20,.42);
-  border-color: rgba(201,169,107,.18);
-}
-
-.aw-booking-conversion-v2 .aw-service-tier-card {
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(201,169,107,.075), transparent 58%),
-    linear-gradient(150deg, #303538 0%, #252A2D 72%, #1C2124 100%) !important;
-  border-color: rgba(201,169,107,.28) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 9px 22px rgba(0,0,0,.2);
-}
-
-.aw-booking-conversion-v2 .aw-service-tier-card[aria-pressed="true"] {
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(224,197,142,.16), transparent 60%),
-    linear-gradient(145deg, #34383A 0%, #292D2F 72%, #202426 100%) !important;
-  border-color: #D5B77C !important;
-  box-shadow: inset 0 0 0 1px rgba(213,183,124,.25), 0 14px 28px rgba(0,0,0,.28);
-}
-
-.aw-booking-conversion-v2 .aw-booking-price-panel {
-  background:
-    radial-gradient(ellipse at 100% 0%, rgba(201,169,107,.12), transparent 56%),
-    linear-gradient(135deg, #171B1D 0%, #111517 76%) !important;
-  border-color: rgba(213,183,124,.55) !important;
-}
-
-.aw-booking-conversion-v2 .aw-booking-metal-form input:not([type="checkbox"]):not([type="radio"]),
-.aw-booking-conversion-v2 .aw-booking-metal-form select,
-.aw-booking-conversion-v2 .aw-booking-metal-form textarea,
-.aw-booking-conversion-v2 .aw-booking-route-fields [role="combobox"] {
-  color: #F4F2ED;
-  background-color: #14181A;
-  border-color: rgba(190,193,192,.27);
-  border-radius: 12px;
-  min-height: 50px;
-}
-
-.aw-booking-conversion-v2 .aw-booking-metal-form input::placeholder,
-.aw-booking-conversion-v2 .aw-booking-metal-form textarea::placeholder {
-  color: #A6AAA9;
-  opacity: 1;
-}
-
-.aw-booking-conversion-v2 .aw-booking-metal-form input:focus-visible,
-.aw-booking-conversion-v2 .aw-booking-metal-form select:focus-visible,
-.aw-booking-conversion-v2 .aw-booking-metal-form textarea:focus-visible,
-.aw-booking-conversion-v2 .aw-booking-route-fields [role="combobox"]:focus-visible {
-  outline: 2px solid #D8B979;
-  outline-offset: 2px;
-  border-color: #D8B979;
-  box-shadow: 0 0 0 3px rgba(201,169,107,.12);
-}
-
-.aw-booking-conversion-v2 .aw-booking-metal-form button,
-.aw-booking-conversion-v2 .aw-premium-booking-header button {
-  font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
-}
-
-.aw-booking-conversion-v2 #bk-next-page,
-.aw-booking-conversion-v2 #daily-next-page,
-.aw-booking-conversion-v2 .aw-booking-metal-form button[type="submit"] {
-  color: #171613 !important;
-  background: linear-gradient(135deg, #E6D2A8 0%, #D0B47A 52%, #B18B4E 100%) !important;
-  border: 1px solid rgba(245,229,194,.62);
-  box-shadow: 0 7px 18px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.42);
-  font-weight: 800;
-  transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
-}
-
-.aw-booking-conversion-v2 #bk-next-page:hover,
-.aw-booking-conversion-v2 #daily-next-page:hover,
-.aw-booking-conversion-v2 .aw-booking-metal-form button[type="submit"]:hover {
-  filter: brightness(1.045);
-  box-shadow: 0 9px 22px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.48);
-}
-
-.aw-booking-conversion-v2 #bk-next-page:active,
-.aw-booking-conversion-v2 #daily-next-page:active,
-.aw-booking-conversion-v2 .aw-booking-metal-form button[type="submit"]:active {
-  transform: translateY(1px);
-}
-
-.aw-booking-conversion-v2 .aw-premium-booking-scroll {
-  scrollbar-color: #5A5141 #171B1D;
-  scrollbar-width: thin;
-}
-
-.aw-booking-conversion-v2 :is(button, a, input, select, textarea):focus-visible {
-  outline-color: #D8B979;
-}
-
-.aw-booking-conversion-v2 .aw-booking-stage-intro {
-  color: #C1C4C3;
-  line-height: 1.75;
-}
-
-@media (max-width: 639px) {
-  .aw-booking-conversion-v2 .aw-premium-booking-scroll {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-
-  .aw-booking-conversion-v2 .aw-booking-metal-form button {
-    min-height: 46px;
-  }
-
-  .aw-booking-conversion-v2 .aw-booking-price-panel strong {
-    overflow-wrap: anywhere;
-    text-align: left;
-  }
-
-  .aw-booking-conversion-v2 .sticky.bottom-0 {
-    padding-bottom: max(14px, env(safe-area-inset-bottom));
-    background: rgba(17,20,22,.97);
-    backdrop-filter: blur(14px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aw-booking-conversion-v2 #bk-next-page,
-  .aw-booking-conversion-v2 #daily-next-page,
-  .aw-booking-conversion-v2 .aw-booking-metal-form button[type="submit"] {
-    transition: none !important;
-  }
-}
+/* Al Wakeel booking visual refinement — scoped, performance-conscious overrides. */
+.aw-booking-conversion-v2{--aw-ui-gold:#C9A96B;--aw-ui-text:#F4F2ED;--aw-ui-muted:#B8BAB9}
+.aw-booking-conversion-v2 .aw-premium-booking-header{background:linear-gradient(112deg,#101214,#171A1C 62%,#202326);border-bottom-color:rgba(201,169,107,.26)}
+.aw-booking-conversion-v2 .aw-booking-stage{background:linear-gradient(145deg,#292D30,#222629 66%,#1B1F22);border-color:rgba(201,169,107,.24);box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.aw-booking-conversion-v2 .aw-booking-stepper,.aw-booking-conversion-v2 .aw-booking-price-panel{background:#121517;border-color:rgba(201,169,107,.3)}
+.aw-booking-conversion-v2 .aw-booking-stepper-item{color:#B8BAB9}
+.aw-booking-conversion-v2 .aw-booking-stepper-item[data-state=current]{color:#F5EBD8;background:rgba(201,169,107,.12);border-color:rgba(201,169,107,.55)}
+.aw-booking-conversion-v2 .aw-booking-journey-strip{background:linear-gradient(135deg,#282D30,#202528 60%,#191E21);border-color:rgba(201,169,107,.28)}
+.aw-booking-conversion-v2 .aw-service-tier-card{background:linear-gradient(150deg,#303538,#252A2D 72%,#1C2124)!important;border-color:rgba(201,169,107,.28)!important;box-shadow:0 7px 18px rgba(0,0,0,.2)}
+.aw-booking-conversion-v2 .aw-service-tier-card[aria-pressed=true]{background:linear-gradient(145deg,#34383A,#292D2F 72%,#202426)!important;border-color:#D5B77C!important;box-shadow:inset 0 0 0 1px rgba(213,183,124,.25),0 10px 22px rgba(0,0,0,.24)}
+.aw-booking-conversion-v2 .aw-booking-price-panel{background:linear-gradient(135deg,#171B1D,#111517 76%)!important;border-color:rgba(213,183,124,.55)!important}
+.aw-booking-conversion-v2 .aw-booking-metal-form input:not([type=checkbox]):not([type=radio]),.aw-booking-conversion-v2 .aw-booking-metal-form select,.aw-booking-conversion-v2 .aw-booking-metal-form textarea,.aw-booking-conversion-v2 .aw-booking-route-fields [role=combobox]{color:#F4F2ED;background:#14181A;border-color:rgba(190,193,192,.27);border-radius:12px;min-height:50px}
+.aw-booking-conversion-v2 .aw-booking-metal-form input::placeholder,.aw-booking-conversion-v2 .aw-booking-metal-form textarea::placeholder{color:#A6AAA9;opacity:1}
+.aw-booking-conversion-v2 :is(button,a,input,select,textarea):focus-visible{outline:2px solid #D8B979;outline-offset:2px}
+.aw-booking-conversion-v2 #bk-next-page,.aw-booking-conversion-v2 #daily-next-page,.aw-booking-conversion-v2 .aw-booking-metal-form button[type=submit]{color:#171613!important;background:linear-gradient(135deg,#E6D2A8,#D0B47A 52%,#B18B4E)!important;border:1px solid rgba(245,229,194,.62);box-shadow:0 6px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);font-weight:800;transition:filter .16s ease}
+.aw-booking-conversion-v2 #bk-next-page:hover,.aw-booking-conversion-v2 #daily-next-page:hover,.aw-booking-conversion-v2 .aw-booking-metal-form button[type=submit]:hover{filter:brightness(1.045)}
+.aw-booking-conversion-v2 .aw-booking-stage-intro{color:#C1C4C3;line-height:1.75}
+@media(max-width:639px){.aw-booking-conversion-v2 .aw-premium-booking-scroll{padding-inline:14px}.aw-booking-conversion-v2 .aw-booking-metal-form button{min-height:46px}.aw-booking-conversion-v2 .sticky.bottom-0{padding-bottom:max(14px,env(safe-area-inset-bottom));background:rgba(17,20,22,.97);backdrop-filter:blur(12px)}}
+@media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 #bk-next-page,.aw-booking-conversion-v2 #daily-next-page,.aw-booking-conversion-v2 .aw-booking-metal-form button[type=submit]{transition:none!important}}
