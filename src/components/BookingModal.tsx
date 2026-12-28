@@ -2140,10 +2140,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               id="bk-airline"
                               type="text"
                               readOnly
-                              aria-readonly="true"
-                              placeholder="تظهر تلقائيًا بعد إدخال رقم الرحلة"
+                              placeholder="—"
                               value={formData.airline}
-                              className="w-full min-h-[46px] bg-[#1B1B1B] border border-[#C9A96B]/20 rounded-xl px-3.5 py-2 text-sm text-[#DFC89B] placeholder:text-[#9A9A96]/60 cursor-default"
+                              className="w-full min-h-[46px] bg-[#1B1B1B] border border-[#C9A96B]/20 rounded-xl px-3.5 py-2 text-sm text-[#DFC89B]"
                             />
                           </div>
                         </div>
