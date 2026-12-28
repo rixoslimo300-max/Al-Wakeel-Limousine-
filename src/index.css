@@ -2055,18 +2055,3 @@ button *,
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
-
-/* Five-point booking refinement: address certainty and a calmer mobile layout. */
-.aw-place-fields [id$="-city-status"]{white-space:normal;text-align:start;overflow-wrap:anywhere;font-size:12px;font-weight:700}
-.aw-place-suggestion-panel [role="option"]{min-height:52px;padding-block:9px}
-.aw-booking-early-price{margin-top:2px;background:radial-gradient(ellipse at 100% 0%,rgba(214,193,154,.14),transparent 58%),linear-gradient(135deg,#171916,#101210 72%)}
-.aw-booking-early-price strong{text-align:left;line-height:1.35}
-.aw-booking-quick-locations button{min-height:40px;padding-inline:11px}
-@media(max-width:639px){
- .aw-booking-conversion-v2 .aw-booking-stage-route,.aw-booking-conversion-v2 .aw-booking-stage-capacity,.aw-booking-conversion-v2 .aw-booking-stage-review{gap:16px!important}
- .aw-booking-conversion-v2 .aw-booking-route-fields{gap:13px!important}
- .aw-booking-conversion-v2 .aw-booking-early-price{padding:13px;border-radius:14px}
- .aw-booking-conversion-v2 .aw-booking-early-price [data-testid="early-booking-price-value"]{font-size:clamp(17px,5vw,21px)}
- .aw-booking-conversion-v2 .aw-booking-stage label{margin-bottom:5px!important}
- .aw-booking-conversion-v2 .aw-booking-form input:not([type="checkbox"]):not([type="radio"]),.aw-booking-conversion-v2 .aw-booking-form select{min-height:50px}
-}
