@@ -444,7 +444,7 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:الجيزة:٦ أكتوبر:بادي", name: "بادي", nameEn: "Badya", kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
   { id: "eg:الجيزة:٦ أكتوبر:دريم لاند", name: "دريم لاند", nameEn: "Dream Land", aliases: ["Dreamland"], kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
   { id: "eg:الجيزة:٦ أكتوبر:مينا جاردن سيتي", name: "مينا جاردن سيتي", nameEn: "Mena Garden City", kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
-  { id: "eg:الجيزة:٦ أكتوبر:ماونتن فيو أكتوبر بارك", name: "ماونتن فيو أكتوبر بارك", nameEn: "Mountain View October Park", aliases: ["اكتوبر بارك", "October Park", "ماونتن فيو"], kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
+  { id: "eg:الجيزة:٦ أكتوبر:ماونتن فيو أكتوبر بارك", name: "ماونتن فيو أكتوبر بارك", nameEn: "Mountain View October Park", aliases: ["اكتوبر بارك", "October Park", "ماونتن فيو", "مونتن فيو اكتوبر بارك", "كومباوند مونتن فيو اكتوبر بارك", "Mountain View October Park Compound"], kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
   { id: "eg:الجيزة:٦ أكتوبر:دريم بارك", name: "دريم بارك", nameEn: "Dream Park", aliases: ["Dream Park"], kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
   { id: "eg:الجيزة:٦ أكتوبر:القرية الذكية", name: "القرية الذكية", nameEn: "Smart Village", aliases: ["Smart Village"], kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
   { id: "eg:الجيزة:٦ أكتوبر:بالم هيلز أكتوبر", name: "بالم هيلز أكتوبر", nameEn: "Palm Hills October", kind: "area", city: "٦ أكتوبر", governorate: "الجيزة", pricingReview: true },
