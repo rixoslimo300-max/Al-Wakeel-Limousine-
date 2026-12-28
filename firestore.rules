@@ -919,11 +919,14 @@ service cloud.firestore {
         request.resource.data.status == 'pending' &&
         exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)) &&
         get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid &&
-        request.resource.data.customerName == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('customerName', '') &&
-        request.resource.data.customerPhone == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('customerPhone', '') &&
-        request.resource.data.pickupLocation == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('pickupLocation', '') &&
-        request.resource.data.dropoffLocation == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('dropoffLocation', '') &&
-        request.resource.data.pickupDateTime == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('pickupDateTime', '') &&
+        // The event must carry the booking's own trip details, but an older booking
+        // may not have every field. Missing fields fall back to the submitted value,
+        // so a legacy booking can still be cancelled; stored values must match exactly.
+        request.resource.data.customerName == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('customerName', request.resource.data.customerName) &&
+        request.resource.data.customerPhone == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('customerPhone', request.resource.data.customerPhone) &&
+        request.resource.data.pickupLocation == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('pickupLocation', request.resource.data.pickupLocation) &&
+        request.resource.data.dropoffLocation == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('dropoffLocation', request.resource.data.dropoffLocation) &&
+        request.resource.data.pickupDateTime == get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.get('pickupDateTime', request.resource.data.pickupDateTime) &&
         get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.assignmentStatus == 'unassigned' &&
         get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status in ['pending_review', 'quote_provided', 'pending_customer_approval'] &&
         getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == 'cancelled';
