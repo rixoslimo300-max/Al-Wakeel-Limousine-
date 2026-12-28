@@ -33,7 +33,7 @@ export const PRICING_PLACES = [
     city: 'برج العرب',
     kind: 'airport',
     values: [
-      'مطار برج العرب الدولي', 'مطار برج العرب', 'borg el arab airport',
+      'مطار برج العرب الدولي', 'مطار برج العرب', 'مطار برج العرب (مطار الإسكندرية الدولي)', 'مطار الإسكندرية الدولي', 'borg el arab airport',
       'borg el arab international airport', 'hbe',
     ],
   },
