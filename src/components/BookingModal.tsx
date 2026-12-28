@@ -916,8 +916,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const spotlightField = (id: string) => revealField(id);
 
   /**
-   * The guided flow is on by default. Set localStorage 'aw-guided-flow' to
-   * 'off' on the device to stop it moving between fields without a deploy.
+   * Automatic focus/scroll guidance is opt-in. Customers keep control of
+   * the screen by default; keyboard Enter remains an explicit next-field action.
    */
   const isGuidedFlowEnabled = (): boolean => {
     try {
@@ -1034,7 +1034,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   ) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    advanceToNextRequiredField(field);
+    const visible = FLOW_FIELD_IDS.filter(({ id }) => {
+      const element = document.getElementById(id);
+      return Boolean(element && element.getClientRects().length > 0);
+    });
+    const currentIndex = visible.findIndex(({ key }) => key === field);
+    const next = currentIndex >= 0 ? visible[currentIndex + 1] : undefined;
+    if (next) focusField(next.id);
+    else if (page === 1) focusField('bk-next-page');
+    else if (page === 2) focusField('bk-next-customer');
+    else focusField('bk-submit');
   };
 
   const persistBookingBeforeWhatsApp = async (bookingId: string, mode: BookingFlowMode) => {
