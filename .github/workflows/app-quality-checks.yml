@@ -62,6 +62,9 @@ jobs:
       - name: Run booking form consistency tests
         run: npm run test:booking-form-consistency
 
+      - name: Run airline flight-number recognition tests
+        run: npm run test:airline-catalog
+
       - name: Run Cairo booking-time tests
         run: npm run test:cairo-time
 

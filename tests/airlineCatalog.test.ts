@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AIRLINE_CATALOG, lookupAirlineByFlightNumber, normalizeFlightNumber } from '../src/data/airlineCatalog.ts';
+
+test('recognizes IATA designators from common passenger flight-number formats', () => {
+  for (const input of ['MS 612', 'ms612', 'MS-612', 'XY 203', '5W 123', 'E5 901']) {
+    assert.equal(lookupAirlineByFlightNumber(input).status, 'known', input);
+  }
+  const egyptAir = lookupAirlineByFlightNumber('ms 612');
+  assert.equal(egyptAir.status, 'known');
+  if (egyptAir.status === 'known') {
+    assert.equal(egyptAir.airline.nameAr, 'مصر للطيران');
+    assert.equal(egyptAir.airline.iata, 'MS');
+    assert.equal(egyptAir.airline.icao, 'MSR');
+  }
+});
+
+test('normalizes Arabic and Persian digits without changing the original input field', () => {
+  assert.equal(normalizeFlightNumber('ms ٦١٢'), 'MS612');
+  assert.equal(normalizeFlightNumber('xy ۲۰۳'), 'XY203');
+  assert.equal(lookupAirlineByFlightNumber('ms ٦١٢').status, 'known');
+});
+
+test('unknown airline codes are not guessed and remain non-blocking lookup results', () => {
+  const result = lookupAirlineByFlightNumber('ZZ 123');
+  assert.equal(result.status, 'unknown');
+  if (result.status === 'unknown') assert.equal(result.iata, 'ZZ');
+});
+
+test('incomplete and malformed flight numbers are distinguished from unknown airline codes', () => {
+  assert.equal(lookupAirlineByFlightNumber('MS').status, 'incomplete');
+  assert.equal(lookupAirlineByFlightNumber('MS ABC').status, 'invalid');
+  assert.equal(lookupAirlineByFlightNumber('612').status, 'invalid');
+  assert.equal(lookupAirlineByFlightNumber('').status, 'empty');
+});
+
+test('the airline catalog has unique IATA and ICAO codes and complete two/three-character identifiers', () => {
+  const iata = AIRLINE_CATALOG.map((airline) => airline.iata);
+  const icao = AIRLINE_CATALOG.map((airline) => airline.icao);
+  assert.equal(new Set(iata).size, iata.length);
+  assert.equal(new Set(icao).size, icao.length);
+  for (const airline of AIRLINE_CATALOG) {
+    assert.match(airline.iata, /^[A-Z0-9]{2}$/);
+    assert.match(airline.icao, /^[A-Z]{3}$/);
+  }
+});
+
+test('the booking form derives airline identity from the flight number and makes the company field read-only', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync('src/components/BookingModal.tsx', 'utf8');
+  assert.match(source, /if \(field === 'flightNumber'\)[\s\S]{0,220}next\.airline = flightLookup\.status === 'known'/);
+  assert.match(source, /id="bk-airline"[\s\S]{0,220}readOnly/);
+  assert.match(source, /لم نتعرف على رمز شركة الطيران/);
+  assert.match(source, /ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا/);
+});

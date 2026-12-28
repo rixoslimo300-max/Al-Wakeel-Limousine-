@@ -6,6 +6,7 @@ import { BookingShareButton } from './BookingShareButton';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
+import { lookupAirlineByFlightNumber } from '../data/airlineCatalog';
 
 /**
  * Two facts a first-time customer needs before pressing send. Payment terms are
@@ -334,6 +335,10 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
       delete merged.dropoffLatitude;
       delete merged.dropoffLongitude;
     }
+
+    // Never trust a manually entered or legacy stored airline name; derive it from the flight number.
+    const restoredFlightLookup = lookupAirlineByFlightNumber(merged.flightNumber);
+    merged.airline = restoredFlightLookup.status === 'known' ? restoredFlightLookup.airline.nameAr : '';
 
     Object.assign(merged, normalizeAirportRouteDirection(merged));
 
@@ -718,6 +723,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     resetSubmissionBookingId();
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
+      if (field === 'flightNumber') {
+        const flightLookup = lookupAirlineByFlightNumber(String(value ?? ''));
+        next.airline = flightLookup.status === 'known' ? flightLookup.airline.nameAr : '';
+      }
 
       const coordinateFieldsByLocation: Partial<Record<keyof WhatsAppBookingFormData, (keyof WhatsAppBookingFormData)[]>> = {
         pickupLocation: ['pickupLatitude', 'pickupLongitude'],
@@ -1008,7 +1017,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   // skip them, the form does not decide for him.
   const FLOW_FIELD_IDS: Array<{ key: keyof WhatsAppBookingFormData; id: string }> = [
     { key: 'pickupLocation', id: 'bk-pickup' },
-    { key: 'airline', id: 'bk-airline' },
     { key: 'flightNumber', id: 'bk-flight' },
     { key: 'dropoffLocation', id: 'bk-dropoff' },
     { key: 'tripDate', id: 'bk-date' },
@@ -2078,19 +2086,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
-                              شركة الطيران
-                            </label>
-                            <input
-                              id="bk-airline"
-                              type="text"
-                              placeholder="مثال: مصر للطيران"
-                              value={formData.airline}
-                              onChange={(e) => updateField('airline', e.target.value)}
-                              className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                            />
-                          </div>
-                          <div>
                             <label htmlFor="bk-flight" className="block text-xs text-[#9A9A96] mb-1">
                               رقم الرحلة الجوية
                             </label>
@@ -2098,13 +2093,55 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               id="bk-flight"
                               type="text"
                               dir="ltr"
+                              autoCapitalize="characters"
+                              autoComplete="off"
+                              spellCheck={false}
                               placeholder="MS 612"
                               value={formData.flightNumber}
                               onChange={(e) => updateField('flightNumber', e.target.value)}
                               className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                             />
                           </div>
+                          <div>
+                            <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
+                              شركة الطيران (تلقائي)
+                            </label>
+                            <input
+                              id="bk-airline"
+                              type="text"
+                              readOnly
+                              aria-readonly="true"
+                              placeholder="تظهر تلقائيًا بعد إدخال رقم الرحلة"
+                              value={formData.airline}
+                              className="w-full min-h-[46px] bg-[#1B1B1B] border border-[#C9A96B]/20 rounded-xl px-3.5 py-2 text-sm text-[#DFC89B] placeholder:text-[#9A9A96]/60 cursor-default"
+                            />
+                          </div>
                         </div>
+                        {(() => {
+                          const lookup = lookupAirlineByFlightNumber(formData.flightNumber);
+                          if (lookup.status === 'known') {
+                            return (
+                              <p className="text-xs text-emerald-300" role="status" aria-live="polite">
+                                تم التعرف على {lookup.airline.nameAr} · IATA {lookup.airline.iata} · ICAO {lookup.airline.icao}
+                              </p>
+                            );
+                          }
+                          if (lookup.status === 'unknown') {
+                            return (
+                              <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                                لم نتعرف على رمز شركة الطيران ({lookup.iata}). راجع رقم الرحلة؛ ويمكنك إرسال الطلب بدونه تحديد الشركة تلقائيًا.
+                              </p>
+                            );
+                          }
+                          if (lookup.status === 'invalid' || lookup.status === 'incomplete') {
+                            return (
+                              <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                                راجع صيغة رقم الرحلة. اكتب رمز الشركة المكوّن من حرفين ثم رقم الرحلة، مثل MS 612.
+                              </p>
+                            );
+                          }
+                          return null;
+                        })()}
                       </div>
                     )}
 
