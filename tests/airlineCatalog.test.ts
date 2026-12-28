@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AIRLINE_CATALOG, lookupAirlineByFlightNumber, normalizeFlightNumber } from '../src/data/airlineCatalog.ts';
-import type { WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 test('recognizes IATA designators from common passenger flight-number formats', () => {
   for (const input of ['MS 612', 'ms612', 'MS-612', 'XY 203', '5W 123', 'E5 901']) {
