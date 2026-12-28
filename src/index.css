@@ -2139,15 +2139,6 @@ button *,
   border-color: rgba(231,205,153,.72) !important;
   box-shadow: 0 15px 28px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.06);
 }
-.aw-booking-conversion-v2 .aw-booking-progress {
-  border: 1px solid rgba(217,188,130,.17);
-  border-radius: 16px;
-  background: rgba(12,14,13,.42);
-}
-.aw-booking-conversion-v2 .aw-booking-progress .aw-booking-step[aria-current="step"] {
-  background: linear-gradient(135deg,rgba(217,188,130,.18),rgba(217,188,130,.07));
-  border: 1px solid rgba(231,205,153,.38);
-}
 .aw-booking-conversion-v2 .aw-booking-stage-review {
   border-color: rgba(217,188,130,.24);
 }
