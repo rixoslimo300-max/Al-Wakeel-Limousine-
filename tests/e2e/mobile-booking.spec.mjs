@@ -159,6 +159,75 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
   await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
 });
 
+test('first step shows the current approved fare and route survives back navigation', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
+  await expect(dialog.getByTestId('early-booking-price')).toContainText('850');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await dialog.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await expect(dialog).toContainText('الخطوة 2 من 3');
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-luggage').fill('1');
+  await dialog.getByRole('button', { name: 'رجوع', exact: true }).click();
+  await expect(dialog).toContainText('الخطوة 1 من 3');
+  await expect(page.locator('#bk-pickup')).toHaveValue('الإسكندرية');
+  await expect(page.locator('#bk-dropoff')).toHaveValue('مطار برج العرب الدولي');
+  await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
+});
+
+test('address status explicitly confirms the city and leaves an unknown place unconfirmed', async ({ page }) => {
+  await page.goto('/book');
+  const pickup = page.locator('#bk-pickup');
+  await pickup.fill('سموحة');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('الإسكندرية');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('المدينة المعتمدة');
+  await pickup.fill('كمباوند غير معروف');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('اختر المدينة');
+});
+
+test('failed booking save stays on the review step and preserves the customer details', async ({ page }) => {
+  await page.route('https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/api/bookings', async (route) => {
+    const origin = route.request().headers().origin || 'http://localhost:4173';
+    await route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      headers: {
+        'access-control-allow-origin': origin,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers': 'authorization, content-type',
+      },
+      body: JSON.stringify({ ok: false, error: 'تعذر الاتصال بخدمة تسجيل الحجز' }),
+    });
+  });
+  await page.route(blockProductionGoogleApis, (route) => route.abort());
+  await page.goto('/book');
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await page.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-luggage').fill('1');
+  await page.getByRole('button', { name: 'متابعة لبياناتك' }).click();
+  await page.locator('#bk-fullname').fill('عميل اختبار');
+  await page.locator('#bk-phone').fill('+201000000000');
+  await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
+  await expect(page.getByRole('alert')).toContainText('تعذر إكمال الإرسال');
+  await expect(page.getByRole('alert')).toContainText('محفوظة على هذا الجهاز');
+  await expect(page.locator('#bk-fullname')).toHaveValue('عميل اختبار');
+  await expect(page.locator('#bk-phone')).toHaveValue('+201000000000');
+  await expect(page).toHaveURL(/\/book\/?$/);
+});
+
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
   await mockServerBookingApi(page);
   await page.route(blockProductionGoogleApis, (route) => route.abort());
@@ -343,7 +412,7 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
     await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
     await expect(dialog).toContainText('الخطوة 1 من 3');
-    await expect(dialog).not.toContainText(expectedQuoteText[slug]);
+    await expect(dialog).toContainText(slug === 'alexandria-borg-el-arab-airport' ? '850' : 'السعر بعد مراجعة تفاصيل المسار');
 
     await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
     await dialog.locator('#bk-time-hour').selectOption('10');

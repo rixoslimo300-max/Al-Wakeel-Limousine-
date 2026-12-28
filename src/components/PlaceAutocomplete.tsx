@@ -97,7 +97,7 @@ const SuggestionList: React.FC<{ id: string; rows: SuggestionRow[]; empty?: stri
           aria-selected={false}
           onMouseDown={(event) => event.preventDefault()}
           onClick={row.onPick}
-          className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+          className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none" style={{ minHeight: 52 }}
         >
           <span className="block text-sm font-semibold text-white">{row.title}</span>
           {row.subtitle && <span className="mt-0.5 block text-xs font-medium text-[#D7BD8A]">{row.subtitle}</span>}
@@ -402,10 +402,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const confirmedCity = (resolvedCity || (districtTyped ? '' : exactCityName(cityText))).trim();
   const cityStatus = !trimmedValue || airportEndpoint
     ? (airportEndpoint
-      ? { kind: 'resolved' as const, text: trimmedValue, label: 'تم التعرف على المطار' }
+      ? { kind: 'resolved' as const, text: `المطار المحدد: ${trimmedValue}`, label: 'تم التعرف على المطار' }
       : null)
     : confirmedCity
-      ? { kind: 'resolved' as const, text: confirmedCity, label: 'تم التعرف على المدينة' }
+      ? { kind: 'resolved' as const, text: `المدينة المعتمدة: ${confirmedCity}`, label: 'تم التعرف على المدينة' }
       : (!districtTyped || !cityTyped)
         ? { kind: 'hint' as const, text: 'اختر المدينة من الاقتراحات', label: 'اكتب اسم المدينة واختره من الاقتراحات لتثبيت سعر المسار.' }
         : null;
@@ -477,8 +477,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       // A place the owner gave an address for shows that address, so the
       // customer recognises it; the name itself never changes.
       subtitle: place.kind === 'city'
-        ? `محافظة · ${place.governorate}`
-        : `منطقة · ${place.address ?? place.city}`,
+        ? `مدينة · محافظة ${place.governorate}`
+        : `منطقة · ${place.city}${place.address ? ` · ${place.address}` : ''}`,
       autoPickable: exactNameCount === 1 && normalizeDirectoryText(place.name) === cleanQuery,
       onPick: () => {
         setSingleOpen(false);
@@ -534,7 +534,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-sm leading-relaxed ${
+              className={`text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
@@ -609,7 +609,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-sm leading-relaxed ${
+              className={`text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >

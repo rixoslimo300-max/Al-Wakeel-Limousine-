@@ -521,11 +521,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 
-/* --------------------------------------------------------------------------
-   AL WAKEEL — Editorial Grand Touring Design System
-   A deliberate light/dark rhythm, restrained material palette and compact
-   mobile composition. Functional components and booking logic stay intact.
-   -------------------------------------------------------------------------- */
+
 :root {
   --aw-obsidian: #111110;
   --aw-graphite: #242421;
@@ -1912,9 +1908,7 @@ input[type="submit"] {
   }
 }
 
-/* Fields carry their own icon in the same slot (right, 14px, 16px square).
-   The browser draws a second, black calendar indicator on top of ours: hide it
-   but let it still cover the field, so tapping anywhere opens the picker. */
+
 input[type="date"]::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;

@@ -371,6 +371,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [dailyPage, setDailyPage] = useState<1 | 2>(1);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const submissionLockRef = useRef(false);
   const pendingSubmissionIdResetRef = useRef(false);
   const submissionBookingIdRef = useRef<string | null>(null);
@@ -460,6 +461,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setDailyPage(1);
     setErrors({});
     setDailyErrors({});
+    setSubmissionError(null);
     setPreparedSubmission(null);
     setIsSubmitting(false);
 
@@ -1207,6 +1209,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleSubmitTripBooking = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmissionError(null);
     if (isSubmitting || submissionLockRef.current) return;
     const validation = validateWhatsAppBookingForm(formData);
     if (!validation.isValid) {
@@ -1253,14 +1256,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       }
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
-      if (await reflectPendingBooking(bookingId)) {
-        setPage(3);
-      } else {
-        const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
+      const savedForRetry = await reflectPendingBooking(bookingId);
+      const userMessage = savedForRetry
+        ? 'تعذر الاتصال بخدمة التسجيل الآن. تفاصيل طلبك محفوظة على هذا الجهاز وسيُعاد إرسالها تلقائيًا.'
+        : error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
           ? error.message
           : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
-        window.alert(userMessage);
-      }
+      setSubmissionError(userMessage);
+      setPage(3);
     } finally { releaseSubmissionLock(); }
   };
 
@@ -1303,6 +1306,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const handleSubmitDailyRental = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmissionError(null);
     if (isSubmitting || submissionLockRef.current) return;
     const nextErr = validateDailyRentalFields();
     if (Object.keys(nextErr).length) { setDailyErrors(nextErr); return; }
@@ -1342,7 +1346,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         const userMessage = error instanceof Error && /[\u0600-\u06FF]/.test(error.message)
           ? error.message
           : 'تعذر تسجيل طلبك الآن بسبب مشكلة في الاتصال. لم يتم فتح واتساب حتى لا تفقد طلبك. حاول مرة أخرى.';
-        window.alert(userMessage);
+        setSubmissionError(userMessage);
       }
     } finally { releaseSubmissionLock(); }
   };
@@ -2063,7 +2067,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               key={loc}
                               type="button"
                               onClick={() => { if (handleEndpointChange('dropoffLocation', loc)) updateField('dropoffCity', getQuickLocationCity(loc)); }}
-                              className="text-xs px-2.5 py-1.5 min-h-[34px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
+                              className="text-xs px-2.5 py-1.5 min-h-[40px] rounded-lg bg-[#101010] border border-[#C9A96B]/20 text-[#DFC89B] hover:text-white hover:border-[#C9A96B]/50 transition-colors whitespace-nowrap"
                             >
                               {loc}
                             </button>
@@ -2083,7 +2087,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <span className="block text-xs font-bold text-[#DFC89B]">موعد الرحلة</span>
                     <strong>حدد اليوم والوقت المناسبين</strong>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     <div>
                       <ArabicDateField
                         id="bk-date"
@@ -2120,6 +2124,27 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
+
+                  {/* Early live fare, before the capacity step. */}
+                  <section className="aw-booking-price-panel aw-booking-early-price rounded-2xl border border-[#C9A96B]/45 p-4 space-y-2.5" aria-live="polite" data-testid="early-booking-price">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#DFC89B]">السعر حسب بيانات الرحلة الحالية</p>
+                        <p className="mt-1 text-xs text-[#A7AAA7]">محسوب مبدئيًا على {countPassengersAr(pricingSummary.passengersCount ?? 1)} و{countLuggageAr(pricingSummary.luggageCount ?? 0)}</p>
+                      </div>
+                      <span className="text-xs font-bold text-[#DFC89B]">تحديث مباشر</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
+                      <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
+                      <strong className="text-xl font-bold text-[#C9A96B] tabular-nums" data-testid="early-booking-price-value">
+                        {pricingSummary.outboundPriceEgp !== null ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'السعر بعد مراجعة تفاصيل المسار'}
+                      </strong>
+                    </div>
+                    {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
+                    {pricingSummary.requiresPriceReview || pricingSummary.outboundPriceEgp === null
+                      ? <p className="text-xs leading-relaxed text-[#E8C89A]" role="status">المسار ده محتاج مراجعة سعرية؛ مش هنعرض رقم تقديري على إنه سعر نهائي.</p>
+                      : <p className="text-xs leading-relaxed text-[#A7AAA7]">السعر بيتحدث تلقائيًا لو غيّرت عدد الركاب أو الحقائب أو تفاصيل المسار.</p>}
+                  </section>
 
                   {(formData.tripType === 'رحلة خاصة أو سياحية' || formData.tripType === 'انتقال داخلي') && (
                     <section className="aw-booking-occasion-card">
@@ -2999,6 +3024,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {/* One submit for the whole form. The notice is a line under
                       the button, not a gate: sending the form is the consent. */}
                   <div className={`${dialogMode ? 'sticky bottom-0 z-20' : 'relative z-10'} -mx-4 sm:-mx-7 px-4 sm:px-7 py-3 space-y-2 border-t border-[#C9A96B]/20 bg-[#171717]/95 backdrop-blur-md`}>
+                    {submissionError && <div role="alert" aria-live="assertive" className="rounded-xl border border-red-400 bg-[#101010] px-3.5 py-3 text-sm leading-relaxed text-red-300"><p className="font-bold">تعذر إكمال الإرسال</p><p className="mt-1">{submissionError}</p><p className="mt-1 text-xs text-red-300">بياناتك ما زالت في الاستمارة؛ راجع الاتصال وحاول الإرسال مرة أخرى.</p></div>}
                     <ReassuranceLines />
                     <button
                       id="bk-submit"
