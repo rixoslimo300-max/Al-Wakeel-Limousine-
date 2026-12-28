@@ -302,6 +302,28 @@ export function validateSectionB(data: WhatsAppBookingFormData): BookingValidati
     errors.dropoffLocation = 'لا يمكن حجز انتقال مباشر من مطار إلى مطار عبر الاستمارة.';
   }
 
+  // The selected service direction must agree with the actual airport endpoint.
+  // This also protects restored drafts and non-UI callers from stale route types.
+  if (data.tripType === 'استقبال من المطار') {
+    if (pickup && !isAirportLocation(pickup)) {
+      errors.pickupLocation = 'في خدمة الاستقبال، اختر المطار كنقطة للتحرك.';
+    }
+    if (dropoff && isAirportLocation(dropoff)) {
+      errors.dropoffLocation = 'في خدمة الاستقبال، اختر عنوان الوصول وليس مطارًا آخر.';
+    }
+  } else if (data.tripType === 'توصيل إلى المطار') {
+    if (pickup && isAirportLocation(pickup)) {
+      errors.pickupLocation = 'في خدمة التوصيل إلى المطار، ابدأ من عنوانك وليس من مطار.';
+    }
+    if (dropoff && !isAirportLocation(dropoff)) {
+      errors.dropoffLocation = 'في خدمة التوصيل إلى المطار، اختر المطار كوجهة وصول.';
+    }
+  } else if (pickup && isAirportLocation(pickup)) {
+    errors.pickupLocation = 'هذا المسار يبدأ من مطار؛ اختر خدمة استقبال من المطار.';
+  } else if (dropoff && isAirportLocation(dropoff)) {
+    errors.dropoffLocation = 'هذه الوجهة مطار؛ اختر خدمة التوصيل إلى المطار.';
+  }
+
   const today = getLocalDateInputValue();
   const tripDateVal = sanitizeText(data.tripDate);
   if (!tripDateVal) {
