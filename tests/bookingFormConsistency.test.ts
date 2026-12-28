@@ -55,17 +55,17 @@ test('the route endpoints start empty with clear Arabic prompts, without an impl
   assert.match(defaults, /luggageCount: '0'/);
   assert.ok(source.includes('placeholder="ادخل مكان التحرك"'));
   assert.ok(source.includes('placeholder="الوجهة او مكان الوصول"'));
-  assert.match(source, /const nextOrigin = preselectedOrigin \\|\\| prev\\.pickupLocation \\|\\| ''/);
-  assert.match(source, /const nextDest = preselectedDestination \\|\\| prev\\.dropoffLocation \\|\\| ''/);
+  assert.ok(source.includes("const nextOrigin = preselectedOrigin || prev.pickupLocation || ''"));
+  assert.ok(source.includes("const nextDest = preselectedDestination || prev.dropoffLocation || ''"));
 });
 
 test('legacy implicit Alexandria to Borg El Arab drafts are cleared, while custom routes remain', () => {
   const source = modal();
   assert.match(source, /Migrate the former implicit Alexandria to Borg El Arab route/);
-  assert.match(source, /merged\\.pickupLocation\\.trim\\(\\) === 'الإسكندرية'/);
-  assert.match(source, /merged\\.dropoffLocation\\.trim\\(\\) === 'مطار برج العرب الدولي'/);
-  assert.match(source, /merged\\.pickupLocation = ''/);
-  assert.match(source, /merged\\.dropoffLocation = ''/);
+  assert.ok(source.includes("merged.pickupLocation.trim() === 'الإسكندرية'"));
+  assert.ok(source.includes("merged.dropoffLocation.trim() === 'مطار برج العرب الدولي'"));
+  assert.ok(source.includes("merged.pickupLocation = ''"));
+  assert.ok(source.includes("merged.dropoffLocation = ''"));
 });
 
 test('one label per field: the booking fields print their own label only', () => {
