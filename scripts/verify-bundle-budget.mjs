@@ -34,7 +34,9 @@ assertBudget('main entry JS', mainJs, 600, 170);
 // The stylesheet sat at 25.00 KiB gzip before the icon family went in, so the
 // old 25 KiB ceiling left no room for even a few utility classes. Raised by
 // 1 KiB; the raw ceiling is unchanged.
-assertBudget('main entry CSS', mainCss, 150, 26);
+// The critical hero background URL adds a small amount of stylesheet metadata.
+// Keep the raw ceiling unchanged and allow only 0.5 KiB additional gzip headroom.
+assertBudget('main entry CSS', mainCss, 150, 26.5);
 
 function findChunk(prefix) {
   const name = assets.find((asset) => asset.startsWith(prefix) && asset.endsWith('.js'));

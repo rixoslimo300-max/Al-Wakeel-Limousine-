@@ -1,7 +1,5 @@
 import React from 'react';
 import { ArrowLeft, Crown, Plane, Sparkles } from 'lucide-react';
-import heroSuvImg from '../assets/images/hero_soueast_s07.webp';
-import heroSuvSmImg from '../assets/images/hero_soueast_s07_sm.webp';
 import { HOME_SEO } from '../data/seoCatalog';
 
 interface HeroProps {
@@ -12,10 +10,6 @@ interface HeroProps {
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices }) => (
   <section className="aw-home-hero" aria-labelledby="welcome-title">
     <div className="aw-home-hero-media" aria-hidden="true">
-      <picture>
-        <source media="(max-width: 1023px)" srcSet={heroSuvSmImg} />
-        <img src={heroSuvImg} alt="" width={1440} height={900} loading="eager" decoding="async" fetchPriority="high" />
-      </picture>
       <div className="aw-home-hero-vignette" />
     </div>
     <div className="aw-home-hero-inner">
