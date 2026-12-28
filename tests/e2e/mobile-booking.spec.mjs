@@ -159,6 +159,39 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
   await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
 });
 
+test('first step shows the current approved fare and route survives back navigation', async ({ page }) => {
+  await page.goto('/book');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.locator('#bk-pickup').fill('الإسكندرية');
+  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
+  await expect(dialog.getByTestId('early-booking-price')).toContainText('850');
+  await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
+  await page.locator('#bk-time-hour').selectOption('10');
+  await page.locator('#bk-time-minute').selectOption('30');
+  await page.locator('#bk-time-period').selectOption('am');
+  await dialog.getByRole('button', { name: 'متابعة', exact: true }).click();
+  await expect(dialog).toContainText('الخطوة 2 من 3');
+  await page.locator('#bk-passengers').fill('2');
+  await page.locator('#bk-luggage').fill('1');
+  await dialog.getByRole('button', { name: 'رجوع', exact: true }).click();
+  await expect(dialog).toContainText('الخطوة 1 من 3');
+  await expect(page.locator('#bk-pickup')).toHaveValue('الإسكندرية');
+  await expect(page.locator('#bk-dropoff')).toHaveValue('مطار برج العرب الدولي');
+  await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
+});
+
+test('address status explicitly confirms the city and leaves an unknown place unconfirmed', async ({ page }) => {
+  await page.goto('/book');
+  const pickup = page.locator('#bk-pickup');
+  await pickup.fill('سموحة');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('الإسكندرية');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('المدينة المعتمدة');
+  await pickup.fill('كمباوند غير معروف');
+  await expect(page.locator('#bk-pickup-city-status')).toContainText('اختر المدينة');
+});
+
 test('mobile daily-rental form can submit a booking against the emulator', async ({ page }) => {
   await mockServerBookingApi(page);
   await page.route(blockProductionGoogleApis, (route) => route.abort());
