@@ -1136,6 +1136,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     setPage(3);
     scrollBookingToTop();
+    // Move the passenger-details view directly to the name field on every presentation mode.
+    focusField('bk-fullname');
   };
 
   const handlePreviousPage = (target: 1 | 2) => {
