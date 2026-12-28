@@ -150,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npm install --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+          npm install --no-save --no-package-lock --no-audit --no-fund lighthouse@13.9.0
           export CHROME_PATH
           npx lighthouse https://al-wakeel-limousine.pages.dev/ \
             --only-categories=performance \
