@@ -102,7 +102,7 @@ export function setPlaceDirectoryForTests(places: readonly DirectoryPlace[]): vo
  * they mean, as in «كومباوند انطونيويادس». The word says nothing about which
  * place it is, so it is dropped before the name is looked up.
  */
-const COMPOUND_WORD = /^(?:كومباوند|كمباوند|كومبوند|كمبوند|compound)\s+/;
+const COMPOUND_WORD = /^(?:كومباوند|كمباوند|كومبوند|كمبوند|compound)(?:\s+|$)/;
 
 function stripCompoundWord(query: string): string {
   return query.replace(COMPOUND_WORD, '');

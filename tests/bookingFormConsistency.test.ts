@@ -43,15 +43,29 @@ test('a refused airport-to-airport change leaves the priced route intact', () =>
   assert.match(source, /onPlaceSelected=\{\(place\) => \{ if \(rejectedEndpointRef\.current\) return;/);
 });
 
-test('the form opens with a real trip, so a priced route shows its fare at once', () => {
+test('the route endpoints start empty with clear Arabic prompts, without an implicit airport trip', () => {
   const source = modal();
   const start = source.indexOf('const DEFAULT_FORM_DATA');
   const defaults = source.slice(start, start + 1600);
+  assert.match(defaults, /pickupLocation: ''/);
+  assert.match(defaults, /dropoffLocation: ''/);
+  assert.match(defaults, /pickupCity: ''/);
+  assert.match(defaults, /dropoffCity: ''/);
   assert.match(defaults, /passengersCount: '1'/);
   assert.match(defaults, /luggageCount: '0'/);
-  // The default route carries its confirmed city on both ends.
-  assert.match(defaults, /pickupCity: 'الإسكندرية'/);
-  assert.match(defaults, /dropoffCity: 'برج العرب'/);
+  assert.ok(source.includes('placeholder="ادخل مكان التحرك"'));
+  assert.ok(source.includes('placeholder="الوجهة او مكان الوصول"'));
+  assert.ok(source.includes("const nextOrigin = preselectedOrigin || prev.pickupLocation || ''"));
+  assert.ok(source.includes("const nextDest = preselectedDestination || prev.dropoffLocation || ''"));
+});
+
+test('legacy implicit Alexandria to Borg El Arab drafts are cleared, while custom routes remain', () => {
+  const source = modal();
+  assert.match(source, /Migrate the former implicit Alexandria to Borg El Arab route/);
+  assert.ok(source.includes("merged.pickupLocation.trim() === 'الإسكندرية'"));
+  assert.ok(source.includes("merged.dropoffLocation.trim() === 'مطار برج العرب الدولي'"));
+  assert.ok(source.includes("merged.pickupLocation = ''"));
+  assert.ok(source.includes("merged.dropoffLocation = ''"));
 });
 
 test('one label per field: the booking fields print their own label only', () => {

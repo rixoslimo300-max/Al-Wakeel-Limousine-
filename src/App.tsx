@@ -545,7 +545,8 @@ export default function App() {
     activeTab === 'home' &&
     !activeCategorySlug &&
     !activeDestinationSlug &&
-    !destinationsHubOpen;
+    !destinationsHubOpen &&
+    !isBookingOpen;
 
   const presentBooking = () => {
     if (showsInlineBookingForm) {
@@ -553,6 +554,9 @@ export default function App() {
       setInlineExpanded(true);
       return;
     }
+    // A destination/service page may be the first interaction before the
+    // deferred booking modal has mounted. Mount it before opening the dialog.
+    setHasMountedBooking(true);
     setIsBookingOpen(true);
   };
 
