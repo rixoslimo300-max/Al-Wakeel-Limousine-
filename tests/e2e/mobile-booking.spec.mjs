@@ -331,11 +331,11 @@ test('transfer booking separates trip, capacity and customer details into three 
 });
 
 test('a destination page opens the route first and shows its quote in the vehicle step', async ({ page }) => {
-  const expectedPriceText = {
+  const expectedQuoteText = {
     'alexandria-borg-el-arab-airport': '850',
-    'alexandria-cairo-city': '850',
+    'alexandria-cairo-city': 'عرض سعر بعد مراجعة تفاصيل الرحلة',
   };
-  for (const slug of Object.keys(expectedPriceText)) {
+  for (const slug of Object.keys(expectedQuoteText)) {
     await page.goto(`/destinations/${slug}`);
     await page.getByRole('button', { name: 'احجز هذه الرحلة', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -343,7 +343,7 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
     await expect(dialog.locator('#bk-pickup')).toHaveValue('الإسكندرية');
     await expect(dialog).toContainText('الخطوة 1 من 3');
-    await expect(dialog).not.toContainText(expectedPriceText[slug]);
+    await expect(dialog).not.toContainText(expectedQuoteText[slug]);
 
     await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
     await dialog.locator('#bk-time-hour').selectOption('10');
@@ -351,7 +351,7 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await dialog.locator('#bk-time-period').selectOption('am');
     await dialog.getByRole('button', { name: 'متابعة', exact: true }).click();
     await expect(dialog).toContainText('الخطوة 2 من 3');
-    await expect(dialog).toContainText(expectedPriceText[slug]);
+    await expect(dialog).toContainText(expectedQuoteText[slug]);
     await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
     await dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
