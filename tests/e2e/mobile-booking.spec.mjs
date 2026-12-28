@@ -346,9 +346,9 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await expect(dialog).not.toContainText(expectedPriceText[slug]);
 
     await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
-    await page.locator('#bk-time-hour').selectOption('10');
-    await page.locator('#bk-time-minute').selectOption('30');
-    await page.locator('#bk-time-period').selectOption('am');
+    await dialog.locator('#bk-time-hour').selectOption('10');
+    await dialog.locator('#bk-time-minute').selectOption('30');
+    await dialog.locator('#bk-time-period').selectOption('am');
     await dialog.getByRole('button', { name: 'متابعة', exact: true }).click();
     await expect(dialog).toContainText('الخطوة 2 من 3');
     await expect(dialog).toContainText(expectedPriceText[slug]);
