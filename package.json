@@ -40,6 +40,7 @@
     "test:place-directory": "tsx --test tests/placeDirectory.test.ts",
     "test:booking-route-parity": "tsx --test tests/bookingRouteParity.test.ts",
     "test:booking-form-consistency": "tsx --test tests/bookingFormConsistency.test.ts",
+    "test:airline-catalog": "tsx --test tests/airlineCatalog.test.ts",
     "test:pricing-locations": "tsx --test tests/pricingLocationParity.test.ts",
     "test:cairo-time": "tsx --test tests/cairoTime.test.ts",
     "test:phone-limit": "node --test tests/phoneBookingLimit.test.mjs",

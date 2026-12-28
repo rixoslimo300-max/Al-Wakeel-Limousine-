@@ -335,6 +335,9 @@ function loadSessionDraft(): { formData: WhatsAppBookingFormData } | null {
       delete merged.dropoffLongitude;
     }
 
+    // Legacy airline text is not trusted; the lazy catalog resolves the company from the flight number after restore.
+    merged.airline = '';
+
     Object.assign(merged, normalizeAirportRouteDirection(merged));
 
     const { confirmed, passengersCount, luggageCount } = hasConfirmedPaxAndLuggage(merged);
@@ -389,6 +392,42 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
     initialDraft?.formData || DEFAULT_FORM_DATA
   );
+  const [flightLookup, setFlightLookup] = useState<{
+    status: 'empty' | 'incomplete' | 'invalid' | 'unknown' | 'known';
+    iata?: string;
+    airline?: { nameAr: string; iata: string; icao: string } | null;
+  }>({ status: 'empty' });
+
+  // Load the airline catalog only when a flight number is entered. This keeps
+  // the booking form's initial chunk within its strict raw/gzip budget.
+  useEffect(() => {
+    let cancelled = false;
+    const rawFlightNumber = formData.flightNumber;
+    if (!rawFlightNumber.trim()) {
+      setFlightLookup({ status: 'empty' });
+      setFormData((previous) => previous.airline ? { ...previous, airline: '' } : previous);
+      return () => { cancelled = true; };
+    }
+
+    setFlightLookup({ status: 'empty' });
+    import('../data/airlineCatalog').then(({ lookupAirlineByFlightNumber }) => {
+      if (cancelled) return;
+      const result = lookupAirlineByFlightNumber(rawFlightNumber);
+      setFlightLookup(result);
+      setFormData((previous) => previous.flightNumber === rawFlightNumber
+        ? { ...previous, airline: result.status === 'known' ? result.airline.nameAr : '' }
+        : previous);
+    }).catch(() => {
+      if (!cancelled) {
+        setFlightLookup({ status: 'invalid' });
+        setFormData((previous) => previous.flightNumber === rawFlightNumber
+          ? { ...previous, airline: '' }
+          : previous);
+      }
+    });
+
+    return () => { cancelled = true; };
+  }, [formData.flightNumber]);
   const [errors, setErrors] = useState<BookingValidationErrors>({});
 
   // Daily Rental State (preserved functional flow)
@@ -1008,7 +1047,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   // skip them, the form does not decide for him.
   const FLOW_FIELD_IDS: Array<{ key: keyof WhatsAppBookingFormData; id: string }> = [
     { key: 'pickupLocation', id: 'bk-pickup' },
-    { key: 'airline', id: 'bk-airline' },
     { key: 'flightNumber', id: 'bk-flight' },
     { key: 'dropoffLocation', id: 'bk-dropoff' },
     { key: 'tripDate', id: 'bk-date' },
@@ -2078,19 +2116,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
-                              شركة الطيران
-                            </label>
-                            <input
-                              id="bk-airline"
-                              type="text"
-                              placeholder="مثال: مصر للطيران"
-                              value={formData.airline}
-                              onChange={(e) => updateField('airline', e.target.value)}
-                              className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
-                            />
-                          </div>
-                          <div>
                             <label htmlFor="bk-flight" className="block text-xs text-[#9A9A96] mb-1">
                               رقم الرحلة الجوية
                             </label>
@@ -2098,13 +2123,44 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               id="bk-flight"
                               type="text"
                               dir="ltr"
+                              autoCapitalize="characters"
+                              autoComplete="off"
+                              spellCheck={false}
                               placeholder="MS 612"
                               value={formData.flightNumber}
                               onChange={(e) => updateField('flightNumber', e.target.value)}
                               className="w-full min-h-[46px] bg-[#242424] border border-[#C9A96B]/25 rounded-xl px-3.5 py-2 text-sm text-white text-left placeholder:text-[#9A9A96]/60 focus:border-[#C9A96B] focus:outline-none"
                             />
                           </div>
+                          <div>
+                            <label htmlFor="bk-airline" className="block text-xs text-[#9A9A96] mb-1">
+                              شركة الطيران (تلقائي)
+                            </label>
+                            <input
+                              id="bk-airline"
+                              type="text"
+                              readOnly
+                              placeholder="—"
+                              value={formData.airline}
+                              className="w-full min-h-[46px] bg-[#1B1B1B] border border-[#C9A96B]/20 rounded-xl px-3.5 py-2 text-sm text-[#DFC89B]"
+                            />
+                          </div>
                         </div>
+                        {flightLookup.status === 'known' && flightLookup.airline && (
+                          <p className="text-xs text-emerald-300" role="status" aria-live="polite">
+                            تم التعرف على {flightLookup.airline.nameAr} · IATA {flightLookup.airline.iata} · ICAO {flightLookup.airline.icao}
+                          </p>
+                        )}
+                        {flightLookup.status === 'unknown' && (
+                          <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                            رمز الشركة ({flightLookup.iata}) غير معروف. راجع الرقم أو أرسل الطلب بدونه.
+                          </p>
+                        )}
+                        {(flightLookup.status === 'invalid' || flightLookup.status === 'incomplete') && (
+                          <p className="text-xs text-amber-300" role="status" aria-live="polite">
+                            صيغة غير صحيحة. مثال: MS 612.
+                          </p>
+                        )}
                       </div>
                     )}
 
