@@ -354,6 +354,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const isInline = presentation === 'inline';
   const dialogMode = isInline ? expanded : true;
 
+  // Do not open the mobile keyboard as soon as the booking form appears.
+  // Desktop keyboard users retain the guided first-field focus behavior.
+  const shouldAutoFocus = !isInline && typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
   const [bookingMode, setBookingMode] = useState<BookingFlowMode>(initialBookingMode);
   const [formData, setFormData] = useState<WhatsAppBookingFormData>(
     initialDraft?.formData || DEFAULT_FORM_DATA
@@ -1956,7 +1962,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           showLabel={false}
                           id="bk-pickup"
                           icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={!isInline && !formData.pickupLocation.trim()}
+                          autoFocus={shouldAutoFocus && !formData.pickupLocation.trim()}
                           value={formData.pickupLocation}
                           resolvedCity={formData.pickupCity}
                           searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
@@ -2043,7 +2049,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           showLabel={false}
                           id="bk-dropoff"
                           icon={<PlacePinIcon className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#C9A96B]" aria-hidden="true" />}
-                          autoFocus={!isInline && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
+                          autoFocus={shouldAutoFocus && Boolean(formData.pickupLocation.trim()) && !formData.dropoffLocation.trim()}
                           value={formData.dropoffLocation}
                           resolvedCity={formData.dropoffCity}
                           searchContextCity={formData.pickupCity}
@@ -2094,7 +2100,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         label="تاريخ الرحلة *"
                         hintId="bk-date-spoken"
                         value={formData.tripDate}
-                        autoFocus={!isInline && !formData.tripDate}
+                        autoFocus={shouldAutoFocus && !formData.tripDate}
                         invalid={Boolean(errors.tripDate)}
                         min={getLocalDateInputValue()}
                         onChange={(next) => updateField('tripDate', next)}
@@ -2112,7 +2118,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         label="وقت الرحلة *"
                         hintId="bk-time-spoken"
                         value={formData.tripTime}
-                        autoFocus={!isInline && Boolean(formData.tripDate) && !formData.tripTime}
+                        autoFocus={shouldAutoFocus && Boolean(formData.tripDate) && !formData.tripTime}
                         invalid={Boolean(errors.tripTime)}
                         onChange={(next) => updateField('tripTime', next)}
                       />
@@ -2404,7 +2410,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <PassengerIcon className="absolute right-3 top-3.5 h-5 w-5 text-[#C9A96B] pointer-events-none" />
                             <input
                               id="bk-passengers"
-                              autoFocus={!isInline && !formData.passengersCount}
+                              autoFocus={shouldAutoFocus && !formData.passengersCount}
                               type="text"
                               inputMode="numeric"
                               pattern="[0-9]*"
@@ -2469,7 +2475,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <LuggageIcon className="absolute right-3 top-3.5 h-5 w-5 text-[#C9A96B] pointer-events-none" />
                           <input
                             id="bk-luggage"
-                            autoFocus={!isInline && Boolean(formData.passengersCount) && !formData.luggageCount}
+                            autoFocus={shouldAutoFocus && Boolean(formData.passengersCount) && !formData.luggageCount}
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
@@ -2810,7 +2816,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <input
                           id="bk-fullname"
                           name="name"
-                          autoFocus={!isInline && !formData.fullName.trim()}
+                          autoFocus={shouldAutoFocus && !formData.fullName.trim()}
                           type="text"
                           required
                           autoComplete="name"
@@ -2842,7 +2848,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <input
                           id="bk-phone"
                           name="tel"
-                          autoFocus={!isInline && Boolean(formData.fullName.trim()) && !formData.phone.trim()}
+                          autoFocus={shouldAutoFocus && Boolean(formData.fullName.trim()) && !formData.phone.trim()}
                           type="tel"
                           dir="ltr"
                           required
