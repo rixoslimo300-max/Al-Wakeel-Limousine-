@@ -402,10 +402,10 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const confirmedCity = (resolvedCity || (districtTyped ? '' : exactCityName(cityText))).trim();
   const cityStatus = !trimmedValue || airportEndpoint
     ? (airportEndpoint
-      ? { kind: 'resolved' as const, text: trimmedValue, label: 'تم التعرف على المطار' }
+      ? { kind: 'resolved' as const, text: `المطار المحدد: ${trimmedValue}`, label: 'تم التعرف على المطار' }
       : null)
     : confirmedCity
-      ? { kind: 'resolved' as const, text: confirmedCity, label: 'تم التعرف على المدينة' }
+      ? { kind: 'resolved' as const, text: `المدينة المعتمدة: ${confirmedCity}`, label: 'تم التعرف على المدينة' }
       : (!districtTyped || !cityTyped)
         ? { kind: 'hint' as const, text: 'اختر المدينة من الاقتراحات', label: 'اكتب اسم المدينة واختره من الاقتراحات لتثبيت سعر المسار.' }
         : null;
@@ -477,8 +477,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
       // A place the owner gave an address for shows that address, so the
       // customer recognises it; the name itself never changes.
       subtitle: place.kind === 'city'
-        ? `محافظة · ${place.governorate}`
-        : `منطقة · ${place.address ?? place.city}`,
+        ? `مدينة · محافظة ${place.governorate}`
+        : `منطقة · ${place.city}${place.address ? ` · ${place.address}` : ''}`,
       autoPickable: exactNameCount === 1 && normalizeDirectoryText(place.name) === cleanQuery,
       onPick: () => {
         setSingleOpen(false);
