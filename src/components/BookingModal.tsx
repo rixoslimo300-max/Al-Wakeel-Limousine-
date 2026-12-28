@@ -2382,7 +2382,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               )}
 
-{/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}}
+{/* STAGE 2 — PASSENGERS, LUGGAGE & AUTO VEHICLE/PRICE    */}
               {/* ===================================================== */}
               {page === 2 && (
                 <div className="aw-booking-stage aw-booking-stage-capacity space-y-6">
