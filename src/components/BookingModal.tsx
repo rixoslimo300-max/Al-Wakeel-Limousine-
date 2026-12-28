@@ -47,7 +47,7 @@ function PendingBookingNoticeCard({ entry, onDismiss }: {
           <p className="text-sm font-semibold leading-6 text-[#F6F5F1]">{notice.text}</p>
           {!notice.promisesAutomaticSend && (
             <p className="mt-1 text-xs leading-6 text-[#B7B7B7]">
-              لو حابب تطمن، كلّمنا على <span dir="ltr" className="font-latin tabular-nums">{OFFICIAL_WHATSAPP_NUMBER}</span>
+              لو حابب تطمن، كلّمنا على <span>مساعدة في الحجز</span>
             </p>
           )}
           <button
@@ -1898,7 +1898,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </p>
                   </div>
 
-                  {/* Origin & Destination */}
+                  {/* Route is the first decision: make the two endpoints read as one journey. */}
+                  <div className="aw-booking-subsection-heading">
+                    <span className="aw-booking-section-kicker">المسار</span>
+                    <strong>من أين تبدأ الرحلة وإلى أين؟</strong>
+                  </div>
                   <div className="aw-booking-route-fields grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="bk-pickup" className="block font-label text-[#DFC89B] mb-1.5">
@@ -2036,7 +2040,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Date & Time */}
+                  {/* Keep schedule as a distinct, immediately scannable decision. */}
+                  <div className="aw-booking-subsection-heading">
+                    <span className="aw-booking-section-kicker">موعد الرحلة</span>
+                    <strong>حدد اليوم والوقت المناسبين</strong>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <ArabicDateField
