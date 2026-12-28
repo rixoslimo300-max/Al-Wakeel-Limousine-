@@ -340,18 +340,50 @@ export default function App() {
 
   // A booking the worker did not accept waits in the local queue; this is the
   // "next visit" half of the retry, plus the moment the browser comes back.
-  // Loaded on demand so Firebase Auth stays out of the main bundle.
+  // Keep the recovery path, but do not compete with the first screen: load it
+  // after the page load event and an idle opportunity. A restored connection
+  // still flushes immediately, and later reconnects can retry after a failure.
   useEffect(() => {
     let cancelled = false;
+    let flushInFlight = false;
+    let idleHandle: number | undefined;
+    let fallbackHandle: number | undefined;
+    const cancelScheduledFlush = () => {
+      if (idleHandle !== undefined && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleHandle);
+        idleHandle = undefined;
+      }
+      if (fallbackHandle !== undefined) {
+        window.clearTimeout(fallbackHandle);
+        fallbackHandle = undefined;
+      }
+    };
     const flush = () => {
-      if (cancelled) return;
+      if (cancelled || flushInFlight || !navigator.onLine) return;
+      cancelScheduledFlush();
+      flushInFlight = true;
       void import('./lib/pendingBookings')
         .then((mod) => mod.flushPendingBookings())
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => { flushInFlight = false; });
     };
-    flush();
+    const scheduleFlush = () => {
+      if (cancelled || flushInFlight || idleHandle !== undefined || fallbackHandle !== undefined || !navigator.onLine) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandle = window.requestIdleCallback(flush, { timeout: 5000 });
+      } else {
+        fallbackHandle = window.setTimeout(flush, 3500);
+      }
+    };
+    if (document.readyState === 'complete') scheduleFlush();
+    else window.addEventListener('load', scheduleFlush, { once: true });
     window.addEventListener('online', flush);
-    return () => { cancelled = true; window.removeEventListener('online', flush); };
+    return () => {
+      cancelled = true;
+      window.removeEventListener('load', scheduleFlush);
+      window.removeEventListener('online', flush);
+      cancelScheduledFlush();
+    };
   }, []);
 
   useEffect(() => {
