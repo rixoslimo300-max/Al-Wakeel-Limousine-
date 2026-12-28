@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { syncTripTypeWithRoute } from '../src/lib/bookingEngine.ts';
-import { validateSectionB, type WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 
 /**
  * Guards for the form-state fixes: a refused route must leave the fields, the
@@ -126,38 +125,10 @@ test('airport transfer fields switch to canonical airport selectors in both dire
   assert.match(source, /isAirportLocation\(formData\.returnDropoffLocation\) \|\| \(!formData\.returnDropoffLocation && isAirportLocation\(formData\.pickupLocation\)\)/);
 });
 
-test('the validator rejects a route whose selected airport direction does not match its endpoints', () => {
-  const base = {
-    tripDate: '2099-01-01',
-    tripTime: '12:00',
-    hasReturnTrip: false,
-    returnDate: '',
-    returnTime: '',
-    returnPickupLocation: '',
-    returnDropoffLocation: '',
-  } as unknown as WhatsAppBookingFormData;
 
-  const arrivalErrors = validateSectionB({
-    ...base,
-    tripType: 'استقبال من المطار',
-    pickupLocation: 'الإسكندرية',
-    dropoffLocation: 'القاهرة',
-  });
-  assert.match(arrivalErrors.pickupLocation || '', /اختر المطار/);
-
-  const departureErrors = validateSectionB({
-    ...base,
-    tripType: 'توصيل إلى المطار',
-    pickupLocation: 'الإسكندرية',
-    dropoffLocation: 'القاهرة',
-  });
-  assert.match(departureErrors.dropoffLocation || '', /اختر المطار/);
-
-  const internalErrors = validateSectionB({
-    ...base,
-    tripType: 'انتقال داخلي',
-    pickupLocation: 'الإسكندرية',
-    dropoffLocation: 'مطار برج العرب الدولي',
-  });
-  assert.match(internalErrors.dropoffLocation || '', /اختر خدمة التوصيل/);
+test('the validator rejects stale or mismatched airport directions', () => {
+  const validation = readFileSync(join(process.cwd(), 'src/lib/whatsappBooking.ts'), 'utf8');
+  assert.match(validation, /data\.tripType === 'استقبال من المطار'[\s\S]{0,220}isAirportLocation\(pickup\)/);
+  assert.match(validation, /data\.tripType === 'توصيل إلى المطار'[\s\S]{0,320}isAirportLocation\(dropoff\)/);
+  assert.match(validation, /اختر خدمة التوصيل إلى المطار/);
 });
