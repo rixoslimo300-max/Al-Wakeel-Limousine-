@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { PushForegroundListener } from './components/PushNotificationControl';
 import { PushNotificationControlGate } from './components/PushNotificationControlGate';
@@ -56,6 +56,7 @@ import {
   type AppRoute,
 } from './lib/appRoutes';
 import { syncMyBookingsSeo, syncPageSeoAndSchema } from './lib/seoAndShare';
+import { isInstallLinkRequested, withoutInstallLinkParam } from './lib/installLink';
 
 
 
@@ -68,6 +69,12 @@ const LazyDestinationsHubPage = React.lazy(() =>
 const LazyServiceCategoryPage = React.lazy(() =>
   import('./components/ServiceCategoryPage').then((mod) => ({
     default: mod.ServiceCategoryPage,
+  }))
+);
+
+const LazyInstallLanding = React.lazy(() =>
+  import('./components/InstallLanding').then((mod) => ({
+    default: mod.InstallLanding,
   }))
 );
 
@@ -141,6 +148,19 @@ export default function App() {
   const [inlineExpanded, setInlineExpanded] = useState<boolean>(false);
   const [hasMountedBooking, setHasMountedBooking] = useState<boolean>(isStandaloneBookingPage);
   const bookingSectionRef = useRef<HTMLElement | null>(null);
+
+  // `/?install=1` opens on the install card (see src/lib/installLink.ts).
+  const [installCardOpen, setInstallCardOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && isInstallLinkRequested(window.location.search)
+  );
+  const closeInstallCard = useCallback(() => {
+    setInstallCardOpen(false);
+    window.history.replaceState(
+      window.history.state,
+      '',
+      withoutInstallLinkParam(window.location.pathname, window.location.search, window.location.hash)
+    );
+  }, []);
 
   // The booking form is below the hero and is not needed to paint the first screen.
   // Mount its lazy chunk only as the customer approaches the form, or immediately
@@ -1041,6 +1061,12 @@ export default function App() {
           onNavigateDestinationsHub={handleOpenDestinationsHub}
           onNavigateDestination={handleOpenDestinationPage}
         />
+      )}
+
+      {installCardOpen && (
+        <Suspense fallback={null}>
+          <LazyInstallLanding onClose={closeInstallCard} />
+        </Suspense>
       )}
 
       {hasMountedBooking && !showsInlineBookingForm && (

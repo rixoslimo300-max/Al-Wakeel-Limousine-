@@ -30,6 +30,7 @@
     "test:image-alt": "tsx --test tests/imageAltContent.test.ts",
     "test:chunk-reload": "tsx --test tests/chunkReload.test.ts tests/scrollRestore.test.ts tests/appUpdate.test.ts",
     "test:routes": "tsx --test tests/appRoutes.test.ts",
+    "test:install-link": "tsx --test tests/installLink.test.ts",
     "test:scroll-restore": "tsx --test tests/scrollRestore.test.ts",
     "test:visible-copy": "tsx --test tests/visibleCopyInterpolation.test.ts",
     "test:place-search": "node --test tests/placeSearchCore.test.mjs tests/placeSearchWorker.test.mjs tests/placeSearchAiFunction.test.mjs && tsx --test tests/placeSearchClient.test.ts",
