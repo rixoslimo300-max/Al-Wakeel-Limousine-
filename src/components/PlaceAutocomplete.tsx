@@ -97,7 +97,7 @@ const SuggestionList: React.FC<{ id: string; rows: SuggestionRow[]; empty?: stri
           aria-selected={false}
           onMouseDown={(event) => event.preventDefault()}
           onClick={row.onPick}
-          className="block w-full border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
+          className="block w-full min-h-[52px] border-b border-white/5 px-3 py-2.5 text-right transition-colors hover:bg-white/5 focus:bg-white/5 focus:outline-none"
         >
           <span className="block text-sm font-semibold text-white">{row.title}</span>
           {row.subtitle && <span className="mt-0.5 block text-xs font-medium text-[#D7BD8A]">{row.subtitle}</span>}
@@ -534,7 +534,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-sm leading-relaxed ${
+              className={`text-xs sm:text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
@@ -609,7 +609,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               role="status"
               aria-live="polite"
               title={cityStatus.label}
-              className={`truncate text-sm leading-relaxed ${
+              className={`text-xs sm:text-sm leading-relaxed ${
                 cityStatus.kind === 'resolved' ? 'aw-place-resolved text-[#8FD3A6]' : 'aw-place-unresolved text-[#E8C89A]'
               }`}
             >
