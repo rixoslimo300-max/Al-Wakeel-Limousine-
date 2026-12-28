@@ -2135,9 +2135,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                       <span className="text-xs font-bold text-[#DFC89B]">تحديث مباشر</span>
                     </div>
-                    <div className="flex items-end justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
+                    <div className="flex items-center justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
                       <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
-                      <strong className="text-xl font-extrabold text-[#E5CB96] tabular-nums" data-testid="early-booking-price-value">
+                      <strong className="text-xl font-bold text-[#E5CB96] tabular-nums" data-testid="early-booking-price-value">
                         {pricingSummary.outboundPriceEgp !== null ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'السعر بعد مراجعة تفاصيل المسار'}
                       </strong>
                     </div>
