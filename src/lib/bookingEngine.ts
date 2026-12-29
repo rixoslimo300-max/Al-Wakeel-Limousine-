@@ -152,7 +152,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+      'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 4 ركاب مع 5 حقائب كحد أقصى.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: 5,
@@ -711,7 +711,7 @@ export function evaluateVehicleCapacity(params: {
       },
       mini_van: {
         allowed: allowed.includes('mini_van'),
-        disabledReasonAr: unavailable('mini_van', 'السعة المعتمدة: حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('mini_van', 'السعة المعتمدة: حتى 4 ركاب و5 حقائب.'),
         maxPassengers: 5,
         maxLuggage: 5,
       },
