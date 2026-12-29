@@ -305,10 +305,13 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
   const threePassengersThreeBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 3 });
   assert.equal(threePassengersThreeBags.effectiveCategory, 'sedan_comfort');
   assert.ok(threePassengersThreeBags.allowedCategories.includes('sedan_comfort'));
+  assert.ok(threePassengersThreeBags.allowedCategories.includes('mini_van'));
+  assert.ok(threePassengersThreeBags.allowedCategories.includes('mini_van_premium'));
+  assert.ok(threePassengersThreeBags.allowedCategories.includes('van'));
 
   const threePassengersFourBags = allocateVehicleForTrip({ passengersCount: 3, luggageCount: 4 });
   assert.equal(threePassengersFourBags.effectiveCategory, 'suv_premium');
-  assert.deepEqual(threePassengersFourBags.allowedCategories, ['suv_premium']);
+  assert.deepEqual(threePassengersFourBags.allowedCategories, ['suv_premium', 'mini_van', 'mini_van_premium', 'van']);
   assert.equal(threePassengersFourBags.representativeVehicleId, 'soueast-s07');
   const preferredSuvWithFourBags = allocateVehicleForTrip({
     passengersCount: 3,
@@ -328,20 +331,21 @@ test('approved vehicle categories stay separate and follow the exact capacity ma
 
   const fourPassengersOneBag = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 1 });
   assert.equal(fourPassengersOneBag.effectiveCategory, 'suv_premium');
-  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['suv_premium']);
+  assert.deepEqual(fourPassengersOneBag.allowedCategories, ['suv_premium', 'mini_van', 'van']);
   assert.equal(fourPassengersOneBag.representativeVehicleId, 'soueast-s07');
 
   const fourPassengersThreeBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 3 });
   assert.equal(fourPassengersThreeBags.effectiveCategory, 'suv_premium');
-  assert.deepEqual(fourPassengersThreeBags.allowedCategories, ['suv_premium']);
+  assert.deepEqual(fourPassengersThreeBags.allowedCategories, ['suv_premium', 'mini_van', 'van']);
 
   const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
-  assert.equal(fourPassengersFourBags.effectiveCategory, 'van');
-  assert.deepEqual(fourPassengersFourBags.allowedCategories, ['van']);
+  assert.equal(fourPassengersFourBags.effectiveCategory, 'mini_van');
+  assert.deepEqual(fourPassengersFourBags.allowedCategories, ['mini_van', 'van']);
 
   const fivePassengersOneBag = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 1 });
   assert.equal(fivePassengersOneBag.effectiveCategory, 'suv_premium');
-  assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van'));
+  assert.ok(!fivePassengersOneBag.allowedCategories.includes('mini_van'));
+  assert.ok(fivePassengersOneBag.allowedCategories.includes('van'));
   assert.ok(fivePassengersOneBag.allowedCategories.includes('mini_van_premium'));
 
   const sixPassengersNoBags = allocateVehicleForTrip({ passengersCount: 6, luggageCount: 0 });
@@ -389,8 +393,8 @@ test('admin assignment pool filters Premium SUV models by the approved vehicle-s
     ['Toyota Hiace M55 2027']
   );
   assert.deepEqual(getEligibleInternalAssignmentPool('sedan_comfort', 3, 4), []);
-  assert.deepEqual(getEligibleInternalAssignmentPool('mini_van', 4, 1), []);
-  assert.deepEqual(getEligibleInternalAssignmentPool('van', 3, 2), []);
+  assert.deepEqual(getEligibleInternalAssignmentPool('mini_van', 4, 1), ['Mitsubishi Xpander 2027']);
+  assert.deepEqual(getEligibleInternalAssignmentPool('van', 3, 2), ['Toyota Hiace M55 2027']);
 });
 
 test('Premium Mini Van uses Carnival capacity and does not inherit Hiace capacity', () => {

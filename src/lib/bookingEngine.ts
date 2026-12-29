@@ -152,7 +152,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة.',
+      'فئة ميني فان للمجموعات الصغيرة؛ تستوعب حتى 4 ركاب و5 حقائب كحد أقصى.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: 5,
@@ -471,9 +471,9 @@ const MATRIX_VEHICLE_META: Record<
  * Approved vehicle capacity matrix. The booking category is a service level, not a customer-selected model.
  * Sedan: up to 3 passengers / 3 bags.
  * Premium SUV: up to 3 passengers / 4 bags, 4 passengers / 1–3 bags (S07), OR 5 passengers / 1 bag.
- * Mini Van (Xpander) and Premium Mini Van (Carnival): up to 3 passengers / 5 bags OR 5 passengers / 1 bag.
- * Van (Hiace): up to 10 passengers / 10 bags.
- * Any combination outside these explicit limits is not automatically assigned.
+ * Mini Van (Xpander): up to 4 passengers / 5 bags. Premium Mini Van (Carnival): up to 3 passengers / 5 bags OR 5 passengers / 1 bag.
+ * Van (Hiace): up to 10 passengers / 10 bags, and remains selectable as a larger-capacity option for smaller trips.
+ * Eligible categories are cumulative: a larger vehicle may be offered for a smaller trip when its own capacity permits.
  */
 export function allocateVehicleForTrip(params: {
   passengersCount: number;
@@ -493,12 +493,16 @@ export function allocateVehicleForTrip(params: {
     (pax <= 3 && bags <= 4) ||
     (pax === 4 && bags <= 3) ||
     (pax === 5 && bags <= 1);
-  // Three passengers / four bags is the explicit SUV exception; Mini Van starts at five bags.
-  const miniVanEligible = (pax <= 3 && bags === 5) || (pax === 5 && bags <= 1);
-  const premiumMiniVanEligible = miniVanEligible;
+  // Categories are cumulative: larger vehicles stay available for smaller trips.
+  // Xpander's verified fleet capacity is up to four passengers and five bags.
+  const miniVanEligible = pax <= 4 && bags <= 5;
+  // Carnival's approved operating combinations remain distinct from Xpander's.
+  const premiumMiniVanEligible =
+    (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
   const smallerCategoryEligible =
     sedanEligible || suvEligible || miniVanEligible || premiumMiniVanEligible;
-  const vanEligible = !exceedsStandardVehicles && !smallerCategoryEligible;
+  // Hiace is the largest option and can also be selected for any trip within its limits.
+  const vanEligible = !exceedsStandardVehicles;
 
   const allowedCategories: ServiceCategoryKey[] = [];
   if (sedanEligible) allowedCategories.push('sedan_comfort');
@@ -512,10 +516,10 @@ export function allocateVehicleForTrip(params: {
   if (exceedsStandardVehicles) {
     defaultCategory = 'van';
     matchedRuleNumber = 1;
-  } else if (vanEligible) {
+  } else if (!smallerCategoryEligible) {
     defaultCategory = 'van';
     matchedRuleNumber = pax > 3 ? 2 : 3;
-  } else if (pax <= 3 && bags === 5) {
+  } else if ((pax <= 3 && bags === 5) || (pax === 4 && bags > 3)) {
     defaultCategory = 'mini_van';
     matchedRuleNumber = 4;
   } else if ((pax <= 3 && bags === 4) || pax === 4 || pax === 5) {
@@ -707,7 +711,7 @@ export function evaluateVehicleCapacity(params: {
       },
       mini_van: {
         allowed: allowed.includes('mini_van'),
-        disabledReasonAr: unavailable('mini_van', 'السعة المعتمدة: حتى 3 ركاب و5 حقائب، أو 5 ركاب وحقيبة واحدة.'),
+        disabledReasonAr: unavailable('mini_van', 'السعة المعتمدة: حتى 4 ركاب و5 حقائب.'),
         maxPassengers: 5,
         maxLuggage: 5,
       },
