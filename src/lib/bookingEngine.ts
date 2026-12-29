@@ -152,7 +152,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Mini Van',
     fullLabelAr: 'MINI VAN — ميني فان',
     descriptionAr:
-      'فئة ميني فان للمجموعات الصغيرة؛ تناسب حتى 4 ركاب مع 5 حقائب كحد أقصى.',
+      'فئة ميني فان للمجموعات الصغيرة؛ تستوعب حتى 4 ركاب و5 حقائب كحد أقصى.',
     legacyVehicleCategoryId: 'family-van',
     minPassengers: 1,
     maxPassengers: 5,
