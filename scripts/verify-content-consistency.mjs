@@ -53,12 +53,13 @@ forbidText('html', 'https://wakeel-limousine.pages.dev', 'incorrect static SEO o
 // Keep customer-facing capacity statements aligned with the booking engine.
 requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan capacity rule');
 requireText('booking', '(pax <= 3 && bags <= 4) ||\n    (pax === 4 && bags <= 3) ||\n    (pax === 5 && bags <= 1)', 'Premium capacity matrix');
-requireText('booking', '(pax <= 3 && bags === 5) || (pax === 5 && bags <= 1)', 'Mini Van capacity matrix');
+requireText('booking', 'const miniVanEligible = pax <= 4 && bags <= 5;', 'Mini Van capacity matrix');
 requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary');
 requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium exception');
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
 requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
 requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: '5 حقائب' }", 'Mini Van capacity row');
+requireText('categories', "{ passengersAr: '4 ركاب', luggageAr: '1–5 حقائب' }", 'four-passenger Mini Van capacity row');
 requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'five-passenger one-bag row');
 // Capacity is shown as one row per approved combination, not as an "or" sentence.
 requireText('services', 'CategoryCapacity', 'capacity block on the homepage category cards');
