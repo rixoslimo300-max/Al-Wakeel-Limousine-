@@ -59,7 +59,7 @@ requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium e
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
 requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
 requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: '5 حقائب' }", 'Mini Van capacity row');
-requireText('categories', "{ passengersAr: '4 ركاب', luggageAr: '1–5 حقائب' }", 'four-passenger Mini Van capacity row');
+requireText('categories', "{ passengersAr: '4 ركاب', luggageAr: 'حتى 5 حقائب' }", 'four-passenger Mini Van capacity row');
 requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'five-passenger one-bag row');
 // Capacity is shown as one row per approved combination, not as an "or" sentence.
 requireText('services', 'CategoryCapacity', 'capacity block on the homepage category cards');
