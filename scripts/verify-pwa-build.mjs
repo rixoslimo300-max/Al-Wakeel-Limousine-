@@ -72,9 +72,9 @@ for (const removedSplashAsset of ['splash-reveal.mp4', 'splash-poster.jpg', 'spl
 }
 
 const appEntry = readFileSync(join(process.cwd(), 'src/main.tsx'), 'utf8');
-assert.match(appEntry, /Googlebot\\|Google-InspectionTool\\|GoogleOther\\|Google-Read-Aloud/,
+assert.ok(appEntry.includes('/Googlebot|Google-InspectionTool|GoogleOther|Google-Read-Aloud/i'),
   'Google Search inspection crawlers must not attempt Service Worker registration');
-assert.match(appEntry, /import\\.meta\\.env\\.PROD && !isGoogleSearchCrawler/,
+assert.ok(appEntry.includes('if (import.meta.env.PROD && !isGoogleSearchCrawler)'),
   'Production Service Worker registration must be guarded for Google crawler sandboxes');
 
 const worker = readFileSync(workerPath, 'utf8');
