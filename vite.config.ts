@@ -62,13 +62,14 @@ function escapeHtmlText(value: string): string {
 // element before React paints, so the document keeps exactly one H1.
 const STATIC_SEO_START = '<!--aw-static-seo-->';
 const STATIC_SEO_END = '<!--/aw-static-seo-->';
-const STATIC_SEO_NOSCRIPT_STYLE = '<noscript><style>#aw-static-seo-content{display:block !important}</style></noscript>';
 const STATIC_SEO_BLOCK_PATTERN = /<!--aw-static-seo-->[\s\S]*?<!--\/aw-static-seo-->/;
 
 function renderStaticSeoBlock(content: string, attributes = ''): string {
+  // Keep the server-rendered copy visible until the application entry module
+  // actually executes. If a module chunk is blocked or fails to load, Google
+  // and real visitors still receive the page content and crawlable links.
   return STATIC_SEO_START
-    + STATIC_SEO_NOSCRIPT_STYLE
-    + '<div id="aw-static-seo-content" class="aw-static-seo-content" style="display:none"' + attributes + '>'
+    + '<div id="aw-static-seo-content" class="aw-static-seo-content"' + attributes + '>'
     + content + '</div>'
     + STATIC_SEO_END;
 }
