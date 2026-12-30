@@ -1,5 +1,5 @@
 /**
- * Writes public/sitemap.xml with a real <lastmod> for every public page.
+ * Writes public/sitemap.xml and public/sitemap-2.xml with a real <lastmod> for every public page.
  *
  * The date comes from git: the last commit that touched one of the files that
  * carry that page's copy (see config/sitemap-pages.mjs). A shallow clone has no
@@ -16,6 +16,7 @@ import { SITEMAP_PAGES, SITE_ORIGIN } from '../config/sitemap-pages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sitemapPath = join(root, 'public', 'sitemap.xml');
+const sitemapAliasPath = join(root, 'public', 'sitemap-2.xml');
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function gitDate(args) {
@@ -100,9 +101,10 @@ const xml =
   '\n</urlset>\n';
 
 writeFileSync(sitemapPath, xml);
+writeFileSync(sitemapAliasPath, xml);
 
 const dates = entries.map((entry) => (entry.match(/<lastmod>([^<]+)<\/lastmod>/) || [])[1]);
 console.log(
-  'sitemap.xml written: ' + entries.length + ' URLs' + (shallow ? ' (shallow clone: no history to read)' : '') + ', lastmod ' + dates.slice().sort()[0] + ' → ' + dates.slice().sort().at(-1) +
+  'sitemap.xml and sitemap-2.xml written: ' + entries.length + ' URLs' + (shallow ? ' (shallow clone: no history to read)' : '') + ', lastmod ' + dates.slice().sort()[0] + ' → ' + dates.slice().sort().at(-1) +
     ' (' + fromHistory + ' from git history, ' + fromPublished + ' kept from the published sitemap, ' + fromBuild + ' from the build commit)'
 );
