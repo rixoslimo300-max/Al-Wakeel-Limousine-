@@ -132,6 +132,9 @@ jobs:
       - name: Install the browser
         run: npx playwright install --with-deps chromium
 
+      - name: Audit live JS, image and font loading for browser and Googlebot User-Agents
+        run: node e2e/live-asset-loading-smoke.mjs
+
       - name: Live sign-in, headers and bundle checks
         run: node e2e/live-smoke.mjs
 
