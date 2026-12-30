@@ -14,6 +14,8 @@
 export const SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
 
 const HOME_SOURCES = [
+  // Static SEO HTML and metadata are assembled here during prerendering.
+  'vite.config.ts',
   'index.html',
   'src/data/seoCatalog.ts',
   'src/components/Hero.tsx',
@@ -28,6 +30,7 @@ const HOME_SOURCES = [
 ];
 
 const SERVICE_PAGE_SOURCES = [
+  'vite.config.ts',
   'src/data/seoCatalog.ts',
   'src/data/serviceCategoriesContent.ts',
   'src/data/serviceFaqs.ts',
@@ -35,11 +38,13 @@ const SERVICE_PAGE_SOURCES = [
 ];
 
 const COMPANY_PAGE_SOURCES = [
+  'vite.config.ts',
   'src/data/companyPageContent.ts',
   'src/components/CompanyPage.tsx',
 ];
 
 const DESTINATION_PAGE_SOURCES = [
+  'vite.config.ts',
   'src/data/destinationPages.ts',
   'src/data/destinationSchema.ts',
   'src/components/DestinationPage.tsx',
