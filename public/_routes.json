@@ -18,6 +18,9 @@
     "/*.ico",
     "/*.mp4",
     "/*.woff",
-    "/*.woff2"
+    "/*.woff2",
+    "/sitemap.xml",
+    "/sitemap-2.xml",
+    "/robots.txt"
   ]
 }
