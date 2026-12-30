@@ -133,6 +133,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Audit live JS, image and font loading for browser and Googlebot User-Agents
+        timeout-minutes: 5
         run: node e2e/live-asset-loading-smoke.mjs
 
       - name: Live sign-in, headers and bundle checks
