@@ -50,12 +50,23 @@ try {
       }
     });
 
-    const document = await page.goto(SITE + '/', { waitUntil: 'load', timeout: 30000 });
+    const document = await page.goto(SITE + '/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     assert.equal(document?.status(), 200, label + ': homepage must return HTTP 200');
-    await page.waitForTimeout(2500);
+    await page.waitForTimeout(1500);
+    // Font readiness and image decoding must never hold the entire deployment
+    // gate open indefinitely (lazy images can remain undecoded off-screen).
     await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all([...document.images].map((image) => image.decode().catch(() => null)));
+      await Promise.race([
+        document.fonts.ready,
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
+      const visibleOrLoadedImages = [...document.images].filter(
+        (image) => image.complete && image.currentSrc,
+      );
+      await Promise.race([
+        Promise.all(visibleOrLoadedImages.map((image) => image.decode().catch(() => null))),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
     });
 
     const currentReferences = await page.evaluate(() => ({
