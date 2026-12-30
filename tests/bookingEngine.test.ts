@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES, MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES, allocateVehicleForTrip, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
+import { SERVICE_CATEGORIES, MINIMUM_AIRPORT_BOOKING_NOTICE_MINUTES, MINIMUM_STANDARD_BOOKING_NOTICE_MINUTES, allocateVehicleForTrip, evaluateVehicleCapacity, calculateTripQuote, getEligibleInternalAssignmentPool, getLocalDateInputValue, hasAdditionalJourneyStops, isValidDateInput, isValidTimeInput, getMinimumBookingNoticeMinutes, isAtLeastMinutesFromNow, isAtLeastMinutesAfter, isAirportLocation, isAirportToAirportRoute, shouldShowAirportFlightFieldsForRoute, normalizeLocationKey, getDailyRentalPackage, buildDailyRentalWhatsAppMessage } from '../src/lib/bookingEngine.ts';
 import { evaluateBookingLeg, evaluateBookingTrip, resolveBookingPricingLocations } from '../src/lib/bookingDecision.ts';
 import type { ComputedBookingPricingSummary, WhatsAppBookingFormData } from '../src/lib/whatsappBooking.ts';
 import { parsePricingRule, parsePricingRules } from '../src/lib/pricingRuleParser.ts';
@@ -299,6 +299,16 @@ test('formats the Cairo calendar date, not the device or UTC date', () => {
 test('pads single-digit months and days for date inputs', () => {
   const midDay = new Date(Date.UTC(2026, 0, 5, 10, 0));
   assert.equal(getLocalDateInputValue(midDay), '2026-01-05');
+});
+
+test('Mini Van passenger metadata matches its four-passenger booking limit', () => {
+  assert.equal(SERVICE_CATEGORIES.mini_van.maxPassengers, 4);
+  const capacity = evaluateVehicleCapacity({ passengersCount: 4, luggageCount: 5, preferredCategory: 'mini_van' });
+  assert.equal(capacity.categorySpecs.mini_van.maxPassengers, 4);
+  assert.equal(capacity.categorySpecs.mini_van.allowed, true);
+  const fivePassengers = evaluateVehicleCapacity({ passengersCount: 5, luggageCount: 1 });
+  assert.equal(fivePassengers.categorySpecs.mini_van.allowed, false);
+  assert.equal(fivePassengers.categorySpecs.mini_van.maxPassengers, 4);
 });
 
 test('approved vehicle categories stay separate and follow the exact capacity matrix', () => {
