@@ -14,11 +14,10 @@ import { markUpdateReady, noteAppHidden, noteAppVisible, setUpdatingRegistration
 import { restorePlaceAfterReload } from './lib/scrollRestore';
 import { PWA_WORKER_PATH } from './lib/pwa';
 
-// The crawler copy of each page ships as ordinary HTML beside the mount point,
-// hidden with an inline display:none and revealed only when scripts are off.
-// Take it out before React paints, so the app's own copy and its single H1 are
-// the only ones left in the document. The second lookup only catches a document
-// served by an older build.
+// The crawler copy remains ordinary, visible HTML until this application
+// entry module has loaded and begun executing. If a module request fails before
+// this point, the static page remains readable instead of becoming a blank shell.
+// Once React can take over, remove the copy before rendering to preserve one H1.
 document.getElementById('aw-static-seo-content')?.remove();
 document.getElementById('aw-seo-heading')?.remove();
 

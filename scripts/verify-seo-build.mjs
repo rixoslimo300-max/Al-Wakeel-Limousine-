@@ -199,15 +199,10 @@ for (const route of publicRoutes) {
     /<noscript>\s*<div id=["']aw-static-seo-content/i,
     route.path + ': the crawlable copy must not sit inside <noscript>, where a crawler never reads it'
   );
-  assert.match(
+  assert.doesNotMatch(
     html,
-    /<div id=["']aw-static-seo-content["'][^>]*style=["']display:none["']/i,
-    route.path + ': the crawlable copy must stay hidden until React takes over'
-  );
-  assert.match(
-    html,
-    /<noscript><style>#aw-static-seo-content\{display:block !important\}<\/style><\/noscript>/i,
-    route.path + ': a browser without JavaScript must still see the crawlable copy'
+    /<div id=["']aw-static-seo-content["'][^>]*style=["'][^"']*display\s*:\s*none/i,
+    route.path + ': crawlable copy must remain visible if the application module fails to load'
   );
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
   const staticBlock = /<div id=["']aw-static-seo-content["'][^>]*>[\s\S]*?<\/div>/i.exec(html)?.[0] || '';
