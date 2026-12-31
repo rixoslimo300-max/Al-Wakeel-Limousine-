@@ -2,8 +2,8 @@
   "specVersion": "0.9",
   "host": {
     "displayName": "Al Wakeel Limousine",
-    "identifier": "https://alwakeel-limousine.com/",
-    "documentationUrl": "https://alwakeel-limousine.com/llms.txt"
+    "identifier": "https://al-wakeel-limousine.pages.dev/",
+    "documentationUrl": "https://al-wakeel-limousine.pages.dev/llms.txt"
   },
   "entries": []
 }
