@@ -55,8 +55,13 @@ function verifyOrganizationSchema(schema) {
   return organization;
 }
 
-function assertCurrentAddressVisibleAndPreviousAddressHidden(visibleText, context) {
-  assert.ok(visibleText.includes('أبراج قمراية'), context + ' must show the current office location');
+function assertCurrentAddressVisibleAndPreviousAddressHidden(visibleText, context, { requireCurrent = true } = {}) {
+  // The prerendered HTML carries the page copy, not the React footer, so the
+  // office address is not in the no-JavaScript text at all. The rule that has to
+  // hold there is the one about the old address: it must never be visible.
+  if (requireCurrent) {
+    assert.ok(visibleText.includes('أبراج قمراية'), context + ' must show the current office location');
+  }
   assert.ok(!visibleText.includes('29 شارع الإقبال'), context + ' must not show the previous street address');
   assert.ok(!visibleText.includes('برج طه'), context + ' must not show the previous building name');
 }
@@ -94,7 +99,7 @@ try {
   const staticHomeSchema = parseSchema(await noJsPage.content());
   verifyOrganizationSchema(staticHomeSchema);
   const staticHomeText = await noJsPage.locator('body').innerText();
-  assertCurrentAddressVisibleAndPreviousAddressHidden(staticHomeText, 'static homepage');
+  assertCurrentAddressVisibleAndPreviousAddressHidden(staticHomeText, 'static homepage', { requireCurrent: false });
 
   const hydratedHomeResponse = await jsPage.goto(homeUrl, { waitUntil: 'domcontentloaded' });
   assert.equal(hydratedHomeResponse?.status(), 200, 'homepage must respond with JavaScript');
@@ -105,6 +110,10 @@ try {
   );
   verifyOrganizationSchema(hydratedHomeSchema);
   assert.deepEqual(hydratedHomeSchema, staticHomeSchema, 'organization identity must be identical before and after hydration');
+  // The footer is a deferred section: it mounts when the reader reaches it, so the
+  // office address only exists in the text once the page has been scrolled.
+  await jsPage.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await jsPage.waitForTimeout(1200);
   const hydratedHomeText = await jsPage.locator('body').innerText();
   assertCurrentAddressVisibleAndPreviousAddressHidden(hydratedHomeText, 'hydrated homepage');
 
