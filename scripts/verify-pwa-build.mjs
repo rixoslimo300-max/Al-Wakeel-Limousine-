@@ -71,6 +71,12 @@ for (const removedSplashAsset of ['splash-reveal.mp4', 'splash-poster.jpg', 'spl
   assert.ok(!existsSync(join(dist, removedSplashAsset)), `Removed splash asset must not be emitted: ${removedSplashAsset}`);
 }
 
+const appEntry = readFileSync(join(process.cwd(), 'src/main.tsx'), 'utf8');
+assert.ok(appEntry.includes('/Googlebot|Google-InspectionTool|GoogleOther|Google-Read-Aloud/i'),
+  'Google Search inspection crawlers must not attempt Service Worker registration');
+assert.ok(appEntry.includes('if (import.meta.env.PROD && !isGoogleSearchCrawler)'),
+  'Production Service Worker registration must be guarded for Google crawler sandboxes');
+
 const worker = readFileSync(workerPath, 'utf8');
 const viteConfig = readFileSync(join(process.cwd(), 'vite.config.ts'), 'utf8');
 assert.match(viteConfig, /globPatterns:\s*\['\*\*\/\*\.\{js,css,ico,svg,woff,woff2\}'\]/,
