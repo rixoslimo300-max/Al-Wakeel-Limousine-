@@ -31,9 +31,9 @@ export const ServiceCategoriesEditorial: React.FC = () => (
           </thead>
           <tbody>
             {ORDERED_SERVICE_CATEGORY_SPECS.map((category) => (
-              <tr key={category.href} className="border-t border-white/10 align-top">
+              <tr key={category.slug} className="border-t border-white/10 align-top">
                 <td className="p-4"><a className="text-white underline decoration-[#C9A96B]/60 underline-offset-4 hover:text-[#DFC89B]" href={`/services/${category.slug}/`}>{category.titleAr}</a></td>
-                <td className="p-4 leading-7 text-[#D1D1D1]"><CategoryCapacity display={category.capacity} variant="rows" /></td>
+                <td className="p-4 leading-7 text-[#D1D1D1]"><CategoryCapacity display={category.capacityDisplayAr} variant="rows" /></td>
                 <td className="p-4 leading-7 text-[#B7B7B7]">{category.comparisonUseAr}</td>
               </tr>
             ))}
