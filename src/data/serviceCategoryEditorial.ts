@@ -1,9 +1,10 @@
 import type { ServiceCategorySlug } from './serviceCategoryTypes';
 
 /**
- * Long-form category copy rendered into the no-JavaScript HTML snapshot.
- * This is content, not SEO metadata; the live category UI references the same
- * category record and the FAQ text comes from serviceFaqs.ts.
+ * Canonical editorial source for all service-category pages.
+ * Long-form paragraphs, SEO titles/descriptions and social-card metadata are
+ * reviewed together here. The live UI and no-JavaScript prerender consume the
+ * paragraphs; the SEO catalog consumes the metadata; FAQs remain in serviceFaqs.ts.
  */
 export const SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySlug, string[]> = {
   'sedan-comfort': [
