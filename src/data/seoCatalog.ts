@@ -108,7 +108,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
   })
 ) as Record<ServiceCategorySlug, ServiceSeoEntry>;
 
-export { CATEGORY_KEY_TO_SLUG, ALL_SERVICE_SLUGS } from './serviceCategoryRegistry';
+export { CATEGORY_KEY_TO_SLUG, ALL_SERVICE_SLUGS };
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
   if (!value) return false;
