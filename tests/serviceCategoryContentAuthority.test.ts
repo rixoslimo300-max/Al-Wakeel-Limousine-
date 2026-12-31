@@ -5,6 +5,8 @@ import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.t
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
+import { buildOrganizationNode } from '../src/data/seoCatalog.ts';
+import { COMPANY_LINKEDIN_URL } from '../src/lib/companyInfo.ts';
 
 const categorySource = readFileSync(new URL('../src/data/serviceCategoriesContent.ts', import.meta.url), 'utf8');
 const viteSource = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
@@ -32,4 +34,12 @@ test('SEO metadata catalog contains metadata, not a second editorial or FAQ copy
   for (const entry of Object.values(SERVICE_SEO_CATALOG)) {
     assert.equal('staticContent' in entry, false);
   }
+});
+
+
+test('organization entity points to the single confirmed official company profile', () => {
+  const node = buildOrganizationNode('https://al-wakeel-limousine.pages.dev');
+  assert.deepEqual(node.sameAs, [COMPANY_LINKEDIN_URL]);
+  assert.equal(node['@id'], 'https://al-wakeel-limousine.pages.dev/#organization');
+  assert.equal(node.url, 'https://al-wakeel-limousine.pages.dev/');
 });
