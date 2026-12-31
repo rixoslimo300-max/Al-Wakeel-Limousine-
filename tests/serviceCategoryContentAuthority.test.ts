@@ -5,6 +5,7 @@ import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.t
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
 import { SERVICE_CATEGORIES } from '../src/lib/bookingEngine.ts';
+import type { ServiceCategorySlug } from '../src/data/serviceCategoryTypes.ts';
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
 import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
@@ -45,14 +46,15 @@ test('SEO metadata catalog contains metadata, not a second editorial or FAQ copy
 
 
 test('booking category descriptions use the same zero-to-maximum capacity language as the allocation rules', () => {
-  const expectedDescriptions = {
+  const expectedDescriptions: Record<ServiceCategorySlug, string> = {
     'sedan-comfort': 'حتى 3 ركاب و3 حقائب',
     premium: 'حتى 3 ركاب مع حتى 4 حقائب، أو 4 ركاب مع حتى 3 حقائب، أو 5 ركاب مع حتى حقيبة واحدة',
     'mini-van': 'حتى 4 ركاب و5 حقائب كحد أقصى',
     'mini-van-premium': 'حتى 3 ركاب مع حتى 5 حقائب أو 5 ركاب مع حتى حقيبة واحدة',
     van: '10 ركاب و10 حقائب',
   };
-  for (const [slug, expected] of Object.entries(expectedDescriptions)) {
+  for (const slug of ALL_SERVICE_SLUGS) {
+    const expected = expectedDescriptions[slug];
     const identity = SERVICE_CATEGORY_REGISTRY[slug];
     assert.ok(
       SERVICE_CATEGORIES[identity.key].descriptionAr.includes(expected),
