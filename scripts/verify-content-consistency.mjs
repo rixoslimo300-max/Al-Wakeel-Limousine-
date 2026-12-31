@@ -88,6 +88,10 @@ requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company n
 requireText('companyInfo', "29 شارع الإقبال – برج طه", 'historical company address retained as a former location');
 requireText('companyInfo', 'نفس نشاط شركة الوكيل لخدمات الليموزين والنقل السياحي', 'historical address identity clarification');
 requireText('seo', "name: 'Previous business address (historical; not current)'", 'previous address explicitly labeled as historical in structured data');
+forbidText('footer', '29 شارع الإقبال', 'historical address must remain absent from the customer-facing footer');
+forbidText('contact', '29 شارع الإقبال', 'historical address must remain absent from the customer-facing contact section');
+forbidText('footer', 'برج طه', 'historical address must remain absent from the customer-facing footer');
+forbidText('contact', 'برج طه', 'historical address must remain absent from the customer-facing contact section');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
 
