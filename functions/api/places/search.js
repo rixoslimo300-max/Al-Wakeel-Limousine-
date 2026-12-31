@@ -1,4 +1,6 @@
-import { SITE_ORIGIN } from '../../../config/site-origin.mjs';
+// Pages Functions are bundled from functions/ alone, so this value is repeated
+// here instead of imported from config/site-origin.mjs. Keep the two in step.
+const PUBLISHED_ORIGIN = 'https://alwakeel-limousine.com';
 
 const PLACE_SEARCH_URL =
   'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';
@@ -51,7 +53,7 @@ export async function onRequest({ request, env }) {
   // published origin upstream: the address search then works on the custom
   // domain, on the pages.dev copy and on preview deployments without the Worker
   // needing a redeploy for each host.
-  const siteOrigin = SITE_ORIGIN;
+  const siteOrigin = PUBLISHED_ORIGIN;
 
   // Prefer Cloudflare's internal Service Binding when configured. The
   // HTTP fallback keeps existing deployments operational until both
