@@ -21,3 +21,13 @@ export const COMPANY_SEO = {
   /** Suffix used by every page title that ends with the brand. */
   titleSuffix: COMPANY_NAME_EN,
 } as const;
+
+/** Verified public company profiles and role-based contact addresses. */
+export const COMPANY_LINKEDIN_URL = 'https://www.linkedin.com/company/al-wakeel-limousine/';
+export const COMPANY_LEGAL_NAME_AR = 'شركة الوكيل لخدمات الليموزين والنقل السياحى';
+export const COMPANY_EMAILS = {
+  general: 'info@alwakeel-limousine.com',
+  booking: 'booking@alwakeel-limousine.com',
+  customerCare: 'customer-care@alwakeel-limousine.com',
+  reservations: 'reservations@alwakeel-limousine.com',
+} as const;
