@@ -98,8 +98,11 @@ try {
   assert.equal(homeResponse?.status(), 200, 'homepage must respond without JavaScript');
   const staticHomeSchema = parseSchema(await noJsPage.content());
   verifyOrganizationSchema(staticHomeSchema);
+  // The current office address belongs in the server-rendered homepage copy,
+  // where crawlers can read it without running JavaScript. The former address
+  // remains historical structured metadata only and must never appear as copy.
   const staticHomeText = await noJsPage.locator('body').innerText();
-  assertCurrentAddressVisibleAndPreviousAddressHidden(staticHomeText, 'static homepage', { requireCurrent: false });
+  assertCurrentAddressVisibleAndPreviousAddressHidden(staticHomeText, 'static homepage');
 
   const hydratedHomeResponse = await jsPage.goto(homeUrl, { waitUntil: 'domcontentloaded' });
   assert.equal(hydratedHomeResponse?.status(), 200, 'homepage must respond with JavaScript');
