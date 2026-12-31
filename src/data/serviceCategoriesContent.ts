@@ -1,5 +1,6 @@
 import { ServiceCategoryKey } from '../types';
-import { ServiceCategorySlug } from './seoCatalog';
+import type { ServiceCategorySlug } from './serviceCategoryTypes';
+import { SERVICE_CATEGORY_STATIC_COPY } from './serviceCategoryStaticCopy';
 
 import sedanHero from '../assets/images/fleet_elantra_cn7.webp';
 import sedanAltExterior from '../assets/images/fleet_toyota_corolla.webp';
@@ -91,6 +92,8 @@ export interface ServiceCategoryMarketingSpec {
     detailAr: string;
   }>;
   galleryShots: CategoryVisualShot[];
+  /** Long-form copy used by the no-JavaScript prerender and crawler-visible HTML. */
+  staticSeoParagraphsAr: string[];
   geoFaqItems: CategoryQaItem[];
 }
 
@@ -213,6 +216,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
     ],
+    staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['sedan-comfort'],
     geoFaqItems: SERVICE_FAQ_ITEMS['sedan-comfort'],
   },
 
@@ -335,6 +339,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
     ],
+    staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['premium'],
     geoFaqItems: SERVICE_FAQ_ITEMS['premium'],
   },
 
@@ -435,6 +440,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
     ],
+    staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['mini-van'],
     geoFaqItems: SERVICE_FAQ_ITEMS['mini-van'],
   },
 
@@ -511,6 +517,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
     ],
+    staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['van'],
     geoFaqItems: SERVICE_FAQ_ITEMS['van'],
   },
 
@@ -624,6 +631,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
         height: 900,
       },
     ],
+    staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['mini-van-premium'],
     geoFaqItems: SERVICE_FAQ_ITEMS['mini-van-premium'],
   },
 };

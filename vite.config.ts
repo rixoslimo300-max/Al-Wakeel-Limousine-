@@ -15,6 +15,7 @@ import {
   resolveSiteOrigin,
 } from './src/data/seoCatalog.ts';
 import { SERVICE_FAQ_ITEMS } from './src/data/serviceFaqs.ts';
+import { SERVICE_CATEGORY_STATIC_COPY } from './src/data/serviceCategoryStaticCopy.ts';
 import { buildDestinationSchemaGraph } from './src/data/destinationSchema.ts';
 import { pageContent, policyDetails, type PolicyDetailSlug } from './src/data/companyPageContent.ts';
 import { PWA_WORKER_FILE, PWA_CACHE_ID, PWA_CLEANUP_SCRIPT_PATH, PWA_MESSAGING_WORKER_PATH } from './src/lib/pwa';
@@ -153,7 +154,7 @@ function buildHomeStaticSeoContent(): string {
 
 function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
   const entry = SERVICE_SEO_CATALOG[slug];
-  const paragraphs = entry.staticContent.paragraphs
+  const paragraphs = SERVICE_CATEGORY_STATIC_COPY[slug]
     .map((paragraph) => '<p>' + escapeHtmlText(paragraph) + '</p>')
     .join('');
   // The visible category page and FAQPage schema both use SERVICE_FAQ_ITEMS.

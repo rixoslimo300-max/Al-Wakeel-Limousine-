@@ -41,6 +41,9 @@ jobs:
       - name: Run catalog synchronization regression tests
         run: npm run test:catalog-sync
 
+      - name: Verify single-source service category content and SEO metadata
+        run: npm run test:service-category-content
+
       - name: Run account-bound notification tests
         run: npm run test:notifications
 
