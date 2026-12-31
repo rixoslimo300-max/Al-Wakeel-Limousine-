@@ -140,7 +140,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium',
     fullLabelAr: 'Premium — بريميوم',
     descriptionAr:
-      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع 4 حقائب، أو 4 ركاب مع 1–3 حقائب، أو 5 ركاب مع حقيبة واحدة، وفق قواعد السعة المعتمدة.',
+      'مساحة أوسع لرحلاتك الخاصة؛ تناسب حتى 3 ركاب مع حتى 4 حقائب، أو 4 ركاب مع حتى 3 حقائب، أو 5 ركاب مع حتى حقيبة واحدة، وفق قواعد السعة المعتمدة.',
     legacyVehicleCategoryId: 'vip-suv',
     minPassengers: 1,
     maxPassengers: 5,
@@ -164,7 +164,7 @@ export const SERVICE_CATEGORIES: Record<ServiceCategoryKey, ServiceCategoryMeta>
     titleEn: 'Premium Mini Van',
     fullLabelAr: 'Premium Mini Van — ميني فان فخمة',
     descriptionAr:
-      'فئة ضيافة مستقلة بمقصورة أوسع، متاحة حتى 3 ركاب مع 5 حقائب أو 5 ركاب مع حقيبة واحدة؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
+      'فئة ضيافة مستقلة بمقصورة أوسع، متاحة حتى 3 ركاب مع حتى 5 حقائب أو 5 ركاب مع حتى حقيبة واحدة؛ ويُحدد سعرها بعد مراجعة تفاصيل الرحلة.',
     legacyVehicleCategoryId: 'premium-minivan',
     minPassengers: 1,
     maxPassengers: 5,
