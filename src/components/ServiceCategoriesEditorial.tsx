@@ -1,20 +1,7 @@
 import React from 'react';
 import { CategoryCapacity } from './CategoryCapacity';
 import { LuggageIcon, PassengerIcon } from './icons/SiteIcons';
-import type { CategoryCapacityDisplayAr } from '../data/serviceCategoriesContent';
-
-const CATEGORIES: Array<{
-  href: string;
-  name: string;
-  capacity: CategoryCapacityDisplayAr;
-  use: string;
-}> = [
-  {href:'/services/sedan-comfort/',name:'سيدان مريحة',capacity:{kind:'single',lineAr:'حتى 3 ركاب و3 حقائب'},use:'للمسافر الفردي أو المجموعة الصغيرة عندما تكون الحمولة محدودة.'},
-  {href:'/services/premium/',name:'بريميوم',capacity:{kind:'combinations',rows:[{passengersAr:'1–3 ركاب',luggageAr:'حتى 4 حقائب'},{passengersAr:'4 ركاب',luggageAr:'1–3 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'عندما تحتاج مساحة أوسع من السيدان ضمن تركيبات سعة محددة.'},
-  {href:'/services/mini-van/',name:'ميني فان',capacity:{kind:'combinations',rows:[{passengersAr:'3 ركاب أو أقل',luggageAr:'5 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'للعائلات والرحلات التي تكون فيها مساحة الأمتعة عاملًا أساسيًا.'},
-  {href:'/services/mini-van-premium/',name:'ميني فان فخمة',capacity:{kind:'combinations',rows:[{passengersAr:'3 ركاب أو أقل',luggageAr:'5 حقائب'},{passengersAr:'5 ركاب',luggageAr:'حقيبة واحدة'}]},use:'للاستقبال والضيافة الخاصة ضمن حدود الحمولة نفسها.'},
-  {href:'/services/van/',name:'فان',capacity:{kind:'single',lineAr:'حتى 10 ركاب و10 حقائب'},use:'للمجموعات الأكبر عندما تسمح سعة المركبة وخط السير.'},
-];
+import { ORDERED_SERVICE_CATEGORY_SPECS } from '../data/serviceCategoriesContent';
 
 export const ServiceCategoriesEditorial: React.FC = () => (
   <section className="section-shell bg-[#171717] text-[#F6F5F1] border-t border-[#C9A96B]/20">
@@ -43,11 +30,11 @@ export const ServiceCategoriesEditorial: React.FC = () => (
             </tr>
           </thead>
           <tbody>
-            {CATEGORIES.map((category) => (
+            {ORDERED_SERVICE_CATEGORY_SPECS.map((category) => (
               <tr key={category.href} className="border-t border-white/10 align-top">
-                <td className="p-4"><a className="text-white underline decoration-[#C9A96B]/60 underline-offset-4 hover:text-[#DFC89B]" href={category.href}>{category.name}</a></td>
+                <td className="p-4"><a className="text-white underline decoration-[#C9A96B]/60 underline-offset-4 hover:text-[#DFC89B]" href={`/services/${category.slug}/`}>{category.titleAr}</a></td>
                 <td className="p-4 leading-7 text-[#D1D1D1]"><CategoryCapacity display={category.capacity} variant="rows" /></td>
-                <td className="p-4 leading-7 text-[#B7B7B7]">{category.use}</td>
+                <td className="p-4 leading-7 text-[#B7B7B7]">{category.comparisonUseAr}</td>
               </tr>
             ))}
           </tbody>
