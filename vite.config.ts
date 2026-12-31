@@ -156,8 +156,14 @@ function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
   const paragraphs = entry.staticContent.paragraphs
     .map((paragraph) => '<p>' + escapeHtmlText(paragraph) + '</p>')
     .join('');
-  const faqs = entry.staticContent.faqs.map((faq) =>
-    '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>'
+  // The visible category page and FAQPage schema both use SERVICE_FAQ_ITEMS.
+  // Reuse that exact catalog here so crawlers receive the same questions and answers.
+  const categoryFaqs = SERVICE_FAQ_ITEMS[slug];
+  if (!Array.isArray(categoryFaqs) || categoryFaqs.length === 0) {
+    throw new Error('Missing canonical service FAQ content for category: ' + slug);
+  }
+  const faqs = categoryFaqs.map((faq) =>
+    '<section><h2>' + escapeHtmlText(faq.questionAr) + '</h2><p>' + escapeHtmlText(faq.answerAr) + '</p></section>'
   ).join('');
   const related = ALL_SERVICE_SLUGS.filter((item) => item !== slug).map((item) => {
     const sibling = SERVICE_SEO_CATALOG[item];
