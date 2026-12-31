@@ -11,12 +11,27 @@ const CATEGORY_KEYS = Object.keys(SERVICE_CATEGORIES) as Array<
   keyof typeof SERVICE_CATEGORIES
 >;
 
+type ServerAllocation = {
+  allowedCategories: string[];
+  effectiveCategory: string;
+  matchedRuleNumber: number;
+  exceedsStandardVehicles: boolean;
+  selectedCategoryEligible: boolean;
+};
+
 test('the form and the booking server agree on every passenger and bag combination', async () => {
   const server = await import('../workers/booking-reminders/booking-pricing.js');
+  // The worker is plain JavaScript, so its third parameter is inferred from its
+  // `= null` default. Type it here instead of loosening the worker's signature.
+  const allocateServerVehicle = server.allocateServerVehicle as unknown as (
+    passengersCount: number,
+    luggageCount: number,
+    preferredCategory?: string | null
+  ) => ServerAllocation;
   for (let pax = 1; pax <= 12; pax += 1) {
     for (let bags = 0; bags <= 12; bags += 1) {
       const client = allocateVehicleForTrip({ passengersCount: pax, luggageCount: bags });
-      const worker = server.allocateServerVehicle(pax, bags);
+      const worker = allocateServerVehicle(pax, bags);
       const where = `${pax} passengers / ${bags} bags`;
       assert.deepEqual(worker.allowedCategories, client.allowedCategories, `allowed categories for ${where}`);
       assert.equal(worker.effectiveCategory, client.effectiveCategory, `default category for ${where}`);
@@ -28,7 +43,7 @@ test('the form and the booking server agree on every passenger and bag combinati
           luggageCount: bags,
           preferredCategory: category,
         });
-        const workerPick = server.allocateServerVehicle(pax, bags, category);
+        const workerPick = allocateServerVehicle(pax, bags, category);
         assert.deepEqual(
           workerPick.allowedCategories,
           clientPick.allowedCategories,
