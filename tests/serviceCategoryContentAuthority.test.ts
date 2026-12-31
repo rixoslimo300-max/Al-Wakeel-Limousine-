@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.ts';
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
+import { SERVICE_CATEGORIES } from '../src/lib/bookingEngine.ts';
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
 import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
@@ -20,6 +21,13 @@ test('every service category has one authoritative identity and editorial record
     assert.equal(seo.nameAr, identity.titleAr, `${slug}: Arabic name comes from the identity registry`);
     assert.equal(seo.nameEn, identity.titleEn, `${slug}: English name comes from the identity registry`);
     assert.equal(seo.path, `/services/${slug}`, `${slug}: canonical path`);
+    const bookingCategory = SERVICE_CATEGORIES[identity.key];
+    assert.ok(bookingCategory, `${slug}: booking metadata uses the registered category key`);
+    assert.equal(bookingCategory.titleAr, identity.titleAr, `${slug}: booking Arabic label matches the shared identity registry`);
+    assert.equal(bookingCategory.titleEn, identity.titleEn, `${slug}: booking English label matches the shared identity registry`);
+    assert.ok(categorySource.includes(`categoryKey: SERVICE_CATEGORY_REGISTRY['${slug}'].key`), `${slug}: visible content gets its category key from the identity registry`);
+    assert.ok(categorySource.includes(`titleAr: SERVICE_CATEGORY_REGISTRY['${slug}'].titleAr`), `${slug}: visible Arabic title gets its value from the identity registry`);
+    assert.ok(categorySource.includes(`titleEn: SERVICE_CATEGORY_REGISTRY['${slug}'].titleEn`), `${slug}: visible English title gets its value from the identity registry`);
     assert.ok(SERVICE_CATEGORY_STATIC_COPY[slug].length >= 4, `${slug}: substantive prerender copy`);
     assert.ok(SERVICE_CATEGORY_STATIC_COPY[slug].every((paragraph) => paragraph.trim().length >= 80), `${slug}: no empty or thin prerender paragraph`);
     assert.ok(SERVICE_FAQ_ITEMS[slug]?.length > 0, `${slug}: canonical FAQ catalog exists`);
@@ -35,6 +43,23 @@ test('SEO metadata catalog contains metadata, not a second editorial or FAQ copy
   }
 });
 
+
+test('booking category descriptions use the same zero-to-maximum capacity language as the allocation rules', () => {
+  const expectedDescriptions = {
+    'sedan-comfort': 'حتى 3 ركاب و3 حقائب',
+    premium: 'حتى 3 ركاب مع حتى 4 حقائب، أو 4 ركاب مع حتى 3 حقائب، أو 5 ركاب مع حتى حقيبة واحدة',
+    'mini-van': 'حتى 4 ركاب و5 حقائب كحد أقصى',
+    'mini-van-premium': 'حتى 3 ركاب مع حتى 5 حقائب أو 5 ركاب مع حتى حقيبة واحدة',
+    van: '10 ركاب و10 حقائب',
+  };
+  for (const [slug, expected] of Object.entries(expectedDescriptions)) {
+    const identity = SERVICE_CATEGORY_REGISTRY[slug];
+    assert.ok(
+      SERVICE_CATEGORIES[identity.key].descriptionAr.includes(expected),
+      `${slug}: booking description must describe the actual allowed maximum, including zero bags`,
+    );
+  }
+});
 
 test('published Premium capacity wording matches zero-to-maximum luggage eligibility', () => {
   const fourPassengersNoBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 0 });
