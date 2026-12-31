@@ -150,8 +150,8 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Crawl production links and safe controls
-        env:
-          E2E_SITE_URL: https://al-wakeel-limousine.pages.dev
+        # Use config/site-origin.mjs so sitemap routes and same-site links are
+        # classified against the canonical public domain, not the Pages alias.
         run: node e2e/link-button-audit.mjs
       - name: Upload exhaustive audit inventory
         if: always()
