@@ -2,8 +2,9 @@ import React from 'react';
 import { PhoneCall, MapPin } from 'lucide-react';
 import { RevealBlock, LuxuryTiltCard } from './MotionCard';
 import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { COMPANY_ADDRESS_AR, COMPANY_ADDRESS_HISTORY_NOTICE_AR } from '../lib/companyInfo';
 
-const OFFICIAL_ADDRESS_AR = 'أبراج قمراية – رشدي – طريق الجيش – الإسكندرية';
+const OFFICIAL_ADDRESS_AR = COMPANY_ADDRESS_AR;
 
 const WhatsAppGlyph: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -119,6 +120,7 @@ export const ContactSection: React.FC = () => {
                 <p className="font-body text-[#F6F5F1] leading-relaxed select-text">
                   {OFFICIAL_ADDRESS_AR}
                 </p>
+                <p className="mt-2 text-xs leading-6 text-[#9A9A96]">{COMPANY_ADDRESS_HISTORY_NOTICE_AR}</p>
               </div>
             </LuxuryTiltCard>
           </RevealBlock>
