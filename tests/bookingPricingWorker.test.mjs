@@ -129,8 +129,14 @@ test("server rejects a customer-selected category that violates the approved cap
   }), /فئة الخدمة لا تتوافق/);
 });
 
-test("server preserves van escalation for four passengers with four bags", () => {
-  assert.equal(allocateServerVehicle(4, 4).effectiveCategory, "van");
+test("server follows the same capacity matrix the booking form shows", () => {
+  // Four passengers with four bags fit the published mini van combination
+  // (up to four passengers and five bags), which is what the form offers.
+  assert.equal(allocateServerVehicle(4, 4).effectiveCategory, "mini_van");
+  assert.equal(allocateServerVehicle(3, 4, "mini_van").effectiveCategory, "mini_van");
+  assert.equal(allocateServerVehicle(3, 4, "mini_van").selectedCategoryEligible, true);
+  assert.equal(allocateServerVehicle(3, 4, "van").selectedCategoryEligible, true);
+  assert.equal(allocateServerVehicle(2, 2, "van").selectedCategoryEligible, true);
   assert.equal(allocateServerVehicle(6, 1).effectiveCategory, "van");
 });
 
