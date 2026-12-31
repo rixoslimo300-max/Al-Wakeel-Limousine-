@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.ts';
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
+import { SERVICE_CATEGORIES_CONTENT } from '../src/data/serviceCategoriesContent.ts';
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
 import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
