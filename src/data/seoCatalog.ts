@@ -19,10 +19,6 @@ export interface ServiceSeoEntry {
   ogDescription: string;
   ogImagePath: string;
   ogImageAltAr: string;
-  staticContent: {
-    paragraphs: string[];
-    faqs: Array<{ question: string; answer: string }>;
-  };
 }
 
 export const DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN;
@@ -49,13 +45,8 @@ export const HOME_SEO = {
   ogImageAltAr: 'خدمة الليموزين التنفيذي والنقل الخاص من Al Wakeel Limousine',
 };
 
-export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> = {
+const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'key' | 'slug' | 'path' | 'nameAr' | 'nameEn'>> = {
   'sedan-comfort': {
-    key: 'sedan_comfort',
-    slug: 'sedan-comfort',
-    path: '/services/sedan-comfort',
-    nameAr: 'سيدان مريحة',
-    nameEn: 'Comfort Sedan',
     seoTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
     metaDescription: "احجز سيارة سيدان خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو اطلب استقبالًا من المطار. حتى 3 ركاب و3 حقائب، مع سعر المسار المعتمد قبل تأكيد الرحلة.",
     ogTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
@@ -65,11 +56,6 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     
   },
   premium: {
-    key: 'suv_premium',
-    slug: 'premium',
-    path: '/services/premium',
-    nameAr: 'بريميوم',
-    nameEn: 'Premium',
     seoTitle: "سيارة بريميوم من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
     metaDescription: "سيارة بريميوم خاصة من الإسكندرية لتوصيل أو استقبال المطارات، بمساحة أوسع وفق تركيبة الركاب والحقائب. راجع حدود السعة وسعر المسار أو اطلب عرض سعر.",
     ogTitle: "سيارة بريميوم من الإسكندرية للمطارات والانتقالات الخاصة | الوكيل",
@@ -79,11 +65,6 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     
   },
   'mini-van': {
-    key: 'mini_van',
-    slug: 'mini-van',
-    path: '/services/mini-van',
-    nameAr: 'ميني فان',
-    nameEn: 'Mini Van',
     seoTitle: "ميني فان خاصة من الإسكندرية للمطارات والعائلات | الوكيل",
     metaDescription: "ميني فان خاصة للعائلات والحقائب الأكبر في رحلات مطار برج العرب والقاهرة وسفنكس والعلمين. راجع سعة الركاب والأمتعة واطلب عرض سعر للمسار قبل التأكيد.",
     ogTitle: "ميني فان خاصة من الإسكندرية للمطارات والرحلات العائلية | الوكيل",
@@ -93,11 +74,6 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     
   },
   'mini-van-premium': {
-    key: 'mini_van_premium',
-    slug: 'mini-van-premium',
-    path: '/services/mini-van-premium',
-    nameAr: 'ميني فان فخمة',
-    nameEn: 'Premium Mini Van',
     seoTitle: "ميني فان فخمة لاستقبال المطارات من الإسكندرية | الوكيل",
     metaDescription: "ميني فان فخمة لاستقبال الضيوف من مطار برج العرب أو القاهرة أو سفنكس، وللانتقالات الخاصة من الإسكندرية. راجع سعة المجموعة والحقائب واطلب عرض سعر.",
     ogTitle: "ميني فان فخمة لاستقبال ضيوف المطارات من الإسكندرية | الوكيل",
@@ -107,11 +83,6 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     
   },
   van: {
-    key: 'van',
-    slug: 'van',
-    path: '/services/van',
-    nameAr: 'فان',
-    nameEn: 'Van',
     seoTitle: "فان خاصة للمجموعات من الإسكندرية إلى المطارات والمدن | الوكيل",
     metaDescription: "فان خاصة للمجموعات حتى 10 ركاب و10 حقائب في رحلات مطار برج العرب والقاهرة والعلمين والانتقالات بين المدن. أرسل المسار والموعد والحمولة لعرض السعر.",
     ogTitle: "فان خاصة للمجموعات ورحلات المطارات من الإسكندرية | الوكيل",
@@ -121,6 +92,28 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
     
   },
 };
+const SERVICE_CATEGORY_SLUGS = Object.keys(SERVICE_CATEGORIES_CONTENT) as ServiceCategorySlug[];
+
+export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> = Object.fromEntries(
+  SERVICE_CATEGORY_SLUGS.map((slug) => {
+    const category = SERVICE_CATEGORIES_CONTENT[slug];
+    return [slug, {
+      ...SERVICE_SEO_METADATA[slug],
+      key: category.categoryKey,
+      slug,
+      path: `/services/${slug}`,
+      nameAr: category.titleAr,
+      nameEn: category.titleEn,
+    }];
+  })
+) as Record<ServiceCategorySlug, ServiceSeoEntry>;
+
+export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = Object.fromEntries(
+  SERVICE_CATEGORY_SLUGS.map((slug) => [SERVICE_CATEGORIES_CONTENT[slug].categoryKey, slug])
+) as Record<ServiceCategoryKey, ServiceCategorySlug>;
+
+export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = SERVICE_CATEGORY_SLUGS;
+
 
 export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = {
   sedan_comfort: 'sedan-comfort',
