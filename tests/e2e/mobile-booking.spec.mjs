@@ -158,7 +158,15 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
   await expect(page.getByText('ملخص الرحلة')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
-  await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
+
+  // The order is recorded in place: the customer sees the confirmation card with
+  // the order number and opens WhatsApp from its button. Nothing navigates away
+  // by itself, so the number is never missed.
+  await expect(page).toHaveURL(/\/book\/?$/);
+  const confirmation = page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' });
+  await expect(confirmation).toBeVisible();
+  await expect(confirmation).toContainText('رقم الطلب');
+  await expect(confirmation.getByRole('link', { name: /افتح واتساب/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
 });
 
 test('first step shows the current approved fare and route survives back navigation', async ({ page }) => {
@@ -256,8 +264,12 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.getByText('ملخص طلب التأجير اليومي')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();
-  // Daily rental uses the same automatic same-tab WhatsApp handoff.
-  await expect(page).toHaveURL(/^https:\/\/wa\.me\//);
+  // Daily rental keeps the customer on the confirmation card as well.
+  await expect(page).toHaveURL(/\/book\/?$/);
+  const rentalConfirmation = page.getByRole('status').filter({ hasText: 'تم تسجيل طلبك بنجاح' });
+  await expect(rentalConfirmation).toBeVisible();
+  await expect(rentalConfirmation).toContainText('رقم الطلب');
+  await expect(rentalConfirmation.getByRole('link', { name: /افتح واتساب/ })).toHaveAttribute('href', /^https:\/\/wa\.me\//);
 });
 
 test('the home page carries the same three-step booking form and the header lifts it over the page', async ({ page }) => {

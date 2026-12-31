@@ -1131,8 +1131,9 @@ test('the WhatsApp booking message keeps the approved wording and WhatsApp-legal
   // Comments are stripped first: JSDoc openers are not message text.
   const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/\*\*/.test(withoutComments), 'WhatsApp renders single asterisks as bold; double asterisks show literally');
+  // The brand line is composed from COMPANY_SHORT_NAME_AR, not written literally.
+  assert.ok(source.includes("'*' + COMPANY_SHORT_NAME_AR + '*'"), 'the message must open with the short brand name in bold');
   for (const anchor of [
-    '*الوكيل لخدمات الليموزين*',
     'رقم الطلب: ',
     '*بيانات العميل*',
     '*رحلة الذهاب*',

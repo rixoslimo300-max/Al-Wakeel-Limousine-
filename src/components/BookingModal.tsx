@@ -784,23 +784,39 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (field === 'passengersCount' || field === 'luggageCount') {
       const nextPax = parseStrictInt(field === 'passengersCount' ? String(value) : formData.passengersCount);
       const nextBags = parseStrictInt(field === 'luggageCount' ? String(value) : formData.luggageCount);
-      const previousCategory = formData.serviceCategory;
+      // The form shows an effective category even before the customer picks one
+      // (the sedan default), so that is the category a capacity change takes away.
+      const previousCategory =
+        formData.serviceCategory ??
+        (pricingSummary.countsConfirmed && pricingSummary.outboundCapacity
+          ? pricingSummary.outboundCapacity.effectiveCategory
+          : null);
       if (nextPax !== null && nextPax >= 1 && nextBags !== null && nextBags >= 0 && previousCategory) {
         const allocation = allocateVehicleForTrip({
           passengersCount: nextPax,
           luggageCount: nextBags,
           preferredCategory: previousCategory,
         });
-        setCapacityNotice(
-          allocation.effectiveCategory === previousCategory
-            ? null
-            : {
-                from: previousCategory,
-                passengersCount: nextPax,
-                luggageCount: nextBags,
-                allowedCategories: allocation.allowedCategories,
-              }
-        );
+        if (allocation.effectiveCategory !== previousCategory) {
+          setCapacityNotice({
+            from: previousCategory,
+            passengersCount: nextPax,
+            luggageCount: nextBags,
+            allowedCategories: allocation.allowedCategories,
+          });
+        } else {
+          // The category did not change: keep the note while the trip still cannot
+          // use the category it lost, and drop it once the numbers fit again.
+          setCapacityNotice((current) => {
+            if (!current) return null;
+            const fitsLostCategory = allocateVehicleForTrip({
+              passengersCount: nextPax,
+              luggageCount: nextBags,
+              preferredCategory: current.from,
+            }).effectiveCategory === current.from;
+            return fitsLostCategory ? null : current;
+          });
+        }
       }
     }
     if (field === 'serviceCategory') setCapacityNotice(null);
@@ -2824,7 +2840,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               className="flex items-start gap-2 rounded-xl border border-amber-400/70 bg-[#101010] px-3 py-2 text-xs leading-relaxed text-[#DFC89B]"
                             >
                               <span className="flex-1">
-                                {SERVICE_CATEGORIES[capacityNotice.from].titleAr} لحد{' '}
+                                {SERVICE_CATEGORIES[capacityNotice.from].titleAr} حتى{' '}
                                 {SERVICE_CATEGORIES[capacityNotice.from].maxPassengers} ركاب — عدد{' '}
                                 {capacityNotice.passengersCount} راكب
                                 {capacityNotice.luggageCount > 0 ? ` و${capacityNotice.luggageCount} حقيبة` : ''}{' '}

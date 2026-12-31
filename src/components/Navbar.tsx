@@ -392,7 +392,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header data-scrolled={isScrolled ? "true" : "false"} className="aw-site-header sticky top-0 z-40 bg-[#171717]/90 backdrop-blur-md border-b border-[#C9A96B]/20 text-[#F6F5F1]">
-        <div className="max-w-7xl mx-auto px-2 min-[400px]:px-3 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-1 md:gap-6">
+        <div className="max-w-7xl mx-auto px-2 min-[400px]:px-3 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-1 md:gap-4">
           
           {/* Brand Logo & Title */}
           <button
@@ -423,7 +423,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           {/* Desktop Minimalist Navigation Links */}
-          <nav className="hidden xl:flex items-center gap-3" aria-label="التنقل الرئيسي">
+          <nav className="hidden xl:flex items-center gap-2" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);

@@ -14,3 +14,7 @@ coverage/
 fs*.mjs
 probe-*.mjs
 sweep.mjs
+
+# Playwright output
+test-results/
+playwright-report/
