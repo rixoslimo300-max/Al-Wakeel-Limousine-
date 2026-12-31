@@ -110,7 +110,9 @@ requireText('editorial', 'SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySl
 requireText('editorial', 'SERVICE_CATEGORY_EDITORIAL_METADATA: Record<ServiceCategorySlug', 'canonical category SEO and social metadata catalog');
 requireText('seo', "import { SERVICE_CATEGORY_EDITORIAL_METADATA } from './serviceCategoryEditorial';", 'SEO catalog consuming canonical category editorial metadata');
 requireText('seo', '...SERVICE_CATEGORY_EDITORIAL_METADATA[slug]', 'SEO entries derived from canonical editorial metadata');
-for (const slug of ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van']) {\n  if (!files.editorial.includes(`'${slug}': {`)) failures.push(`Missing editorial metadata for service category: ${slug}`);\n}
+for (const slug of ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van']) {
+  if (!files.editorial.includes(`'${slug}': {`)) failures.push(`Missing editorial metadata for service category: ${slug}`);
+}
 requireText('categoryRegistry', 'SERVICE_CATEGORY_REGISTRY: Record<ServiceCategorySlug, ServiceCategoryIdentity>', 'single category identity registry');
 forbidText('seo', 'const SERVICE_SEO_METADATA:', 'duplicate category SEO metadata inside the SEO catalog');
 forbidText('seo', "'sedan-comfort': {\n    seoTitle:", 'hard-coded category metadata duplicated in the SEO catalog');
