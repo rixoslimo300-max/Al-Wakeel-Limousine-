@@ -22,6 +22,8 @@ const files = {
   destinations: read('src/components/DestinationsSection.tsx'),
   destinationPages: read('src/data/destinationPages.ts'),
   objections: read('src/data/objectionFaqs.ts'),
+  brandMark: read('public/brand-mark.svg'),
+  companyInfo: read('src/lib/companyInfo.ts'),
   serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
@@ -55,6 +57,35 @@ if (SITE_ORIGIN !== APPROVED_SITE_ORIGIN) {
   failures.push('config/site-origin.mjs must match the owner-approved Cloudflare Pages production origin');
 }
 requireText('seo', 'DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN', 'catalog reading the shared production origin');
+requireText('seo', "logo: `${origin}/brand-mark.svg`", 'official crawlable logo in the organization entity');
+requireText('seo', 'streetAddress: COMPANY_ADDRESS_STREET_AR', 'single-source company street address in structured data');
+requireText('seo', 'addressLocality: COMPANY_CITY_AR', 'single-source company locality in structured data');
+requireText('brandMark', '<svg', 'public brand mark asset used by structured data');
+requireText('companyInfo', "https://www.linkedin.com/company/al-wakeel-limousine/", 'verified official LinkedIn company profile');
+requireText('companyInfo', "شركة الوكيل لخدمات الليموزين والنقل السياحى", 'verified Arabic legal company name');
+for (const [key, email] of [
+  ['general', 'info@alwakeel-limousine.com'],
+  ['booking', 'booking@alwakeel-limousine.com'],
+  ['customerCare', 'customer-care@alwakeel-limousine.com'],
+  ['reservations', 'reservations@alwakeel-limousine.com'],
+]) {
+  requireText('companyInfo', `${key}: '${email}'`, `shared company contact email (${key})`);
+}
+requireText('seo', 'email: COMPANY_EMAILS.general', 'organization email from the shared identity source');
+for (const [contactType, key] of [
+  ['general inquiries', 'general'],
+  ['booking', 'booking'],
+  ['customer support', 'customerCare'],
+  ['reservations', 'reservations'],
+]) {
+  requireText('seo', `contactType: '${contactType}'`, `structured contact point (${contactType})`);
+  requireText('seo', `email: COMPANY_EMAILS.${key}`, `structured contact email reference (${contactType})`);
+}
+requireText('seo', 'sameAs: [COMPANY_LINKEDIN_URL]', 'official LinkedIn identity link in organization schema');
+requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company name in organization schema');
+requireText('companyInfo', "29 شارع الإقبال – برج طه", 'historical company address retained as a former location');
+requireText('companyInfo', 'نفس نشاط شركة الوكيل لخدمات الليموزين والنقل السياحي', 'historical address identity clarification');
+requireText('seo', "name: 'Previous business address (historical; not current)'", 'previous address explicitly labeled as historical in structured data');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
 
