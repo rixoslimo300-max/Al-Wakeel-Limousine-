@@ -25,6 +25,42 @@ function parseSchema(html) {
   assert.ok(match, 'the HTML must contain the shared JSON-LD script');
   return JSON.parse(match[1]);
 }
+function verifyOrganizationSchema(schema) {
+  const nodes = nodesOf(schema);
+  const organization = nodes.find((node) => node['@id'] === new URL('/#organization', SITE).href);
+  assert.ok(organization, 'the homepage must expose one stable Organization/LocalBusiness entity');
+  assert.ok(hasType(organization, 'Organization'), 'the company entity must retain Organization type');
+  assert.ok(hasType(organization, 'LocalBusiness'), 'the same company entity must retain LocalBusiness type');
+  assert.equal(organization.legalName, 'شركة الوكيل لخدمات الليموزين والنقل السياحى');
+  assert.deepEqual(organization.sameAs, ['https://www.linkedin.com/company/al-wakeel-limousine/']);
+  assert.equal(organization.logo, new URL('/brand-mark.svg', SITE).href);
+  assert.equal(organization.address?.streetAddress, 'أبراج قمراية – رشدي – طريق الجيش');
+  assert.equal(organization.address?.addressLocality, 'الإسكندرية');
+  assert.equal(organization.address?.addressCountry, 'EG');
+  assert.equal(organization.email, 'info@alwakeel-limousine.com');
+
+  const contactEmails = (organization.contactPoint || []).map((point) => point.email).filter(Boolean);
+  for (const email of [
+    'info@alwakeel-limousine.com',
+    'booking@alwakeel-limousine.com',
+    'customer-care@alwakeel-limousine.com',
+    'reservations@alwakeel-limousine.com',
+  ]) {
+    assert.ok(contactEmails.includes(email), 'organization schema must retain the verified contact address ' + email);
+  }
+
+  const previousAddress = organization.additionalProperty;
+  assert.equal(previousAddress?.name, 'Previous business address (historical; not current)');
+  assert.equal(previousAddress?.value, '29 شارع الإقبال – برج طه');
+  return organization;
+}
+
+function assertCurrentAddressVisibleAndPreviousAddressHidden(visibleText, context) {
+  assert.ok(visibleText.includes('أبراج قمراية'), context + ' must show the current office location');
+  assert.ok(!visibleText.includes('29 شارع الإقبال'), context + ' must not show the previous street address');
+  assert.ok(!visibleText.includes('برج طه'), context + ' must not show the previous building name');
+}
+
 function verifyAirportSchema(schema, url, expected) {
   const nodes = nodesOf(schema);
   const airportId = url + '#airport';
@@ -49,6 +85,29 @@ const noJsPage = await noJsContext.newPage();
 const jsPage = await browser.newPage({ viewport: { width: 400, height: 900 } });
 
 try {
+  const homeUrl = new URL('/', SITE).href;
+
+  // The former address is retained only as explicitly historical structured
+  // data. It must never reappear in visible copy or be mistaken for the current office.
+  const homeResponse = await noJsPage.goto(homeUrl, { waitUntil: 'domcontentloaded' });
+  assert.equal(homeResponse?.status(), 200, 'homepage must respond without JavaScript');
+  const staticHomeSchema = parseSchema(await noJsPage.content());
+  verifyOrganizationSchema(staticHomeSchema);
+  const staticHomeText = await noJsPage.locator('body').innerText();
+  assertCurrentAddressVisibleAndPreviousAddressHidden(staticHomeText, 'static homepage');
+
+  const hydratedHomeResponse = await jsPage.goto(homeUrl, { waitUntil: 'domcontentloaded' });
+  assert.equal(hydratedHomeResponse?.status(), 200, 'homepage must respond with JavaScript');
+  await jsPage.waitForSelector('#root main', { timeout: 20000 });
+  await jsPage.waitForFunction(() => !document.getElementById('aw-static-seo-content'), { timeout: 10000 });
+  const hydratedHomeSchema = await jsPage.locator('#al-wakeel-schema-ld').evaluate((element) =>
+    JSON.parse(element.textContent || '{}'),
+  );
+  verifyOrganizationSchema(hydratedHomeSchema);
+  assert.deepEqual(hydratedHomeSchema, staticHomeSchema, 'organization identity must be identical before and after hydration');
+  const hydratedHomeText = await jsPage.locator('body').innerText();
+  assertCurrentAddressVisibleAndPreviousAddressHidden(hydratedHomeText, 'hydrated homepage');
+
   for (const airport of airports) {
     const url = new URL(airport.path, SITE).href;
 
