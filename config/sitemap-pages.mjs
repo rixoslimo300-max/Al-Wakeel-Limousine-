@@ -20,6 +20,16 @@ const HOME_SOURCES = [
   'vite.config.ts',
   'index.html',
   'src/data/seoCatalog.ts',
+  'src/data/serviceCategoryRegistry.ts',
+  'src/data/serviceCategoriesContent.ts',
+  'src/data/destinationPages.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
   'src/components/Hero.tsx',
   'src/components/ServicesSection.tsx',
   'src/components/ServiceCategoriesEditorial.tsx',
@@ -34,14 +44,29 @@ const HOME_SOURCES = [
 const SERVICE_PAGE_SOURCES = [
   'vite.config.ts',
   'src/data/seoCatalog.ts',
+  'src/data/serviceCategoryRegistry.ts',
   'src/data/serviceCategoriesContent.ts',
   'src/data/serviceFaqs.ts',
+  // These are transitive inputs to the category's visible and prerendered copy.
+  'src/data/serviceCategoryStaticCopy.ts',
+  'src/data/objectionFaqs.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
   'src/components/ServiceCategoryPage.tsx',
 ];
 
 const COMPANY_PAGE_SOURCES = [
   'vite.config.ts',
   'src/data/companyPageContent.ts',
+  'src/data/seoCatalog.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'config/site-origin.mjs',
   'src/components/CompanyPage.tsx',
 ];
 
@@ -49,15 +74,27 @@ const DESTINATION_PAGE_SOURCES = [
   'vite.config.ts',
   'src/data/destinationPages.ts',
   'src/data/destinationSchema.ts',
+  'src/data/seoCatalog.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
   'src/components/DestinationPage.tsx',
 ];
 
 /** The copy of a menu section page lives in vite.config.ts (noscript) and in the component that renders it. */
-const sectionPage = (path, priority, components) => ({
+const sectionPage = (path, priority, components, dependencies = []) => ({
   path,
   changefreq: 'monthly',
   priority,
-  sourcePaths: ['vite.config.ts', 'src/components/SectionPage.tsx', ...components],
+  sourcePaths: [
+    'vite.config.ts',
+    'src/components/SectionPage.tsx',
+    'src/data/seoCatalog.ts',
+    'config/site-origin.mjs',
+    ...components,
+    ...dependencies,
+  ],
 });
 
 export const SITEMAP_PAGES = [
@@ -114,11 +151,36 @@ export const SITEMAP_PAGES = [
   sectionPage('/airport-transfers/', '0.8', [
     'src/components/AirportTransfersEditorial.tsx',
     'src/components/ServicesSection.tsx',
+  ], [
+    'src/data/serviceCategoryRegistry.ts',
+    'src/data/serviceCategoriesContent.ts',
+    'src/data/airportRoutes.ts',
+    'src/lib/bookingEngine.ts',
+    'src/lib/routeDisplayPrice.ts',
+    'src/lib/companyInfo.ts',
+    'src/lib/companyContact.ts',
+    'shared/pricing-fares.js',
   ]),
   sectionPage('/services/', '0.8', [
     'src/components/ServiceCategoriesEditorial.tsx',
     'src/components/ServicesSection.tsx',
+  ], [
+    'src/data/serviceCategoryRegistry.ts',
+    'src/data/serviceCategoriesContent.ts',
+    'src/data/airportRoutes.ts',
+    'src/lib/bookingEngine.ts',
+    'src/lib/routeDisplayPrice.ts',
+    'src/lib/companyInfo.ts',
+    'src/lib/companyContact.ts',
+    'shared/pricing-fares.js',
   ]),
-  sectionPage('/daily-rental/', '0.8', ['src/components/DailyRentalSection.tsx']),
-  sectionPage('/contact/', '0.8', ['src/components/ContactSection.tsx']),
+  sectionPage('/daily-rental/', '0.8', ['src/components/DailyRentalSection.tsx'], [
+    'src/lib/bookingEngine.ts',
+    'src/lib/companyContact.ts',
+    'shared/pricing-fares.js',
+  ]),
+  sectionPage('/contact/', '0.8', ['src/components/ContactSection.tsx'], [
+    'src/lib/companyInfo.ts',
+    'src/lib/companyContact.ts',
+  ]),
 ];
