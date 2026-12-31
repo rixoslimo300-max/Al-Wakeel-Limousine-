@@ -1,5 +1,6 @@
 import { ServiceCategoryKey } from '../types';
 import type { ServiceCategorySlug } from './serviceCategoryTypes';
+import { SERVICE_CATEGORY_REGISTRY } from './serviceCategoryRegistry';
 import { SERVICE_CATEGORY_STATIC_COPY } from './serviceCategoryStaticCopy';
 
 import sedanHero from '../assets/images/fleet_elantra_cn7.webp';
@@ -107,9 +108,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
 > = {
   'sedan-comfort': {
     slug: 'sedan-comfort',
-    categoryKey: 'sedan_comfort',
-    titleAr: 'سيدان مريحة',
-    titleEn: 'Comfort Sedan',
+    categoryKey: SERVICE_CATEGORY_REGISTRY['sedan-comfort'].key,
+    titleAr: SERVICE_CATEGORY_REGISTRY['sedan-comfort'].titleAr,
+    titleEn: SERVICE_CATEGORY_REGISTRY['sedan-comfort'].titleEn,
     cardHeadlineAr: 'سيدان خاصة لرحلة فردية أو مجموعة صغيرة — من غير مقعد زائد ولا مساحة مهدرة',
     cardSummaryAr:
       'اختيار عملي للمسافر الفردي أو حتى 3 ركاب مع 3 حقائب. أدخل عنوانك والوجهة والحمولة لتعرف هل تناسبك السيدان، ثم راجع سعر المسار المعتمد قبل إرسال الطلب.',
@@ -222,9 +223,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
 
   premium: {
     slug: 'premium',
-    categoryKey: 'suv_premium',
-    titleAr: 'بريميوم',
-    titleEn: 'Premium',
+    categoryKey: SERVICE_CATEGORY_REGISTRY['premium'].key,
+    titleAr: SERVICE_CATEGORY_REGISTRY['premium'].titleAr,
+    titleEn: SERVICE_CATEGORY_REGISTRY['premium'].titleEn,
     cardHeadlineAr: 'بريميوم: لما تكون مساحة السيدان غير كافية وتحتاج اختيارًا أوسع',
     cardSummaryAr:
       'مساحة أوسع من السيدان للركاب والحقائب معًا، ضمن تركيبات سعة محددة. راجع توافق الحمولة والسعر قبل إرسال الطلب.',
@@ -345,9 +346,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
 
   'mini-van': {
     slug: 'mini-van',
-    categoryKey: 'mini_van',
-    titleAr: 'ميني فان',
-    titleEn: 'Mini Van',
+    categoryKey: SERVICE_CATEGORY_REGISTRY['mini-van'].key,
+    titleAr: SERVICE_CATEGORY_REGISTRY['mini-van'].titleAr,
+    titleEn: SERVICE_CATEGORY_REGISTRY['mini-van'].titleEn,
     cardHeadlineAr: 'ميني فان للمجموعة التي تحتاج مساحة أمتعة أكبر ضمن سعة محددة',
     cardSummaryAr:
       'فئة ميني فان للمجموعات الصغيرة التي تحتاج مساحة أمتعة أكبر ضمن سعة محددة. السعر بعد مراجعة تفاصيل الرحلة.',
@@ -446,9 +447,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
 
   van: {
     slug: 'van',
-    categoryKey: 'van',
-    titleAr: 'فان',
-    titleEn: 'Van',
+    categoryKey: SERVICE_CATEGORY_REGISTRY['van'].key,
+    titleAr: SERVICE_CATEGORY_REGISTRY['van'].titleAr,
+    titleEn: SERVICE_CATEGORY_REGISTRY['van'].titleEn,
     cardHeadlineAr: 'فان للمجموعات الكبيرة التي يصعب جمعها في فئات أصغر',
     cardSummaryAr:
       'فئة Van للمجموعات حتى 10 ركاب و10 حقائب. أرسل تفاصيل الرحلة لمراجعة السعر.',
@@ -523,9 +524,9 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
 
   'mini-van-premium': {
     slug: 'mini-van-premium',
-    categoryKey: 'mini_van_premium',
-    titleAr: 'ميني فان فخمة',
-    titleEn: 'Premium Mini Van',
+    categoryKey: SERVICE_CATEGORY_REGISTRY['mini-van-premium'].key,
+    titleAr: SERVICE_CATEGORY_REGISTRY['mini-van-premium'].titleAr,
+    titleEn: SERVICE_CATEGORY_REGISTRY['mini-van-premium'].titleEn,
     cardHeadlineAr: 'ميني فان فخمة لاستقبال الضيوف والرحلات التي تتطلب مستوى ضيافة أعلى',
     cardSummaryAr:
       'لرحلة خاصة بمستوى ضيافة أعلى، ضمن سعة محددة. أرسل تفاصيل المسار والموعد لمراجعة السعر قبل التأكيد.',
