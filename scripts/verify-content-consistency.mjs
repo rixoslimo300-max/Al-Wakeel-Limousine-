@@ -209,12 +209,88 @@ for (const slug of destinationEvidenceRequirements) {
     failures.push(`Destination evidence ledger for ${slug} has ${factCount} numbered facts; at least 20 are required.`);
   }
 }
-for (const [needle, label] of [
-  ["'src/data/serviceCategoryStaticCopy.ts'", 'service category editorial copy sitemap dependency'],
-  ["'src/data/objectionFaqs.ts'", 'shared pre-booking FAQ sitemap dependency'],
-]) {
-  requireText('sitemapConfig', needle, label);
-}
+const sitemapArray = (name) => {
+  const start = files.sitemapConfig.indexOf(`const ${name} = [`);
+  const end = files.sitemapConfig.indexOf('];', start);
+  return start >= 0 && end > start ? files.sitemapConfig.slice(start, end) : '';
+};
+const requireSitemapPaths = (block, paths, label) => {
+  for (const path of paths) {
+    if (!block.includes(`'${path}'`)) failures.push(`Missing ${label} sitemap dependency: ${path}`);
+  }
+};
+requireSitemapPaths(sitemapArray('HOME_SOURCES'), [
+  'src/data/serviceCategoriesContent.ts',
+  'src/data/destinationPages.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
+], 'home');
+requireSitemapPaths(sitemapArray('SERVICE_PAGE_SOURCES'), [
+  'src/data/serviceCategoryRegistry.ts',
+  'src/data/serviceCategoryStaticCopy.ts',
+  'src/data/objectionFaqs.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
+], 'service page');
+requireSitemapPaths(sitemapArray('COMPANY_PAGE_SOURCES'), [
+  'src/data/seoCatalog.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'config/site-origin.mjs',
+], 'company page');
+requireSitemapPaths(sitemapArray('DESTINATION_PAGE_SOURCES'), [
+  'src/data/seoCatalog.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+  'config/site-origin.mjs',
+], 'destination page');
+const sectionCall = (route, nextRoute) => {
+  const start = files.sitemapConfig.indexOf(`sectionPage('${route}'`);
+  const end = nextRoute
+    ? files.sitemapConfig.indexOf(`sectionPage('${nextRoute}'`, start + 1)
+    : files.sitemapConfig.lastIndexOf('];');
+  return start >= 0 && end > start ? files.sitemapConfig.slice(start, end) : '';
+};
+requireSitemapPaths(sectionCall('/airport-transfers/', '/services/'), [
+  'src/data/serviceCategoryRegistry.ts',
+  'src/data/serviceCategoriesContent.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+], 'airport-transfer section');
+requireSitemapPaths(sectionCall('/services/', '/daily-rental/'), [
+  'src/data/serviceCategoryRegistry.ts',
+  'src/data/serviceCategoriesContent.ts',
+  'src/data/airportRoutes.ts',
+  'src/lib/bookingEngine.ts',
+  'src/lib/routeDisplayPrice.ts',
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+], 'services section');
+requireSitemapPaths(sectionCall('/daily-rental/', '/contact/'), [
+  'src/lib/bookingEngine.ts',
+  'src/lib/companyContact.ts',
+  'shared/pricing-fares.js',
+], 'daily-rental section');
+requireSitemapPaths(sectionCall('/contact/'), [
+  'src/lib/companyInfo.ts',
+  'src/lib/companyContact.ts',
+], 'contact section');
 
 for (const [needle, label] of [
   ['NewsID=2817', 'latest Cairo Airport 2026 annual operating statistics source'],
