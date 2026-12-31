@@ -52,7 +52,6 @@ const COMPANY_PAGE_SLUGS: Record<CompanyPageSlug, true> = {
   'customer-responsibilities': true,
   'communication-complaints': true,
   'terms-updates': true,
-  'service-etiquette': true,
 };
 
 const COMPANY_PAGE_PATH_LIST = Object.keys(COMPANY_PAGE_SLUGS) as CompanyPageSlug[];
