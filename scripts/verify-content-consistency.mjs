@@ -96,7 +96,8 @@ requireText('booking', 'const miniVanEligible = pax <= 4 && bags <= 5;', 'Mini V
 requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary');
 requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium exception');
 requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
-requireText('seo', '4 ركاب مع 1–3 حقائب', 'SEO Premium exception');
+requireText('categories', 'staticSeoParagraphsAr: [', 'prerendered service copy from the canonical category content source');
+forbidText('seo', 'staticContent:', 'duplicate category editorial copy inside the SEO metadata catalog');
 requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: 'حتى 5 حقائب' }", 'Mini Van capacity row with explicit maximum');
 requireText('categories', "{ passengersAr: '4 ركاب', luggageAr: 'حتى 5 حقائب' }", 'four-passenger Mini Van capacity row');
 requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'five-passenger one-bag row');
@@ -105,6 +106,7 @@ requireText('services', 'CategoryCapacity', 'capacity block on the homepage cate
 requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
 
 // The same category FAQ catalog must feed the visible page, prerendered HTML, and JSON-LD.
+requireText('vite', 'const paragraphs = SERVICE_CATEGORIES_CONTENT[slug].staticSeoParagraphsAr', 'prerendered category copy from the canonical category content catalog');
 requireText('vite', 'const categoryFaqs = SERVICE_FAQ_ITEMS[slug];', 'canonical FAQ source for static category content');
 requireText('vite', 'faq.questionAr', 'Arabic FAQ question mapping in static category content');
 requireText('vite', 'faq.answerAr', 'Arabic FAQ answer mapping in static category content');
