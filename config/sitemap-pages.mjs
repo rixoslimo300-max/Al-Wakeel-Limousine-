@@ -90,6 +90,7 @@ export const SITEMAP_PAGES = [
     ['customer-responsibilities', 'monthly', '0.3'],
     ['communication-complaints', 'monthly', '0.4'],
     ['terms-updates', 'yearly', '0.3'],
+    ['service-etiquette', 'yearly', '0.5'],
   ].map(([slug, changefreq, priority]) => ({
     path: '/' + slug + '/',
     changefreq,
