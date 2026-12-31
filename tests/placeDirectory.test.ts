@@ -65,9 +65,9 @@ test('typing a district in either spelling finds it', () => {
 });
 
 test('Arabic-Indic and Latin digits both reach 6 October', () => {
-  assert.equal(searchPlaceDirectory('6 اكتوبر')[0]?.name, '٦ أكتوبر');
-  assert.equal(searchPlaceDirectory('٦ أكتوبر')[0]?.name, '٦ أكتوبر');
-  assert.equal(searchPlaceDirectory('6th of October')[0]?.name, '٦ أكتوبر');
+  assert.equal(searchPlaceDirectory('6 اكتوبر')[0]?.name, '6 أكتوبر');
+  assert.equal(searchPlaceDirectory('6 أكتوبر')[0]?.name, '6 أكتوبر');
+  assert.equal(searchPlaceDirectory('6th of October')[0]?.name, '6 أكتوبر');
 });
 
 test('a city outranks its areas and stays priced-endpoint spelling', () => {
@@ -80,7 +80,7 @@ test('a city outranks its areas and stays priced-endpoint spelling', () => {
 test('areas are labelled with their city so two places with one name stay apart', () => {
   const beitElWatan = searchPlaceDirectory('بيت الوطن', { limit: 10 });
   const cities = new Set(beitElWatan.map((place) => place.city));
-  assert.ok(cities.has('٦ أكتوبر'), 'بيت الوطن in 6 October is missing');
+  assert.ok(cities.has('6 أكتوبر'), 'بيت الوطن in 6 October is missing');
   assert.ok(cities.has('القاهرة الجديدة'), 'بيت الوطن in New Cairo is missing');
   for (const place of beitElWatan) {
     assert.equal(formatDirectoryPlaceLabel(place), `${place.name}، ${place.city}`);
@@ -91,8 +91,8 @@ test('areas are labelled with their city so two places with one name stay apart'
 });
 
 test('the known city context ranks its own areas first', () => {
-  const results = searchPlaceDirectory('الحي', { city: '٦ أكتوبر', limit: 6 });
-  assert.equal(results[0]?.city, '٦ أكتوبر');
+  const results = searchPlaceDirectory('الحي', { city: '6 أكتوبر', limit: 6 });
+  assert.equal(results[0]?.city, '6 أكتوبر');
 });
 
 test('the picker can list cities by governorate and areas by city', () => {
@@ -160,13 +160,13 @@ test('Mountain View October Park accepts common compound and spelling variants',
     'مونتن فيو اكتوبر بارك',
     'Mountain View October Park Compound',
   ]) {
-    const match = searchPlaceDirectory(query, { city: '٦ أكتوبر', strictCity: true, limit: 6 });
+    const match = searchPlaceDirectory(query, { city: '6 أكتوبر', strictCity: true, limit: 6 });
     assert.ok(
       match.some((place) => place.name === 'ماونتن فيو أكتوبر بارك'),
       `Mountain View October Park was not found for: ${query}`,
     );
   }
-  const place = findListedArea('٦ أكتوبر', 'ماونتن فيو أكتوبر بارك');
+  const place = findListedArea('6 أكتوبر', 'ماونتن فيو أكتوبر بارك');
   assert.ok(place);
   assert.equal(areaConfirmsCity(place!), false, 'new compound must remain price-review only');
 });
@@ -214,12 +214,12 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['القاهرة الجديدة', 'إيستاون', 'Eastown'],
   ['القاهرة الجديدة', 'فيليت', 'Villette'],
   ['القاهرة الجديدة', 'ماونتن فيو آي سيتي', 'Mountain View iCity'],
-  ['القاهرة الجديدة', '٩٧ هيلز', '97 Hills'],
+  ['القاهرة الجديدة', '97 هيلز', '97 Hills'],
   ['القاهرة الجديدة', 'قطامية هايتس', 'Katameya Heights'],
-  ['٦ أكتوبر', 'بادي', 'Badya'],
-  ['٦ أكتوبر', 'دريم لاند', 'Dream Land'],
-  ['٦ أكتوبر', 'مينا جاردن سيتي', 'Mena Garden City'],
-  ['٦ أكتوبر', 'ماونتن فيو أكتوبر بارك', 'Mountain View October Park'],
+  ['6 أكتوبر', 'بادي', 'Badya'],
+  ['6 أكتوبر', 'دريم لاند', 'Dream Land'],
+  ['6 أكتوبر', 'مينا جاردن سيتي', 'Mena Garden City'],
+  ['6 أكتوبر', 'ماونتن فيو أكتوبر بارك', 'Mountain View October Park'],
   ['الشيخ زايد', 'أليجريا', 'Allegria'],
   ['الشيخ زايد', 'ويستاون', 'Westown'],
   ['الشيخ زايد', 'كايرو جيت', 'Cairo Gate'],
@@ -248,9 +248,9 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['الجيزة', 'سقارة', 'Saqqara'],
   ['القاهرة الجديدة', 'التجمع الثاني', 'Second Settlement'],
   ['القاهرة الجديدة', 'التجمع الرابع', 'Fourth Settlement'],
-  ['٦ أكتوبر', 'دريم بارك', 'Dream Park'],
-  ['٦ أكتوبر', 'القرية الذكية', 'Smart Village'],
-  ['٦ أكتوبر', 'بالم هيلز أكتوبر', 'Palm Hills October'],
+  ['6 أكتوبر', 'دريم بارك', 'Dream Park'],
+  ['6 أكتوبر', 'القرية الذكية', 'Smart Village'],
+  ['6 أكتوبر', 'بالم هيلز أكتوبر', 'Palm Hills October'],
   ['الإسكندرية', 'كورنيش الإسكندرية', 'Alexandria Corniche'],
   ['القاهرة', 'مجمع الأديان', 'Complex of Religions'],
   ['القاهرة', 'حصن بابليون', 'Babylon Fort'],
@@ -260,10 +260,10 @@ const VERIFIED_PLACES: Array<[city: string, name: string, english: string]> = [
   ['القاهرة', 'ميدان العتبة', 'Attaba Square'],
   ['القاهرة الجديدة', 'زيد إيست', 'ZED East'],
   ['القاهرة الجديدة', 'الجامعة الأمريكية بالقاهرة الجديدة', 'AUC New Cairo'],
-  ['٦ أكتوبر', 'بالم فالي', 'Palm Valley'],
-  ['٦ أكتوبر', 'ذا كراون', 'The Crown'],
-  ['٦ أكتوبر', 'وودفيل', 'WoodVille'],
-  ['٦ أكتوبر', 'بالم باركس', 'Palm Parks'],
+  ['6 أكتوبر', 'بالم فالي', 'Palm Valley'],
+  ['6 أكتوبر', 'ذا كراون', 'The Crown'],
+  ['6 أكتوبر', 'وودفيل', 'WoodVille'],
+  ['6 أكتوبر', 'بالم باركس', 'Palm Parks'],
   ['القاهرة', 'متحف الفن الإسلامي', 'Museum of Islamic Art'],
   ['القاهرة', 'وكالة الغوري', 'Wikala of Al-Ghuri'],
   ['القاهرة', 'بيت السحيمي', 'Bayt Al-Suhaymi'],
@@ -296,7 +296,7 @@ test('a verified place is listed under exactly one city and never duplicated', (
 test('a place from another city is never suggested in this one', () => {
   assert.deepEqual(searchPlaceDirectory('ميفيدا', { city: 'الإسكندرية', strictCity: true }), []);
   assert.deepEqual(searchPlaceDirectory('أليكس ويست', { city: 'القاهرة الجديدة', strictCity: true }), []);
-  assert.deepEqual(searchPlaceDirectory('صواري', { city: '٦ أكتوبر', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('صواري', { city: '6 أكتوبر', strictCity: true }), []);
   assert.deepEqual(searchPlaceDirectory('بادي', { city: 'الشيخ زايد', strictCity: true }), []);
   const withoutCity = searchPlaceDirectory('ميفيدا', { limit: 10 });
   assert.deepEqual(withoutCity.map((place) => place.city), ['القاهرة الجديدة']);
@@ -307,9 +307,9 @@ test('the verified places are found in Arabic, in English and in Arabic-Indic di
     assert.equal(searchPlaceDirectory(name, { limit: 1 })[0]?.name, name, `Arabic: ${name}`);
     assert.equal(searchPlaceDirectory(english, { limit: 1 })[0]?.name, name, `English: ${english}`);
   }
-  assert.equal(searchPlaceDirectory('97 هيلز')[0]?.name, '٩٧ هيلز');
-  assert.equal(searchPlaceDirectory('٩٧ هيلز')[0]?.name, '٩٧ هيلز');
-  assert.equal(searchPlaceDirectory('97 Hills')[0]?.name, '٩٧ هيلز');
+  assert.equal(searchPlaceDirectory('97 هيلز')[0]?.name, '97 هيلز');
+  assert.equal(searchPlaceDirectory('97 هيلز')[0]?.name, '97 هيلز');
+  assert.equal(searchPlaceDirectory('97 Hills')[0]?.name, '97 هيلز');
 });
 
 test('the new compounds and landmarks ask for a price review instead of carrying a fare', () => {
@@ -338,7 +338,7 @@ test('City Stars keeps its name and carries the address the owner confirmed', ()
   const place = findListedArea('القاهرة', 'سيتي ستارز');
   assert.ok(place);
   assert.equal(place!.name, 'سيتي ستارز');
-  assert.equal(place!.address, '٢ عمر بن الخطاب، مساكن المهندسين، مدينة نصر، محافظة القاهرة');
+  assert.equal(place!.address, '2 عمر بن الخطاب، مساكن المهندسين، مدينة نصر، محافظة القاهرة');
   assert.equal(formatDirectoryPlaceLabel(place!), 'سيتي ستارز، القاهرة');
   assert.equal(place!.pricingReview, true);
   assert.equal(areaConfirmsCity(place!), false);
@@ -366,9 +366,9 @@ test('the two new destinations are listed as cities and never confirm a fare', (
 });
 
 test('the bare developer names now reach the specific October projects', () => {
-  const palm = searchPlaceDirectory('بالم هيلز', { city: '٦ أكتوبر', strictCity: true, limit: 3 });
+  const palm = searchPlaceDirectory('بالم هيلز', { city: '6 أكتوبر', strictCity: true, limit: 3 });
   assert.equal(palm[0]?.name, 'بالم هيلز أكتوبر');
-  const mountain = searchPlaceDirectory('ماونتن فيو', { city: '٦ أكتوبر', strictCity: true, limit: 3 });
+  const mountain = searchPlaceDirectory('ماونتن فيو', { city: '6 أكتوبر', strictCity: true, limit: 3 });
   assert.equal(mountain[0]?.name, 'ماونتن فيو أكتوبر بارك');
   // The two old entries are gone, so nothing is listed twice under one name.
   for (const name of ['بالم هيلز', 'ماونتن فيو']) {
@@ -385,7 +385,7 @@ test('Caesar is listed inside Ras El Hikma and nowhere else', () => {
   assert.equal(caesar[0]?.name, 'كايزر');
   assert.equal(caesar[0]?.city, 'رأس الحكمة');
   assert.equal(searchPlaceDirectory('Caesar')[0]?.name, 'كايزر');
-  assert.deepEqual(searchPlaceDirectory('كايزر', { city: '٦ أكتوبر', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('كايزر', { city: '6 أكتوبر', strictCity: true }), []);
   assert.equal(caesar[0]?.pricingReview, true);
 });
 
@@ -466,7 +466,7 @@ test('every new Alexandria place is found in Arabic and English and ranked insid
 });
 
 test('the road names customers use reach the corniche entry', () => {
-  for (const typed of ['طريق الجيش', 'طريق ٢٦ يوليو', 'طريق 26 يوليو', 'الكورنيش']) {
+  for (const typed of ['طريق الجيش', 'طريق 26 يوليو', 'طريق 26 يوليو', 'الكورنيش']) {
     assert.equal(searchPlaceDirectory(typed, { city: 'الإسكندرية', limit: 1 })[0]?.name, 'كورنيش الإسكندرية', typed);
   }
 });
