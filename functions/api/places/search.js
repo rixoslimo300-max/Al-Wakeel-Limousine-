@@ -4,7 +4,7 @@
 // origin the Worker trusts, whatever host served the page. Pages Functions are
 // bundled from functions/ alone, so the value is written here rather than
 // imported from config/site-origin.mjs.
-const APPLICATION_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
+const APPLICATION_ORIGIN = 'https://alwakeel-limousine.com';
 
 const PLACE_SEARCH_URL =
   'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';

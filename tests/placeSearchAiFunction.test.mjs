@@ -121,7 +121,7 @@ test('keeps the HTTP fallback for environments not yet bound', async () => {
     // The Worker trusts only its configured origins and cannot identify this
     // Function, so the proxy states the application origin whatever host served
     // the page. Keep this in step with APPLICATION_ORIGIN in the Function.
-    assert.equal(upstreamOrigin, 'https://al-wakeel-limousine.pages.dev');
+    assert.equal(upstreamOrigin, 'https://alwakeel-limousine.com');
     assert.equal(payload.features[0].name, 'سموحة');
     assert.equal(payload.interpretation, 'geospatial_autocomplete');
     assert.equal(payload.aiEnhanced, false);
