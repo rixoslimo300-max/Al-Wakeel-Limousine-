@@ -1,11 +1,12 @@
 /**
- * The origin the site is published on.
+/**
+ * The user-approved public origin for Al Wakeel Limousine.
  *
- * One value, read by the prerender, the sitemap, the crawl hints, the share
- * cards, the Pages Functions, the build gates and the smoke tests. The same
- * build also answers on https://al-wakeel-limousine.pages.dev, and that copy
- * keeps working, but every canonical URL, sitemap entry, structured-data id and
- * social card names this origin.
+ * One value, read by the prerender, sitemap, crawl hints, share cards, Pages
+ * Functions, build gates and smoke tests. Canonical URLs, sitemap entries,
+ * structured-data identifiers and social cards must all use this origin.
+ * Do not replace it with a custom domain unless the owner explicitly approves
+ * that domain as the official public host.
  */
 
-export const SITE_ORIGIN = 'https://alwakeel-limousine.com';
+export const SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
