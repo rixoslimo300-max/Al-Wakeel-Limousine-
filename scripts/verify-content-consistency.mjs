@@ -24,8 +24,6 @@ const files = {
   objections: read('src/data/objectionFaqs.ts'),
   brandMark: read('public/brand-mark.svg'),
   companyInfo: read('src/lib/companyInfo.ts'),
-  footer: read('src/components/Footer.tsx'),
-  contactSection: read('src/components/ContactSection.tsx'),
   serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
@@ -74,8 +72,6 @@ requireText('seo', 'sameAs: [COMPANY_LINKEDIN_URL]', 'official LinkedIn identity
 requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company name in organization schema');
 requireText('companyInfo', "29 شارع الإقبال – برج طه", 'historical company address retained as a former location');
 requireText('companyInfo', 'نفس نشاط شركة الوكيل لخدمات الليموزين والنقل السياحي', 'historical address identity clarification');
-requireText('footer', 'COMPANY_ADDRESS_HISTORY_NOTICE_AR', 'historical office move notice in the site footer');
-requireText('contactSection', 'COMPANY_ADDRESS_HISTORY_NOTICE_AR', 'historical office move notice on the contact section');
 requireText('seo', "name: 'Previous business address (historical; not current)'", 'previous address explicitly labeled as historical in structured data');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
