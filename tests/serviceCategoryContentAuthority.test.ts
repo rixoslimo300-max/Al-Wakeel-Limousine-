@@ -7,7 +7,8 @@ import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.t
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
 
 test('every service category has one authoritative content record shared by the app and prerender', () => {
-  assert.deepEqual(ALL_SERVICE_SLUGS, Object.keys(SERVICE_CATEGORIES_CONTENT));
+  assert.deepEqual([...ALL_SERVICE_SLUGS].sort(), Object.keys(SERVICE_CATEGORIES_CONTENT).sort());
+  assert.deepEqual([...ALL_SERVICE_SLUGS].sort(), Object.keys(SERVICE_CATEGORY_STATIC_COPY).sort());
   for (const slug of ALL_SERVICE_SLUGS) {
     const content = SERVICE_CATEGORIES_CONTENT[slug];
     const seo = SERVICE_SEO_CATALOG[slug];
