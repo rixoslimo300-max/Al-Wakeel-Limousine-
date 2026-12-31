@@ -197,7 +197,7 @@ const destinationEvidenceRequirements = [
 const factLedgerSections = files.factLedger.split(/^## /m).slice(1);
 for (const slug of destinationEvidenceRequirements) {
   const section = factLedgerSections.find((part) => part.includes(`/destinations/${slug}/`));
-  const factCount = section ? (section.match(/^\\|\\s*\\d+\\s*\\|/gm) || []).length : 0;
+  const factCount = section ? (section.match(/^\|\s*\d+\s*\|/gm) || []).length : 0;
   if (factCount < 20) {
     failures.push(`Destination evidence ledger for ${slug} has ${factCount} numbered facts; at least 20 are required.`);
   }
