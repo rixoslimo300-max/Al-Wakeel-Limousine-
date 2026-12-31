@@ -8,9 +8,9 @@ import { SITE_ORIGIN } from '../config/site-origin.mjs';
 const routes = [
   { path: '/', url: SITE_ORIGIN + '/' },
   { path: '/services/sedan-comfort/', url: SITE_ORIGIN + '/services/sedan-comfort/' },
-  { path: '/services/premium/', url: SITE_ORIGIN + '/services/premium/' },
+  { path: '/services/premium/', url: SITE_ORIGIN + '/services/premium/', expectedPhrases: ['4 ركاب مع حتى 3 حقائب', '5 ركاب مع حتى حقيبة واحدة'], forbiddenPhrases: ['4 ركاب مع 1–3 حقائب'] },
   { path: '/services/mini-van/', url: SITE_ORIGIN + '/services/mini-van/' },
-  { path: '/services/mini-van-premium/', url: SITE_ORIGIN + '/services/mini-van-premium/' },
+  { path: '/services/mini-van-premium/', url: SITE_ORIGIN + '/services/mini-van-premium/', expectedPhrases: ['خمسة ركاب مع حتى حقيبة واحدة'], forbiddenPhrases: ['خمسة ركاب مع حقيبة واحدة كحد أقصى'] },
   { path: '/services/van/', url: SITE_ORIGIN + '/services/van/' },
   { path: '/about/', url: SITE_ORIGIN + '/about/' },
   { path: '/vision/', url: SITE_ORIGIN + '/vision/' },
@@ -62,6 +62,12 @@ try {
 
     const text = (await fallback.innerText()).replace(/\s+/g, ' ').trim();
     assert.ok(text.length >= 80, entry.path + ' must expose meaningful page copy without JavaScript');
+    for (const phrase of entry.expectedPhrases || []) {
+      assert.ok(text.includes(phrase), entry.path + ' must expose current capacity wording: ' + phrase);
+    }
+    for (const phrase of entry.forbiddenPhrases || []) {
+      assert.ok(!text.includes(phrase), entry.path + ' must not expose retired or misleading capacity wording: ' + phrase);
+    }
 
     const links = await fallback.locator('a[href]').evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute('href') || '').filter(Boolean),
