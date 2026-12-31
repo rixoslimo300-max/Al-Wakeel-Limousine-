@@ -54,20 +54,24 @@ function escapeHtmlText(value: string): string {
 // which is why the copy used to be invisible to Google: it sat inside one and
 // the pages it linked to were never discovered.
 //
-// The block is deliberately visible in the initial HTML. It is removed
-// only after the application entry module has loaded and started executing.
-// That way a failed or blocked app bundle cannot leave crawlers or visitors
-// with an empty page; the app still removes it before React renders its own H1.
+// The copy is hidden from the first paint by an inline display:none. Left
+// visible, it paints as a full screen of Arabic paragraphs on every load until
+// the bundle arrives, which customers see as a flash (reported again on
+// 31 Dec 2026 after the block had been made visible on purpose). It is still
+// real HTML in the document, and two things bring it back when it is needed:
+// the <noscript> style that travels with it (scripting off) and
+// public/boot-recovery.js, which reveals it when the app entry module fails to
+// load or the app never boots. src/main.tsx removes the block before React
+// paints, so the document keeps exactly one H1.
 const STATIC_SEO_START = '<!--aw-static-seo-->';
 const STATIC_SEO_END = '<!--/aw-static-seo-->';
+const STATIC_SEO_NOSCRIPT_STYLE = '<noscript><style>#aw-static-seo-content{display:block !important}</style></noscript>';
 const STATIC_SEO_BLOCK_PATTERN = /<!--aw-static-seo-->[\s\S]*?<!--\/aw-static-seo-->/;
 
 function renderStaticSeoBlock(content: string, attributes = ''): string {
-  // Keep the server-rendered copy visible until the application entry module
-  // actually executes. If a module chunk is blocked or fails to load, Google
-  // and real visitors still receive the page content and crawlable links.
   return STATIC_SEO_START
-    + '<div id="aw-static-seo-content" class="aw-static-seo-content"' + attributes + '>'
+    + STATIC_SEO_NOSCRIPT_STYLE
+    + '<div id="aw-static-seo-content" class="aw-static-seo-content" style="display:none"' + attributes + '>'
     + content + '</div>'
     + STATIC_SEO_END;
 }

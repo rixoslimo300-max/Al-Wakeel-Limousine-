@@ -19,17 +19,25 @@
     }
   }
 
+  // The prerendered page copy ships hidden (inline display:none) so it never
+  // flashes as a wall of text while the bundle is still downloading. If the app
+  // cannot start, that copy is the only readable page left, so turn it back on.
+  function revealStaticCopy() {
+    var block = document.getElementById('aw-static-seo-content');
+    if (block) block.style.setProperty('display', 'block', 'important');
+  }
+
   function reloadOnce() {
     // The booking form marks itself while it is open: reloading then would throw
     // away everything the customer typed.
     try {
-      if (window.sessionStorage.getItem('aw-form-open') === '1') return;
+      if (window.sessionStorage.getItem('aw-form-open') === '1') return false;
     } catch (error) {
       /* storage unavailable: fall through to the normal recovery */
     }
     try {
       var last = Number(window.sessionStorage.getItem(KEY) || 0);
-      if (last && Date.now() - last < RETRY_WINDOW_MS) return;
+      if (last && Date.now() - last < RETRY_WINDOW_MS) return false;
       window.sessionStorage.setItem(KEY, String(Date.now()));
       // A recovery reload must not drop the reader at the top of the page
       // either: the app reads this and puts them back (src/lib/scrollRestore.ts).
@@ -41,6 +49,7 @@
         }));
       } catch (ignored) { /* no place to remember: the reload still matters */ }
       window.location.reload();
+      return true;
     } catch (error) {
       if (window.location.search.indexOf('awboot=1') === -1) {
         // Keep the visitor's own query parameters (campaign, source, dates).
@@ -49,12 +58,18 @@
         window.location.replace(
           window.location.pathname + '?' + params.toString() + window.location.hash
         );
+        return true;
       }
+      return false;
     }
   }
 
   window.addEventListener('error', function (event) {
-    if (isAppScript(event.target)) reloadOnce();
+    if (!isAppScript(event.target)) return;
+    // A reload usually fixes a half-deployed asset. When the guard already used
+    // its one retry (or the visitor has the booking form open), show the page
+    // copy instead of leaving a blank screen.
+    if (!reloadOnce()) revealStaticCopy();
   }, true);
 
   window.addEventListener('unhandledrejection', function (event) {
@@ -64,4 +79,12 @@
       reloadOnce();
     }
   });
+
+  // Last resort for an entry request that hangs instead of failing: nothing has
+  // replaced the static copy after half a minute, so the app is not coming and
+  // the visitor gets the readable page. A normal boot removes the block long
+  // before this fires, which makes the check a no-op on every healthy load.
+  window.setTimeout(function () {
+    if (document.getElementById('aw-static-seo-content')) revealStaticCopy();
+  }, 30000);
 })();

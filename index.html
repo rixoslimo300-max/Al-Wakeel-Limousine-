@@ -238,9 +238,12 @@
       served while an edge node still answers a new asset URL with the SPA
       fallback, which is HTML. The browser refuses that as a module script, no
       JavaScript runs, and the page stays blank until someone reloads. Reload
-      once when the browser reports exactly that. The guard is time-boxed, so a
-      real failure that repeats later still gets its own retry. It lives in its
-      own file so the Content Security Policy needs no inline-script exception.
+      once when the browser reports exactly that, and when the retry is not
+      available, reveal the prerendered page copy that ships hidden (inline
+      display:none) so the visitor reads the page instead of a blank screen.
+      The guard is time-boxed, so a real failure that repeats later still gets
+      its own retry. It lives in its own file so the Content Security Policy
+      needs no inline-script exception.
     -->
     <script src="/boot-recovery.js" defer></script>
   </head>
