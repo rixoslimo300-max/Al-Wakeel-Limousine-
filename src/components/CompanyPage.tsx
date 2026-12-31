@@ -3,7 +3,7 @@ import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug
 import { DEFAULT_PUBLIC_SITE_URL, buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
-import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw, Handshake } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
 import { COMPANY_TEL_HREF } from '../lib/companyContact';
 
 const policyItems: Array<{ number: string; title: string; summary: string; slug: PolicyDetailSlug; icon: React.ElementType }> = [
@@ -18,7 +18,6 @@ const policyItems: Array<{ number: string; title: string; summary: string; slug:
   { number: '09', title: 'مسؤوليات العميل', summary: 'المعلومات والتجهيزات التي تساعد على تنفيذ الرحلة وفق الاتفاق.', slug: 'customer-responsibilities', icon: UserCheck },
   { number: '10', title: 'التواصل والشكاوى', summary: 'قنوات التواصل للاستفسارات والتعديلات والملاحظات بعد الخدمة.', slug: 'communication-complaints', icon: MessageCircle },
   { number: '11', title: 'تحديث الشروط', summary: 'النسخة التي تنظم الطلب، وكيف نتعامل مع أي اتفاق خاص مكتوب.', slug: 'terms-updates', icon: FileText },
-  { number: '12', title: 'بروتوكول الضيافة وآداب الخدمة', summary: 'معايير التعامل والاستقبال والخصوصية والأمتعة والتواصل المهني أثناء الرحلة.', slug: 'service-etiquette', icon: Handshake },
 ];
 
 interface CompanyPageProps { slug: CompanyPageSlug; onBack: () => void; }
@@ -246,7 +245,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
           </div>
           <h1 className="font-page-title text-white mb-4">{pageTitle}</h1>
           <p className="font-body text-[#C6C6C0] max-w-3xl leading-8 whitespace-pre-line">{intro}</p>
-          {isPolicyIndex && <p className="font-body text-[#C9A96B] text-sm mt-5">12 بندًا توضح إطار التعامل مع رحلتك، من أول طلب وحتى ما بعد التنفيذ.</p>}
+          {isPolicyIndex && <p className="font-body text-[#C9A96B] text-sm mt-5">11 بندًا توضح إطار التعامل مع رحلتك، من أول طلب وحتى ما بعد التنفيذ.</p>}
         </div>
       </section>
 
