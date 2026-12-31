@@ -36,6 +36,19 @@ test('SEO metadata catalog contains metadata, not a second editorial or FAQ copy
 });
 
 
+test('homepage category comparison reuses each service page capacity record', () => {
+  const comparisonSource = readFileSync(new URL('../src/components/ServiceCategoriesEditorial.tsx', import.meta.url), 'utf8');
+  assert.ok(comparisonSource.includes('ORDERED_SERVICE_CATEGORY_SPECS.map((category) => ('));
+  assert.ok(comparisonSource.includes('category.capacityDisplayAr'));
+  assert.ok(comparisonSource.includes('category.comparisonUseAr'));
+  assert.doesNotMatch(comparisonSource, /luggageAr:\\s*['"]/);
+  for (const slug of ALL_SERVICE_SLUGS) {
+    const spec = SERVICE_CATEGORIES_CONTENT[slug];
+    assert.ok(spec.comparisonUseAr.trim().length >= 20, `${slug}: comparison guidance exists in canonical category record`);
+    assert.ok(spec.capacityDisplayAr, `${slug}: comparison capacity comes from canonical category record`);
+  }
+});
+
 test('published Premium capacity wording matches zero-to-maximum luggage eligibility', () => {
   const fourPassengersNoBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 0 });
   const fourPassengersThreeBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 3 });
