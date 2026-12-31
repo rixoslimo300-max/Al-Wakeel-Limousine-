@@ -5,6 +5,7 @@ import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.t
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
 import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
+import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
 const categorySource = readFileSync(new URL('../src/data/serviceCategoriesContent.ts', import.meta.url), 'utf8');
 const viteSource = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
@@ -32,4 +33,31 @@ test('SEO metadata catalog contains metadata, not a second editorial or FAQ copy
   for (const entry of Object.values(SERVICE_SEO_CATALOG)) {
     assert.equal('staticContent' in entry, false);
   }
+});
+
+
+test('published Premium capacity wording matches zero-to-maximum luggage eligibility', () => {
+  const fourPassengersNoBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 0 });
+  const fourPassengersThreeBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 3 });
+  const fourPassengersFourBags = allocateVehicleForTrip({ passengersCount: 4, luggageCount: 4 });
+  const fivePassengersNoBags = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 0 });
+  const fivePassengersTwoBags = allocateVehicleForTrip({ passengersCount: 5, luggageCount: 2 });
+
+  assert.ok(fourPassengersNoBags.allowedCategories.includes('suv_premium'));
+  assert.ok(fourPassengersThreeBags.allowedCategories.includes('suv_premium'));
+  assert.ok(!fourPassengersFourBags.allowedCategories.includes('suv_premium'));
+  assert.ok(fivePassengersNoBags.allowedCategories.includes('suv_premium'));
+  assert.ok(fivePassengersNoBags.allowedCategories.includes('mini_van_premium'));
+  assert.ok(!fivePassengersTwoBags.allowedCategories.includes('suv_premium'));
+  assert.ok(!fivePassengersTwoBags.allowedCategories.includes('mini_van_premium'));
+
+  assert.ok(categorySource.includes("{ passengersAr: '4 ركاب', luggageAr: 'حتى 3 حقائب' }"));
+  assert.ok(categorySource.includes("{ passengersAr: '5 ركاب', luggageAr: 'حتى حقيبة واحدة' }"));
+  assert.ok(categorySource.includes('4 ركاب مع حتى 3 حقائب'));
+  assert.ok(categorySource.includes('5 ركاب مع حتى حقيبة واحدة'));
+  assert.ok(!categorySource.includes("luggageAr: '1–3 حقائب'"));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY.premium.some((paragraph) => paragraph.includes('حتى 3 ركاب مع حتى 4 حقائب')));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY.premium.some((paragraph) => paragraph.includes('4 ركاب مع حتى 3 حقائب')));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY['mini-van-premium'].some((paragraph) => paragraph.includes('خمسة ركاب مع حتى حقيبة واحدة')));
+
 });
