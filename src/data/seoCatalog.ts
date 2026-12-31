@@ -6,6 +6,7 @@ import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
 import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_EMAILS, COMPANY_LEGAL_NAME_AR, COMPANY_LINKEDIN_URL, COMPANY_PREVIOUS_ADDRESS_AR, COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 import { SITE_ORIGIN } from '../../config/site-origin.mjs';
+import { SERVICE_CATEGORY_EDITORIAL_METADATA } from './serviceCategoryEditorial';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -45,60 +46,13 @@ export const HOME_SEO = {
   ogImageAltAr: 'خدمة الليموزين التنفيذي والنقل الخاص من Al Wakeel Limousine',
 };
 
-const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'key' | 'slug' | 'path' | 'nameAr' | 'nameEn'>> = {
-  'sedan-comfort': {
-    seoTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
-    metaDescription: "احجز سيارة سيدان خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو اطلب استقبالًا من المطار. حتى 3 ركاب و3 حقائب، مع سعر المسار المعتمد قبل تأكيد الرحلة.",
-    ogTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
-    ogDescription: "توصيل واستقبال مطارات بسيارة سيدان خاصة حتى 3 ركاب و3 حقائب. حدّد الوجهة والاتجاه والحمولة وراجع السعر قبل التأكيد.",
-    ogImagePath: '/og/sedan-comfort.jpg',
-    ogImageAltAr: 'فئة سيدان مريحة للتنقل الخاص من الوكيل لخدمات الليموزين',
-    
-  },
-  premium: {
-    seoTitle: "سيارة بريميوم من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
-    metaDescription: "سيارة بريميوم خاصة من الإسكندرية لتوصيل أو استقبال المطارات، بمساحة أوسع وفق تركيبة الركاب والحقائب. راجع حدود السعة وسعر المسار أو اطلب عرض سعر.",
-    ogTitle: "سيارة بريميوم من الإسكندرية للمطارات والانتقالات الخاصة | الوكيل",
-    ogDescription: "فئة بريميوم للمسافر الذي يحتاج مساحة أوسع من السيدان. راجع سعة الركاب والحقائب والسعر المعتمد للمسار قبل إرسال طلبك.",
-    ogImagePath: '/og/premium.jpg',
-    ogImageAltAr: 'فئة بريميوم للتنقل التنفيذي الخاص من الوكيل لخدمات الليموزين',
-    
-  },
-  'mini-van': {
-    seoTitle: "ميني فان خاصة من الإسكندرية للمطارات والعائلات | الوكيل",
-    metaDescription: "ميني فان خاصة للعائلات والحقائب الأكبر في رحلات مطار برج العرب والقاهرة وسفنكس والعلمين. راجع سعة الركاب والأمتعة واطلب عرض سعر للمسار قبل التأكيد.",
-    ogTitle: "ميني فان خاصة من الإسكندرية للمطارات والرحلات العائلية | الوكيل",
-    ogDescription: "مساحة عملية للمجموعة والحقائب في رحلات المطارات والانتقالات الخاصة، مع مراجعة السعة والتوافر وعرض السعر قبل التأكيد.",
-    ogImagePath: '/og/mini-van.jpg',
-    ogImageAltAr: 'فئة ميني فان للعائلات والمجموعات من الوكيل لخدمات الليموزين',
-    
-  },
-  'mini-van-premium': {
-    seoTitle: "ميني فان فخمة لاستقبال المطارات من الإسكندرية | الوكيل",
-    metaDescription: "ميني فان فخمة لاستقبال الضيوف من مطار برج العرب أو القاهرة أو سفنكس، وللانتقالات الخاصة من الإسكندرية. راجع سعة المجموعة والحقائب واطلب عرض سعر.",
-    ogTitle: "ميني فان فخمة لاستقبال ضيوف المطارات من الإسكندرية | الوكيل",
-    ogDescription: "فئة ضيافة للمجموعات الصغيرة واستقبال الضيوف من المطارات، مع حدود سعة واضحة ومراجعة التوافر والسعر قبل التأكيد.",
-    ogImagePath: '/og/mini-van-premium.jpg',
-    ogImageAltAr: 'فئة ميني فان فخمة من الوكيل لخدمات الليموزين',
-    
-  },
-  van: {
-    seoTitle: "فان خاصة للمجموعات من الإسكندرية إلى المطارات والمدن | الوكيل",
-    metaDescription: "فان خاصة للمجموعات حتى 10 ركاب و10 حقائب في رحلات مطار برج العرب والقاهرة والعلمين والانتقالات بين المدن. أرسل المسار والموعد والحمولة لعرض السعر.",
-    ogTitle: "فان خاصة للمجموعات ورحلات المطارات من الإسكندرية | الوكيل",
-    ogDescription: "فئة فان للمجموعات حتى 10 ركاب و10 حقائب، مع مراجعة المسار والتوقفات والسعة وعرض السعر قبل اعتماد الرحلة.",
-    ogImagePath: '/og/al-wakeel-home.jpg',
-    ogImageAltAr: 'فئة فان للمجموعات من الوكيل لخدمات الليموزين',
-    
-  },
-};
 const SERVICE_CATEGORY_SLUGS = ALL_SERVICE_SLUGS;
 
 export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> = Object.fromEntries(
   SERVICE_CATEGORY_SLUGS.map((slug) => {
     const category = SERVICE_CATEGORY_REGISTRY[slug];
     return [slug, {
-      ...SERVICE_SEO_METADATA[slug],
+      ...SERVICE_CATEGORY_EDITORIAL_METADATA[slug],
       key: category.key,
       slug,
       path: `/services/${slug}`,
