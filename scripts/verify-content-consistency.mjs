@@ -103,15 +103,21 @@ requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan ca
 requireText('booking', '(pax <= 3 && bags <= 4) ||\n    (pax === 4 && bags <= 3) ||\n    (pax === 5 && bags <= 1)', 'Premium capacity matrix');
 requireText('booking', 'const miniVanEligible = pax <= 4 && bags <= 5;', 'Mini Van capacity matrix');
 requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary');
-requireText('faq', '4 ركاب مع 1–3 حقائب', 'four-passenger Premium exception');
-requireText('categories', '4 ركاب مع 1–3 حقائب', 'category page Premium exception');
+requireText('faq', '4 ركاب مع حتى 3 حقائب', 'four-passenger Premium maximum-bag limit');
+requireText('categories', '4 ركاب مع حتى 3 حقائب', 'category page Premium maximum-bag limit');
 requireText('categories', "staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['", 'category pages referencing the canonical prerendered content source');
 requireText('staticCopy', 'SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySlug, string[]>', 'dedicated editorial copy catalog');
 requireText('categoryRegistry', 'SERVICE_CATEGORY_REGISTRY: Record<ServiceCategorySlug, ServiceCategoryIdentity>', 'single category identity registry');
 forbidText('seo', 'staticContent:', 'duplicate category editorial copy inside the SEO metadata catalog');
 requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: 'حتى 5 حقائب' }", 'Mini Van capacity row with explicit maximum');
 requireText('categories', "{ passengersAr: '4 ركاب', luggageAr: 'حتى 5 حقائب' }", 'four-passenger Mini Van capacity row');
-requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'five-passenger one-bag row');
+requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حتى حقيبة واحدة' }", 'five-passenger maximum one-bag row');
+forbidText('faq', '4 ركاب مع 1–3 حقائب', 'Premium capacity wording that incorrectly excludes zero bags');
+forbidText('categories', '4 ركاب مع 1–3 حقائب', 'Premium capacity wording that incorrectly excludes zero bags');
+forbidText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة واحدة' }", 'Premium Mini Van wording that implies exactly one bag');
+requireText('faq', '4 ركاب مع حتى 3 حقائب', 'Premium maximum bag count without a false minimum');
+requireText('categories', '4 ركاب مع حتى 3 حقائب', 'Premium maximum bag count without a false minimum');
+
 // Capacity is shown as one row per approved combination, not as an "or" sentence.
 requireText('services', 'CategoryCapacity', 'capacity block on the homepage category cards');
 requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
