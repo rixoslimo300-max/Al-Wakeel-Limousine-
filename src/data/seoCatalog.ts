@@ -160,9 +160,8 @@ export function parseServiceSlugFromLocation(
  *
  * Google reads the company as an Organization and as a LocalBusiness; typing the
  * node as both, with one @id, keeps every page pointing at the same entity
- * instead of three near-duplicate copies. sameAs is deliberately absent: the
- * company has no verified official profile yet, and a guessed link would be worse
- * than no link.
+ * instead of near-duplicate copies. sameAs contains only the company's verified
+ * official LinkedIn profile; do not add unverified directory or social URLs.
  */
 export const ORGANIZATION_TYPES = ['Organization', 'LocalBusiness'] as const;
 
