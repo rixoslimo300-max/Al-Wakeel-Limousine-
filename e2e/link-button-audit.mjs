@@ -43,6 +43,12 @@ if (!sitemapResponse.ok()) throw new Error('Cannot fetch sitemap.xml: HTTP ' + s
 const sitemap = await sitemapResponse.text();
 const routes = [...new Set([...sitemap.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map(m => m[1].trim()))];
 if (!routes.length) throw new Error('sitemap.xml contains no <loc> entries');
+const foreignRoutes = routes.filter((routeUrl) => new URL(routeUrl).origin !== SITE.origin);
+if (foreignRoutes.length) {
+  throw new Error(
+    `Sitemap routes must use the configured canonical origin ${SITE.origin}; found ${foreignRoutes.length} foreign route(s): ${foreignRoutes.slice(0, 3).join(', ')}`,
+  );
+}
 
 for (const routeUrl of routes) {
   const entry = { route: routeUrl, status: null, pageErrors: [], consoleErrors: [] };
