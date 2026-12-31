@@ -72,6 +72,18 @@ requireText('categories', "{ passengersAr: '5 ركاب', luggageAr: 'حقيبة 
 // Capacity is shown as one row per approved combination, not as an "or" sentence.
 requireText('services', 'CategoryCapacity', 'capacity block on the homepage category cards');
 requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
+
+// The same category FAQ catalog must feed the visible page, prerendered HTML, and JSON-LD.
+requireText('vite', 'const categoryFaqs = SERVICE_FAQ_ITEMS[slug];', 'canonical FAQ source for static category content');
+requireText('vite', 'faq.questionAr', 'Arabic FAQ question mapping in static category content');
+requireText('vite', 'faq.answerAr', 'Arabic FAQ answer mapping in static category content');
+requireText('vite', 'buildServiceCategorySchemaGraph(slug, siteOrigin, faqs)', 'FAQ schema built from the shared category FAQ data');
+requireText('categoryPage', 'spec.geoFaqItems.map((qa)', 'visible category FAQ rendering from the shared FAQ catalog');
+for (const slug of ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van']) {
+  if (!files.serviceFaqs.includes(`'${slug}': withObjections(`)) {
+    failures.push(`Missing canonical FAQ content for service category: ${slug}`);
+  }
+}
 // Customers buy a category, not a model: no model name may appear in the copy
 // the customer reads. The internal fleet map stays the only place with names.
 for (const [file, label] of [
