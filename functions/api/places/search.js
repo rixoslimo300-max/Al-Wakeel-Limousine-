@@ -1,6 +1,10 @@
-// Pages Functions are bundled from functions/ alone, so this value is repeated
-// here instead of imported from config/site-origin.mjs. Keep the two in step.
-const PUBLISHED_ORIGIN = 'https://alwakeel-limousine.com';
+// The Worker answers only the origins it was configured to trust, and it cannot
+// tell this Function apart from any other caller. The Function has already
+// refused every cross-origin browser request, so it states the application
+// origin the Worker trusts, whatever host served the page. Pages Functions are
+// bundled from functions/ alone, so the value is written here rather than
+// imported from config/site-origin.mjs.
+const APPLICATION_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
 
 const PLACE_SEARCH_URL =
   'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';
@@ -47,13 +51,7 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
-  // The Worker answers only the origins it was configured to trust, and it
-  // cannot tell this Function apart from any other caller. Every cross-origin
-  // browser request was already refused above, so this proxy states the
-  // published origin upstream: the address search then works on the custom
-  // domain, on the pages.dev copy and on preview deployments without the Worker
-  // needing a redeploy for each host.
-  const siteOrigin = PUBLISHED_ORIGIN;
+  const siteOrigin = APPLICATION_ORIGIN;
 
   // Prefer Cloudflare's internal Service Binding when configured. The
   // HTTP fallback keeps existing deployments operational until both
