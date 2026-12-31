@@ -103,7 +103,7 @@ const companySlugs = [
   'about', 'vision', 'privacy-policy', 'company-policy', 'booking-confirmation',
   'pricing-quotes', 'service-category', 'passengers-luggage', 'schedule-pickup',
   'changes-cancellation', 'waiting-emergencies', 'payment',
-  'customer-responsibilities', 'communication-complaints', 'terms-updates',
+  'customer-responsibilities', 'communication-complaints', 'terms-updates', 'service-etiquette',
 ];
 const publicRoutes = [
   { path: '/', file: 'index.html', kind: 'home' },
