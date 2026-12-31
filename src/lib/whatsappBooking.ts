@@ -6,6 +6,7 @@ import { isValidPhoneInput } from './phoneRules';
 import { formatReadableTime } from './readableTime';
 import { cairoTimeInputValue } from './cairoTime';
 import { countLuggageAr, countPassengersAr } from './arabicCounts';
+import { COMPANY_SHORT_NAME_AR } from './companyInfo';
 import {
   CapacityEvaluationResult,
   SERVICE_CATEGORIES,
@@ -643,7 +644,7 @@ export function buildStructuredWhatsAppBookingMessage(
   const outboundCategory = SERVICE_CATEGORIES[allocation.effectiveCategory];
 
   const lines: string[] = [];
-  lines.push('*الوكيل لخدمات الليموزين*');
+  lines.push('*' + COMPANY_SHORT_NAME_AR + '*');
   const reference = formatBookingReference(bookingId);
   if (reference) lines.push('رقم الطلب: ' + reference);
   lines.push('');

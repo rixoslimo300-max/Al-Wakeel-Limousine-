@@ -412,7 +412,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const districtNote = districtTyped && cityTyped && !resolvedCity
     ? (findListedArea(cityText, districtTyped)
       ? 'المنطقة مسجلة عندنا، وسعر المسار لسه محتاج مراجعة قبل التثبيت.'
-      : 'المنطقة المكتوبة مش في قايمتنا، فالمسار محتاج مراجعة سعرية بدل سعر ثابت.')
+      : 'المنطقة المكتوبة ليست في قائمتنا، لذا يحتاج المسار إلى مراجعة سعرية بدل سعر ثابت.')
     : '';
 
   const fieldClass = (invalid = false) =>
@@ -711,7 +711,7 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           <SuggestionList
             id={`${id}-district-suggestions`}
             rows={[]}
-            empty={`الاسم ده مش في قايمة مناطق ${cityText}. اكتبه كما هو، أو غيّر المدينة من الحقل الأول.`}
+            empty={`هذا الاسم ليس في قائمة مناطق ${cityText}. اكتبه كما هو، أو غيّر المدينة من الحقل الأول.`}
           />
         )}
       </div>

@@ -54,7 +54,7 @@ test('the route endpoints start empty with clear Arabic prompts, without an impl
   assert.match(defaults, /passengersCount: '1'/);
   assert.match(defaults, /luggageCount: '0'/);
   assert.ok(source.includes('placeholder="ادخل مكان التحرك"'));
-  assert.ok(source.includes('placeholder="الوجهة او مكان الوصول"'));
+  assert.ok(source.includes('placeholder="الوجهة أو مكان الوصول"'));
   assert.ok(source.includes("const nextOrigin = preselectedOrigin || prev.pickupLocation || ''"));
   assert.ok(source.includes("const nextDest = preselectedDestination || prev.dropoffLocation || ''"));
 });

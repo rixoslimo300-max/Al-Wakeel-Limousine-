@@ -404,7 +404,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <img src="/brand-emblem.webp?v=20261218" alt="شعار الوكيل" width="48" height="48" className="h-9 w-9 min-[400px]:h-10 min-[400px]:w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
             </span>
             <div className="min-w-0 flex flex-col">
-              <span className="text-sm sm:text-base font-bold text-white leading-tight whitespace-normal md:whitespace-nowrap">
+              <span data-testid="brand-name" className="text-sm sm:text-base font-bold text-white leading-tight whitespace-normal md:whitespace-nowrap">
                 <span className="min-[400px]:hidden">الوكيل لليموزين</span>
                 {/* From the desktop breakpoint up the brand sits in one line beside the
                     navigation row, so it takes the short name instead of wrapping
@@ -412,7 +412,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden min-[400px]:inline xl:hidden">الوكيل لخدمات الليموزين</span>
                 <span className="hidden xl:inline">الوكيل لليموزين</span>
               </span>
-              <span className="font-latin decorative-en-small text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
+              <span data-testid="brand-latin" className="font-latin decorative-en-small text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 <span className="min-[400px]:hidden">Al Wakeel · Since 2014</span>
                 {/* The Latin line is the first thing to go when the header row is
                     crowded: it stays on phones and tablets, and returns once the

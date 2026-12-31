@@ -957,6 +957,19 @@ export default function App() {
           </a>
         )}
 
+      {!isStandaloneBookingPage && (
+        <Navbar
+          activeTab={activeTab}
+          onNavigateSection={handleNavigateSection}
+          onNavigatePage={handleNavigatePage}
+          onOpenBooking={handleOpenBooking}
+          activeDestinationSlug={activeDestinationSlug}
+          destinationsHubOpen={destinationsHubOpen}
+          onNavigateDestinationsHub={handleOpenDestinationsHub}
+          onNavigateDestination={handleOpenDestinationPage}
+        />
+      )}
+
       {/* A status line, not a banner: it sits in the page under the header, so
           it can never cover a button or a line of the page it is about. */}
       {showPricingNotice && pricingAuthorityMessage && (
@@ -971,7 +984,7 @@ export default function App() {
               type="button"
               onClick={() => setDismissedPricingNotice(pricingAuthorityMessage)}
               aria-label="إغلاق تنبيه الأسعار"
-              className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+              className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white transition-colors"
             >
               <span aria-hidden="true" className="text-base leading-none">×</span>
             </button>
@@ -979,18 +992,6 @@ export default function App() {
         </div>
       )}
 
-      {!isStandaloneBookingPage && (
-        <Navbar
-          activeTab={activeTab}
-          onNavigateSection={handleNavigateSection}
-          onNavigatePage={handleNavigatePage}
-          onOpenBooking={handleOpenBooking}
-          activeDestinationSlug={activeDestinationSlug}
-          destinationsHubOpen={destinationsHubOpen}
-          onNavigateDestinationsHub={handleOpenDestinationsHub}
-          onNavigateDestination={handleOpenDestinationPage}
-        />
-      )}
 
       {!isStandaloneBookingPage && activeTab === 'home' && destinationsHubOpen && !activeDestinationSlug && (
         <Suspense fallback={<div className="min-h-[50vh] flex items-center justify-center text-[#C9A96B] text-sm">جاري تحميل دليل الوجهات...</div>}>

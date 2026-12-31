@@ -97,7 +97,7 @@ export const InstallLanding: React.FC<InstallLandingProps> = ({ onClose }) => {
 
           {outcome === 'declined' && (
             <p role="status" className="text-center text-xs text-[#9A9A96]">
-              لم يكتمل التثبيت. تقدر تثبّته في أي وقت من هذه الصفحة أو من قائمة الموقع.
+              لم يكتمل التثبيت. يمكنك تثبيته في أي وقت من هذه الصفحة أو من قائمة الموقع.
             </p>
           )}
 
@@ -119,7 +119,7 @@ export const InstallLanding: React.FC<InstallLandingProps> = ({ onClose }) => {
               </p>
               <p>1. من Chrome اضغط قائمة المتصفح <strong className="text-[#C9A96B]">⋮</strong>.</p>
               <p>2. اختر <strong className="text-[#C9A96B]">تثبيت التطبيق</strong> أو <strong className="text-[#C9A96B]">إضافة إلى الشاشة الرئيسية</strong>.</p>
-              <p className="text-xs text-[#9A9A96]">لو التطبيق مثبّت عندك بالفعل، افتحه من الشاشة الرئيسية.</p>
+              <p className="text-xs text-[#9A9A96]">إذا كان التطبيق مثبّتًا عندك بالفعل، افتحه من الشاشة الرئيسية.</p>
             </div>
           )}
 

@@ -54,7 +54,10 @@ const routeBudgets = [
   ['AdminDashboard-', 146, 35],
   // Raised from 95 KiB when the draft serializer that keeps picked place
   // coordinates out of browser storage joined this chunk; gzip stayed inside 25.
-  ['BookingModal-', 97, 25],
+  // Raised again from 97 KiB for the confirmation screen with the order number,
+  // the capacity-change notice on the category step and the note that explains a
+  // place outside the fare catalogue; gzip stayed inside 25.
+  ['BookingModal-', 101, 25],
   ['CustomerProfilePage-', 55, 15],
   ['CustomerBookings-', 35, 8],
   ['ServiceCategoryPage-', 35, 8],

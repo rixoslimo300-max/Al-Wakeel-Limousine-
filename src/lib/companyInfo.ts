@@ -8,6 +8,11 @@
  */
 export const COMPANY_LEGAL_NAME_AR = 'شركة الوكيل لخدمات الليموزين والنقل السياحى';
 export const COMPANY_NAME_AR = COMPANY_LEGAL_NAME_AR;
+/**
+ * The brand as customers read it on the site, in the booking screen and in the
+ * WhatsApp message. The legal name stays in structured data and page metadata.
+ */
+export const COMPANY_SHORT_NAME_AR = 'الوكيل لخدمات الليموزين';
 export const COMPANY_ADDRESS_STREET_AR = 'أبراج قمراية – رشدي – طريق الجيش';
 export const COMPANY_CITY_AR = 'الإسكندرية';
 export const COMPANY_ADDRESS_AR = `${COMPANY_ADDRESS_STREET_AR} – ${COMPANY_CITY_AR}`;

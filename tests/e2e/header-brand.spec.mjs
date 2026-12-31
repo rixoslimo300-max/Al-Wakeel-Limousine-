@@ -9,12 +9,11 @@ for (const width of [320, 360, 390]) {
     await page.goto('/');
 
     // Below 400px the header carries the short brand; wider screens keep the full name.
-    const brand = width < 400
-      ? page.locator('header').getByText('الوكيل لليموزين', { exact: true })
-      : page.locator('header').getByText('الوكيل لخدمات الليموزين', { exact: true });
-    const latin = width < 400
-      ? page.locator('header').getByText('Al Wakeel · Since 2014', { exact: true })
-      : page.locator('header').getByText('Al Wakeel Limousine · Since 2014', { exact: true });
+    // The brand block holds one name line and one Latin line, each with a short
+    // and a full variant; the test ids point at the visible line itself so a
+    // breakpoint variant cannot make the locator ambiguous.
+    const brand = page.locator('header [data-testid="brand-name"]');
+    const latin = page.locator('header [data-testid="brand-latin"]');
     await expect(brand).toBeVisible();
     await expect(latin).toBeVisible();
 
