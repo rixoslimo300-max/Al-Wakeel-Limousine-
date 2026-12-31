@@ -380,6 +380,7 @@ for (const route of publicRoutes) {
 }
 
 const homeCanonical = canonicalByRoute.get('/');
+assert.equal(homeCanonical.origin, 'https://alwakeel-limousine.com', 'the verified official custom domain must be the single canonical origin');
 const homeHtml = readDistFile('index.html');
 const homepageDestinationLinks = [
   '/destinations/alexandria-borg-el-arab-airport/',
