@@ -76,6 +76,8 @@ export interface ServiceCategoryMarketingSpec {
   capacityRuleSummaryAr: string;
   allocationModeLabelAr: string;
   pricingHeadlineAr: string;
+  /** Short decision cue shown in the homepage category comparison table. */
+  comparisonUseAr: string;
   supportsAirportFixedPricing: boolean;
   editorialIntro: {
     natureAr: string;
@@ -123,6 +125,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
     capacityRuleSummaryAr: 'السعة المعتمدة حتى 3 ركاب و3 حقائب.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
+    comparisonUseAr: 'للمسافر الفردي أو المجموعة الصغيرة عندما تكون الحمولة محدودة.',
     supportsAirportFixedPricing: true,
     editorialIntro: {
       natureAr:
@@ -246,6 +249,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'متاحة للاختيار المباشر والتخصيص الذكي',
     pricingHeadlineAr: 'السعر المعتمد يظهر حسب مسار الرحلة',
+    comparisonUseAr: 'عندما تحتاج مساحة أوسع من السيدان ضمن تركيبات سعة محددة.',
     supportsAirportFixedPricing: true,
     editorialIntro: {
       natureAr:
@@ -368,6 +372,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
+    comparisonUseAr: 'للعائلات والرحلات التي تكون فيها مساحة الأمتعة عاملًا أساسيًا.',
     supportsAirportFixedPricing: false,
     editorialIntro: {
       natureAr:
@@ -463,6 +468,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'السعة القصوى المعتمدة تصل إلى 10 ركاب و10 حقائب، وأي حمولة تتجاوز ذلك تحتاج إلى ترتيب خاص.',
     allocationModeLabelAr: 'تخصيص وفق سعة المجموعات الكبيرة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
+    comparisonUseAr: 'للمجموعات الأكبر عندما تسمح سعة المركبة وخط السير.',
     supportsAirportFixedPricing: false,
     editorialIntro: {
       natureAr:
@@ -546,6 +552,7 @@ export const SERVICE_CATEGORIES_CONTENT: Record<
       'أي تركيبة خارج هذه الحدود تُحوَّل إلى الفئة الأوسع المناسبة، وما يتجاوز 10 ركاب أو 10 حقائب يُراجع لترتيب خاص.',
     allocationModeLabelAr: 'فئة مستقلة وفق السعة المعتمدة',
     pricingHeadlineAr: 'السعر بعد مراجعة تفاصيل الرحلة',
+    comparisonUseAr: 'للاستقبال والضيافة الخاصة ضمن حدود الحمولة المعتمدة.',
     supportsAirportFixedPricing: false,
     editorialIntro: {
       natureAr:
