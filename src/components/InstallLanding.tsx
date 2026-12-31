@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Share2, Smartphone } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { INSTALL_PAGE_TITLE, INSTALL_SHARE_DESCRIPTION } from '../../config/install-share.mjs';
 
 interface InstallLandingProps {
   onClose: () => void;
@@ -24,6 +25,20 @@ export const InstallLanding: React.FC<InstallLandingProps> = ({ onClose }) => {
   useEffect(() => {
     if (openedInstalled.current) onClose();
   }, [onClose]);
+
+  // This card is a page of its own: the browser tab and the share text carry the
+  // install title, not the home page's, and both go back when it closes.
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = INSTALL_PAGE_TITLE;
+    const description = document.head.querySelector('meta[name="description"]') as HTMLMetaElement | null;
+    const previousDescription = description?.content ?? '';
+    if (description) description.content = INSTALL_SHARE_DESCRIPTION;
+    return () => {
+      document.title = previousTitle;
+      if (description) description.content = previousDescription;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setWaited(true), INSTALL_EVENT_WAIT_MS);

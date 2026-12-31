@@ -354,9 +354,11 @@ export default function App() {
     if (activeDestinationSlug || destinationsHubOpen) return;
     // So does a menu page: it sets its own title, canonical and schema.
     if (SECTION_PAGE_TABS.has(activeTab)) return;
+    // The install card is a page of its own and sets its own title and description.
+    if (installCardOpen) return;
 
     syncPageSeoAndSchema(activeTab === 'home' ? activeCategorySlug : null);
-  }, [activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen, isStandaloneBookingPage]);
+  }, [activeTab, activeCategorySlug, activeDestinationSlug, destinationsHubOpen, isStandaloneBookingPage, installCardOpen]);
 
   useEffect(() => {
     if (isBookingOpen) setHasMountedBooking(true);

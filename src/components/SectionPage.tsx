@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { DEFAULT_PUBLIC_SITE_URL } from '../data/seoCatalog';
+import { DEFAULT_PUBLIC_SITE_URL, SECTION_PAGE_SEO, TITLE_SUFFIX_AR } from '../data/seoCatalog';
 
 export interface SectionPageProps {
   /** Path this page answers to, e.g. `/services`. */
@@ -25,7 +25,8 @@ const ORIGIN = DEFAULT_PUBLIC_SITE_URL;
 export const SectionPage: React.FC<SectionPageProps> = ({ path, title, description, eyebrow, children }) => {
   useEffect(() => {
     const pageUrl = `${ORIGIN}${path}/`;
-    const pageTitle = `${title} | الوكيل لخدمات الليموزين`;
+    // The page's own title from the shared map, or the one suffix everywhere else.
+    const pageTitle = SECTION_PAGE_SEO[path]?.title ?? `${title}${TITLE_SUFFIX_AR}`;
     const previousTitle = document.title;
 
     const setMeta = (attribute: 'name' | 'property', key: string, content: string) => {

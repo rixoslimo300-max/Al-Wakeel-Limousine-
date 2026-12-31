@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug } from '../data/companyPageContent';
-import { DEFAULT_PUBLIC_SITE_URL, buildHomeSchemaGraph } from '../data/seoCatalog';
+import { COMPANY_PAGE_SEO, DEFAULT_PUBLIC_SITE_URL, TITLE_SUFFIX_AR, buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
@@ -105,19 +105,21 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     const origin = DEFAULT_PUBLIC_SITE_URL;
     const pageUrl = `${origin}/${slug}/`;
     const previousTitle = document.title;
+    // One title for this page, from the same map the prerender writes.
+    const pageSeoTitle = COMPANY_PAGE_SEO[slug]?.title ?? `${pageTitle}${TITLE_SUFFIX_AR}`;
 
     const managedMeta = [
       ['name', 'description', description],
       ['property', 'og:type', 'website'],
       ['property', 'og:locale', 'ar_EG'],
       ['property', 'og:site_name', 'Al Wakeel Limousine'],
-      ['property', 'og:title', `${pageTitle} | Al Wakeel Limousine`],
+      ['property', 'og:title', pageSeoTitle],
       ['property', 'og:description', description],
       ['property', 'og:url', pageUrl],
       ['property', 'og:image', `${origin}/og/al-wakeel-home.jpg`],
       ['property', 'og:image:alt', 'الصورة التعريفية لخدمات الوكيل ليموزين للانتقالات الخاصة بسيارة وسائق من الإسكندرية إلى المطارات والمدن'],
       ['name', 'twitter:card', 'summary_large_image'],
-      ['name', 'twitter:title', `${pageTitle} | Al Wakeel Limousine`],
+      ['name', 'twitter:title', pageSeoTitle],
       ['name', 'twitter:description', description],
       ['name', 'twitter:image', `${origin}/og/al-wakeel-home.jpg`],
     ] as const;
@@ -136,7 +138,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
     canonicalLink.href = pageUrl;
     if (!canonicalLink.parentNode) document.head.appendChild(canonicalLink);
 
-    document.title = `${pageTitle} | Al Wakeel Limousine`;
+    document.title = pageSeoTitle;
     managedMeta.forEach(([attribute, key, content]) => {
       let element = document.head.querySelector(`meta[${attribute}="${key}"]`) as HTMLMetaElement | null;
       if (!element) {
@@ -170,7 +172,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
       '@type': 'WebPage',
       '@id': `${pageUrl}#webpage`,
       url: pageUrl,
-      name: `${pageTitle} | Al Wakeel Limousine`,
+      name: pageSeoTitle,
       description,
       inLanguage: 'ar-EG',
       isPartOf: { '@id': `${origin}/#website` },
