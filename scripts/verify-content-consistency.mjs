@@ -24,6 +24,7 @@ const files = {
   destinations: read('src/components/DestinationsSection.tsx'),
   destinationPages: read('src/data/destinationPages.ts'),
   factLedger: read('docs/AIRPORT_FACT_LEDGER_AR.md'),
+  sitemapConfig: read('config/sitemap-pages.mjs'),
   objections: read('src/data/objectionFaqs.ts'),
   brandMark: read('public/brand-mark.svg'),
   companyInfo: read('src/lib/companyInfo.ts'),
@@ -208,6 +209,13 @@ for (const slug of destinationEvidenceRequirements) {
     failures.push(`Destination evidence ledger for ${slug} has ${factCount} numbered facts; at least 20 are required.`);
   }
 }
+for (const [needle, label] of [
+  ["'src/data/serviceCategoryStaticCopy.ts'", 'service category editorial copy sitemap dependency'],
+  ["'src/data/objectionFaqs.ts'", 'shared pre-booking FAQ sitemap dependency'],
+]) {
+  requireText('sitemapConfig', needle, label);
+}
+
 for (const [needle, label] of [
   ['NewsID=2817', 'latest Cairo Airport 2026 annual operating statistics source'],
   ['NewsID=2816', 'Egyptian passport-card procedure source'],
