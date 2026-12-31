@@ -34,4 +34,3 @@ export const COMPANY_EMAILS = {
 
 /** Historical office location, retained only to help customers identify the same business. */
 export const COMPANY_PREVIOUS_ADDRESS_AR = '29 شارع الإقبال – برج طه';
-export const COMPANY_ADDRESS_HISTORY_NOTICE_AR = 'كان مكتب الشركة سابقًا في 29 شارع الإقبال – برج طه بالإسكندرية. وهو نفس نشاط شركة الوكيل لخدمات الليموزين والنقل السياحي، وقد انتقل المكتب إلى عنوانه الحالي في أبراج قمراية – رشدي – طريق الجيش.';
