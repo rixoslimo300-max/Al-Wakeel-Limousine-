@@ -2,6 +2,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  COMPANY_BRAND_AR,
+  SEO_DESCRIPTION_MAX_CHARS,
+  SEO_DESCRIPTION_MIN_CHARS,
+  SEO_TITLE_MAX_CHARS,
+  TITLE_SUFFIX_AR,
+} from '../config/seo-limits.mjs';
+import {
+  INSTALL_PAGE_TITLE,
   INSTALL_SHARE_DESCRIPTION,
   INSTALL_SHARE_IMAGE_ALT,
   INSTALL_SHARE_IMAGE_HEIGHT,
@@ -162,22 +170,49 @@ function hasType(node, type) {
 }
 
 const canonicalByRoute = new Map();
+const seenTitles = new Map();
+const seenDescriptions = new Map();
 for (const route of publicRoutes) {
   const html = readDistFile(route.file);
   const titles = html.match(/<title>[\s\S]*?<\/title>/gi) || [];
   assert.equal(titles.length, 1, route.path + ': exactly one title is required');
-  assert.ok(titles[0].replace(/<[^>]+>/g, '').trim(), route.path + ': title must not be empty');
+  const title = titles[0].replace(/<[^>]+>/g, '').trim();
+  assert.ok(title, route.path + ': title must not be empty');
+  // A search result cuts the title at about 60 characters, so anything past that
+  // is written for nobody. The limit is counted in characters, not bytes, because
+  // an Arabic letter is one character and two bytes.
+  const titleLength = [...title].length;
+  assert.ok(
+    titleLength <= SEO_TITLE_MAX_CHARS,
+    route.path + ': title must be at most ' + SEO_TITLE_MAX_CHARS + ' characters; found ' + titleLength
+  );
+  // One brand suffix for every page. A second, hand-appended suffix is how the
+  // same page came to answer with two different brands.
+  assert.ok(
+    title.endsWith(TITLE_SUFFIX_AR),
+    route.path + ': title must end with the one brand suffix "' + TITLE_SUFFIX_AR.trim() + '"; found "' + title + '"'
+  );
+  if (seenTitles.has(title)) {
+    assert.fail(route.path + ': title duplicates ' + seenTitles.get(title));
+  }
+  seenTitles.set(title, route.path);
 
   const descriptions = findTags(html, 'meta', 'name', 'description');
   assert.equal(descriptions.length, 1, route.path + ': exactly one meta description is required');
   assert.ok(getAttribute(descriptions[0], 'content').trim(), route.path + ': description must not be empty');
   // Bing's site scan reports a description outside 70-160 characters, so the gate
   // holds every page to that range instead of letting the copy drift past it.
-  const descriptionLength = getAttribute(descriptions[0], 'content').trim().length;
+  const descriptionText = getAttribute(descriptions[0], 'content').trim();
+  const descriptionLength = [...descriptionText].length;
   assert.ok(
-    descriptionLength >= 70 && descriptionLength <= 160,
-    route.path + ': meta description must be 70-160 characters; found ' + descriptionLength
+    descriptionLength >= SEO_DESCRIPTION_MIN_CHARS && descriptionLength <= SEO_DESCRIPTION_MAX_CHARS,
+    route.path + ': meta description must be ' + SEO_DESCRIPTION_MIN_CHARS + '-' + SEO_DESCRIPTION_MAX_CHARS
+      + ' characters; found ' + descriptionLength
   );
+  if (seenDescriptions.has(descriptionText)) {
+    assert.fail(route.path + ': meta description duplicates ' + seenDescriptions.get(descriptionText));
+  }
+  seenDescriptions.set(descriptionText, route.path);
 
   const canonicals = findTags(html, 'link', 'rel', 'canonical');
   assert.equal(canonicals.length, 1, route.path + ': exactly one canonical URL is required');
@@ -451,7 +486,7 @@ assert.equal(metaContent(installHtml, 'property', 'og:image:height'), String(INS
 assert.equal(metaContent(installHtml, 'property', 'og:image:alt'), INSTALL_SHARE_IMAGE_ALT, 'install page og:image:alt must describe the card');
 assert.equal(metaContent(installHtml, 'name', 'twitter:card'), 'summary_large_image', 'install page must use a large Twitter card');
 assert.equal(metaContent(installHtml, 'name', 'twitter:image'), installImageUrl, 'install page twitter:image must be the install card image');
-assert.match(installHtml, new RegExp('<title>' + INSTALL_SHARE_TITLE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</title>'), 'install page must carry the install card title');
+assert.match(installHtml, new RegExp('<title>' + INSTALL_PAGE_TITLE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</title>'), 'install page must carry its own title with the one brand suffix');
 assert.match(installHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'install page must be noindex,follow');
 assert.match(installHtml, new RegExp('<link\\s+rel=["\']canonical["\']\\s+href=["\']' + publishedOriginPattern + '/install/["\']', 'i'), 'install page must be self-canonical');
 const installImageFile = INSTALL_SHARE_IMAGE_PATH.replace(/^\/+/, '');
@@ -494,4 +529,20 @@ for (const route of ['/install', '/install/*']) {
   const block = headers.slice(start, nextRule === -1 ? headers.length : nextRule);
   assert.match(block, /X-Robots-Tag:\s*noindex/i, route + ' must send an X-Robots-Tag noindex header');
 }
+// The suffix is only one brand if it is the brand the interface approved. Read
+// the interface name from its source, so renaming it in one place fails here
+// instead of shipping two brands.
+const companyInfoSource = readFileSync(join(process.cwd(), 'src/lib/companyInfo.ts'), 'utf8');
+const approvedShortName = companyInfoSource.match(/COMPANY_SHORT_NAME_AR\s*=\s*'([^']+)'/);
+assert.ok(approvedShortName, 'src/lib/companyInfo.ts must define COMPANY_SHORT_NAME_AR');
+assert.equal(
+  approvedShortName[1],
+  COMPANY_BRAND_AR,
+  'the one title suffix must use COMPANY_SHORT_NAME_AR from src/lib/companyInfo.ts'
+);
+assert.ok(
+  INSTALL_PAGE_TITLE.endsWith(TITLE_SUFFIX_AR),
+  'the install page title must end with the one brand suffix'
+);
+
 console.log('SEO production artifact verification passed: all ' + publicRoutes.length + ' public routes, unique metadata, canonical URLs, airport coverage schema, JSON-LD page identity, breadcrumbs, OG images, sitemap, robots, and private-route noindex guards.');

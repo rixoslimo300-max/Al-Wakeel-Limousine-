@@ -1,4 +1,5 @@
 import { AIRPORT_ROUTE_FARES } from '../../shared/pricing-fares.js';
+import { withTitleSuffix } from '../../config/seo-limits.mjs';
 
 // One entry per destination landing page. Prices are never written here: the
 // page reads the approved fares from shared/pricing-fares.js and shows the
@@ -46,7 +47,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: "route-alex-borg",
     bookingOrigin: "الإسكندرية",
     bookingDestination: "مطار برج العرب (مطار الإسكندرية الدولي)",
-    title: "ليموزين مطار برج العرب | توصيل واستقبال من الإسكندرية – الوكيل",
+    title: withTitleSuffix("ليموزين مطار برج العرب بالإسكندرية"),
     description: "سيارة خاصة من الإسكندرية إلى مطار برج العرب (مطار الإسكندرية الدولي ALY) أو استقبال منه إلى عنوانك. حدّد الاتجاه والرحلة والحمولة وراجع السعر قبل التأكيد.",
     ogTitle: "ليموزين مطار برج العرب – توصيل واستقبال من الإسكندرية | الوكيل",
     ogDescription: "ليموزين مطار برج العرب، الاسم الرسمي مطار الإسكندرية الدولي ALY: توصيل واستقبال من الإسكندرية، مع مراجعة الفئة والسعر وبيانات الرحلة قبل التأكيد.",
@@ -197,7 +198,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: "route-alex-cairo",
     bookingOrigin: "الإسكندرية",
     bookingDestination: "مطار القاهرة الدولي",
-    title: "توصيل مطار القاهرة من الإسكندرية | استقبال الوكيل",
+    title: withTitleSuffix("توصيل مطار القاهرة من الإسكندرية"),
     description: "سيارة خاصة من الإسكندرية إلى مطار القاهرة أو استقبال المطار إلى الإسكندرية. حدّد مبنى الركاب ورقم الرحلة والعنوان، وراجع السعر قبل التأكيد.",
     ogTitle: "توصيل واستقبال مطار القاهرة من الإسكندرية | الوكيل",
     ogDescription: "ليموزين مطار القاهرة في الاتجاهين، مع دليل مباني الركاب والنقل الداخلي، وفئات وأسعار المسار وبيانات الحجز المطلوبة.",
@@ -342,7 +343,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: "route-alex-sphinx",
     bookingOrigin: "الإسكندرية",
     bookingDestination: "مطار سفنكس الدولي",
-    title: "ليموزين مطار سفنكس من الإسكندرية | توصيل واستقبال SPX – الوكيل",
+    title: withTitleSuffix("ليموزين مطار سفنكس من الإسكندرية"),
     description: "سيارة خاصة من الإسكندرية إلى مطار سفنكس الدولي أو استقبال من SPX إلى عنوانك. راجع الفرق بين سفنكس ومطار القاهرة، والفئة والسعر قبل التأكيد.",
     ogTitle: "ليموزين مطار سفنكس من الإسكندرية | الوكيل",
     ogDescription: "توصيل واستقبال مطار سفنكس SPX بسيارة خاصة من الإسكندرية، مع معلومات المطار وفئات الخدمة والأسعار المعتمدة.",
@@ -457,7 +458,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: null,
     bookingOrigin: "الإسكندرية",
     bookingDestination: "الساحل الشمالي",
-    title: "سيارة خاصة من الإسكندرية للساحل الشمالي ومارينا | الوكيل",
+    title: withTitleSuffix("سيارة خاصة للساحل الشمالي ومارينا"),
     description: "سيارة خاصة من الإسكندرية إلى مارينا والعلمين وقرى الساحل. حدّد القرية والمرحلة والبوابة والعنوان لعرض سعر يعكس المسار الفعلي.",
     ogTitle: "ليموزين الساحل الشمالي ومارينا من الإسكندرية | الوكيل",
     ogDescription: "سيارة خاصة من الإسكندرية إلى وجهتك في الساحل الشمالي، مع تحديد القرية والبوابة والمرحلة والركاب والحقائب قبل عرض السعر.",
@@ -572,8 +573,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: null,
     bookingOrigin: "الإسكندرية",
     bookingDestination: "القاهرة",
-    title: "سيارة خاصة من الإسكندرية للقاهرة والجيزة | الوكيل",
-    description: "احجز سيارة خاصة من الإسكندرية إلى القاهرة أو الجيزة لزيارة أو عمل أو انتقال عائلي. اكتب الحي والشارع والوجهة النهائية لمراجعة المسار وعرض السعر قبل التأكيد.",
+    title: withTitleSuffix("سيارة خاصة من الإسكندرية للقاهرة"),
+    description: "سيارة خاصة من الإسكندرية إلى القاهرة أو الجيزة لزيارة أو عمل أو انتقال عائلي. اكتب الحي والشارع والوجهة النهائية لمراجعة المسار وعرض السعر قبل التأكيد.",
     ogTitle: "سيارة خاصة من الإسكندرية إلى القاهرة والجيزة | الوكيل",
     ogDescription: "انتقال خاص من عنوانك في الإسكندرية إلى عنوانك في القاهرة أو الجيزة، مع مراجعة المسار والركاب والحقائب وعرض السعر قبل التأكيد.",
     ogImagePath: "/og/destination-alexandria-cairo-city.jpg?v=20261220",
@@ -688,7 +689,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: null,
     bookingOrigin: "الإسكندرية",
     bookingDestination: "مطار العلمين الدولي (DBB)",
-    title: "ليموزين مطار العلمين والضبعة DBB | الوكيل",
+    title: withTitleSuffix("ليموزين مطار العلمين والضبعة DBB"),
     description: "توصيل مطار العلمين أو استقبال مطار الضبعة DBB من وإلى الإسكندرية. المطار واحد في الضبعة؛ أرسل العنوان والموعد والحمولة لعرض سعر قبل التأكيد.",
     ogTitle: "ليموزين مطار العلمين والضبعة DBB من الإسكندرية | الوكيل",
     ogDescription: "توصيل واستقبال مطار العلمين الدولي DBB بسيارة خاصة من الإسكندرية، مع معلومات الموقع والفرق بين المطار ومدينة العلمين الجديدة وطريقة طلب السعر.",
@@ -847,7 +848,7 @@ export function approvedFareForRoute(routeId: string | null): { sedanPrice: numb
 
 /** The destinations hub: one index for every landing page and category page. */
 export const DESTINATIONS_HUB = {
-  title: 'وجهات الليموزين من الإسكندرية: المطارات والساحل والقاهرة | الوكيل',
+  title: withTitleSuffix('وجهات الليموزين من الإسكندرية'),
   description:
     'وجهات الليموزين من الإسكندرية: مطارات برج العرب والقاهرة وسفنكس والعلمين DBB، والساحل الشمالي والقاهرة. اعرف تفاصيل كل مسار وسعره.',
   ogTitle: 'اختر وجهتك: ليموزين من الإسكندرية للمطارات والساحل | الوكيل',

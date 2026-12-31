@@ -7,6 +7,7 @@ import {
   buildHomeSchemaGraph,
   buildServiceCategorySchemaGraph,
   getServiceCategoryPath,
+  withTitleSuffix,
 } from '../data/seoCatalog';
 
 function upsertMetaTag(
@@ -57,7 +58,7 @@ export function getPublicShareUrl(slug: ServiceCategorySlug): string {
 }
 
 export const MY_BOOKINGS_SEO = {
-  title: 'حجوزاتي | الوكيل لخدمات الليموزين',
+  title: withTitleSuffix('حجوزاتي'),
   path: '/my-bookings',
 };
 

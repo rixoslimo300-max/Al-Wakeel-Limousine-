@@ -11,9 +11,18 @@
  * that checks the published HTML read the same strings.
  */
 
+import { withTitleSuffix } from './seo-limits.mjs';
+
 export const INSTALL_SHARE_PATH = '/install';
 
 export const INSTALL_SHARE_TITLE = 'ثبّت تطبيق الوكيل ليموزين | احجز رحلتك في ضغطة';
+
+/**
+ * The document title of /install/. The card title above is what a chat app shows
+ * for the shared link; the tab title carries the same brand suffix as every other
+ * page, so one page does not answer with two different brands.
+ */
+export const INSTALL_PAGE_TITLE = withTitleSuffix('ثبّت تطبيق الوكيل ليموزين');
 
 export const INSTALL_SHARE_DESCRIPTION =
   'ثبّت تطبيق الوكيل ليموزين على شاشة هاتفك واحجز رحلتك في ضغطة واحدة من غير ما تفتح المتصفح. ليموزين الإسكندرية والمطارات والرحلات الخاصة.';

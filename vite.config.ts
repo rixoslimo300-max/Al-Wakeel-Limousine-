@@ -6,9 +6,12 @@ import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import {
   ALL_SERVICE_SLUGS,
+  COMPANY_PAGE_SEO,
   HOME_SEO,
+  SECTION_PAGE_SEO,
   SERVICE_SEO_CATALOG,
   ServiceCategorySlug,
+  type PageSeoEntry,
   buildHomeSchemaGraph,
   buildServiceCategorySchemaGraph,
   parseServiceSlugFromLocation,
@@ -33,6 +36,7 @@ import {
   INSTALL_SHARE_IMAGE_HEIGHT,
   INSTALL_SHARE_IMAGE_PATH,
   INSTALL_SHARE_IMAGE_WIDTH,
+  INSTALL_PAGE_TITLE,
   INSTALL_SHARE_PATH,
   INSTALL_SHARE_TITLE,
 } from './config/install-share.mjs';
@@ -174,7 +178,7 @@ function buildServiceStaticSeoContent(slug: ServiceCategorySlug): string {
   return '<main class="aw-static-seo-content" lang="ar" dir="rtl"><h1>' + escapeHtmlText(entry.seoTitle) + '</h1><p>' + escapeHtmlText(entry.metaDescription) + '</p>' + paragraphs + '<h2>أسئلة شائعة عن ' + escapeHtmlText(entry.nameAr) + '</h2>' + faqs + '<p><a href="/book/">ابدأ طلب الحجز</a> أو ارجع إلى <a href="/">الصفحة الرئيسية</a>.</p><h2>صفحات تساعدك على القرار</h2><ul>' + decisionLinks + '</ul><h2>فئات أخرى</h2><ul>' + related + '</ul></main>';
 }
 
-function buildCompanyStaticSeoContent(slug: string, entry: CompanySeoEntry): string {
+function buildCompanyStaticSeoContent(slug: string, entry: PageSeoEntry): string {
   const isPolicyIndex = slug === 'company-policy';
   const detail = !isPolicyIndex && slug in policyDetails
     ? policyDetails[slug as PolicyDetailSlug]
@@ -358,7 +362,8 @@ function injectInstallShareSeoHtml(baseHtml: string, siteOrigin: string): string
   );
 
   let html = baseHtml;
-  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlText(INSTALL_SHARE_TITLE) + '</title>');
+  // The tab carries the one title suffix; the share card keeps its own hook.
+  html = replaceTagAttr(html, /<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtmlText(INSTALL_PAGE_TITLE) + '</title>');
   html = replaceTagAttr(
     html,
     /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
@@ -468,25 +473,9 @@ function injectPrivateRouteRobotsHtml(baseHtml: string, slug: string, siteOrigin
   return html;
 }
 
-type CompanySeoEntry = { title: string; description: string };
-const COMPANY_SEO: Record<string, CompanySeoEntry> = {
-  about: { title: 'من نحن | الوكيل لخدمات الليموزين', description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
-  'el-alamein-airport': { title: 'ليموزين مطار العلمين الدولي (الضبعة) DBB من وإلى الإسكندرية | الوكيل', description: 'انتقال خاص من وإلى مطار العلمين الدولي DBB في الضبعة. ميّز بين المطار ومدينة العلمين والمنتجعات، وحدد عنوانك ورقم الرحلة والحمولة لمراجعة السعر.' },
-  vision: { title: 'رؤيتنا ورسالتنا | الوكيل لخدمات الليموزين', description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
-  'privacy-policy': { title: 'سياسة الخصوصية | الوكيل لخدمات الليموزين', description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
-  'company-policy': { title: 'سياسة الشركة وشروط الخدمة | الوكيل', description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
-  'booking-confirmation': { title: 'طلب الحجز وتأكيده | الوكيل ليموزين', description: 'تعرف على مراحل طلب خدمة الليموزين، والبيانات التي نراجعها، ومتى يصبح الحجز مؤكدًا بعد قبول الشركة والاتفاق على التفاصيل.' },
-  'pricing-quotes': { title: 'الأسعار وعروض الأسعار | الوكيل ليموزين', description: 'توضيح الأسعار المعتمدة على الموقع، وطلبات عروض الأسعار للمسارات والخدمات التي تحتاج إلى مراجعة خاصة قبل التأكيد.' },
-  'service-category': { title: 'فئات خدمة الليموزين والسيارات | الوكيل', description: 'كيف تختار فئة الانتقال المناسبة، وكيف تحدد الشركة السيارة المتاحة وفق السعة والتوافر ومتطلبات الرحلة.' },
-  'passengers-luggage': { title: 'الركاب والحقائب وسعة السيارة | الوكيل', description: 'إرشادات تسجيل عدد الركاب والحقائب وتقييم السعة الفعلية لاختيار فئة الليموزين المناسبة للرحلة.' },
-  'schedule-pickup': { title: 'مواعيد الرحلات ونقاط الالتقاء | الوكيل', description: 'إرشادات تحديد موعد التحرك والعنوان ونقطة الالتقاء وبيانات الرحلات الجوية وتحديث أي تغيير قبل التنفيذ.' },
-  'changes-cancellation': { title: 'تعديل أو إلغاء حجز الليموزين | الوكيل', description: 'كيفية طلب تعديل أو إلغاء حجز الليموزين، ومراجعة التوافر وأي شروط أو رسوم يتم الاتفاق عليها مسبقًا.' },
-  'waiting-emergencies': { title: 'الانتظار وتأخر الرحلات والظروف الطارئة | الوكيل', description: 'تعرف على تنظيم الانتظار والتعامل مع تأخر الرحلات والازدحام والظروف الطارئة وفق تفاصيل الاتفاق عند تأكيد الحجز.' },
-  payment: { title: 'سياسة الدفع | الوكيل لخدمات الليموزين', description: 'معلومات عن الاتفاق على وسيلة السداد وتوقيته، وتوضيح أن الموقع لا يجمع مدفوعات إلكترونية مقدمة حاليًا.' },
-  'customer-responsibilities': { title: 'مسؤوليات العميل | الوكيل ليموزين', description: 'المعلومات والاستعدادات المطلوبة من العميل للمساعدة في تنفيذ رحلة الليموزين وفق الموعد والتفاصيل المتفق عليها.' },
-  'communication-complaints': { title: 'التواصل والاستفسارات والشكاوى | الوكيل', description: 'قنوات التواصل مع الوكيل لخدمات الليموزين للاستفسارات والحجوزات والتعديلات وإرسال الملاحظات والشكاوى.' },
-  'terms-updates': { title: 'تحديث الشروط والأحكام | الوكيل ليموزين', description: 'كيفية مراجعة النسخة المنشورة من سياسة الشركة وشروط الخدمة، ومراعاة الاتفاقات الخاصة المؤكدة كتابةً.' },
-};
+// One source for a page's title and description: the same map the app reads, so
+// the prerendered HTML and the running page cannot answer with two titles.
+const COMPANY_SEO: Record<string, PageSeoEntry> = COMPANY_PAGE_SEO;
 
 /** The menu entries that are pages of their own, not home-page sections. */
 const SECTION_PAGES: Array<{
@@ -497,8 +486,7 @@ const SECTION_PAGES: Array<{
 }> = [
   {
     path: '/airport-transfers',
-    title: 'ليموزين مطارات من الإسكندرية | توصيل واستقبال خاص – الوكيل',
-    description: 'توصيل واستقبال المطارات من الإسكندرية: برج العرب والقاهرة وسفنكس والعلمين DBB. حدد الاتجاه والركاب والحقائب وراجع السعر قبل التأكيد.',
+    ...SECTION_PAGE_SEO['/airport-transfers'],
     staticSections: [
       { heading: "حدد المطار من التذكرة لا من اسم المدينة", body: "تختلف وجهات المطارات في مسارات الحجز: مطار برج العرب هو مطار الإسكندرية الدولي، بينما مطار القاهرة وسفنكس والعلمين الدولي DBB مطارات مستقلة. ويُعرف DBB أيضًا بمطار الضبعة. راجع الاسم والرمز الظاهرين في تذكرتك قبل اختيار الوجهة؛ فاختيار مطار مختلف يغيّر المسار والتكلفة ونقطة الوصول." },
       { heading: "إذا كنت مسافرًا من الإسكندرية إلى المطار", body: "أدخل عنوان الاستلام الفعلي والوقت الذي تريد التحرك فيه، ولا تستخدم موعد إقلاع الطائرة باعتباره موعد السيارة. خطط للوصول إلى مبنى الركاب قبل الرحلة بوقت يسمح بإجراءات شركة الطيران والحقائب، واترك هامشًا لحركة الطريق. لا يوجد زمن قيادة واحد يصلح لكل أحياء الإسكندرية وكل المطارات." },
@@ -511,8 +499,7 @@ const SECTION_PAGES: Array<{
   },
   {
     path: '/services',
-    title: 'فئات سيارات ليموزين الإسكندرية | سيدان وبريميوم وفان – الوكيل',
-    description: 'قارن سيدان وبريميوم وميني فان وفان لرحلات الإسكندرية والمطارات. اختر الفئة حسب الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر.',
+    ...SECTION_PAGE_SEO['/services'],
     staticSections: [
       { heading: "الفئة تصف الخدمة ولا تضمن موديلًا بعينه", body: "اختيارك في الموقع يكون لفئة الخدمة المناسبة، أما السيارة الفعلية فتتحدد وفق التوافر والسعة ومتطلبات الرحلة. صورة السيارة تساعدك على تصور الفئة، لكنها لا تعني تخصيص موديل محدد تلقائيًا. إذا كان لديك شرط لموديل أو تجهيز بعينه، اذكره قبل التأكيد وانتظر موافقة صريحة." },
       { heading: "سيدان مريحة: للرحلات الصغيرة والحمولة المحدودة", body: "تصل سعة السيدان المعلنة إلى ثلاثة ركاب وثلاث حقائب. تناسب انتقال فرد أو اثنين أو أسرة صغيرة عندما تكون الحقائب ضمن هذا الحد. إذا زاد عدد القطع أو كان بينها أمتعة كبيرة الحجم، فلا تعتمد على عدد المقاعد وحده؛ راجع بريميوم أو فئة أوسع قبل إرسال الطلب." },
@@ -525,8 +512,7 @@ const SECTION_PAGES: Array<{
   },
   {
     path: '/daily-rental',
-    title: 'سيارة بسائق باليوم في الإسكندرية | باقات 8 و12 ساعة – الوكيل',
-    description: 'احجز سيارة بسائق باليوم داخل الإسكندرية، واختر باقة 8 ساعات حتى 120 كم أو 12 ساعة حتى 150 كم. تعرّف على حدود الوقت والمسافة وما يدخل في الباقة قبل طلب الحجز.',
+    ...SECTION_PAGE_SEO['/daily-rental'],
     staticSections: [
       { heading: "متى تختار سيارة بسائق لعدة ساعات؟", body: "التأجير اليومي يناسب جدولًا يحتوي على أكثر من مشوار أو اجتماع أو زيارة خلال اليوم، عندما تحتاج إلى سيارة وسائق لفترة ممتدة داخل الإسكندرية. أما إذا كانت حاجتك انتقالًا واحدًا من عنوان إلى مطار أو مدينة أخرى، فصفحة المسار المنفرد أدق من اختيار باقة يومية لا تحتاجها." },
       { heading: "باقة 8 ساعات وباقة 12 ساعة", body: "توجد باقة تصل إلى 8 ساعات و120 كيلومترًا، وأخرى تصل إلى 12 ساعة و150 كيلومترًا. اختيار الباقة لا يعتمد على الوقت وحده؛ بل يجب أن يناسب جدولك حد الساعات وحد المسافة معًا. راجع السعر المعتمد للباقة قبل إرسال الطلب، ولا تفترض أن تمديد أحد الحدين مشمول تلقائيًا." },
@@ -539,8 +525,7 @@ const SECTION_PAGES: Array<{
   },
   {
     path: '/contact',
-    title: 'مكتب حجز ليموزين الإسكندرية | تواصل مع الوكيل',
-    description: 'تواصل مع مكتب حجز ليموزين الإسكندرية لترتيب سيارة خاصة إلى المطارات أو استقبال الوصول. أرسل العنوان والموعد والركاب والحقائب لمراجعة السعر.',
+    ...SECTION_PAGE_SEO['/contact'],
     staticSections: [
       { heading: "ابدأ ببيانات الرحلة الأساسية", body: "للحصول على رد مفيد، اكتب تاريخ الرحلة ووقت التحرك ونقطة البداية والوجهة النهائية وعدد الركاب والحقائب. لا تكتفِ باسم المحافظة إذا كان العنوان داخل حي أو قرية؛ اذكر الشارع أو المنشأة أو البوابة حتى يمكن مراجعة المسار الفعلي." },
       { heading: "في استقبال المطار أضف بيانات الطائرة", body: "أرسل اسم المطار كما في التذكرة ورقم الرحلة وشركة الطيران وموعد الوصول ومبنى الركاب إذا كان معلومًا. ثم اكتب عنوان النزول النهائي. وإذا تغير موعد الرحلة أو رقمها بعد إرسال الطلب، أبلغ المكتب بالتحديث حتى تتم مراجعة ترتيبات الاستقبال." },

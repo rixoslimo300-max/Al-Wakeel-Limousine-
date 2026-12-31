@@ -6,6 +6,14 @@ import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
 import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_EMAILS, COMPANY_LEGAL_NAME_AR, COMPANY_LINKEDIN_URL, COMPANY_PREVIOUS_ADDRESS_AR, COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 import { SITE_ORIGIN } from '../../config/site-origin.mjs';
+import {
+  SEO_DESCRIPTION_MAX_CHARS,
+  SEO_DESCRIPTION_MIN_CHARS,
+  SEO_TITLE_MAX_CHARS,
+  TITLE_SUFFIX_AR,
+  withTitleSuffix,
+} from '../../config/seo-limits.mjs';
+import { INSTALL_PAGE_TITLE, INSTALL_SHARE_DESCRIPTION } from '../../config/install-share.mjs';
 
 export interface ServiceSeoEntry {
   key: ServiceCategoryKey;
@@ -31,8 +39,90 @@ export function resolveSiteOrigin(explicitOrigin?: string | null): string {
   return DEFAULT_PUBLIC_SITE_URL;
 }
 
+/** The one title suffix every page ends with, shared with the build prerender. */
+export const SEO_TITLE_SUFFIX_AR = TITLE_SUFFIX_AR;
+
+export {
+  SEO_DESCRIPTION_MAX_CHARS,
+  SEO_DESCRIPTION_MIN_CHARS,
+  SEO_TITLE_MAX_CHARS,
+  TITLE_SUFFIX_AR,
+  withTitleSuffix,
+};
+
+export interface PageSeoEntry {
+  title: string;
+  description: string;
+}
+
+/**
+ * Company and policy pages. One title and one description per page live here,
+ * composed with the one suffix, and both the prerendered HTML (vite.config.ts)
+ * and the running app read them from this map: a page cannot answer with one
+ * title before the app boots and a different one after.
+ */
+export const COMPANY_PAGE_SEO: Record<string, PageSeoEntry> = {
+  about: { title: withTitleSuffix('من نحن'), description: 'تعرف على الوكيل لخدمات الليموزين والنقل الخاص من الإسكندرية إلى المطارات والوجهات الرئيسية داخل مصر، وطريقة تنظيم الرحلات وتأكيدها.' },
+  vision: { title: withTitleSuffix('رؤيتنا ورسالتنا'), description: 'رؤية الوكيل لخدمات الليموزين ورسالتنا في تنظيم الانتقالات الخاصة، ووضوح تفاصيل الخدمة والتكلفة والعناية بتجربة العميل.' },
+  'privacy-policy': { title: withTitleSuffix('سياسة الخصوصية'), description: 'اطلع على كيفية جمع واستخدام وحماية بيانات العملاء عند زيارة موقع الوكيل لخدمات الليموزين أو طلب خدمة أو استخدام حساب العميل.' },
+  'company-policy': { title: withTitleSuffix('سياسة الشركة وشروط الخدمة'), description: 'الإطار المنظم لطلبات الحجز والتأكيد والأسعار وفئات السيارات والركاب والأمتعة والتعديل والإلغاء والدفع والتواصل.' },
+  'booking-confirmation': { title: withTitleSuffix('طلب الحجز وتأكيده'), description: 'تعرف على مراحل طلب خدمة الليموزين، والبيانات التي نراجعها، ومتى يصبح الحجز مؤكدًا بعد قبول الشركة والاتفاق على التفاصيل.' },
+  'pricing-quotes': { title: withTitleSuffix('الأسعار وعروض الأسعار'), description: 'توضيح الأسعار المعتمدة على الموقع، وطلبات عروض الأسعار للمسارات والخدمات التي تحتاج إلى مراجعة خاصة قبل التأكيد.' },
+  'service-category': { title: withTitleSuffix('فئات خدمة الليموزين والسيارات'), description: 'كيف تختار فئة الانتقال المناسبة، وكيف تحدد الشركة السيارة المتاحة وفق السعة والتوافر ومتطلبات الرحلة.' },
+  'passengers-luggage': { title: withTitleSuffix('الركاب والحقائب وسعة السيارة'), description: 'إرشادات تسجيل عدد الركاب والحقائب وتقييم السعة الفعلية لاختيار فئة الليموزين المناسبة للرحلة.' },
+  'schedule-pickup': { title: withTitleSuffix('مواعيد الرحلات ونقاط الالتقاء'), description: 'إرشادات تحديد موعد التحرك والعنوان ونقطة الالتقاء وبيانات الرحلات الجوية وتحديث أي تغيير قبل التنفيذ.' },
+  'changes-cancellation': { title: withTitleSuffix('تعديل أو إلغاء حجز الليموزين'), description: 'كيفية طلب تعديل أو إلغاء حجز الليموزين، ومراجعة التوافر وأي شروط أو رسوم يتم الاتفاق عليها مسبقًا.' },
+  'waiting-emergencies': { title: withTitleSuffix('الانتظار وتأخر الرحلات'), description: 'تعرف على تنظيم الانتظار والتعامل مع تأخر الرحلات والازدحام والظروف الطارئة وفق تفاصيل الاتفاق عند تأكيد الحجز.' },
+  payment: { title: withTitleSuffix('سياسة الدفع'), description: 'معلومات عن الاتفاق على وسيلة السداد وتوقيته، وتوضيح أن الموقع لا يجمع مدفوعات إلكترونية مقدمة حاليًا.' },
+  'customer-responsibilities': { title: withTitleSuffix('مسؤوليات العميل'), description: 'المعلومات والاستعدادات المطلوبة من العميل للمساعدة في تنفيذ رحلة الليموزين وفق الموعد والتفاصيل المتفق عليها.' },
+  'communication-complaints': { title: withTitleSuffix('التواصل والاستفسارات والشكاوى'), description: 'قنوات التواصل مع الوكيل لخدمات الليموزين للاستفسارات والحجوزات والتعديلات وإرسال الملاحظات والشكاوى.' },
+  'terms-updates': { title: withTitleSuffix('تحديث الشروط والأحكام'), description: 'كيفية مراجعة النسخة المنشورة من سياسة الشركة وشروط الخدمة، ومراعاة الاتفاقات الخاصة المؤكدة كتابةً.' },
+  'el-alamein-airport': { title: withTitleSuffix('ليموزين مطار العلمين DBB'), description: 'انتقال خاص من وإلى مطار العلمين الدولي DBB في الضبعة. ميّز بين المطار ومدينة العلمين والمنتجعات، وحدد عنوانك ورقم الرحلة والحمولة لمراجعة السعر.' },
+};
+
+/** Menu pages that are pages of their own, not home-page sections. */
+export const SECTION_PAGE_SEO: Record<string, PageSeoEntry> = {
+  '/airport-transfers': {
+    title: withTitleSuffix('ليموزين مطارات من الإسكندرية'),
+    description: 'توصيل واستقبال المطارات من الإسكندرية: برج العرب والقاهرة وسفنكس والعلمين DBB. حدد الاتجاه والركاب والحقائب وراجع السعر قبل التأكيد.',
+  },
+  '/services': {
+    title: withTitleSuffix('فئات سيارات ليموزين الإسكندرية'),
+    description: 'قارن سيدان وبريميوم وميني فان وفان لرحلات الإسكندرية والمطارات. اختر الفئة حسب الركاب والحقائب، وراجع السعر المعتمد أو اطلب عرض سعر.',
+  },
+  '/daily-rental': {
+    title: withTitleSuffix('سيارة بسائق باليوم في الإسكندرية'),
+    description: 'احجز سيارة بسائق باليوم داخل الإسكندرية، واختر باقة 8 ساعات حتى 120 كم أو 12 ساعة حتى 150 كم. حدود الوقت والمسافة وما يدخل في الباقة قبل طلب الحجز.',
+  },
+  '/contact': {
+    title: withTitleSuffix('مكتب حجز ليموزين الإسكندرية'),
+    description: 'تواصل مع مكتب حجز ليموزين الإسكندرية لترتيب سيارة خاصة إلى المطارات أو استقبال الوصول. أرسل العنوان والموعد والركاب والحقائب لمراجعة السعر.',
+  },
+};
+
+/**
+ * The one place a route's title and description come from, for callers that only
+ * hold a path. Destination guides keep theirs in DESTINATION_PAGES, which the
+ * prerender and the page component already share.
+ */
+export function getPageSeoForPath(path: string): PageSeoEntry | null {
+  const clean = ('/' + String(path || '').replace(/^\/+|\/+$/g, ''));
+  if (clean === '/') return { title: HOME_SEO.title, description: HOME_SEO.metaDescription };
+  if (clean === '/install') return { title: INSTALL_PAGE_TITLE, description: INSTALL_SHARE_DESCRIPTION };
+  const section = SECTION_PAGE_SEO[clean];
+  if (section) return section;
+  const company = COMPANY_PAGE_SEO[clean.replace(/^\//, '')];
+  if (company) return company;
+  const service = clean.match(/^\/services\/([a-z0-9-]+)$/);
+  if (service && isServiceCategorySlug(service[1])) {
+    const entry = SERVICE_SEO_CATALOG[service[1] as ServiceCategorySlug];
+    return { title: entry.seoTitle, description: entry.metaDescription };
+  }
+  return null;
+}
+
 export const HOME_SEO = {
-  title: 'ليموزين الإسكندرية | سيارات خاصة للمطارات والرحلات – الوكيل',
+  title: withTitleSuffix('ليموزين الإسكندرية للمطارات'),
   // The heading the visitor reads in the hero. The prerendered HTML repeats it as
   // the document's single H1 so the shell and the rendered app describe one topic.
   h1: 'ليموزين الإسكندرية لرحلات خاصة تليق بوجهتك',
@@ -47,8 +137,8 @@ export const HOME_SEO = {
 
 const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'key' | 'slug' | 'path' | 'nameAr' | 'nameEn'>> = {
   'sedan-comfort': {
-    seoTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
-    metaDescription: "احجز سيارة سيدان خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو اطلب استقبالًا من المطار. حتى 3 ركاب و3 حقائب، مع سعر المسار المعتمد قبل تأكيد الرحلة.",
+    seoTitle: withTitleSuffix('سيدان خاصة من الإسكندرية للمطارات'),
+    metaDescription: "سيارة سيدان خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو اطلب استقبالًا من المطار. حتى 3 ركاب و3 حقائب، مع سعر المسار المعتمد قبل تأكيد الرحلة.",
     ogTitle: "سيدان خاصة من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
     ogDescription: "توصيل واستقبال مطارات بسيارة سيدان خاصة حتى 3 ركاب و3 حقائب. حدّد الوجهة والاتجاه والحمولة وراجع السعر قبل التأكيد.",
     ogImagePath: '/og/sedan-comfort.jpg',
@@ -56,7 +146,7 @@ const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'k
     
   },
   premium: {
-    seoTitle: "سيارة بريميوم من الإسكندرية لمطار برج العرب والقاهرة | الوكيل",
+    seoTitle: withTitleSuffix('سيارة بريميوم من الإسكندرية للمطار'),
     metaDescription: "سيارة بريميوم خاصة من الإسكندرية لتوصيل أو استقبال المطارات، بمساحة أوسع وفق تركيبة الركاب والحقائب. راجع حدود السعة وسعر المسار أو اطلب عرض سعر.",
     ogTitle: "سيارة بريميوم من الإسكندرية للمطارات والانتقالات الخاصة | الوكيل",
     ogDescription: "فئة بريميوم للمسافر الذي يحتاج مساحة أوسع من السيدان. راجع سعة الركاب والحقائب والسعر المعتمد للمسار قبل إرسال طلبك.",
@@ -65,7 +155,7 @@ const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'k
     
   },
   'mini-van': {
-    seoTitle: "ميني فان خاصة من الإسكندرية للمطارات والعائلات | الوكيل",
+    seoTitle: withTitleSuffix('ميني فان خاصة للعائلات بالإسكندرية'),
     metaDescription: "ميني فان خاصة للعائلات والحقائب الأكبر في رحلات مطار برج العرب والقاهرة وسفنكس والعلمين. راجع سعة الركاب والأمتعة واطلب عرض سعر للمسار قبل التأكيد.",
     ogTitle: "ميني فان خاصة من الإسكندرية للمطارات والرحلات العائلية | الوكيل",
     ogDescription: "مساحة عملية للمجموعة والحقائب في رحلات المطارات والانتقالات الخاصة، مع مراجعة السعة والتوافر وعرض السعر قبل التأكيد.",
@@ -74,7 +164,7 @@ const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'k
     
   },
   'mini-van-premium': {
-    seoTitle: "ميني فان فخمة لاستقبال المطارات من الإسكندرية | الوكيل",
+    seoTitle: withTitleSuffix('ميني فان فخمة لاستقبال المطارات'),
     metaDescription: "ميني فان فخمة لاستقبال الضيوف من مطار برج العرب أو القاهرة أو سفنكس، وللانتقالات الخاصة من الإسكندرية. راجع سعة المجموعة والحقائب واطلب عرض سعر.",
     ogTitle: "ميني فان فخمة لاستقبال ضيوف المطارات من الإسكندرية | الوكيل",
     ogDescription: "فئة ضيافة للمجموعات الصغيرة واستقبال الضيوف من المطارات، مع حدود سعة واضحة ومراجعة التوافر والسعر قبل التأكيد.",
@@ -83,7 +173,7 @@ const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'k
     
   },
   van: {
-    seoTitle: "فان خاصة للمجموعات من الإسكندرية إلى المطارات والمدن | الوكيل",
+    seoTitle: withTitleSuffix('فان خاصة للمجموعات من الإسكندرية'),
     metaDescription: "فان خاصة للمجموعات حتى 10 ركاب و10 حقائب في رحلات مطار برج العرب والقاهرة والعلمين والانتقالات بين المدن. أرسل المسار والموعد والحمولة لعرض السعر.",
     ogTitle: "فان خاصة للمجموعات ورحلات المطارات من الإسكندرية | الوكيل",
     ogDescription: "فئة فان للمجموعات حتى 10 ركاب و10 حقائب، مع مراجعة المسار والتوقفات والسعة وعرض السعر قبل اعتماد الرحلة.",
