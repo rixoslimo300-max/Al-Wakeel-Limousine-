@@ -26,6 +26,8 @@ const files = {
   objections: read('src/data/objectionFaqs.ts'),
   brandMark: read('public/brand-mark.svg'),
   companyInfo: read('src/lib/companyInfo.ts'),
+  footer: read('src/components/Footer.tsx'),
+  contact: read('src/components/ContactSection.tsx'),
   serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
@@ -86,7 +88,7 @@ for (const [contactType, key] of [
 requireText('seo', 'sameAs: [COMPANY_LINKEDIN_URL]', 'official LinkedIn identity link in organization schema');
 requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company name in organization schema');
 requireText('companyInfo', "29 شارع الإقبال – برج طه", 'historical company address retained as a former location');
-requireText('companyInfo', 'نفس نشاط شركة الوكيل لخدمات الليموزين والنقل السياحي', 'historical address identity clarification');
+forbidText('companyInfo', 'COMPANY_ADDRESS_HISTORY_NOTICE_AR', 'unused public historical-address notice export');
 requireText('seo', "name: 'Previous business address (historical; not current)'", 'previous address explicitly labeled as historical in structured data');
 forbidText('footer', '29 شارع الإقبال', 'historical address must remain absent from the customer-facing footer');
 forbidText('contact', '29 شارع الإقبال', 'historical address must remain absent from the customer-facing contact section');
