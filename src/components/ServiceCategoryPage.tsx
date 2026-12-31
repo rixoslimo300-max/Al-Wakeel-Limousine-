@@ -554,13 +554,14 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
               </a>
             </li>
           </ul>
-          <p className="font-sub text-[#9A9A96] pt-2">اختر دليل الوجهة المطابق لرحلتك؛ فكل مطار له عنوان ومسار وبيانات استقبال مختلفة:</p>
+          <p className="font-sub text-[#9A9A96] pt-2">اختر دليل الوجهة الأقرب لرحلتك؛ ستجد تفاصيل المطارات والانتقالات إلى المدن والساحل الشمالي:</p>
           <ul className="flex flex-wrap gap-2">
             <li><a href="/destinations/alexandria-borg-el-arab-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">ليموزين مطار برج العرب</a></li>
             <li><a href="/destinations/alexandria-cairo-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">توصيل واستقبال مطار القاهرة</a></li>
             <li><a href="/destinations/alexandria-sphinx-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">سيارة خاصة إلى مطار سفنكس</a></li>
             <li><a href="/destinations/alexandria-alamein-airport/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">ليموزين مطار العلمين DBB</a></li>
             <li><a href="/destinations/alexandria-cairo-city/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">سيارة خاصة من الإسكندرية إلى القاهرة</a></li>
+            <li><a href="/destinations/alexandria-north-coast-marina/" className="text-xs text-[#DFC89B] underline underline-offset-4 hover:text-white">سيارة خاصة إلى الساحل الشمالي ومارينا</a></li>
           </ul>
         </div>
 
