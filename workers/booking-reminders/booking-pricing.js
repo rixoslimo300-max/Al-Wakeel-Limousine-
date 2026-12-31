@@ -22,12 +22,15 @@ export function allocateServerVehicle(passengersCount, luggageCount, preferredCa
   const pax = Number.isInteger(passengersCount) && passengersCount >= 1 ? passengersCount : 1;
   const bags = Number.isInteger(luggageCount) && luggageCount >= 0 ? luggageCount : 0;
   const exceedsStandardVehicles = pax > 10 || bags > 10;
+  // One approved capacity matrix for the form and the server. Each line below is
+  // the same combination src/lib/bookingEngine.ts publishes to customers, so a
+  // category the form offers can never be refused here.
   const sedanEligible = pax <= 3 && bags <= 3;
   const suvEligible = (pax <= 3 && bags <= 4) || (pax === 4 && bags <= 3) || (pax === 5 && bags <= 1);
-  const miniVanEligible = (pax <= 3 && bags === 5) || (pax === 5 && bags <= 1);
-  const premiumMiniVanEligible = miniVanEligible;
+  const miniVanEligible = pax <= 4 && bags <= 5;
+  const premiumMiniVanEligible = (pax <= 3 && bags <= 5) || (pax === 5 && bags <= 1);
   const smallerCategoryEligible = sedanEligible || suvEligible || miniVanEligible || premiumMiniVanEligible;
-  const vanEligible = !exceedsStandardVehicles && !smallerCategoryEligible;
+  const vanEligible = !exceedsStandardVehicles;
   const allowedCategories = [];
   if (sedanEligible) allowedCategories.push("sedan_comfort");
   if (suvEligible) allowedCategories.push("suv_premium");
@@ -37,8 +40,8 @@ export function allocateServerVehicle(passengersCount, luggageCount, preferredCa
   let defaultCategory;
   let matchedRuleNumber;
   if (exceedsStandardVehicles) { defaultCategory = "van"; matchedRuleNumber = 1; }
-  else if (vanEligible) { defaultCategory = "van"; matchedRuleNumber = pax > 3 ? 2 : 3; }
-  else if (pax <= 3 && bags === 5) { defaultCategory = "mini_van"; matchedRuleNumber = 4; }
+  else if (!smallerCategoryEligible) { defaultCategory = "van"; matchedRuleNumber = pax > 3 ? 2 : 3; }
+  else if ((pax <= 3 && bags === 5) || (pax === 4 && bags > 3)) { defaultCategory = "mini_van"; matchedRuleNumber = 4; }
   else if ((pax <= 3 && bags === 4) || pax === 4 || pax === 5) { defaultCategory = "suv_premium"; matchedRuleNumber = 6; }
   else { defaultCategory = "sedan_comfort"; matchedRuleNumber = 5; }
   if ((preferredCategory === "mini_van_premium" || preferredCategory === "van") && pax === 4 && defaultCategory === "suv_premium") {
