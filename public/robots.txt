@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://al-wakeel-limousine.pages.dev/sitemap.xml
+Sitemap: https://alwakeel-limousine.com/sitemap.xml
