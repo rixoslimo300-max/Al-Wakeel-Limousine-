@@ -1,6 +1,6 @@
 import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
-import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_SEO } from '../lib/companyInfo';
+import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_EMAILS, COMPANY_LEGAL_NAME_AR, COMPANY_LINKEDIN_URL, COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 import { SITE_ORIGIN } from '../../config/site-origin.mjs';
 
@@ -353,13 +353,16 @@ export function buildOrganizationNode(
     '@type': [...ORGANIZATION_TYPES],
     '@id': businessId,
     name: COMPANY_SEO.fullName,
+    legalName: COMPANY_LEGAL_NAME_AR,
     alternateName: COMPANY_SEO.nameEn,
+    sameAs: [COMPANY_LINKEDIN_URL],
     url: `${origin}/`,
     image: `${origin}${HOME_SEO.ogImagePath}`,
     logo: `${origin}/brand-mark.svg`,
     description:
       'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
     telephone: COMPANY_WHATSAPP_NUMBER,
+    email: COMPANY_EMAILS.general,
     address: {
       '@type': 'PostalAddress',
       streetAddress: COMPANY_ADDRESS_STREET_AR,
@@ -375,13 +378,37 @@ export function buildOrganizationNode(
       { '@type': 'Airport', name: 'مطار العلمين الدولي', iataCode: 'DBB', icaoCode: 'HEAL' },
       { '@type': 'Place', name: 'الساحل الشمالي' },
     ],
-    contactPoint: {
-      '@type': 'ContactPoint',
-      contactType: 'customer service',
-      telephone: COMPANY_WHATSAPP_NUMBER,
-      areaServed: 'EG',
-      availableLanguage: ['ar', 'en'],
-    },
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        contactType: 'general inquiries',
+        email: COMPANY_EMAILS.general,
+        telephone: COMPANY_WHATSAPP_NUMBER,
+        areaServed: 'EG',
+        availableLanguage: ['ar', 'en'],
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'booking',
+        email: COMPANY_EMAILS.booking,
+        areaServed: 'EG',
+        availableLanguage: ['ar', 'en'],
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: COMPANY_EMAILS.customerCare,
+        areaServed: 'EG',
+        availableLanguage: ['ar', 'en'],
+      },
+      {
+        '@type': 'ContactPoint',
+        contactType: 'reservations',
+        email: COMPANY_EMAILS.reservations,
+        areaServed: 'EG',
+        availableLanguage: ['ar', 'en'],
+      },
+    ],
   };
   if (options.withOfferCatalog) {
     node.hasOfferCatalog = {
