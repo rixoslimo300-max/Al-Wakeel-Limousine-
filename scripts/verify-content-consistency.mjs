@@ -23,6 +23,7 @@ const files = {
   airportRoutes: read('src/data/airportRoutes.ts'),
   destinations: read('src/components/DestinationsSection.tsx'),
   destinationPages: read('src/data/destinationPages.ts'),
+  factLedger: read('docs/AIRPORT_FACT_LEDGER_AR.md'),
   objections: read('src/data/objectionFaqs.ts'),
   brandMark: read('public/brand-mark.svg'),
   companyInfo: read('src/lib/companyInfo.ts'),
@@ -180,6 +181,35 @@ for (const file of COPY_FILES) {
   forbidText(file, 'child seat', 'child-seat offer');
   forbidClaim(file, /انتظار مجاني|وقت انتظار مجانية|مجانًا|مجانا/, 'free-waiting claim');
   forbidClaim(file, /مطار إلى مطار|مطار لمطار|من مطار إلى مطار/, 'airport-to-airport promise');
+}
+
+// Every destination guide must retain at least 20 independently numbered
+// facts in the reviewed evidence ledger. This prevents content edits from
+// quietly weakening the source standard while keeping the prose readable.
+const destinationEvidenceRequirements = [
+  'alexandria-borg-el-arab-airport',
+  'alexandria-cairo-airport',
+  'alexandria-sphinx-airport',
+  'alexandria-alamein-airport',
+  'alexandria-north-coast-marina',
+  'alexandria-cairo-city',
+];
+const factLedgerSections = files.factLedger.split(/^## /m).slice(1);
+for (const slug of destinationEvidenceRequirements) {
+  const section = factLedgerSections.find((part) => part.includes(`/destinations/${slug}/`));
+  const factCount = section ? (section.match(/^\|\s*\d+\s*\|/gm) || []).length : 0;
+  if (factCount < 20) {
+    failures.push(`Destination evidence ledger for ${slug} has ${factCount} numbered facts; at least 20 are required.`);
+  }
+}
+for (const [needle, label] of [
+  ['NewsID=2817', 'latest Cairo Airport 2026 annual operating statistics source'],
+  ['NewsID=2816', 'Egyptian passport-card procedure source'],
+  ['NewsID=1691', 'Sphinx 2026 regional-route snapshot source'],
+  ['NewsID=1683', 'Alamein 2026 passenger and terminal update source'],
+  ['2026-12-31', 'year-end official source review date'],
+]) {
+  requireText('destinationPages', needle, label);
 }
 
 if (failures.length) {
