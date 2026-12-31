@@ -1,6 +1,6 @@
 import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
-import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_EMAILS, COMPANY_LEGAL_NAME_AR, COMPANY_LINKEDIN_URL, COMPANY_SEO } from '../lib/companyInfo';
+import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_EMAILS, COMPANY_LEGAL_NAME_AR, COMPANY_LINKEDIN_URL, COMPANY_PREVIOUS_ADDRESS_AR, COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 import { SITE_ORIGIN } from '../../config/site-origin.mjs';
 
@@ -369,6 +369,11 @@ export function buildOrganizationNode(
       addressLocality: COMPANY_CITY_AR,
       addressCountry: 'EG',
       postalCode: '21529',
+    },
+    additionalProperty: {
+      '@type': 'PropertyValue',
+      name: 'Previous business address (historical; not current)',
+      value: COMPANY_PREVIOUS_ADDRESS_AR,
     },
     areaServed: [
       { '@type': 'City', name: 'الإسكندرية' },
