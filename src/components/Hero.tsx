@@ -18,7 +18,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           <img src="/brand-mark.svg?v=20261201" alt="" width="34" height="34" />
           <span>الوكيل لخدمات الليموزين</span>
           <i />
-          <small dir="ltr">SINCE 2014</small>
+          <small dir="ltr">PRIVATE TRANSPORT EXPERIENCE · 2014</small>
         </div>
         <p className="aw-home-hero-eyebrow" dir="ltr">PRIVATE LIMOUSINE · AIRPORT TRANSFERS · EXECUTIVE MOBILITY</p>
         <h1 id="welcome-title">{HOME_SEO.h1}<span>.</span></h1>
@@ -30,7 +30,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
         <div className="aw-home-hero-proof">
           <div><Plane aria-hidden="true" /><span>ليموزين المطارات من الإسكندرية</span></div>
           <div><Crown aria-hidden="true" /><span>سيدان وبريميوم وميني فان وفان</span></div>
-          <div><Sparkles aria-hidden="true" /><span>خبرة منذ 2014</span></div>
+          <div><Sparkles aria-hidden="true" /><span>خبرة في النقل الخاص منذ 2014</span></div>
         </div>
       </div>
       <div className="aw-home-hero-visual-note" dir="ltr"><span>AL WAKEEL</span><i /> EXECUTIVE MOBILITY</div>
