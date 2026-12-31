@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { ALL_SERVICE_SLUGS, SERVICE_SEO_CATALOG } from '../src/data/seoCatalog.ts';
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs.ts';
 import { SERVICE_CATEGORY_REGISTRY } from '../src/data/serviceCategoryRegistry.ts';
-import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticCopy.ts';
+import { SERVICE_CATEGORY_EDITORIAL_METADATA, SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryEditorial.ts';
 import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
 const categorySource = readFileSync(new URL('../src/data/serviceCategoriesContent.ts', import.meta.url), 'utf8');
@@ -16,6 +16,15 @@ test('every service category has one authoritative identity and editorial record
   for (const slug of ALL_SERVICE_SLUGS) {
     const identity = SERVICE_CATEGORY_REGISTRY[slug];
     const seo = SERVICE_SEO_CATALOG[slug];
+    const editorialMetadata = SERVICE_CATEGORY_EDITORIAL_METADATA[slug];
+    assert.ok(editorialMetadata.seoTitle.trim().length >= 20, `${slug}: canonical SEO title exists`);
+    assert.ok(editorialMetadata.metaDescription.trim().length >= 80, `${slug}: canonical meta description exists`);
+    assert.ok(editorialMetadata.ogTitle.trim().length >= 20, `${slug}: canonical social title exists`);
+    assert.ok(editorialMetadata.ogDescription.trim().length >= 80, `${slug}: canonical social description exists`);
+    assert.ok(editorialMetadata.ogImagePath.startsWith('/og/'), `${slug}: canonical social image path exists`);
+    assert.ok(editorialMetadata.ogImageAltAr.trim().length >= 20, `${slug}: canonical social image alt exists`);
+    assert.equal(seo.seoTitle, editorialMetadata.seoTitle, `${slug}: SEO title is sourced from editorial metadata`);
+    assert.equal(seo.metaDescription, editorialMetadata.metaDescription, `${slug}: meta description is sourced from editorial metadata`);
     assert.equal(seo.key, identity.key, `${slug}: SEO category key comes from the identity registry`);
     assert.equal(seo.nameAr, identity.titleAr, `${slug}: Arabic name comes from the identity registry`);
     assert.equal(seo.nameEn, identity.titleEn, `${slug}: English name comes from the identity registry`);
