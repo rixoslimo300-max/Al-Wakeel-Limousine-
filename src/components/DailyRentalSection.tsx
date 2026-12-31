@@ -70,7 +70,7 @@ export const DailyRentalSection: React.FC<DailyRentalSectionProps> = ({
                       <p className="text-xl sm:text-2xl font-bold text-[#C9A96B] tabular-nums leading-tight">
                         {pkg.priceEgp.toLocaleString('en-US')}
                       </p>
-                      <p className="font-label text-[#B7B7B7]">جنيه مصري</p>
+                      <p className="font-label text-[#B7B7B7]">ج.م</p>
                     </div>
                   </div>
 

@@ -31,6 +31,7 @@ import {
   CATEGORY_KEY_TO_SLUG,
   getServiceCategoryPath,
 } from '../data/seoCatalog';
+import { formatEgp } from '../lib/currency';
 
 export interface AirportTransferSelection {
   origin: string;
@@ -195,7 +196,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                                   {route.titleAr}
                                 </span>
                                 <span className="max-w-full min-w-0 font-bold text-[#C9A96B] text-sm sm:text-base tabular-nums whitespace-normal text-right leading-snug">
-                                  {price !== null ? `${price.toLocaleString('en-US')} جنيه` : 'عرض سعر بعد مراجعة التفاصيل'}
+                                  {price !== null ? `${formatEgp(price)}` : 'عرض سعر بعد مراجعة التفاصيل'}
                                 </span>
                               </button>
                             );

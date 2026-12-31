@@ -1121,7 +1121,7 @@ test('daily rental package quote, WhatsApp message, and persisted booking use th
   assert.equal(record.serviceName, `تأجير يومي - ${pkg.titleAr}`);
   assert.equal(record.pricingType, 'fixed');
   assert.equal(record.pickupDateTime, '2026-12-20T09:30');
-  assert.match(message, /سعر الباقة: 3,600 جنيه مصري/);
+  assert.match(message, /سعر الباقة: 3,600 ج\.م/);
   assert.match(message, /حتى 12 ساعة/);
   assert.match(message, /حتى 150 كم/);
 });

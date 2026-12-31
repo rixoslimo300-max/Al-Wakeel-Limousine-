@@ -32,6 +32,7 @@ export {
   COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS,
 } from './companyContact';
 import { COMPANY_WHATSAPP_DIGITS as WHATSAPP_COMPANY_PHONE_DIGITS } from './companyContact';
+import { formatEgp } from './currency';
 export const WHATSAPP_CLICK_TO_CHAT_BASE = `https://wa.me/${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 export const WHATSAPP_WEB_FALLBACK_BASE = `https://web.whatsapp.com/send?phone=${WHATSAPP_COMPANY_PHONE_DIGITS}`;
 
@@ -604,8 +605,7 @@ function formatFareLine(label: string, value: number | null | undefined): string
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     return label + ': حسب عرض السعر';
   }
-  const amount = value.toLocaleString('en-US');
-  return label + ': ' + amount + (value >= 1000 ? ' جنيه' : ' جنيهًا');
+  return label + ': ' + formatEgp(value);
 }
 
 function buildFlightLine(

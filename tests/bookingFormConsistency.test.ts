@@ -84,9 +84,15 @@ test('the daily rental date says which date it is', () => {
   assert.match(modal(), /emptyHint="اختر تاريخ الاستخدام من التقويم"/);
 });
 
-test('the price status line does not push the header down', () => {
-  assert.match(app(), /fixed inset-x-0 bottom-4 z-50/);
-  assert.doesNotMatch(app(), /<div className="mx-auto max-w-7xl px-4 pt-3" role="status"/);
+test('the price status line sits in the page and never covers a button', () => {
+  const source = app();
+  // It used to float over the bottom of the screen, on top of the hero and the
+  // category cards. It is now a strip in the page flow under the header.
+  assert.doesNotMatch(source, /fixed inset-x-0 bottom-4 z-50/);
+  assert.match(source, /aria-label="تنبيهات الموقع"/);
+  assert.match(source, /showPricingNotice && pricingAuthorityMessage/);
+  assert.match(source, /!isBookingOpen &&/);
+  assert.match(source, /إغلاق تنبيه الأسعار/);
 });
 
 test('the category table says it scrolls on a phone, and the journey labels are readable', () => {

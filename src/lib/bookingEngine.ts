@@ -8,6 +8,7 @@ export {
   COMPANY_TEL_HREF as OFFICIAL_TEL_HREF,
 } from './companyContact';
 import { COMPANY_WHATSAPP_URL as OFFICIAL_WHATSAPP_BASE_URL } from './companyContact';
+import { formatEgp } from './currency';
 
 export const UNLISTED_ROUTE_QUOTE_MESSAGE_AR = 'يرجى التواصل معنا للحصول على عرض سعر خاص';
 
@@ -965,7 +966,7 @@ export function buildDailyRentalWhatsAppMessage(params: {
     `رقم التواصل: ${params.customerPhone || 'غير محدد'}`,
     '',
     `الباقة: ${params.pkg.titleEn} (${params.pkg.titleAr})`,
-    `سعر الباقة: ${params.pkg.priceEgp.toLocaleString('en-US')} جنيه مصري`,
+    `سعر الباقة: ${formatEgp(params.pkg.priceEgp)}`,
     `مدة الاستخدام: ${params.pkg.durationLabelAr}`,
     `المسافة المسموحة: ${params.pkg.distanceLabelAr}`,
     `نطاق الخدمة: ${params.pkg.scopeLabelAr}`,

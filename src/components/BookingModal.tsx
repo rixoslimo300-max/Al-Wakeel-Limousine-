@@ -67,6 +67,7 @@ import { PricingRule, ServiceCategoryKey } from '../types';
 import { auth, signInAnonymously } from '../lib/firebaseAuth';
 import { requestAccountSession } from '../lib/firebaseSession';
 import { db, doc, setDoc } from '../lib/firebaseFirestore';
+import { formatEgp } from '../lib/currency';
 import {
   X,
   User as UserIcon,
@@ -1238,7 +1239,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           const categoryLabel = typeof savedRecord.serviceCategoryLabel === 'string' ? savedRecord.serviceCategoryLabel : null;
           const totalPrice = typeof savedRecord.estimatedPrice === 'number' ? savedRecord.estimatedPrice : null;
           const priceLabel = totalPrice !== null && Number.isFinite(totalPrice) && totalPrice > 0
-            ? `${totalPrice.toLocaleString('en-US')} جنيه مصري`
+            ? `${formatEgp(totalPrice)}`
             : 'عرض سعر بعد مراجعة تفاصيل المسار';
           const lines = [
             `السيد/ة ${formData.fullName}،`,
@@ -1264,7 +1265,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               `▪️ نقطة الانطلاق: ${formData.returnPickupLocation}`,
               `▪️ الوجهة: ${formData.returnDropoffLocation}`,
               `▪️ القيمة: ${typeof savedRecord.returnPrice === 'number' && savedRecord.returnPrice > 0
-                ? `${savedRecord.returnPrice.toLocaleString('en-US')} جنيه مصري`
+                ? `${formatEgp(savedRecord.returnPrice)}`
                 : 'ضمن عرض السعر بعد مراجعة المسار'}`,
             );
           }
@@ -1813,7 +1814,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       <div className="pt-2.5 border-t border-[#C9A96B]/15 w-full flex items-center justify-between">
                         <span className="font-label text-[#DFC89B]">السعر:</span>
                         <span className="text-base sm:text-lg font-bold text-[#C9A96B] tabular-nums">
-                          {pkg.priceEgp.toLocaleString('en-US')} جنيه مصري
+                          {formatEgp(pkg.priceEgp)}
                         </span>
                       </div>
                     </button>
@@ -1950,7 +1951,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="min-w-0">
                     <p className="truncate text-xs text-[#9A9A96]">{getDailyRentalPackage(dailyPackageId).titleAr}</p>
                     <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
-                      {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
+                      {formatEgp(getDailyRentalPackage(dailyPackageId).priceEgp)}
                     </p>
                   </div>
                   <button
@@ -1999,7 +2000,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className="flex items-center justify-between gap-2 border-t border-[#C9A96B]/25 pt-2">
                   <span className="font-subheading text-white">السعر</span>
                   <span className="text-base font-bold text-[#C9A96B] tabular-nums">
-                    {getDailyRentalPackage(dailyPackageId).priceEgp.toLocaleString('en-US')} جنيه مصري
+                    {formatEgp(getDailyRentalPackage(dailyPackageId).priceEgp)}
                   </span>
                 </div>
               </div>
@@ -2397,10 +2398,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <div className="flex items-center justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
                       <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
                       <strong className="text-xl font-bold text-[#C9A96B] tabular-nums" data-testid="early-booking-price-value">
-                        {pricingSummary.outboundPriceEgp !== null ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'السعر بعد مراجعة تفاصيل المسار'}
+                        {pricingSummary.outboundPriceEgp !== null ? `${formatEgp(pricingSummary.outboundPriceEgp)}` : 'السعر بعد مراجعة تفاصيل المسار'}
                       </strong>
                     </div>
-                    {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري` : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
+                    {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${formatEgp(pricingSummary.returnPriceEgp)}` : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
                     {pricingSummary.requiresPriceReview || pricingSummary.outboundPriceEgp === null
                       ? <p className="text-xs leading-relaxed text-[#E8C89A]" role="status">هذا المسار يحتاج إلى مراجعة سعرية؛ ولن نعرض رقمًا تقديريًا على أنه سعر نهائي.</p>
                       : <p className="text-xs leading-relaxed text-[#A7AAA7]">السعر بيتحدث تلقائيًا لو غيّرت عدد الركاب أو الحقائب أو تفاصيل المسار.</p>}
@@ -2914,7 +2915,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                     <span className="text-[#9A9A96]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                                     <span className="font-bold text-[#C9A96B] tabular-nums">
                                       {catQuote !== null
-                                        ? `${catQuote.toLocaleString('en-US')} ج.م`
+                                        ? `${formatEgp(catQuote)}`
                                         : 'عرض سعر بعد مراجعة التفاصيل'}
                                     </span>
                                   </div>
@@ -2985,7 +2986,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                       <span dir="ltr" className="block text-xs text-[#C9A96B]">{categoryMeta.titleEn}</span>
                                       <span className="block mt-1 text-xs text-[#9A9A96]">
                                         {returnCategoryPrice !== null
-                                          ? `سعر العودة: ${returnCategoryPrice.toLocaleString('en-US')} ج.م`
+                                          ? `سعر العودة: ${formatEgp(returnCategoryPrice)}`
                                           : 'السعر بعد مراجعة تفاصيل العودة'}
                                       </span>
                                     </span>
@@ -3047,7 +3048,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <span className="text-[#DFC89B]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                           <span className="font-bold text-white tabular-nums">
                             {pricingSummary.outboundPriceEgp !== null
-                              ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                              ? `${formatEgp(pricingSummary.outboundPriceEgp)}`
                               : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </div>
@@ -3056,7 +3057,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[#DFC89B]">سعر العودة:</span>
                             <span className="font-bold text-white tabular-nums">
                               {pricingSummary.returnPriceEgp !== null
-                                ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                                ? `${formatEgp(pricingSummary.returnPriceEgp)}`
                                 : QUOTE_REVIEW_MESSAGE_AR}
                             </span>
                           </div>
@@ -3065,7 +3066,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <span className="font-semibold text-[#F2E5C8]">إجمالي الرحلة:</span>
                           <span className="text-base sm:text-lg font-bold text-[#C9A96B] tabular-nums">
                             {pricingSummary.totalPriceEgp !== null
-                              ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                              ? `${formatEgp(pricingSummary.totalPriceEgp)}`
                               : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </div>
@@ -3081,7 +3082,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <div className="min-w-0">
                       <p className="text-xs leading-snug text-[#9A9A96]">{effectiveCategoryMeta?.fullLabelAr || 'الفئة المناسبة لرحلتك'}</p>
                       <p className="text-sm font-bold text-[#C9A96B] tabular-nums">
-                        {pricingSummary.totalPriceEgp !== null ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري` : QUOTE_REVIEW_MESSAGE_AR}
+                        {pricingSummary.totalPriceEgp !== null ? `${formatEgp(pricingSummary.totalPriceEgp)}` : QUOTE_REVIEW_MESSAGE_AR}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -3297,7 +3298,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <span className="text-[#9A9A96]">{formData.hasReturnTrip ? 'سعر الذهاب:' : 'سعر الرحلة:'}</span>
                         <span className="text-white font-semibold tabular-nums">
                           {pricingSummary.outboundPriceEgp !== null
-                            ? `${pricingSummary.outboundPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                            ? `${formatEgp(pricingSummary.outboundPriceEgp)}`
                             : QUOTE_REVIEW_MESSAGE_AR}
                         </span>
                       </div>
@@ -3306,7 +3307,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <span className="text-[#9A9A96]">سعر العودة:</span>
                           <span className="text-white font-semibold tabular-nums">
                             {pricingSummary.returnPriceEgp !== null
-                              ? `${pricingSummary.returnPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                              ? `${formatEgp(pricingSummary.returnPriceEgp)}`
                               : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </div>
@@ -3315,7 +3316,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <span className="font-subheading text-white">الإجمالي النهائي:</span>
                         <span className="text-lg sm:text-xl font-bold text-[#C9A96B] tabular-nums">
                           {pricingSummary.totalPriceEgp !== null
-                            ? `${pricingSummary.totalPriceEgp.toLocaleString('en-US')} جنيه مصري`
+                            ? `${formatEgp(pricingSummary.totalPriceEgp)}`
                             : QUOTE_REVIEW_MESSAGE_AR}
                         </span>
                       </div>

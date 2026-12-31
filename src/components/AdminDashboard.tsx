@@ -43,6 +43,7 @@ import {
   buildDeterministicOperationalNotificationId,
   buildPushSafeBody,
 } from '../lib/notifications';
+import { formatEgp } from '../lib/currency';
 
 interface AdminDashboardProps {
   services: Service[];
@@ -795,7 +796,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     title: `تحديث السعر للحجز #${bookingId.slice(0, 8)}`,
                     body: [
                       `تم تحديث السعر المعتمد لحجزك (${currentBooking.pickupLocation} ← ${currentBooking.dropoffLocation}).`,
-                      `السعر الحالي: ${finalPriceInput.toLocaleString('en-US')} ج.م.`,
+                      `السعر الحالي: ${formatEgp(finalPriceInput)}.`,
                       priceNotesInput.trim() ? `ملاحظات: ${priceNotesInput.trim()}` : '',
                       actualStatusChanged ? `حالة الحجز: ${nextStatus}` : '',
                     ].filter(Boolean).join('\n').slice(0, 2000),
@@ -1092,7 +1093,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
             <div className="bg-[#242424] border border-[#C9A96B]/20 px-4 sm:px-5 py-3 rounded-xl text-center shadow-lg">
               <span className="font-label text-[#9A9A96] block mb-0.5">العائد المتوقع / المحصل</span>
-              <span className="text-lg sm:text-xl font-bold text-[#C9A96B] tabular-nums">{totalRevenue} ج.م</span>
+              <span className="text-lg sm:text-xl font-bold text-[#C9A96B] tabular-nums">{formatEgp(totalRevenue)}</span>
             </div>
           </div>
         </div>
@@ -1291,10 +1292,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             <span className="font-sub text-[#B7B7B7]">
                               {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0
                                 ? 'عرض سعر خاص'
-                                : `مبدئي: ${booking.estimatedPrice} ج.م`}
+                                : `مبدئي: ${formatEgp(booking.estimatedPrice)}`}
                             </span>
                             {booking.finalAgreedPrice !== undefined && (
-                              <span className="text-[#C9A96B] font-bold block mt-1">مؤكد: {booking.finalAgreedPrice} ج.م</span>
+                              <span className="text-[#C9A96B] font-bold block mt-1">مؤكد: {formatEgp(booking.finalAgreedPrice)}</span>
                             )}
                           </div>
                           {canManageBookings && <button
@@ -1621,31 +1622,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">سيدان مريحة</span>
                         <span className="text-[#C9A96B] font-bold">
-                          {rule.sedanPrice ? `${rule.sedanPrice.toLocaleString('en-US')} ج.م` : 'غير محدد'}
+                          {rule.sedanPrice ? `${formatEgp(rule.sedanPrice)}` : 'غير محدد'}
                         </span>
                       </div>
                       <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">SUV بريميوم</span>
                         <span className="text-[#C9A96B] font-bold">
-                          {rule.suvPrice ? `${rule.suvPrice.toLocaleString('en-US')} ج.م` : 'غير محدد'}
+                          {rule.suvPrice ? `${formatEgp(rule.suvPrice)}` : 'غير محدد'}
                         </span>
                       </div>
                       <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">ميني فان — Mitsubishi Xpander</span>
                         <span className={rule.miniVanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
-                          {rule.miniVanPrice ? `${rule.miniVanPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
+                          {rule.miniVanPrice ? `${formatEgp(rule.miniVanPrice)}` : 'يتطلب إعداد'}
                         </span>
                       </div>
                       <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">ميني فان فخمة (Carnival)</span>
                         <span className={rule.miniVanPremiumPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
-                          {rule.miniVanPremiumPrice ? `${rule.miniVanPremiumPrice.toLocaleString('en-US')} ج.م` : 'يتطلب إعداد'}
+                          {rule.miniVanPremiumPrice ? `${formatEgp(rule.miniVanPremiumPrice)}` : 'يتطلب إعداد'}
                         </span>
                       </div>
                       <div className="bg-[#101010] rounded-xl p-3">
                         <span className="text-[#9A9A96] block text-xs">Van — Toyota Hiace</span>
                         <span className={rule.vanPrice ? 'text-[#C9A96B] font-bold' : 'text-[#DFC89B]'}>
-                          {rule.vanPrice ? `${rule.vanPrice.toLocaleString('en-US')} ج.م` : 'عرض سعر'}
+                          {rule.vanPrice ? `${formatEgp(rule.vanPrice)}` : 'عرض سعر'}
                         </span>
                       </div>
                     </div>
@@ -1752,7 +1753,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <section ref={customerHistoryDialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="customer-history-title" dir="rtl" className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-[#C9A96B]/30 bg-[#242424] p-5 text-white shadow-2xl">
             <div className="mb-4 flex items-center justify-between gap-3"><div><h2 id="customer-history-title" className="text-lg font-bold">السجل الكامل للعميل</h2><p className="mt-1 text-xs text-zinc-400">{bookings.filter(b=>b.customerId===selectedCustomerId)[0]?.customerName || 'عميل'}</p></div><button ref={customerHistoryCloseRef} type="button" onClick={()=>setSelectedCustomerId(null)} className="rounded-lg border border-white/10 px-3 py-2 text-sm">إغلاق</button></div>
             <div className="mb-4 grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-xl bg-[#101010] p-3">إجمالي الرحلات<strong className="mt-1 block text-lg text-[#DFC89B]">{bookings.filter(b=>b.customerId===selectedCustomerId).length}</strong></div><div className="rounded-xl bg-[#101010] p-3">المكتملة<strong className="mt-1 block text-lg text-emerald-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='completed').length}</strong></div><div className="rounded-xl bg-[#101010] p-3">الملغاة<strong className="mt-1 block text-lg text-red-300">{bookings.filter(b=>b.customerId===selectedCustomerId&&b.status==='cancelled').length}</strong></div></div>
-            <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice ?? b.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {bookingOperations[b.id]?.assignedVehicleModel || b.assignedVehicleModel || 'غير مخصصة'} · السائق: {bookingOperations[b.id]?.assignedDriverName || b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}<BookingFlightDetails booking={b} />{b.hasReturnTrip && <p className="mt-2 text-xs text-[#DFC89B]">رحلة العودة: {b.returnPickupLocation} ← {b.returnDropoffLocation} · {b.returnPickupDateTime?.replace('T',' ')}</p>}</article>)}</div>
+            <div className="space-y-3">{bookings.filter(b=>b.customerId===selectedCustomerId).sort((x,y)=>Date.parse(y.pickupDateTime)-Date.parse(x.pickupDateTime)).map(b=><article key={b.id} className="rounded-xl border border-white/10 bg-[#171717] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{b.pickupLocation} ← {b.dropoffLocation}</strong><span className="text-xs text-[#DFC89B]">{b.status}</span></div><p className="mt-2 text-sm text-zinc-300">{b.pickupDateTime.replace('T',' ')} · {b.passengersCount} ركاب · {b.luggageCount} حقائب</p><p className="mt-1 text-xs text-zinc-400">السعر: {b.finalAgreedPrice != null || b.estimatedPrice != null ? formatEgp(b.finalAgreedPrice ?? b.estimatedPrice) : 'عرض سعر'} · السيارة: {bookingOperations[b.id]?.assignedVehicleModel || b.assignedVehicleModel || 'غير مخصصة'} · السائق: {bookingOperations[b.id]?.assignedDriverName || b.assignedDriverName || 'غير محدد'}</p>{b.notes&&<p className="mt-2 text-xs text-zinc-400">ملاحظات: {b.notes}</p>}<BookingFlightDetails booking={b} />{b.hasReturnTrip && <p className="mt-2 text-xs text-[#DFC89B]">رحلة العودة: {b.returnPickupLocation} ← {b.returnDropoffLocation} · {b.returnPickupDateTime?.replace('T',' ')}</p>}</article>)}</div>
           </section>
         </div>
       )}

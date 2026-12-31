@@ -6,6 +6,7 @@ import { RevealBlock, LuxuryTiltCard, CinematicSectionIntro } from './MotionCard
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CatalogRefreshBar, CatalogRefreshNotice } from './CatalogRefreshNotice';
 import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
+import { formatEgp } from '../lib/currency';
 
 interface DestinationsSectionProps {
   services: Service[];
@@ -146,7 +147,7 @@ export const DestinationsSection: React.FC<DestinationsSectionProps> = ({
                               isCatalogRefreshing ? 'opacity-55' : 'opacity-100'
                             }`}
                           >
-                            سيدان من {referencePrice.toLocaleString('en-US')} ج.م
+                            سيدان من {formatEgp(referencePrice)}
                           </span>
                         ) : (
                           <span

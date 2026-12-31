@@ -31,6 +31,7 @@ import {
   XCircle,
   ArrowLeftRight
 } from 'lucide-react';
+import { formatEgp } from '../lib/currency';
 
 interface CustomerBookingsProps {
   onOpenBooking: () => void;
@@ -498,7 +499,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                             <span className="text-[#9A9A96]">سعر الذهاب:</span>
                             <span className="text-[#F6F5F1] font-semibold tabular-nums">
                               {(booking.outboundPricingType || booking.pricingType) === 'fixed' && typeof (booking.outboundPrice ?? booking.estimatedPrice) === 'number' && (booking.outboundPrice ?? booking.estimatedPrice)! > 0
-                                ? `${booking.outboundPrice ?? booking.estimatedPrice} ج.م`
+                                ? formatEgp(booking.outboundPrice ?? booking.estimatedPrice)
                                 : 'عرض سعر خاص'}
                             </span>
                           </div>
@@ -506,7 +507,7 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                             <span className="text-[#9A9A96]">سعر العودة:</span>
                             <span className="text-[#F6F5F1] font-semibold tabular-nums">
                               {booking.returnPricingType === 'fixed' && typeof (booking.returnPrice ?? booking.returnEstimatedPrice) === 'number' && (booking.returnPrice ?? booking.returnEstimatedPrice)! > 0
-                                ? `${booking.returnPrice ?? booking.returnEstimatedPrice} ج.م`
+                                ? formatEgp(booking.returnPrice ?? booking.returnEstimatedPrice)
                                 : 'عرض سعر خاص'}
                             </span>
                           </div>
@@ -518,13 +519,13 @@ export const CustomerBookings: React.FC<CustomerBookingsProps> = ({ onOpenBookin
                         {booking.pricingType === 'quote_required' || booking.estimatedPrice === 0 ? (
                           <span className="font-semibold text-[#C6A66B]">عرض سعر خاص</span>
                         ) : (
-                          <span className="font-bold text-[#F6F5F1] tabular-nums">{booking.estimatedPrice} ج.م</span>
+                          <span className="font-bold text-[#F6F5F1] tabular-nums">{formatEgp(booking.estimatedPrice)}</span>
                         )}
                       </div>
                       {booking.finalAgreedPrice !== undefined && (
                         <div className="flex justify-between text-sm pt-2.5 border-t border-[#C6A66B]/20">
                           <span className="text-[#C6A66B] font-bold">السعر النهائي المؤكد:</span>
-                          <span className="font-bold text-[#C6A66B] tabular-nums">{booking.finalAgreedPrice} ج.م</span>
+                          <span className="font-bold text-[#C6A66B] tabular-nums">{formatEgp(booking.finalAgreedPrice)}</span>
                         </div>
                       )}
                       <div className="flex justify-between font-sub pt-1">

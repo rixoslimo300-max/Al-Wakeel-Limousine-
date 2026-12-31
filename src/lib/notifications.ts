@@ -22,6 +22,7 @@ import type {
   NotificationType,
   UserNotification,
 } from '../types';
+import { formatEgp } from './currency';
 
 export const BOOKING_STATUS_LABELS_AR: Record<BookingStatus, string> = {
   pending_review: 'قيد المراجعة والتحقق',
@@ -114,7 +115,7 @@ export function buildBookingStatusNotificationPayload(params: {
     params.nextStatus === 'quote_provided' &&
     typeof params.booking.finalAgreedPrice === 'number' &&
     params.booking.finalAgreedPrice > 0
-      ? `\nالسعر المعتمد: ${params.booking.finalAgreedPrice.toLocaleString('en-US')} ج.م.`
+      ? `\nالسعر المعتمد: ${formatEgp(params.booking.finalAgreedPrice)}.`
       : '';
 
   const body = `تم تحديث حالة حجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}) إلى: ${statusLabel}.${priceLine}`.slice(
@@ -159,7 +160,7 @@ export function buildAssignmentNotificationPayload(params: {
   const parts = [
     `تم استكمال ترتيبات حجزك رقم #${shortRef} (${params.booking.pickupLocation} ← ${params.booking.dropoffLocation}).`,
     typeof params.finalPrice === 'number' && params.finalPrice > 0
-      ? `السعر النهائي: ${params.finalPrice.toLocaleString('en-US')} ج.م`
+      ? `السعر النهائي: ${formatEgp(params.finalPrice)}`
       : '',
     params.priceNotes?.trim() ? `ملاحظات: ${params.priceNotes.trim()}` : '',
   ].filter(Boolean);

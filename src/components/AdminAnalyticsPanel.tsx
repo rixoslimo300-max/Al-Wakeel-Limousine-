@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import type { Booking } from '../types';
 import { BarChart3, TrendingUp, Wallet, ClipboardList, Route, CarFront, Percent, XCircle } from 'lucide-react';
+import { formatEgp } from '../lib/currency';
 
 type Period = 'all' | '90' | '30' | '7' | 'today';
-const money = (n: number) => `${Math.round(n).toLocaleString('en-US')} ج.م`;
+const money = (n: number) => `${formatEgp(Math.round(n))}`;
 const amountOf = (b: Booking) => Math.max(0, Number(b.finalAgreedPrice ?? b.estimatedPrice ?? 0) || 0);
 const categoryName = (b: Booking) => b.serviceCategoryLabel || b.serviceCategory || b.vehicleCategoryId || 'غير محدد';
 

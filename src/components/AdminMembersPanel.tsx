@@ -3,6 +3,7 @@ import { collection, db, onSnapshot } from '../lib/firebaseFirestore';
 import { mergeCustomerRecipients, type CustomerRecipient } from '../lib/customerRecipients';
 import type { Booking } from '../types';
 import { formatDate } from '../lib/formatDate';
+import { formatEgp } from '../lib/currency';
 
 interface AdminMembersPanelProps {
   customerBookings: Booking[];
@@ -11,7 +12,7 @@ interface AdminMembersPanelProps {
 
 
 const formatMoney = (value: number) =>
-  new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 0 }).format(value) + ' ج.م';
+  formatEgp(value);
 
 export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBookings, canReadBookings }) => {
   const [profiles, setProfiles] = useState<CustomerRecipient[]>([]);
@@ -162,7 +163,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
                     <span className="text-[10px] text-[#DFC89B]">{booking.status}</span>
                   </div>
                   <p className="mt-2 text-xs text-zinc-400">{formatDate(booking.pickupDateTime, { withTime: true })} · {booking.passengersCount} ركاب · {booking.luggageCount} حقائب</p>
-                  <p className="mt-1 text-xs text-zinc-500">السعر: {booking.finalAgreedPrice ?? booking.estimatedPrice ?? 'عرض سعر'} ج.م · السيارة: {booking.assignedVehicleModel || 'غير مخصصة'} · السائق: {booking.assignedDriverName || 'غير محدد'}</p>
+                  <p className="mt-1 text-xs text-zinc-500">السعر: {booking.finalAgreedPrice != null || booking.estimatedPrice != null ? formatEgp(booking.finalAgreedPrice ?? booking.estimatedPrice) : 'عرض سعر'} · السيارة: {booking.assignedVehicleModel || 'غير مخصصة'} · السائق: {booking.assignedDriverName || 'غير محدد'}</p>
                 </article>
               ))}
             </div>

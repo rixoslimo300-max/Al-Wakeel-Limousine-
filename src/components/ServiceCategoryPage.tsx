@@ -35,6 +35,7 @@ import { AIRPORT_TRANSFER_ROUTES } from '../data/airportRoutes';
 import { resolveRouteDisplayPrice } from '../lib/routeDisplayPrice';
 import { CategoryCapacity, capacityInlineTextAr } from './CategoryCapacity';
 import { PassengerIcon } from './icons/SiteIcons';
+import { formatEgp } from '../lib/currency';
 
 interface ServiceCategoryPageProps {
   slug: ServiceCategorySlug;
@@ -440,7 +441,7 @@ export const ServiceCategoryPage: React.FC<ServiceCategoryPageProps> = ({
                           </span>
                           <span className="max-w-full min-w-0 font-bold text-[#C9A96B] text-sm tabular-nums whitespace-normal text-right leading-snug">
                             {price !== null
-                              ? `${price.toLocaleString('en-US')} ج.م`
+                              ? `${formatEgp(price)}`
                               : QUOTE_REVIEW_MESSAGE_AR}
                           </span>
                         </button>

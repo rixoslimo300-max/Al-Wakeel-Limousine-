@@ -12,6 +12,7 @@ import {
 import type { ServiceCategoryKey } from '../types';
 import { buildDestinationSchemaGraph } from '../data/destinationSchema';
 import { DEFAULT_PUBLIC_SITE_URL } from '../data/seoCatalog';
+import { formatEgp } from '../lib/currency';
 
 const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; routeId: string }> = [
   { key: 'sedan_comfort', labelAr: 'سيدان مريحة', routeId: 'sedanPrice' },
@@ -109,7 +110,7 @@ export const DestinationPage: React.FC<{
                 <li key={category.key} className="flex items-center justify-between gap-3 py-3">
                   <span className="text-sm text-[#F6F5F1]">{category.labelAr}</span>
                   <span className="font-bold text-[#C9A96B] tabular-nums text-sm">
-                    {price !== null && price !== undefined ? `${price.toLocaleString('en-US')} ج.م` : QUOTE_LINE_AR}
+                    {price !== null && price !== undefined ? `${formatEgp(price)}` : QUOTE_LINE_AR}
                   </span>
                 </li>
               );
