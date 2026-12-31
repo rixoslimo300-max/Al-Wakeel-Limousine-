@@ -56,4 +56,8 @@ test('published Premium capacity wording matches zero-to-maximum luggage eligibi
   assert.ok(categorySource.includes('4 ركاب مع حتى 3 حقائب'));
   assert.ok(categorySource.includes('5 ركاب مع حتى حقيبة واحدة'));
   assert.ok(!categorySource.includes("luggageAr: '1–3 حقائب'"));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY.premium.some((paragraph) => paragraph.includes('حتى 3 ركاب مع حتى 4 حقائب')));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY.premium.some((paragraph) => paragraph.includes('4 ركاب مع حتى 3 حقائب')));
+  assert.ok(SERVICE_CATEGORY_STATIC_COPY['mini-van-premium'].some((paragraph) => paragraph.includes('خمسة ركاب مع حتى حقيبة واحدة')));
+
 });
