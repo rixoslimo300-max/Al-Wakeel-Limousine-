@@ -235,7 +235,9 @@ export const DestinationsHubPage: React.FC<{
   }, [pageUrl]);
 
   return (
-    <main id="main-content" tabIndex={-1} className="bg-[#101010] text-[#F6F5F1] min-h-screen pb-14">
+    // No min-h-screen here: the hub is a short page, and a forced full-height
+    // main left a black void under the last card on a desktop screen.
+    <main id="main-content" tabIndex={-1} className="bg-[#101010] text-[#F6F5F1] pb-14">
       <section className="max-w-5xl mx-auto px-5 sm:px-8 pt-8 sm:pt-12 text-right">
         <p className="font-label text-[#C9A96B] text-xs tracking-[0.18em]">AL WAKEEL LIMOUSINE</p>
         <h1 className="font-card-heading text-2xl sm:text-3xl leading-snug mt-2">{DESTINATIONS_HUB.h1}</h1>
@@ -249,9 +251,25 @@ export const DestinationsHubPage: React.FC<{
             const entry = DESTINATION_PAGES[slug];
             return (
               <li key={slug}>
-                <a href={`/destinations/${slug}/`} className="block rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-4 hover:border-[#C9A96B]">
-                  <span className="font-subheading text-[#F6F5F1] text-sm">{entry.h1}</span>
-                  <span className="mt-1 block text-xs leading-6 text-[#9A9A96]">{entry.description}</span>
+                <a
+                  href={`/destinations/${slug}/`}
+                  className="group block overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717] hover:border-[#C9A96B] transition-colors"
+                >
+                  {/* The page's own link-preview artwork: a destination is a place,
+                      and the list read as a wall of text without a picture. */}
+                  <img
+                    src={entry.ogImagePath}
+                    alt={entry.ogImageAltAr}
+                    width={1200}
+                    height={630}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-auto bg-[#101010]"
+                  />
+                  <span className="block p-4">
+                    <span className="font-subheading text-[#F6F5F1] text-sm">{entry.h1}</span>
+                    <span className="mt-1 block text-xs leading-6 text-[#9A9A96]">{entry.description}</span>
+                  </span>
                 </a>
               </li>
             );

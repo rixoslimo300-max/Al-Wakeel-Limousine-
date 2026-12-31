@@ -251,7 +251,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await expect(page.locator('#daily-date-picker')).toBeVisible();
   await expect(page.locator('#daily-time-hour')).toBeVisible();
   await expect(page.locator('#daily-name')).toBeVisible();
-  await expect(page.getByRole('dialog')).toContainText('خطوة ١ من ٢');
+  await expect(page.getByRole('dialog')).toContainText('خطوة 1 من 2');
   await pickArabicDate(page, 'daily-date', localDateAfterDays(1));
   await page.locator('#daily-time-hour').selectOption('9');
   await page.locator('#daily-time-minute').selectOption('30');
@@ -260,7 +260,7 @@ test('mobile daily-rental form can submit a booking against the emulator', async
   await page.locator('#daily-phone').fill('+201000000000');
   // Step one hands over to step two, which carries the review and the send.
   await page.getByRole('button', { name: 'متابعة', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('خطوة ٢ من ٢');
+  await expect(page.getByRole('dialog')).toContainText('خطوة 2 من 2');
   await expect(page.getByText('ملخص طلب التأجير اليومي')).toBeVisible();
   await expect(page.locator('#bk-booking-consent')).toHaveCount(0);
   await page.getByRole('button', { name: 'أرسل طلب الحجز' }).click();

@@ -1132,7 +1132,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const validatePhoneOnBlur = () => {
     const raw = formData.phone.trim();
     if (raw && !isValidPhoneInput(raw)) {
-      setErrors((previous) => ({ ...previous, phone: 'أدخل رقم هاتف صحيحًا: من ٧ إلى ١٦ رقمًا.' }));
+      setErrors((previous) => ({ ...previous, phone: 'أدخل رقم هاتف صحيحًا: من 7 إلى 16 رقمًا.' }));
     } else if (raw) {
       setErrors((previous) => {
         if (!previous.phone) return previous;
@@ -1599,7 +1599,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 تجربة حجز واضحة · تفاصيل دقيقة
               </p>
               {bookingMode === 'daily_rental' ? (
-                <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-xs font-label text-[#DFC89B]">خطوة {dailyPage === 2 ? '٢' : '١'} من ٢</p>
+                <p className="mt-1.5 inline-flex items-center rounded-full border border-[#C9A96B]/40 px-2.5 py-0.5 text-xs font-label text-[#DFC89B]">خطوة {dailyPage === 2 ? '2' : '1'} من 2</p>
               ) : (
                 <div className="mt-2 max-w-[260px]" aria-label={`الخطوة ${page} من 3`}>
                   <div className="flex items-center justify-between gap-2 text-[11px] text-[#DFC89B]">
