@@ -23,6 +23,7 @@ const files = {
   destinationPages: read('src/data/destinationPages.ts'),
   objections: read('src/data/objectionFaqs.ts'),
   brandMark: read('public/brand-mark.svg'),
+  companyInfo: read('src/lib/companyInfo.ts'),
   serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
@@ -60,6 +61,15 @@ requireText('seo', "logo: `${origin}/brand-mark.svg`", 'official crawlable logo 
 requireText('seo', 'streetAddress: COMPANY_ADDRESS_STREET_AR', 'single-source company street address in structured data');
 requireText('seo', 'addressLocality: COMPANY_CITY_AR', 'single-source company locality in structured data');
 requireText('brandMark', '<svg', 'public brand mark asset used by structured data');
+requireText('companyInfo', "https://www.linkedin.com/company/al-wakeel-limousine/", 'verified official LinkedIn company profile');
+requireText('companyInfo', "شركة الوكيل لخدمات الليموزين والنقل السياحى", 'verified Arabic legal company name');
+for (const email of ['info@alwakeel-limousine.com', 'booking@alwakeel-limousine.com', 'customer-care@alwakeel-limousine.com', 'reservations@alwakeel-limousine.com']) {
+  if (!files.companyInfo.includes(email) || !files.seo.includes(email)) {
+    failures.push(`Missing verified company contact email in shared identity and structured data: ${email}`);
+  }
+}
+requireText('seo', 'sameAs: [COMPANY_LINKEDIN_URL]', 'official LinkedIn identity link in organization schema');
+requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company name in organization schema');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
 
