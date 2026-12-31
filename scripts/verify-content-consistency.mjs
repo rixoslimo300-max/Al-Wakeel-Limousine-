@@ -63,10 +63,23 @@ requireText('seo', 'addressLocality: COMPANY_CITY_AR', 'single-source company lo
 requireText('brandMark', '<svg', 'public brand mark asset used by structured data');
 requireText('companyInfo', "https://www.linkedin.com/company/al-wakeel-limousine/", 'verified official LinkedIn company profile');
 requireText('companyInfo', "شركة الوكيل لخدمات الليموزين والنقل السياحى", 'verified Arabic legal company name');
-for (const email of ['info@alwakeel-limousine.com', 'booking@alwakeel-limousine.com', 'customer-care@alwakeel-limousine.com', 'reservations@alwakeel-limousine.com']) {
-  if (!files.companyInfo.includes(email) || !files.seo.includes(email)) {
-    failures.push(`Missing verified company contact email in shared identity and structured data: ${email}`);
-  }
+for (const [key, email] of [
+  ['general', 'info@alwakeel-limousine.com'],
+  ['booking', 'booking@alwakeel-limousine.com'],
+  ['customerCare', 'customer-care@alwakeel-limousine.com'],
+  ['reservations', 'reservations@alwakeel-limousine.com'],
+]) {
+  requireText('companyInfo', `${key}: '${email}'`, `shared company contact email (${key})`);
+}
+requireText('seo', 'email: COMPANY_EMAILS.general', 'organization email from the shared identity source');
+for (const [contactType, key] of [
+  ['general inquiries', 'general'],
+  ['booking', 'booking'],
+  ['customer support', 'customerCare'],
+  ['reservations', 'reservations'],
+]) {
+  requireText('seo', `contactType: '${contactType}'`, `structured contact point (${contactType})`);
+  requireText('seo', `email: COMPANY_EMAILS.${key}`, `structured contact email reference (${contactType})`);
 }
 requireText('seo', 'sameAs: [COMPANY_LINKEDIN_URL]', 'official LinkedIn identity link in organization schema');
 requireText('seo', 'legalName: COMPANY_LEGAL_NAME_AR', 'verified legal company name in organization schema');
