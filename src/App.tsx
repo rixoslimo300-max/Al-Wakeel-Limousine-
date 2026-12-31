@@ -288,6 +288,21 @@ export default function App() {
     [pricingAuthority, pricingRules]
   );
   const pricingAuthorityMessage = getPricingAuthorityMessage(pricingAuthority);
+  // The catalogue notice used to float over the bottom of the screen, on top of
+  // the hero buttons and the category cards. It now sits in the page flow under
+  // the header, can be closed, clears itself after a few seconds and stays out
+  // of the way while the booking form is open.
+  const [dismissedPricingNotice, setDismissedPricingNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!pricingAuthorityMessage) return;
+    const timer = window.setTimeout(() => setDismissedPricingNotice(pricingAuthorityMessage), 15000);
+    return () => window.clearTimeout(timer);
+  }, [pricingAuthorityMessage]);
+  const showPricingNotice =
+    Boolean(pricingAuthorityMessage) &&
+    pricingAuthorityMessage !== dismissedPricingNotice &&
+    !isBookingOpen &&
+    !isStandaloneBookingPage;
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -942,16 +957,24 @@ export default function App() {
           </a>
         )}
 
-      {/* A status line, not a banner: it sits over the page instead of pushing
-          the header down every time the price catalogue is re-checked. */}
-      {pricingAuthorityMessage && (
-        <div
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex justify-center px-4"
-          role="region"
-          aria-label="تنبيهات الموقع"
-        >
-          <div role="status" aria-live="polite" className="max-w-md rounded-xl border border-[#C9A96B]/30 bg-[#101010] px-3.5 py-2.5 text-center text-xs leading-relaxed text-[#DFC89B] shadow-lg">
-            {pricingAuthorityMessage}
+      {/* A status line, not a banner: it sits in the page under the header, so
+          it can never cover a button or a line of the page it is about. */}
+      {showPricingNotice && pricingAuthorityMessage && (
+        <div className="relative z-30 border-b border-[#C9A96B]/25 bg-[#101010]" role="region" aria-label="تنبيهات الموقع">
+          <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto flex max-w-7xl items-start gap-3 px-3 sm:px-6 lg:px-8 py-2 text-xs leading-relaxed text-[#DFC89B]"
+          >
+            <span className="flex-1">{pricingAuthorityMessage}</span>
+            <button
+              type="button"
+              onClick={() => setDismissedPricingNotice(pricingAuthorityMessage)}
+              aria-label="إغلاق تنبيه الأسعار"
+              className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+            >
+              <span aria-hidden="true" className="text-base leading-none">×</span>
+            </button>
           </div>
         </div>
       )}

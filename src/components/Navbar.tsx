@@ -398,25 +398,32 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => handleNav('home')}
-            className="flex items-center gap-1 min-[400px]:gap-2 sm:gap-3 cursor-pointer group min-w-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
+            className="flex items-center gap-1 min-[400px]:gap-2 sm:gap-3 cursor-pointer group min-w-0 md:shrink-0 text-right focus-visible:outline-2 focus-visible:outline-[#C9A96B] rounded-xl"
           >
             <span className="relative grid h-9 w-9 min-[400px]:h-10 min-[400px]:w-10 md:h-12 md:w-12 shrink-0 place-items-center rounded-full transition-transform duration-500 group-hover:scale-105">
               <img src="/brand-emblem.webp?v=20261218" alt="شعار الوكيل" width="48" height="48" className="h-9 w-9 min-[400px]:h-10 min-[400px]:w-10 md:h-12 md:w-12 rounded-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,.55)]" />
             </span>
             <div className="min-w-0 flex flex-col">
-              <span className="text-sm sm:text-base font-bold text-white leading-tight whitespace-normal">
+              <span className="text-sm sm:text-base font-bold text-white leading-tight whitespace-normal md:whitespace-nowrap">
                 <span className="min-[400px]:hidden">الوكيل لليموزين</span>
-                <span className="hidden min-[400px]:inline">الوكيل لخدمات الليموزين</span>
+                {/* From the desktop breakpoint up the brand sits in one line beside the
+                    navigation row, so it takes the short name instead of wrapping
+                    into three lines that overlapped the menu. */}
+                <span className="hidden min-[400px]:inline xl:hidden">الوكيل لخدمات الليموزين</span>
+                <span className="hidden xl:inline">الوكيل لليموزين</span>
               </span>
               <span className="font-latin decorative-en-small text-[#C9A96B]/90 leading-tight whitespace-nowrap truncate tracking-tight" dir="ltr">
                 <span className="min-[400px]:hidden">Al Wakeel · Since 2014</span>
-                <span className="hidden min-[400px]:inline">Al Wakeel Limousine · Since 2014</span>
+                {/* The Latin line is the first thing to go when the header row is
+                    crowded: it stays on phones and tablets, and returns once the
+                    desktop row has room for it. */}
+                <span className="hidden min-[400px]:inline lg:hidden xl:inline">Al Wakeel Limousine · Since 2014</span>
               </span>
             </div>
           </button>
 
           {/* Desktop Minimalist Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-3" aria-label="التنقل الرئيسي">
+          <nav className="hidden xl:flex items-center gap-3" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id || (item.page ? activeTab === item.page : false);
@@ -498,7 +505,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </a>
             <a
               href={COMPANY_TEL_HREF}
-              className="hidden xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
+              className="hidden 2xl:flex items-center gap-2 text-xs text-[#B7B7B7] hover:text-white transition-colors px-2 py-2 whitespace-nowrap"
             >
               <PhoneCall className="w-3.5 h-3.5 text-[#C9A96B] shrink-0" />
               <span>اتصل بمكتب الحجز</span>
@@ -596,7 +603,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-controls="mobile-navigation-dialog"
               aria-label="فتح قائمة التنقل"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 flex items-center justify-center text-[#F6F5F1] hover:border-[#C9A96B]/60 transition-colors shrink-0"
+              className="xl:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-xl bg-[#252525] border border-[#C9A96B]/30 flex items-center justify-center text-[#F6F5F1] hover:border-[#C9A96B]/60 transition-colors shrink-0"
             >
               <Menu className="w-5 h-5 text-[#C9A96B]" />
             </button>
@@ -612,7 +619,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile Slide-Over Drawer */}
       {mobileMenuOpen && (
-        <div id="mobile-navigation-dialog" ref={mobileMenuDialogRef} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" tabIndex={-1}>
+        <div id="mobile-navigation-dialog" ref={mobileMenuDialogRef} className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-labelledby="mobile-menu-title" tabIndex={-1}>
           <div
             className="fixed inset-0 bg-[#171717]/80 backdrop-blur-sm transition-opacity"
             onClick={() => setMobileMenuOpen(false)}

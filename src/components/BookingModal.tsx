@@ -6,6 +6,7 @@ import { BookingShareButton } from './BookingShareButton';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
+import { routeLocationNotice, type RouteLocationNotice } from '../lib/routeLocationNotice';
 
 /**
  * Two facts a first-time customer needs before pressing send. Payment terms are
@@ -496,6 +497,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     persistenceWarning?: string | null;
     confirmed?: boolean;
   } | null>(null);
+  // When a change of passengers or bags makes the chosen category impossible, the
+  // form moves to a category that fits and says so in one line, instead of
+  // swapping the choice and the price silently.
+  const [capacityNotice, setCapacityNotice] = useState<{
+    from: ServiceCategoryKey;
+    passengersCount: number;
+    luggageCount: number;
+    allowedCategories: ServiceCategoryKey[];
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -602,6 +612,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const bookingScrollRef = useRef<HTMLDivElement>(null);
+  // The confirmation card is what the customer must see after sending, so it is
+  // scrolled into view by itself.
+  const confirmationRef = useRef<HTMLDivElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -683,6 +696,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen, bookingMode]);
 
+  // After a booking is recorded the customer must land on the confirmation card,
+  // which carries the order number. It sits at the top of the form in dialog mode
+  // and in the page in the inline form, so both are covered by scrolling it in.
+  useEffect(() => {
+    if (!preparedSubmission?.bookingId) return;
+    const frame = window.requestAnimationFrame(() => {
+      confirmationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [preparedSubmission?.bookingId]);
+
   // The embedded form never places the caret by itself. It mounts as the reader
   // scrolls near it, and focusing a field at that moment scrolls the field into
   // view (and opens the keyboard on a phone), which is exactly what used to
@@ -755,6 +779,31 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     value: WhatsAppBookingFormData[K]
   ) => {
     resetSubmissionBookingId();
+    // A capacity change that drops the chosen category is explained once, on the
+    // category step. Choosing a category by hand clears the note.
+    if (field === 'passengersCount' || field === 'luggageCount') {
+      const nextPax = parseStrictInt(field === 'passengersCount' ? String(value) : formData.passengersCount);
+      const nextBags = parseStrictInt(field === 'luggageCount' ? String(value) : formData.luggageCount);
+      const previousCategory = formData.serviceCategory;
+      if (nextPax !== null && nextPax >= 1 && nextBags !== null && nextBags >= 0 && previousCategory) {
+        const allocation = allocateVehicleForTrip({
+          passengersCount: nextPax,
+          luggageCount: nextBags,
+          preferredCategory: previousCategory,
+        });
+        setCapacityNotice(
+          allocation.effectiveCategory === previousCategory
+            ? null
+            : {
+                from: previousCategory,
+                passengersCount: nextPax,
+                luggageCount: nextBags,
+                allowedCategories: allocation.allowedCategories,
+              }
+        );
+      }
+    }
+    if (field === 'serviceCategory') setCapacityNotice(null);
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
@@ -1346,13 +1395,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       const message = buildStructuredWhatsAppBookingMessage(formData, authoritativeSummary, bookingId);
       const waUrl = buildWhatsAppClickToChatUrl(message);
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      // The booking is already persisted. Navigate in this same tab so the
-      // Keep a recoverable confirmation if navigation itself fails, then hand off
-      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
-      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
-      try { window.location.assign(waUrl); } catch (handoffError) {
-        console.warn('Booking saved, but automatic WhatsApp navigation failed:', handoffError);
-      }
+      // The order is recorded. The customer stays on the confirmation card, which
+      // carries the order number, and opens WhatsApp from its button: navigating
+      // straight to WhatsApp used to hide that card before anyone saw it.
+      setPreparedSubmission({ mode: 'transfer', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
     } catch (error) {
       console.error('Booking could not be saved; WhatsApp was not opened:', error);
       const savedForRetry = await reflectPendingBooking(bookingId);
@@ -1430,13 +1476,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         startTime: dailyStartTime, notes: dailyNotes,
       });
       const waWebUrl = buildWhatsAppWebFallbackUrl(message);
-      // The booking is already persisted. Navigate in this same tab so the
-      // Keep a recoverable confirmation if navigation itself fails, then hand off
-      // in this same tab. The universal wa.me link opens the app or WhatsApp Web.
-      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: true, persistenceWarning: null, confirmed: true });
-      try { window.location.assign(waUrl); } catch (handoffError) {
-        console.warn('Daily rental booking saved, but automatic WhatsApp navigation failed:', handoffError);
-      }
+      // Same as a trip booking: the customer sees the order number first and
+      // sends the WhatsApp message by tapping the button.
+      setPreparedSubmission({ mode: 'daily_rental', bookingId, waUrl, waWebUrl, openedProgrammatically: false, persistenceWarning: null, confirmed: true });
     } catch (error) {
       console.error('Daily rental booking could not be saved; WhatsApp was not opened:', error);
       if (await reflectPendingBooking(bookingId)) {
@@ -1459,6 +1501,46 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     pricingSummary.countsConfirmed && pricingSummary.outboundCapacity
       ? pricingSummary.outboundCapacity.allowedCategories
       : [];
+
+  // A place the fare catalogue does not know is quoted after review, not refused.
+  // The note says why the number is missing and offers the nearest listed place.
+  const pickupRouteNotice = routeLocationNotice(formData.pickupLocation, formData.pickupCity);
+  const dropoffRouteNotice = routeLocationNotice(formData.dropoffLocation, formData.dropoffCity);
+
+  const renderRouteNotice = (
+    field: 'pickupLocation' | 'dropoffLocation',
+    notice: RouteLocationNotice | null,
+    cityField: 'pickupCity' | 'dropoffCity'
+  ) => {
+    if (!notice) return null;
+    return (
+      <div
+        role="status"
+        className="mt-2 rounded-xl border border-amber-400/35 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-[#F2E5C8]"
+      >
+        <p>{notice.message}</p>
+        {notice.suggestions.length > 0 && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-[#9A9A96]">هل تقصد:</span>
+            {notice.suggestions.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => {
+                  if (handleEndpointChange(field, suggestion)) {
+                    updateField(cityField, getQuickLocationCity(suggestion));
+                  }
+                }}
+                className="min-h-[32px] rounded-lg border border-[#C9A96B]/40 bg-[#101010] px-2.5 py-1 text-xs text-[#DFC89B] transition-colors hover:border-[#C9A96B]/70 hover:text-white"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div
@@ -1588,6 +1670,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           {/* Prepared / Open-Failure Submission Banner (zero WhatsApp branding, never clears data) */}
           {preparedSubmission && (
             <div
+              ref={confirmationRef}
               role="status"
               aria-live="polite"
               className={`bg-[#101010] border rounded-2xl p-4 sm:p-5 space-y-4 ${
@@ -1621,6 +1704,18 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </p>
                 </div>
               </div>
+
+              {preparedSubmission.confirmed && (
+                <div className="rounded-xl border border-[#C9A96B]/35 bg-[#171717] px-4 py-3 text-center">
+                  <p className="text-xs text-[#9A9A96]">رقم الطلب</p>
+                  <p dir="ltr" className="font-latin text-xl font-bold tracking-[0.15em] text-[#DFC89B]">
+                    #{preparedSubmission.bookingId.slice(0, 8)}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#9A9A96]">
+                    احتفظ بالرقم لمتابعة الطلب مع فريق الحجز.
+                  </p>
+                </div>
+              )}
 
               <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5">
                 <a
@@ -2105,6 +2200,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           {errors.pickupLocation}
                         </p>
                       )}
+                      {formData.tripType !== 'استقبال من المطار' &&
+                        renderRouteNotice('pickupLocation', pickupRouteNotice, 'pickupCity')}
                     </div>
 
                     {/* Flight Fields: Shown ONLY when service is Airport Pickup */}
@@ -2224,6 +2321,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           {errors.dropoffLocation}
                         </p>
                       )}
+                      {formData.tripType !== 'توصيل إلى المطار' &&
+                        renderRouteNotice('dropoffLocation', dropoffRouteNotice, 'dropoffCity')}
                     </div>
                   </div>
 
@@ -2717,6 +2816,31 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             </div>
                             <span className="text-xs text-[#9A9A96]">اضغط على الفئة لمشاهدة السعر</span>
                           </div>
+
+                          {capacityNotice && (
+                            <div
+                              role="status"
+                              aria-live="polite"
+                              className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-xs leading-relaxed text-[#F2E5C8]"
+                            >
+                              <span className="flex-1">
+                                {SERVICE_CATEGORIES[capacityNotice.from].titleAr} لحد{' '}
+                                {SERVICE_CATEGORIES[capacityNotice.from].maxPassengers} ركاب — عدد{' '}
+                                {capacityNotice.passengersCount} راكب
+                                {capacityNotice.luggageCount > 0 ? ` و${capacityNotice.luggageCount} حقيبة` : ''}{' '}
+                                يناسبه: {capacityNotice.allowedCategories.map((key) => SERVICE_CATEGORIES[key].titleAr).join('، ')}
+                                {effectiveCategoryMeta ? `. تم تحديث اختيارك إلى ${effectiveCategoryMeta.titleAr}.` : '.'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setCapacityNotice(null)}
+                                aria-label="إغلاق تنبيه الفئة"
+                                className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+                              >
+                                <span aria-hidden="true" className="text-base leading-none">×</span>
+                              </button>
+                            </div>
+                          )}
 
                           <div
                             className={`grid gap-3 ${

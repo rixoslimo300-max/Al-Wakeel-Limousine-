@@ -20,14 +20,19 @@
     --muted-grey: #9A9A96;
   }
 
+  /* Cairo first: it is the face that carries Arabic, and its Latin subset keeps
+     numbers and Latin words inside an Arabic sentence in the same family.
+     Plus Jakarta Sans stays the Latin face for the elements that ask for it by
+     name (`.font-latin`); the previous order left every Arabic paragraph to
+     whatever face the device happened to have. */
   html {
     font-size: 17px;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
 
   body, button, input, select, textarea {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
