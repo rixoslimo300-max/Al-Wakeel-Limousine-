@@ -1,5 +1,5 @@
 import type { ServiceCategoryKey } from '../types.ts';
-import { SERVICE_CATEGORIES_CONTENT } from './serviceCategoriesContent';
+import { SERVICE_CATEGORY_REGISTRY, ALL_SERVICE_SLUGS, CATEGORY_KEY_TO_SLUG } from './serviceCategoryRegistry';
 import type { ServiceCategorySlug } from './serviceCategoryTypes';
 export type { ServiceCategorySlug } from './serviceCategoryTypes';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
@@ -92,14 +92,14 @@ const SERVICE_SEO_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'k
     
   },
 };
-const SERVICE_CATEGORY_SLUGS = Object.keys(SERVICE_CATEGORIES_CONTENT) as ServiceCategorySlug[];
+const SERVICE_CATEGORY_SLUGS = ALL_SERVICE_SLUGS;
 
 export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> = Object.fromEntries(
   SERVICE_CATEGORY_SLUGS.map((slug) => {
-    const category = SERVICE_CATEGORIES_CONTENT[slug];
+    const category = SERVICE_CATEGORY_REGISTRY[slug];
     return [slug, {
       ...SERVICE_SEO_METADATA[slug],
-      key: category.categoryKey,
+      key: category.key,
       slug,
       path: `/services/${slug}`,
       nameAr: category.titleAr,
@@ -108,28 +108,7 @@ export const SERVICE_SEO_CATALOG: Record<ServiceCategorySlug, ServiceSeoEntry> =
   })
 ) as Record<ServiceCategorySlug, ServiceSeoEntry>;
 
-export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = Object.fromEntries(
-  SERVICE_CATEGORY_SLUGS.map((slug) => [SERVICE_CATEGORIES_CONTENT[slug].categoryKey, slug])
-) as Record<ServiceCategoryKey, ServiceCategorySlug>;
-
-export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = SERVICE_CATEGORY_SLUGS;
-
-
-export const CATEGORY_KEY_TO_SLUG: Record<ServiceCategoryKey, ServiceCategorySlug> = {
-  sedan_comfort: 'sedan-comfort',
-  suv_premium: 'premium',
-  mini_van: 'mini-van',
-  mini_van_premium: 'mini-van-premium',
-  van: 'van',
-};
-
-export const ALL_SERVICE_SLUGS: ServiceCategorySlug[] = [
-  'sedan-comfort',
-  'premium',
-  'mini-van',
-  'mini-van-premium',
-  'van',
-];
+export { CATEGORY_KEY_TO_SLUG, ALL_SERVICE_SLUGS } from './serviceCategoryRegistry';
 
 export function isServiceCategorySlug(value: string | null | undefined): value is ServiceCategorySlug {
   if (!value) return false;
