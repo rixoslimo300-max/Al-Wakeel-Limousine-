@@ -421,10 +421,17 @@ test('booking API rejects absent, null, and untrusted browser origins before rat
   assert.equal(unavailable.response.status, 503);
 });
 
-test('booking API explicitly trusts the current production Pages origin and rejects unrelated origins', () => {
+test('booking API explicitly trusts the published origins and rejects unrelated ones', () => {
+  assert.equal(bookingOriginAllowed('https://alwakeel-limousine.com'), true);
+  assert.equal(bookingOriginAllowed('https://www.alwakeel-limousine.com'), true);
   assert.equal(bookingOriginAllowed('https://al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://preview.al-wakeel-limousine.pages.dev'), true);
   assert.equal(bookingOriginAllowed('https://untrusted.example'), false);
+  // A booking write, an admin endpoint and an account deletion need the exact
+  // production origins, so the custom domain must pass the strict check too.
+  assert.equal(strictOriginAllowed('https://alwakeel-limousine.com'), true);
+  assert.equal(strictOriginAllowed('https://www.alwakeel-limousine.com'), true);
+  assert.equal(strictOriginAllowed('https://preview.al-wakeel-limousine.pages.dev'), false);
 });
 
 test('a failed admin push test cleans up an UNREGISTERED device token', () => {

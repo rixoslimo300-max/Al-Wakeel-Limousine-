@@ -9,8 +9,11 @@ import {
   INSTALL_SHARE_IMAGE_WIDTH,
   INSTALL_SHARE_TITLE,
 } from '../config/install-share.mjs';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
 const dist = join(process.cwd(), 'dist');
+// Internal links are either root-relative or absolute on the published origin.
+const publishedOriginPattern = SITE_ORIGIN.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const serviceSlugs = ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van'];
 const destinationSlugs = [
   'alexandria-borg-el-arab-airport',
@@ -206,7 +209,7 @@ for (const route of publicRoutes) {
   );
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
   const staticBlock = /<div id=["']aw-static-seo-content["'][^>]*>[\s\S]*?<\/div>/i.exec(html)?.[0] || '';
-  const staticInternalLinks = staticBlock.match(/href=["'](?:\/|https:\/\/al-wakeel-limousine\.pages\.dev)/gi) || [];
+  const staticInternalLinks = staticBlock.match(new RegExp('href=["\'](?:/|' + publishedOriginPattern + ')', 'gi')) || [];
   assert.ok(
     staticInternalLinks.length >= 5,
     route.path + ': static HTML must provide at least five internal links for reliable route discovery; found ' + staticInternalLinks.length
@@ -430,7 +433,7 @@ assert.equal(metaContent(installHtml, 'name', 'twitter:card'), 'summary_large_im
 assert.equal(metaContent(installHtml, 'name', 'twitter:image'), installImageUrl, 'install page twitter:image must be the install card image');
 assert.match(installHtml, new RegExp('<title>' + INSTALL_SHARE_TITLE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</title>'), 'install page must carry the install card title');
 assert.match(installHtml, /<meta\s+name=["']robots["']\s+content=["']noindex,follow["']/i, 'install page must be noindex,follow');
-assert.match(installHtml, /<link\s+rel=["']canonical["']\s+href=["']https:\/\/al-wakeel-limousine\.pages\.dev\/install\/["']/i, 'install page must be self-canonical');
+assert.match(installHtml, new RegExp('<link\\s+rel=["\']canonical["\']\\s+href=["\']' + publishedOriginPattern + '/install/["\']', 'i'), 'install page must be self-canonical');
 const installImageFile = INSTALL_SHARE_IMAGE_PATH.replace(/^\/+/, '');
 assert.ok(existsSync(join(dist, installImageFile)), 'install share image is missing from the deployment: ' + installImageFile);
 const installImageBytes = readFileSync(join(dist, installImageFile)).length;

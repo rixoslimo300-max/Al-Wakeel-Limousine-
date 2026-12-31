@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Check, Copy, Share2 } from 'lucide-react';
+import { DEFAULT_PUBLIC_SITE_URL } from '../data/seoCatalog';
 
 /**
  * The blank public booking form. It is the only thing this control ever
  * shares: no booking state, no customer details, no query string.
  */
-const BOOKING_SHARE_URL = 'https://al-wakeel-limousine.pages.dev/book';
+const BOOKING_SHARE_URL = `${DEFAULT_PUBLIC_SITE_URL}/book`;
 const BOOKING_SHARE_TITLE = 'احجز تجربتك مع Al Wakeel Limousine';
 const BOOKING_SHARE_TEXT =
   'كل رحلة لها تفاصيلها... واختيار التجربة المناسبة يبدأ من هنا.\nاحجز رحلتك مع Al Wakeel Limousine من خلال استمارة الحجز المباشرة.';

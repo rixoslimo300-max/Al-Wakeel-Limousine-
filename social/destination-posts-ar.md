@@ -15,7 +15,7 @@
 اختيار الفئة مش مجرد عدد مقاعد؛ مساحة الحقائب مهمة كمان. سجّل العدد الحقيقي علشان تختار الفئة الأنسب لرحلتك.
 
 ابدأ من صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-borg-el-arab-airport/
+https://alwakeel-limousine.com/destinations/alexandria-borg-el-arab-airport/
 
 **عنوان التصميم:** من الإسكندرية إلى مطار برج العرب — رحلتك تبدأ بترتيب واضح  
 **النص على الصورة:** الإسكندرية ↔ مطار برج العرب  
@@ -34,7 +34,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-borg-el-arab-airpo
 مهم نفرّق بين مطار القاهرة وعنوان داخل القاهرة: كل واحد مسار مختلف، وعنوان المدينة يحتاج مراجعة مستقلة لعرض السعر.
 
 ابدأ من صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-airport/
+https://alwakeel-limousine.com/destinations/alexandria-cairo-airport/
 
 **عنوان التصميم:** انتقال خاص بين الإسكندرية ومطار القاهرة  
 **النص على الصورة:** مطار القاهرة — في الاتجاهين  
@@ -51,7 +51,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-airport/
 اطلب انتقالًا خاصًا بين الإسكندرية ومطار سفنكس في الاتجاهين. اختار فئة الخدمة بعد تسجيل عدد الركاب والحقائب، وراجع السعر المعتمد إن كان متاحًا للمسار والفئة؛ ولو محتاج عرض سعر، ابعت تفاصيل الرحلة للمراجعة قبل التأكيد.
 
 ابدأ من صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-sphinx-airport/
+https://alwakeel-limousine.com/destinations/alexandria-sphinx-airport/
 
 **عنوان التصميم:** الإسكندرية ↔ مطار سفنكس  
 **النص على الصورة:** رتّب انتقالك قبل موعد الرحلة  
@@ -70,7 +70,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-sphinx-airport/
 المسار ده يحتاج مراجعة تفاصيل الرحلة قبل تحديد السعر؛ مفيش سعر ثابت بنفترضه لكل مناطق الساحل.
 
 اكتب وجهتك بالتحديد وابدأ طلبك:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-north-coast-marina/
+https://alwakeel-limousine.com/destinations/alexandria-north-coast-marina/
 
 **عنوان التصميم:** من الإسكندرية إلى وجهتك في الساحل  
 **النص على الصورة:** اكتب اسم القرية أو المنتجع  
@@ -89,7 +89,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-north-coast-marina
 كل ما كان العنوان أدق، كانت مراجعة المسار أوضح.
 
 ابدأ من صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-city/
+https://alwakeel-limousine.com/destinations/alexandria-cairo-city/
 
 **عنوان التصميم:** انتقال خاص من الإسكندرية إلى القاهرة  
 **النص على الصورة:** القاهرة المدينة — عنوانك بالتحديد  
@@ -126,7 +126,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-city/
 الوكيل تتيح إرسال طلب انتقال خاص من الإسكندرية إلى المطار أو الاستقبال منه. اكتب نقطة التحرك أو عنوان الوصول، وموعد الرحلة، وعدد الركاب والحقائب، وأضف رقم الرحلة الجوية إذا كان متاحًا. نراجع تفاصيل المسار والفئة والتوافر، ونوضح عرض السعر قبل تأكيد التنفيذ.
 
 ابدأ من صفحة المطار:
-https://al-wakeel-limousine.pages.dev/el-alamein-airport/
+https://alwakeel-limousine.com/el-alamein-airport/
 
 **عنوان التصميم:** ليموزين مطار العلمين الدولي — الضبعة (DBB)  
 **النص على الصورة:** مطار العلمين (الضبعة) DBB  

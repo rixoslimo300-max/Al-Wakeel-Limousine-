@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { DEFAULT_PUBLIC_SITE_URL } from '../data/seoCatalog';
 
 export interface SectionPageProps {
   /** Path this page answers to, e.g. `/services`. */
@@ -11,7 +12,7 @@ export interface SectionPageProps {
   children: React.ReactNode;
 }
 
-const ORIGIN = 'https://al-wakeel-limousine.pages.dev';
+const ORIGIN = DEFAULT_PUBLIC_SITE_URL;
 
 /**
  * A section of the home page as a page of its own.

@@ -3,8 +3,9 @@
 // Google's source IP ranges or prove what Googlebot itself received.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
-const SITE = 'https://al-wakeel-limousine.pages.dev';
+const SITE = process.env.E2E_SITE_URL || SITE_ORIGIN;
 const oldReportedAssets = [
   '/assets/booking-domain-DChCpFrt.js',
   '/assets/hero_soueast_s07_sm-B8Rrnkyl.webp',

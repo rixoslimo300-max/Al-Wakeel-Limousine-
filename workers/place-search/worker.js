@@ -38,6 +38,8 @@ function isAllowedOrigin(origin) {
   // a script, so the application's own origin is now mandatory.
   if (!origin) return false;
   if (origin === 'https://al-wakeel-limousine.pages.dev') return true;
+  if (origin === 'https://alwakeel-limousine.com') return true;
+  if (origin === 'https://www.alwakeel-limousine.com') return true;
   if (origin === 'https://ai-development.al-wakeel-limousine.pages.dev') return true;
   if (origin === 'http://localhost:3000') return true;
   return /^https:\/\/[a-z0-9-]+\.al-wakeel-limousine\.pages\.dev$/.test(origin);

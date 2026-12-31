@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from './site-origin.mjs';
+
 // One source for the browser security policy and for the values a published
 // build cannot go without. The headers file, the build gate and the tests all
 // read this module, so adding a source is a one-line change here.
@@ -55,7 +57,7 @@ export const CRITICAL_BUILD_VALUES = [
   },
   {
     name: 'public site origin',
-    needle: 'https://al-wakeel-limousine.pages.dev',
+    needle: SITE_ORIGIN,
     detail: 'canonical URLs, sitemap and share cards must point at the live origin',
   },
 ];

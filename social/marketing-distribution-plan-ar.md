@@ -34,7 +34,7 @@
 قبل طلب الانتقال، راجع الاسم والرمز كما يظهران في تذكرتك، وحدد عنوان الالتقاء أو النزول داخل الإسكندرية. عند الاستقبال أضف رقم الرحلة وشركة الطيران وموعد الوصول إن توفرت. واكتب عدد الركاب والحقائب بدقة حتى تتم مراجعة الفئة المناسبة.
 
 ابدأ من صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-borg-el-arab-airport/
+https://alwakeel-limousine.com/destinations/alexandria-borg-el-arab-airport/
 
 #مطار_الإسكندرية #مطار_برج_العرب #ليموزين_الإسكندرية
 
@@ -44,10 +44,10 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-borg-el-arab-airpo
 لو وجهتك صالة السفر أو الوصول في مطار القاهرة الدولي، اختار مسار المطار. أما الفندق أو مقر الشركة أو العنوان السكني داخل القاهرة فهو انتقال مختلف يحتاج عنوانًا واضحًا ومراجعة مستقلة. تحديد الوجهة بدقة من البداية يمنع مقارنة سعرين لمسارين مختلفين.
 
 مسار المطار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-airport/
+https://alwakeel-limousine.com/destinations/alexandria-cairo-airport/
 
 مسار القاهرة المدينة:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-city/
+https://alwakeel-limousine.com/destinations/alexandria-cairo-city/
 
 #مطار_القاهرة #القاهرة #ليموزين_الإسكندرية
 
@@ -56,7 +56,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-cairo-city/
 
 اكتب عنوان الاستلام بالتفصيل، وحدد موعد التحرك وعدد الركاب والحقائب. ولو محتاج استقبالًا من المطار، أضف رقم الرحلة وشركة الطيران وموعد الوصول متى كانت البيانات متاحة. كلما كانت بيانات الطلب أوضح، أصبحت مراجعته أدق.
 
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-sphinx-airport/
+https://alwakeel-limousine.com/destinations/alexandria-sphinx-airport/
 
 #مطار_سفنكس #انتقالات_المطارات #ليموزين_الإسكندرية
 
@@ -65,7 +65,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-sphinx-airport/
 
 اسم القرية والمرحلة والبوابة والعنوان النهائي تفاصيل أساسية لتحديد نقطة الوصول ومراجعة المسار. اكتب اسم المنتجع أو القرية بوضوح، وحدد عدد الركاب والحقائب وموعد الرحلة. لا تكتفِ بكلمة «الساحل» إذا كانت وجهتك داخل قرية محددة.
 
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-north-coast-marina/
+https://alwakeel-limousine.com/destinations/alexandria-north-coast-marina/
 
 #الساحل_الشمالي #مارينا #انتقال_خاص
 
@@ -75,7 +75,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-north-coast-marina
 مطار العلمين الدولي موجود في مدينة الضبعة بمحافظة مطروح، ورمزه DBB. ممكن تلاقي ناس بتبحث عنه باسم «مطار الضبعة»، لكن المقصود هو المطار نفسه، مش مطار تاني. وهو مختلف تمامًا عن مطار الإسكندرية الدولي المعروف سابقًا ببرج العرب. راجع اسم المطار ورمزه في تذكرتك، وحدد عنوان الاستلام أو النزول والموعد وعدد الركاب والحقائب قبل طلب الانتقال.
 
 صفحة المسار:
-https://al-wakeel-limousine.pages.dev/destinations/alexandria-alamein-airport/
+https://alwakeel-limousine.com/destinations/alexandria-alamein-airport/
 
 #مطار_العلمين #مطار_الضبعة #DBB #الساحل_الشمالي
 
@@ -85,7 +85,7 @@ https://al-wakeel-limousine.pages.dev/destinations/alexandria-alamein-airport/
 ثلاثة ركاب بحقائب كبيرة قد يحتاجون مساحة مختلفة عن أربعة ركاب بحقائب قليلة. اكتب العدد الحقيقي للركاب والحقائب، ثم اختر فئة الخدمة المناسبة. اختيار الفئة لا يعني ضمان موديل بعينه؛ السيارة الفعلية تتحدد وفق السعة والتوافر وقت التنفيذ.
 
 صفحة الخدمات:
-https://al-wakeel-limousine.pages.dev/services/
+https://alwakeel-limousine.com/services/
 
 #اختيار_السيارة #ميني_فان #ليموزين_خاص
 
@@ -94,7 +94,7 @@ https://al-wakeel-limousine.pages.dev/services/
 
 بعد إدخال نقطة التحرك والوجهة والموعد والركاب والحقائب، راجع البيانات وأرسل الطلب. تراجع الشركة المسار والتوافر والسعر والتفاصيل الخاصة، ثم يتم التواصل لاعتماد التنفيذ. لا تعتبر الرحلة مؤكدة إلا بعد قبول الطلب والاتفاق الواضح على تفاصيله.
 
-https://al-wakeel-limousine.pages.dev/booking-confirmation/
+https://alwakeel-limousine.com/booking-confirmation/
 
 #حجز_ليموزين #خدمة_عملاء #الوكيل_ليموزين
 

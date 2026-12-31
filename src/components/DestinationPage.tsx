@@ -11,6 +11,7 @@ import {
 } from '../data/destinationPages';
 import type { ServiceCategoryKey } from '../types';
 import { buildDestinationSchemaGraph } from '../data/destinationSchema';
+import { DEFAULT_PUBLIC_SITE_URL } from '../data/seoCatalog';
 
 const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; routeId: string }> = [
   { key: 'sedan_comfort', labelAr: 'سيدان مريحة', routeId: 'sedanPrice' },
@@ -23,7 +24,7 @@ export const DestinationPage: React.FC<{
   onBook: (origin: string, destination: string) => void;
 }> = ({ slug, onNavigateHome, onBook }) => {
   const entry = DESTINATION_PAGES[slug];
-  const origin = 'https://al-wakeel-limousine.pages.dev';
+  const origin = DEFAULT_PUBLIC_SITE_URL;
   const pageUrl = `${origin}/destinations/${slug}/`;
   const approved = approvedFareForRoute(entry.routeId);
   const lastReviewedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
@@ -203,7 +204,7 @@ export const DestinationPage: React.FC<{
 export const DestinationsHubPage: React.FC<{
   onNavigateHome: () => void;
 }> = ({ onNavigateHome }) => {
-  const origin = 'https://al-wakeel-limousine.pages.dev';
+  const origin = DEFAULT_PUBLIC_SITE_URL;
   const pageUrl = `${origin}${DESTINATION_HUB_PATH}/`;
 
   useEffect(() => {

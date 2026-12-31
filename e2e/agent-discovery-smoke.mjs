@@ -2,8 +2,9 @@
 // build output: Pages routing can otherwise fall back to index.html for a
 // missing well-known/static file while still returning HTTP 200.
 import { request } from '@playwright/test';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
-const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
+const SITE = process.env.E2E_SITE_URL || SITE_ORIGIN;
 const failures = [];
 function check(name, ok, detail = '') {
   console.log(`${ok ? 'PASS' : 'FAIL'} — ${name}${detail ? ` :: ${detail}` : ''}`);

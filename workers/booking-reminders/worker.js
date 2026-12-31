@@ -1189,6 +1189,8 @@ export async function processCustomerBookingCancellations(env,token,recipients,t
 
 const BOOKING_CORS_ORIGINS = new Set([
   "https://al-wakeel-limousine.pages.dev",
+  "https://alwakeel-limousine.com",
+  "https://www.alwakeel-limousine.com",
   "https://ai-development.al-wakeel-limousine.pages.dev",
   "http://localhost:3000",
   "http://localhost:5173",

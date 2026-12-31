@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from './site-origin.mjs';
+
 /**
  * The public pages of the site, the files whose content feeds each one, and the
  * crawl hints that go into /sitemap.xml.
@@ -11,7 +13,7 @@
  * sitemap, kept as it has always been so a diff shows just the dates.
  */
 
-export const SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
+export { SITE_ORIGIN };
 
 const HOME_SOURCES = [
   // Static SEO HTML and metadata are assembled here during prerendering.

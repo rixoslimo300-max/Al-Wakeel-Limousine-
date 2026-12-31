@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { onRequest } from '../functions/api/places/search.js';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
 function request(body, origin = 'https://al-wakeel-limousine.pages.dev') {
   return new Request('https://al-wakeel-limousine.pages.dev/api/places/search', {
@@ -108,8 +109,9 @@ test('keeps the HTTP fallback for environments not yet bound', async () => {
     const payload = await response.json();
     assert.equal(response.status, 200);
     assert.deepEqual(upstreamBody, { query: 'سموحة', city: 'الإسكندرية', lang: 'ar' });
-    // The Worker now requires the application's own Origin, so the proxy states it.
-    assert.equal(upstreamOrigin, 'https://al-wakeel-limousine.pages.dev');
+    // The Worker trusts only its configured origins and cannot identify this
+    // Function, so the proxy states the published origin whatever host served it.
+    assert.equal(upstreamOrigin, SITE_ORIGIN);
     assert.equal(payload.features[0].name, 'سموحة');
     assert.equal(payload.interpretation, 'geospatial_autocomplete');
     assert.equal(payload.aiEnhanced, false);

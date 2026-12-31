@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { pageContent, policyDetails, type CompanyPageSlug, type PolicyDetailSlug } from '../data/companyPageContent';
-import { buildHomeSchemaGraph } from '../data/seoCatalog';
+import { DEFAULT_PUBLIC_SITE_URL, buildHomeSchemaGraph } from '../data/seoCatalog';
 export type { CompanyPageSlug } from '../data/companyPageContent';
 
 import { ArrowRight, ShieldCheck, Compass, Building2, FileText, Phone, ChevronLeft, ClipboardCheck, Wallet, CarFront, Luggage, MapPin, Clock3, CreditCard, UserCheck, MessageCircle, RefreshCw } from 'lucide-react';
@@ -102,7 +102,7 @@ export const CompanyPage: React.FC<CompanyPageProps> = ({ slug, onBack }) => {
   const Icon = slug === 'about' ? Building2 : slug === 'vision' ? Compass : slug === 'privacy-policy' ? ShieldCheck : slug === 'el-alamein-airport' ? MapPin : FileText;
 
   useEffect(() => {
-    const origin = 'https://al-wakeel-limousine.pages.dev';
+    const origin = DEFAULT_PUBLIC_SITE_URL;
     const pageUrl = `${origin}/${slug}/`;
     const previousTitle = document.title;
 

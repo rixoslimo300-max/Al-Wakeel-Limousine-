@@ -83,7 +83,7 @@ export const AdminAnalyticsPanel: React.FC<{ bookings: Booking[] }> = ({ booking
       <div className="min-w-0">
         <h3 className="font-bold text-white">زيارات الموقع وتجربة التصفح</h3>
         <p className="mt-1 text-xs leading-6 text-zinc-400">
-          قياس مشاهدات الصفحات والتنقل داخل التطبيق ومؤشرات الأداء عبر Cloudflare Web Analytics للموقع al-wakeel-limousine.pages.dev.
+          قياس مشاهدات الصفحات والتنقل داخل التطبيق ومؤشرات الأداء عبر Cloudflare Web Analytics للموقع alwakeel-limousine.com.
         </p>
         <p className="mt-1 text-[10px] text-zinc-500">تظهر البيانات بعد بدء استقبال الزيارات، وقد لا تشمل المتصفحات التي تحجب أدوات القياس.</p>
       </div>

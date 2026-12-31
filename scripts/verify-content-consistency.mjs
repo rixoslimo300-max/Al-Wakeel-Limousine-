@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -43,12 +44,17 @@ const forbidClaim = (file, pattern, label) => {
 };
 const COPY_FILES = ['categories', 'destinationPages', 'policies', 'faq', 'objections', 'serviceFaqs'];
 
-// Keep canonical SEO identity aligned with the approved production domain.
-requireText('seo', "DEFAULT_PUBLIC_SITE_URL = 'https://al-wakeel-limousine.pages.dev'", 'approved production origin');
-requireText('html', 'href="https://al-wakeel-limousine.pages.dev/"', 'static production canonical origin');
-requireText('html', 'content="https://al-wakeel-limousine.pages.dev/"', 'static production Open Graph origin');
-forbidText('seo', 'https://wakeel-limousine.pages.dev', 'incorrect canonical origin');
-forbidText('html', 'https://wakeel-limousine.pages.dev', 'incorrect static SEO origin');
+// Keep canonical SEO identity aligned with the approved production domain. The
+// origin itself lives in config/site-origin.mjs; the catalog and the static
+// shell must both read that one value instead of carrying their own copy.
+if (!/^https:\/\/[a-z0-9.-]+$/.test(SITE_ORIGIN)) {
+  failures.push('config/site-origin.mjs must hold a bare https origin with no trailing slash');
+}
+requireText('seo', 'DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN', 'catalog reading the shared production origin');
+requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
+requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
+forbidText('seo', 'pages.dev', 'stale pages.dev origin in the catalog');
+forbidText('html', 'pages.dev', 'stale pages.dev origin in the static shell');
 
 // Keep customer-facing capacity statements aligned with the booking engine.
 requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan capacity rule');

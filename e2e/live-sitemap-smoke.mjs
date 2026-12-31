@@ -71,8 +71,9 @@ try {
     assert.match(robotsType, /(?:text\/plain|text\/.*)/i, 'robots.txt must be served as text');
     assert.match(robots.body, /^\s*User-agent:\s*\*/im, 'robots.txt must include a global user-agent group');
     assert.match(robots.body, /^\s*Allow:\s*\//im, 'robots.txt must allow public crawling');
+    const expectedSitemapLine = 'sitemap: ' + new URL('/sitemap.xml', SITE_ORIGIN).href;
     assert.ok(
-      robots.body.split(/\r?\n/).some((line) => /^\s*Sitemap:\s*https:\/\/al-wakeel-limousine\.pages\.dev\/sitemap\.xml\s*$/i.test(line)),
+      robots.body.split(/\r?\n/).some((line) => line.trim().toLowerCase() === expectedSitemapLine),
       'robots.txt must point to the canonical live sitemap',
     );
     parsed.push({ label, count: xml.urls.length, bodyLength: sitemap.body.length });

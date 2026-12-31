@@ -3,8 +3,9 @@
 // a live, read-only test: it never submits a booking or touches customer data.
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
-const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
+const SITE = process.env.E2E_SITE_URL || SITE_ORIGIN;
 const airports = [
   { path: '/destinations/alexandria-borg-el-arab-airport/', name: 'مطار الإسكندرية الدولي', heading: 'ليموزين مطار برج العرب من الإسكندرية واستقبال المطار بسيارة خاصة', code: 'ALY' },
   { path: '/destinations/alexandria-cairo-airport/', name: 'مطار القاهرة الدولي', heading: 'توصيل مطار القاهرة من الإسكندرية واستقبال المطار إلى الإسكندرية', code: 'CAI' },

@@ -615,6 +615,34 @@ test('an explicitly named city is never overridden by a venue in another city', 
   }
 });
 
+test('the published custom domain is accepted as an application origin', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  try {
+    const origins = ['https://alwakeel-limousine.com', 'https://www.alwakeel-limousine.com'];
+    for (const [index, origin] of origins.entries()) {
+      const request = new Request('https://place-search.test/places/search', {
+        method: 'POST',
+        headers: {
+          origin,
+          'content-type': 'application/json',
+          'cf-connecting-ip': '192.0.2.' + (130 + index),
+        },
+        body: JSON.stringify({ query: 'سموحة', city: 'الإسكندرية', lang: 'ar' }),
+      });
+      const response = await worker.fetch(request, env);
+      assert.equal(response.status, 200, origin + ' must be accepted');
+      assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('the Google provider proxy paths are closed while nothing calls them', async () => {
   // src/lib/placeSearch.ts posts to /places/search only; these three proxy the
   // paid Google APIs with the Worker's provider key.

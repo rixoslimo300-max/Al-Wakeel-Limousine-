@@ -1,7 +1,8 @@
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
-const SITE = new URL(process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev');
+const SITE = new URL(process.env.E2E_SITE_URL || SITE_ORIGIN);
 const TIMEOUT = 15000;
 const failures = [];
 const warnings = [];

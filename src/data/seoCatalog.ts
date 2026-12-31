@@ -2,6 +2,7 @@ import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
 import { COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
+import { SITE_ORIGIN } from '../../config/site-origin.mjs';
 
 export type ServiceCategorySlug =
   | 'sedan-comfort'
@@ -28,7 +29,7 @@ export interface ServiceSeoEntry {
   };
 }
 
-export const DEFAULT_PUBLIC_SITE_URL = 'https://al-wakeel-limousine.pages.dev';
+export const DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN;
 
 export function resolveSiteOrigin(explicitOrigin?: string | null): string {
   const candidate = (explicitOrigin || '').trim().replace(/\/+$/, '');

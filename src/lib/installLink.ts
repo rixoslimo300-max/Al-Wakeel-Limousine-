@@ -1,6 +1,6 @@
 /**
  * The install link is the home page with `?install=1`, for example
- * https://al-wakeel-limousine.pages.dev/?install=1
+ * https://alwakeel-limousine.com/?install=1
  *
  * Browsers never install a web app from a link alone: the install dialog may
  * only open after the customer taps something on the page. This link therefore

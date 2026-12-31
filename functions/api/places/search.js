@@ -1,3 +1,5 @@
+import { SITE_ORIGIN } from '../../../config/site-origin.mjs';
+
 const PLACE_SEARCH_URL =
   'https://al-wakeel-place-search.rixos-limo300.workers.dev/places/search';
 const PLACE_SEARCH_BINDING_URL = 'https://place-search.internal/places/search';
@@ -43,9 +45,13 @@ export async function onRequest({ request, env }) {
     return json({ error: 'invalid_search_query' }, 400);
   }
 
-  // The Worker now requires the application's own Origin, so this server-side
-  // proxy states it explicitly instead of relying on an empty header.
-  const siteOrigin = new URL(request.url).origin;
+  // The Worker answers only the origins it was configured to trust, and it
+  // cannot tell this Function apart from any other caller. Every cross-origin
+  // browser request was already refused above, so this proxy states the
+  // published origin upstream: the address search then works on the custom
+  // domain, on the pages.dev copy and on preview deployments without the Worker
+  // needing a redeploy for each host.
+  const siteOrigin = SITE_ORIGIN;
 
   // Prefer Cloudflare's internal Service Binding when configured. The
   // HTTP fallback keeps existing deployments operational until both

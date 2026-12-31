@@ -9,8 +9,9 @@
 // preview environment.
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import { SITE_ORIGIN } from '../config/site-origin.mjs';
 
-const SITE = process.env.E2E_SITE_URL || 'https://al-wakeel-limousine.pages.dev';
+const SITE = process.env.E2E_SITE_URL || SITE_ORIGIN;
 const failures = [];
 
 function check(name, ok, detail = '') {
