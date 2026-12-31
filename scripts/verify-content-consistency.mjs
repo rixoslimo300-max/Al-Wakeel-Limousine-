@@ -22,6 +22,7 @@ const files = {
   destinations: read('src/components/DestinationsSection.tsx'),
   destinationPages: read('src/data/destinationPages.ts'),
   objections: read('src/data/objectionFaqs.ts'),
+  brandMark: read('public/brand-mark.svg'),
   serviceFaqs: read('src/data/serviceFaqs.ts'),
 };
 
@@ -55,6 +56,10 @@ if (SITE_ORIGIN !== APPROVED_SITE_ORIGIN) {
   failures.push('config/site-origin.mjs must match the owner-approved Cloudflare Pages production origin');
 }
 requireText('seo', 'DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN', 'catalog reading the shared production origin');
+requireText('seo', "logo: `${origin}/brand-mark.svg`", 'official crawlable logo in the organization entity');
+requireText('seo', 'streetAddress: COMPANY_ADDRESS_STREET_AR', 'single-source company street address in structured data');
+requireText('seo', 'addressLocality: COMPANY_CITY_AR', 'single-source company locality in structured data');
+requireText('brandMark', '<svg', 'public brand mark asset used by structured data');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
 
