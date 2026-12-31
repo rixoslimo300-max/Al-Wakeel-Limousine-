@@ -1,6 +1,6 @@
 import { ServiceCategoryKey } from '../types.ts';
 import { COMPANY_WHATSAPP_NUMBER } from '../lib/companyContact';
-import { COMPANY_SEO } from '../lib/companyInfo';
+import { COMPANY_ADDRESS_STREET_AR, COMPANY_CITY_AR, COMPANY_SEO } from '../lib/companyInfo';
 import { DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
 import { SITE_ORIGIN } from '../../config/site-origin.mjs';
 
@@ -356,13 +356,14 @@ export function buildOrganizationNode(
     alternateName: COMPANY_SEO.nameEn,
     url: `${origin}/`,
     image: `${origin}${HOME_SEO.ogImagePath}`,
+    logo: `${origin}/brand-mark.svg`,
     description:
       'خدمات ليموزين وتنقل خاص تنفيذي من الإسكندرية إلى مطارات برج العرب والقاهرة وسفنكس والعلمين الدولي DBB والساحل الشمالي.',
     telephone: COMPANY_WHATSAPP_NUMBER,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: 'أبراج قمراية – رشدي – طريق الجيش',
-      addressLocality: 'الإسكندرية',
+      streetAddress: COMPANY_ADDRESS_STREET_AR,
+      addressLocality: COMPANY_CITY_AR,
       addressCountry: 'EG',
       postalCode: '21529',
     },
