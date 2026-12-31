@@ -47,14 +47,16 @@ const COPY_FILES = ['categories', 'destinationPages', 'policies', 'faq', 'object
 // Keep canonical SEO identity aligned with the approved production domain. The
 // origin itself lives in config/site-origin.mjs; the catalog and the static
 // shell must both read that one value instead of carrying their own copy.
+const APPROVED_SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
 if (!/^https:\/\/[a-z0-9.-]+$/.test(SITE_ORIGIN)) {
   failures.push('config/site-origin.mjs must hold a bare https origin with no trailing slash');
+}
+if (SITE_ORIGIN !== APPROVED_SITE_ORIGIN) {
+  failures.push('config/site-origin.mjs must match the owner-approved Cloudflare Pages production origin');
 }
 requireText('seo', 'DEFAULT_PUBLIC_SITE_URL = SITE_ORIGIN', 'catalog reading the shared production origin');
 requireText('html', `href="${SITE_ORIGIN}/"`, 'static production canonical origin');
 requireText('html', `content="${SITE_ORIGIN}/"`, 'static production Open Graph origin');
-forbidText('seo', 'pages.dev', 'stale pages.dev origin in the catalog');
-forbidText('html', 'pages.dev', 'stale pages.dev origin in the static shell');
 
 // Keep customer-facing capacity statements aligned with the booking engine.
 requireText('booking', 'const sedanEligible = pax <= 3 && bags <= 3;', 'sedan capacity rule');
