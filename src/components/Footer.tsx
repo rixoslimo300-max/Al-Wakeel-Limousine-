@@ -1,6 +1,6 @@
 import React from 'react';
 import { Shield, Phone, MapPin, ArrowUpLeft } from 'lucide-react';
-import { COMPANY_ADDRESS_AR } from '../lib/companyInfo';
+import { COMPANY_ADDRESS_AR, COMPANY_ADDRESS_HISTORY_NOTICE_AR } from '../lib/companyInfo';
 import { COMPANY_WHATSAPP_URL, COMPANY_TEL_HREF } from '../lib/companyContact';
 import {
   ALL_SERVICE_SLUGS,
@@ -144,7 +144,7 @@ export const Footer: React.FC<FooterProps> = ({
             <ul className="space-y-3 font-sub text-[#B9B8B2]">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#C9A96B] shrink-0 mt-1" aria-hidden="true" />
-                <span className="leading-6">{COMPANY_ADDRESS_AR}</span>
+                <span className="leading-6">{COMPANY_ADDRESS_AR}<span className="block mt-1 text-xs text-[#8F8E89]">{COMPANY_ADDRESS_HISTORY_NOTICE_AR}</span></span>
               </li>
               <li>
                 <a href={COMPANY_TEL_HREF} className="inline-flex items-center gap-2.5 hover:text-white transition-colors" dir="ltr">
