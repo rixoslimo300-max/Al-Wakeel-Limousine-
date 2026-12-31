@@ -36,6 +36,9 @@ const SERVICE_PAGE_SOURCES = [
   'src/data/seoCatalog.ts',
   'src/data/serviceCategoriesContent.ts',
   'src/data/serviceFaqs.ts',
+  // These are transitive inputs to the category's visible and prerendered copy.
+  'src/data/serviceCategoryStaticCopy.ts',
+  'src/data/objectionFaqs.ts',
   'src/components/ServiceCategoryPage.tsx',
 ];
 
