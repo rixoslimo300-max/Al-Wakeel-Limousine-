@@ -2841,10 +2841,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             >
                               <span className="flex-1">
                                 {SERVICE_CATEGORIES[capacityNotice.from].titleAr} حتى{' '}
-                                {SERVICE_CATEGORIES[capacityNotice.from].maxPassengers} ركاب — عدد{' '}
-                                {capacityNotice.passengersCount} راكب
-                                {capacityNotice.luggageCount > 0 ? ` و${capacityNotice.luggageCount} حقيبة` : ''}{' '}
-                                يناسبه: {capacityNotice.allowedCategories.map((key) => SERVICE_CATEGORIES[key].titleAr).join('، ')}
+                                {SERVICE_CATEGORIES[capacityNotice.from].maxPassengers} ركاب — {countPassengersAr(parseStrictInt(formData.passengersCount))}
+                                {(parseStrictInt(formData.luggageCount) ?? 0) > 0 ? ` و${countLuggageAr(parseStrictInt(formData.luggageCount))}` : ''}{' '}
+                                يناسبه: {allowedCategories.map((key) => SERVICE_CATEGORIES[key].titleAr).join('، ')}
                                 {effectiveCategoryMeta ? `. تم تحديث اختيارك إلى ${effectiveCategoryMeta.titleAr}.` : '.'}
                               </span>
                               <button
