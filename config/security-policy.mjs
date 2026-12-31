@@ -145,6 +145,10 @@ const CACHE_AND_ROBOTS_RULES = `
 // requests only carry the origin. Same-origin keeps the full path for analytics.
 export const REFERRER_POLICY = 'strict-origin-when-cross-origin';
 
+// One year, subdomains included: the same value the generated _headers file
+// sends for static assets, so a document and an asset answer identically.
+export const STRICT_TRANSPORT_SECURITY = 'max-age=31536000; includeSubDomains';
+
 // Nothing in src/ uses these browser capabilities, so the page denies them
 // outright rather than leaving the default allow for the top-level document.
 export const DENIED_BROWSER_FEATURES = [
@@ -170,7 +174,7 @@ export function renderHeadersFile() {
   Cross-Origin-Embedder-Policy: unsafe-none
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Strict-Transport-Security: ${STRICT_TRANSPORT_SECURITY}
   Referrer-Policy: ${REFERRER_POLICY}
   Permissions-Policy: ${renderPermissionsPolicy()}
   Content-Security-Policy: ${renderContentSecurityPolicy()}

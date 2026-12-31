@@ -4,7 +4,7 @@ import { DESTINATION_PAGES, DESTINATION_PAGE_SLUGS } from '../src/data/destinati
 import { SERVICE_FAQ_ITEMS } from '../src/data/serviceFaqs';
 import { ALL_SERVICE_SLUGS, buildFaqPageNode, buildServiceCategorySchemaGraph } from '../src/data/seoCatalog';
 
-const origin = 'https://al-wakeel-limousine.pages.dev';
+const origin = 'https://alwakeel-limousine.com';
 
 test('service category FAQPage is built from the same strings the page renders', () => {
   for (const slug of ALL_SERVICE_SLUGS) {

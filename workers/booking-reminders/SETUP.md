@@ -21,7 +21,9 @@ Create the service account in Google Cloud Console for the same Firebase project
 The Worker already has these non-secret bindings:
 
 - `FIREBASE_PROJECT_ID`: `gen-lang-client-0549936851`
-- `FIRESTORE_DATABASE_ID`: `ai-studio-b275346b-7a44-492c-932b-7c87a20b5557`
+- `FIRESTORE_DATABASE_ID`: `ai-studio-b275346b-7a44-492c-932b-7c87a20b5557` (also in `wrangler.toml` under `[vars]`)
+
+`FIRESTORE_DATABASE_ID` is required. When it is missing the Worker refuses the request with a 503 (`firestore_database_unavailable`) and logs why, and `/health` answers 503 with `ok: false`; it never falls back to `(default)`, because that database is not the one the panel and the site read.
 
 Cron runs every minute. It sends a new-booking alert once, then 24-hour, 12-hour, and due-time reminders for outbound and return legs. Cancelled and completed bookings are skipped. Duplicate alerts are suppressed by deterministic document IDs. The same cron also dispatches due documents from `scheduledNotificationCampaigns` into each selected customer's `inbox`, records per-recipient delivery status under `notificationCampaigns/{campaignId}/deliveries`, retries partial failures without overwriting existing read receipts, and respects cancellation before dispatch.
 

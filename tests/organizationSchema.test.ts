@@ -9,7 +9,7 @@ import {
 import { COMPANY_WHATSAPP_NUMBER } from '../src/lib/companyContact';
 import { COMPANY_SEO } from '../src/lib/companyInfo';
 
-const origin = 'https://al-wakeel-limousine.pages.dev';
+const origin = 'https://alwakeel-limousine.com';
 
 test('the company is one Organization and LocalBusiness entity with a contact point', () => {
   const node = buildOrganizationNode(origin);

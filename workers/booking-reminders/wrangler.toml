@@ -3,6 +3,12 @@ main = "worker.js"
 compatibility_date = "2026-12-02"
 workers_dev = true
 
+# The Firestore database the site and the admin panel read. It is not a secret
+# (it ships in the public client config), so it lives in source: a deploy can
+# never leave the Worker without it and send bookings to "(default)".
+[vars]
+FIRESTORE_DATABASE_ID = "ai-studio-b275346b-7a44-492c-932b-7c87a20b5557"
+
 [triggers]
 crons = ["*/5 * * * *"]
 
@@ -35,3 +41,6 @@ namespace_id = "9182736402"
 # Runtime Firebase configuration and secret bindings are managed in the
 # production Worker environment. Deployment uses Wrangler --keep-vars so
 # dashboard-managed values are not replaced by stale repository literals.
+# The one exception is FIRESTORE_DATABASE_ID above: it is a plain, non-secret
+# value whose absence silently moved every booking to a database the panel does
+# not read, so it is kept in source and in the dashboard.

@@ -26,8 +26,13 @@ function json(data, status = 200) {
 export async function onRequest({ request, env }) {
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
+  // The booking form is the only caller, and a browser always sends Origin on
+  // its POST. A request without one comes from a script or another service, not
+  // from the site, so it is refused instead of being allowed through: leaving it
+  // open made this an unauthenticated geocoding proxy anyone could spend on.
   const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin) return json({ error: 'origin_required' }, 403);
+  if (origin !== new URL(request.url).origin) {
     return json({ error: 'origin_not_allowed' }, 403);
   }
 

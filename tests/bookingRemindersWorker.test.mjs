@@ -630,6 +630,7 @@ test('pricing rules are read once per isolate minute and the result never change
   });
   const workerEnv = {
     FIREBASE_PROJECT_ID: 'demo-project',
+    FIRESTORE_DATABASE_ID: '(default)',
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
       client_email: 'worker@demo.iam.gserviceaccount.com',
       private_key: signingKey.privateKey,
@@ -737,6 +738,9 @@ function adminAlertStub({ tokens = [], fcmStatus = 200 } = {}) {
 
 const workerEnvForAlerts = () => ({
   FIREBASE_PROJECT_ID: 'demo-project',
+  // The Worker now requires its database binding instead of falling back to
+  // "(default)"; the tests state it so a missing one fails loudly.
+  FIRESTORE_DATABASE_ID: '(default)',
   FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
     client_email: 'worker@demo.iam.gserviceaccount.com',
     private_key: generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }).privateKey,

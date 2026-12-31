@@ -21,10 +21,20 @@ test('validates method, origin, JSON and query length before geocoder access', a
   try {
     assert.equal((await onRequest({ request: new Request('https://app.test/api', { method: 'GET' }), env: {} })).status, 405);
     assert.equal((await onRequest({ request: request({ query: 'سموحة' }, 'https://evil.test'), env: {} })).status, 403);
+    // A request with no Origin is a script, not the site: it must be refused
+    // before any geocoder call.
+    const anonymous = new Request('https://al-wakeel-limousine.pages.dev/api/places/search', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ query: 'سموحة' }),
+    });
+    const anonymousResponse = await onRequest({ request: anonymous, env: {} });
+    assert.equal(anonymousResponse.status, 403);
+    assert.equal((await anonymousResponse.json()).error, 'origin_required');
     assert.equal((await onRequest({
       request: new Request('https://al-wakeel-limousine.pages.dev/api/places/search', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', origin: 'https://al-wakeel-limousine.pages.dev' },
         body: '{',
       }),
       env: {},

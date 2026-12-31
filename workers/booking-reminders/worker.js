@@ -40,8 +40,27 @@ async function firestore(env, token, path, options={}) {
   if(!response.ok && response.status!==409 && response.status!==404) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
+/**
+ * The Firestore database that holds the bookings, the panel's data and the
+ * worker's own state.
+ *
+ * Production runs on a named database, not "(default)". This used to fall back
+ * to "(default)" whenever the binding was missing: every booking then went to a
+ * database the panel never reads, while the customer still saw "request sent".
+ * A missing binding is a hard error now, so the request is refused with a 503
+ * and the reason is logged, instead of accepting a booking that cannot be found.
+ */
+export function firestoreDatabase(env) {
+  const databaseId = String(env?.FIRESTORE_DATABASE_ID ?? "").trim();
+  if (!databaseId) {
+    const error = new Error("firestore_database_id_missing");
+    error.code = "firestore_database_id_missing";
+    throw error;
+  }
+  return encodeURIComponent(databaseId);
+}
 async function listDocuments(env,token,collectionName) {
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   let path="/projects/"+project+"/databases/"+db+"/documents/"+collectionName+"?pageSize=1000";
   const all=[];
@@ -106,7 +125,7 @@ async function queryDocumentsByStatuses(env, token, collectionName, statuses, ex
 }
 
 async function queryDocuments(env, token, collectionName, where) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
   const result = await firestore(env, token, path, {
@@ -136,7 +155,7 @@ function dateWindowOrFilter(fieldPath, windows) {
 }
 
 async function loadBookingScanCursor(env, token, now) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
   const result = await firestore(env, token, documentPath);
@@ -150,7 +169,7 @@ async function loadBookingScanCursor(env, token, now) {
  * /health so a stopped worker is visible instead of silent.
  */
 async function readBookingScanCursor(env, token) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
   const result = await firestore(env, token, documentPath);
@@ -158,16 +177,23 @@ async function readBookingScanCursor(env, token) {
   return Number.isFinite(value) ? new Date(value).toISOString() : null;
 }
 async function workerHealthResponse(env) {
+  // The database name is not a secret (it ships in the public client config) and
+  // it is the one thing that silently broke bookings, so /health states it.
+  const databaseId = String(env?.FIRESTORE_DATABASE_ID ?? "").trim();
+  if (!databaseId) {
+    console.error("Health check: FIRESTORE_DATABASE_ID is not set; the worker cannot read or write bookings");
+    return jsonResponse({ ok: false, service: "al-wakeel-booking-reminders", databaseId: null, error: "firestore_database_id_missing" }, 503);
+  }
   let lastSuccessfulBookingScanAt = null;
   try {
     lastSuccessfulBookingScanAt = await readBookingScanCursor(env, await accessToken(env));
   } catch (error) {
     console.error("Health check could not read the booking scan cursor", String(error).slice(0, 180));
   }
-  return jsonResponse({ ok: true, service: "al-wakeel-booking-reminders", lastSuccessfulBookingScanAt }, 200);
+  return jsonResponse({ ok: true, service: "al-wakeel-booking-reminders", databaseId, lastSuccessfulBookingScanAt }, 200);
 }
 async function saveBookingScanCursor(env, token, scannedAt) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/booking-scan-cursor";
   const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=booking-scan-cursor";
@@ -398,7 +424,7 @@ async function claimPushQueueItem(env, token, doc, queuePath) {
 }
 
 async function markBookingReceiptPushAccepted(env,token,bookingId,acceptedAt) {
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=customerReceiptPushAcceptedAt";
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{customerReceiptPushAcceptedAt:strField(acceptedAt)}})});
@@ -431,7 +457,7 @@ async function ensureRecentCustomerBookingReceipt(env,token,bookingDoc,now) {
   // is public, so it carries the booking reference only.
   const pushBody=bookingReceiptPushBody(bookingId);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const inboxPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(customerId)+"/inbox?documentId="+encodeURIComponent(notificationId);
   const queuePath="/projects/"+project+"/databases/"+db+"/documents/pushQueue?documentId="+encodeURIComponent(notificationId);
 
@@ -466,7 +492,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
     const isBookingReceipt = val(doc,"type")==="booking_received";
     if (!uid || !id) continue;
     const queuePath = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) +
-      "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") +
+      "/databases/" + firestoreDatabase(env) +
       "/documents/pushQueue/" + encodeURIComponent(id);
     const status = val(doc, "status");
     const nextAttemptAt = Date.parse(String(val(doc, "nextAttemptAt") || ""));
@@ -474,7 +500,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
     try {
       if(isBookingReceipt && bookingId) {
         const bookingPath="/projects/"+encodeURIComponent(env.FIREBASE_PROJECT_ID)+
-          "/databases/"+encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)")+
+          "/databases/"+firestoreDatabase(env)+
           "/documents/bookings/"+encodeURIComponent(bookingId);
         const bookingSnapshot=await firestore(env,accessToken,bookingPath);
         if(val(bookingSnapshot.data,"customerReceiptPushAcceptedAt")) {
@@ -559,7 +585,7 @@ async function processPushQueue(env, accessToken, tokenIndex, onlyNotificationId
  * much is still waiting. Counts only — never a message body or a token.
  */
 async function savePushQueueStats(env, token, result, pending) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const documentPath = "/projects/" + project + "/databases/" + db + "/documents/workerState/push-stats";
   const collectionPath = "/projects/" + project + "/databases/" + db + "/documents/workerState?documentId=push-stats";
@@ -613,7 +639,7 @@ export function formatBookingReference(bookingId) {
 }
 export async function createAlert(env,token,adminUid,bookingId,eventKey,title,body,tokenIndex) {
   const id="alert_"+hash(adminUid+"|"+bookingId+"|"+eventKey);
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const collectionPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications?documentId="+encodeURIComponent(id);
   const documentPath="/projects/"+project+"/databases/"+db+"/documents/adminNotifications/"+encodeURIComponent(id);
@@ -730,7 +756,7 @@ export const ADMIN_CANCELLATION_SWEEP_HOURS = 48;
 export const ADMIN_CANCELLATION_SWEEP_LIMIT = 50;
 
 async function queryRecentlyUpdatedBookings(env, token, sinceIso, limit) {
-  const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path = "/projects/" + project + "/databases/" + db + "/documents:runQuery";
   const result = await firestore(env, token, path, {
@@ -768,7 +794,7 @@ export async function sweepUnnotifiedAdminCancellations(env, token, tokenIndex, 
     try {
       const result = await alertAdminsAboutCancellation(env, token, bookingId, document);
       if (!result.admins) { failed += 1; continue; }
-      const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+      const db = firestoreDatabase(env);
       const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
       const path = "/projects/" + project + "/databases/" + db + "/documents/bookings/" + encodeURIComponent(bookingId) + "?updateMask.fieldPaths=adminCancellationAlertedAt";
       await firestore(env, token, path, { method: "PATCH", body: JSON.stringify({ fields: { adminCancellationAlertedAt: strField(new Date(now).toISOString()) } }) });
@@ -785,13 +811,13 @@ export async function sweepUnnotifiedAdminCancellations(env, token, tokenIndex, 
 }
 
 async function markBookingAlertDispatched(env,token,bookingId,dispatchedAt) {
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminAlertDispatchedAt";
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminAlertDispatchedAt:strField(dispatchedAt)}})});
 }
 async function markBookingPushDispatched(env,token,bookingId,dispatchedAt) {
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const path="/projects/"+project+"/databases/"+db+"/documents/bookings/"+encodeURIComponent(bookingId)+"?updateMask.fieldPaths=adminPushDispatchedAt";
   await firestore(env,token,path,{method:"PATCH",body:JSON.stringify({fields:{adminPushDispatchedAt:strField(dispatchedAt)}})});
@@ -963,7 +989,7 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
   const docs=await queryDocumentsByStatuses(env,token,"scheduledNotificationCampaigns",["scheduled","processing"]);
   let processed=0,delivered=0,failed=0;
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   for(const doc of docs) {
     const fields=doc.fields || {};
     const get=(key)=>decodeFirestoreValue(fields[key]);
@@ -1134,7 +1160,7 @@ export async function processCustomerBookingCancellations(env,token,recipients,t
   // Only pending and recoverable processing states are read; terminal events are excluded.
   const candidates=await queryDocumentsByStatuses(env,token,"bookingCancellationEvents",["pending","processing"]);
   const project=encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const db=encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const db=firestoreDatabase(env);
   for(const event of candidates) {
     const bookingId=String(val(event,"bookingId")||"");
     const eventId=String(event.name||"").split("/").pop();
@@ -1269,7 +1295,7 @@ export function cairoDayKey(timestamp = Date.now()) {
 
 function phoneDailyCounterPath(env, phone, now) {
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const database = firestoreDatabase(env);
   const key = hash(normalizeBookingPhone(phone) + ":" + cairoDayKey(now));
   return "/projects/" + project + "/databases/" + database + "/documents/bookingRateLimits/phone-" + key;
 }
@@ -1329,7 +1355,7 @@ export async function adjustPhoneDailyBooking(env, token, phone, delta, now = Da
 
 async function queryByField(env, token, collectionId, field, value) {
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const database = firestoreDatabase(env);
   const result = await firestore(env, token, "/projects/" + project + "/databases/" + database + "/documents:runQuery", {
     method: "POST",
     body: JSON.stringify({ structuredQuery: { from: [{ collectionId }],
@@ -1367,7 +1393,7 @@ export async function handleAccountDelete(request, env) {
 
   try {
     const token = await accessToken(env);
-    const root = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)") + "/documents/";
+    const root = "/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/" + firestoreDatabase(env) + "/documents/";
     const remove = (name) => firestore(env, token, "/" + name, { method: "DELETE" });
     const admin = await firestore(env, token, root + "adminUsers/" + encodeURIComponent(uid));
     if (admin.status === 200) return jsonResponse({ error: "admin_account" }, 403, cors);
@@ -1413,7 +1439,7 @@ export async function handleAccountDelete(request, env) {
 export async function flagPhoneLimitFallback(env, token, bookingId, phone, observedCount) {
   const digits = normalizeBookingPhone(phone) || "";
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const database = firestoreDatabase(env);
   const path = "/projects/" + project + "/databases/" + database + "/documents/bookingLimitFallbacks/" + encodeURIComponent(bookingId);
   try {
     await firestore(env, token, path, {
@@ -1764,7 +1790,7 @@ async function submitServerAuthoritativeBooking(request, env) {
   const submissionFingerprint = await fingerprintBookingSubmission(payload, customer.uid);
 
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
-  const database = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+  const database = firestoreDatabase(env);
   const documentPath = "/projects/" + project + "/databases/" + database + "/documents/bookings/" + encodeURIComponent(bookingId);
   const token = await accessToken(env);
   // Idempotent retries return the existing booking only to its authenticated owner.
@@ -2353,7 +2379,7 @@ async function handleAdminPushTest(request, env) {
   const token = await accessToken(env);
   let adminDocument = null;
   try {
-    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const db = firestoreDatabase(env);
     const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
     const document = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/adminUsers/" + encodeURIComponent(uid));
     adminDocument = document.data || null;
@@ -2379,7 +2405,7 @@ async function handleAdminPushTest(request, env) {
 
   if (bookingId) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(bookingId)) return jsonResponse({ error: "invalid_booking_id" }, 400, cors);
-    const db = encodeURIComponent(env.FIRESTORE_DATABASE_ID || "(default)");
+    const db = firestoreDatabase(env);
     const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
     const booking = await firestore(env, token, "/projects/" + project + "/databases/" + db + "/documents/bookings/" + encodeURIComponent(bookingId));
     if (booking.status !== 200 || !booking.data) return jsonResponse({ error: "booking_not_found" }, 404, cors);
@@ -2435,6 +2461,12 @@ async function handleAdminPushTest(request, env) {
 
 export default {
   async scheduled(controller,env,ctx) {
+    // Fail the run instead of scanning nothing: a silent cron that cannot reach
+    // the right database looks healthy and stops every reminder and notification.
+    if (!String(env?.FIRESTORE_DATABASE_ID ?? "").trim()) {
+      console.error("Booking reminder scheduled run refused: FIRESTORE_DATABASE_ID is not set");
+      throw new Error("firestore_database_id_missing");
+    }
     console.log("Booking reminder scheduled run started", {
       cron: controller.cron,
       scheduledTime: new Date(controller.scheduledTime).toISOString()
@@ -2447,5 +2479,23 @@ export default {
       throw error;
     }));
   },
-  async fetch(request,env) { const url=new URL(request.url); if(url.pathname==="/api/bookings") return submitServerAuthoritativeBooking(request,env); if(url.pathname==="/api/account/delete") return handleAccountDelete(request,env); if(url.pathname==="/health") return workerHealthResponse(env); if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env); return new Response("Al Wakeel booking reminders worker"); }
+  async fetch(request,env) {
+    const url=new URL(request.url);
+    try {
+      if(url.pathname==="/api/bookings") return await submitServerAuthoritativeBooking(request,env);
+      if(url.pathname==="/api/account/delete") return await handleAccountDelete(request,env);
+      if(url.pathname==="/health") return workerHealthResponse(env);
+      if(url.pathname==="/api/admin/push-test") return handleAdminPushTest(request,env);
+      return new Response("Al Wakeel booking reminders worker");
+    } catch(error) {
+      // A missing database binding must never be answered with a success: the
+      // caller gets a readable 503 (with CORS, so the booking form can show it)
+      // and the log says what is wrong.
+      if(error && error.code==="firestore_database_id_missing") {
+        console.error("Booking worker refused a request: FIRESTORE_DATABASE_ID is not set, so the booking would be written to a database the panel does not read");
+        return jsonResponse({error:"firestore_database_unavailable",message:"Booking storage is not configured, so the request was not accepted."},503,bookingCors(request.headers.get("Origin") || ""));
+      }
+      throw error;
+    }
+  }
 };

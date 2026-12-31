@@ -3,7 +3,7 @@ import test from 'node:test';
 import { DAILY_RENTAL_FARES } from '../shared/pricing-fares.js';
 import { buildDailyRentalServiceNode, buildHomeSchemaGraph } from '../src/data/seoCatalog';
 
-const origin = 'https://al-wakeel-limousine.pages.dev';
+const origin = 'https://alwakeel-limousine.com';
 
 test('daily rental is described in schema with the published package figures', () => {
   const node = buildDailyRentalServiceNode(origin);

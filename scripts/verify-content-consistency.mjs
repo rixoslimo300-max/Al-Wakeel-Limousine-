@@ -54,7 +54,7 @@ const COPY_FILES = ['categories', 'destinationPages', 'policies', 'faq', 'object
 // Keep canonical SEO identity aligned with the approved production domain. The
 // origin itself lives in config/site-origin.mjs; the catalog and the static
 // shell must both read that one value instead of carrying their own copy.
-const APPROVED_SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
+const APPROVED_SITE_ORIGIN = 'https://alwakeel-limousine.com';
 if (!/^https:\/\/[a-z0-9.-]+$/.test(SITE_ORIGIN)) {
   failures.push('config/site-origin.mjs must hold a bare https origin with no trailing slash');
 }

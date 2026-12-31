@@ -99,6 +99,9 @@ function request(body = {}, headers = {}) {
 
 const env = {
   FIREBASE_PROJECT_ID: PROJECT,
+  // The Worker refuses to work without its database binding; a test env that
+  // left it out used to fall back to "(default)" and hide the real failure.
+  FIRESTORE_DATABASE_ID: '(default)',
   FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
     client_email: 'worker@demo.iam.gserviceaccount.com',
     private_key: serviceAccount.privateKey,
