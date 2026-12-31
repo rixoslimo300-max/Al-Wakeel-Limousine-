@@ -9,4 +9,4 @@
  * that domain as the official public host.
  */
 
-export const SITE_ORIGIN = 'https://al-wakeel-limousine.pages.dev';
+export const SITE_ORIGIN = 'https://alwakeel-limousine.com';
