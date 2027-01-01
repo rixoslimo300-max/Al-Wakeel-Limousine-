@@ -1,7 +1,7 @@
 import { ServiceCategoryKey } from '../types';
 import type { ServiceCategorySlug } from './serviceCategoryTypes';
 import { SERVICE_CATEGORY_REGISTRY } from './serviceCategoryRegistry';
-import { SERVICE_CATEGORY_STATIC_COPY } from './serviceCategoryStaticCopy';
+import { SERVICE_CATEGORY_STATIC_COPY } from './serviceCategoryEditorial';
 
 import sedanHero from '../assets/images/fleet_elantra_cn7.webp';
 import sedanAltExterior from '../assets/images/fleet_toyota_corolla.webp';
