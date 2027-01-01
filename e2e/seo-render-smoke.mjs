@@ -154,7 +154,7 @@ try {
     );
 
     if (airport.code === 'ALY') {
-      const visibleText = (await jsPage.locator('body').innerText()).replace(/\\s+/g, ' ');
+      const visibleText = await jsPage.locator('body').innerText();
       assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
       assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
       const quickNavPosition = await jsPage.getByRole('heading', { name: 'انتقل مباشرة إلى ما تحتاجه' }).evaluate((heading) => {
