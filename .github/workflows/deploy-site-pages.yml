@@ -70,7 +70,12 @@ jobs:
             status="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.status // "unknown"')"
             scanned="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.scanned // 0')"
             copied="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.copied // 0')"
-            echo "Customer directory migration: status=$status scanned=$scanned copied=$copied attempt=$attempt/72"
+            migration_error="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.lastError // empty')"
+            echo "Customer directory migration: status=$status scanned=$scanned copied=$copied error=${migration_error:-none} attempt=$attempt/72"
+            if [ -n "$migration_error" ]; then
+              echo "::error::Customer directory backfill failed at a specific Firestore operation: $migration_error"
+              exit 1
+            fi
             if [ "$status" = "complete" ]; then
               echo "Both reconciliation passes completed; production site can now switch to the dedicated directory."
               exit 0
