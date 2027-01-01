@@ -156,7 +156,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         heading: 'صالة Pearl وخدمات المساعدة داخل المطار',
         body: 'تدرج Priority Pass صالة Pearl ضمن صالات مطار برج العرب/الإسكندرية، كما تعرض Pearl Assist خدمات استقبال ومساعدة مستقلة. هذه الخدمات ليست جزءًا تلقائيًا من تذكرة الطيران أو من حجز السيارة، وتختلف شروط الدخول والسعر والتوافر بحسب مقدم الخدمة والرحلة. تحقق مباشرة من المشغل قبل الاعتماد عليها، ولا تخلط بين خدمة المساعدة داخل المطار وخدمة الانتقال بسيارة خاصة.',
         sourceHrefs: [
-          'https://my.prioritypass.com/en-GB/lounges/egypt/borg-el-arab-international/hbe1-pearl-lounge',
+          'https://www.prioritypass.com/en-GB/lounges/egypt/borg-el-arab-international/hbe1-pearl-lounge',
           'https://pearlassist.com/maas-hbe-arr'
         ]
       },
