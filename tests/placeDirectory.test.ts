@@ -684,3 +684,31 @@ test('the office city comes first when two places share a name', () => {
     'فورسيزونز نايل بلازا'
   );
 });
+
+test('the definite article is optional on either side of the name', () => {
+  assert.equal(searchPlaceDirectory('عجمي')[0]?.name, 'العجمي');
+  assert.equal(searchPlaceDirectory('عجمي')[0]?.city, 'الإسكندرية');
+  // The district itself comes before a compound named after it.
+  assert.equal(searchPlaceDirectory('منتزه')[0]?.name, 'المنتزه');
+  assert.equal(searchPlaceDirectory('معادي')[0]?.name, 'المعادي');
+});
+
+test('a foreign v written as ڤ reaches the place', () => {
+  assert.deepEqual(
+    searchPlaceDirectory('ماونتن ڤيو').map((place) => place.name),
+    ['ماونتن فيو أكتوبر بارك', 'ماونتن فيو آي سيتي']
+  );
+  assert.equal(searchPlaceDirectory('سولي ڤي')[0]?.name, 'سولي في');
+});
+
+test('a two-word name typed as one word reaches the place', () => {
+  assert.equal(searchPlaceDirectory('ابوقير')[0]?.name, 'أبو قير');
+  assert.equal(searchPlaceDirectory('كفرعبده')[0]?.name, 'كفر عبده');
+  assert.equal(searchPlaceDirectory('محرمبك')[0]?.name, 'محرم بك');
+  assert.equal(searchPlaceDirectory('سيديجابر')[0]?.name, 'سيدي جابر');
+});
+
+test('the looser spelling never matches a name that only shares letters', () => {
+  // «مجمع اديان» carries the letters of «معادي» once the spaces come out.
+  assert.deepEqual(searchPlaceDirectory('معادي').map((place) => place.name), ['المعادي']);
+});

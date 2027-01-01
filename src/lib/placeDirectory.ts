@@ -37,6 +37,42 @@ export function normalizeDirectoryText(value: string): string {
     .trim();
 }
 
+/**
+ * The key two spellings of one name have to share to be the same place.
+ *
+ * Customers write a place name more than one way, and none of the differences
+ * change which place they mean:
+ *
+ *   - the definite article is dropped or added: «عجمي» for «العجمي»;
+ *   - a foreign v is written with ڤ: «ماونتن ڤيو» for «ماونتن فيو»;
+ *   - two words are typed joined: «ابوقير» for «أبو قير».
+ *
+ * So beside the exact text the search also compares this looser key. It is
+ * only ever a second chance for the matcher: it never changes which city the
+ * booking prices, and an entry that carries the typed text itself still comes
+ * first.
+ */
+export function looseMatchKey(value: string): string {
+  return normalizeDirectoryText(value)
+    .replace(/\u06A4/g, '\u0641')
+    .replace(/\u067E/g, '\u0628')
+    .replace(/\u0686/g, '\u062C')
+    .replace(/\u06AF/g, '\u0643')
+    .split(' ')
+    .map((word) => (word.length > 3 && word.startsWith('\u0627\u0644') ? word.slice(2) : word))
+    .join(' ');
+}
+
+/**
+ * The same key with the spaces taken out, for a name typed as one word.
+ *
+ * Only whole-name comparisons use it: run as a substring test it would read
+ * «مجمع اديان» as «معادي».
+ */
+export function compactMatchKey(value: string): string {
+  return looseMatchKey(value).replace(/\s+/g, '');
+}
+
 interface IndexedPlace {
   place: DirectoryPlace;
   name: string;
@@ -44,6 +80,12 @@ interface IndexedPlace {
   aliases: string[];
   city: string;
   governorate: string;
+  looseName: string;
+  looseNameEn: string;
+  looseAliases: string[];
+  compactName: string;
+  compactNameEn: string;
+  compactAliases: string[];
 }
 
 let PLACES: readonly DirectoryPlace[] = [];
@@ -59,6 +101,12 @@ function indexPlaces(places: readonly DirectoryPlace[]) {
     aliases: (place.aliases ?? []).map(normalizeDirectoryText).filter(Boolean),
     city: normalizeDirectoryText(place.city),
     governorate: normalizeDirectoryText(place.governorate),
+    looseName: looseMatchKey(place.name),
+    looseNameEn: looseMatchKey(place.nameEn ?? ''),
+    looseAliases: (place.aliases ?? []).map(looseMatchKey).filter(Boolean),
+    compactName: compactMatchKey(place.name),
+    compactNameEn: compactMatchKey(place.nameEn ?? ''),
+    compactAliases: (place.aliases ?? []).map(compactMatchKey).filter(Boolean),
   }));
 }
 
@@ -116,14 +164,44 @@ function homeGovernorateRank(place: DirectoryPlace): number {
   return index === -1 ? HOME_GOVERNORATES.length : index;
 }
 
-function scoreOf(entry: IndexedPlace, query: string): number {
+/**
+ * How well one entry answers the typed text; -1 means it does not answer at all.
+ *
+ * The exact spellings are tried first, then the looser key, so an entry that
+ * carries the typed text itself always outranks one that only matches once the
+ * article, a letter variant or a missing space is ignored.
+ */
+function scoreOf(
+  entry: IndexedPlace,
+  query: string,
+  looseQuery: string,
+  compactQuery: string
+): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
   if (entry.aliases.includes(query)) return 2;
-  if (entry.name.startsWith(query)) return 3;
-  if (entry.nameEn.startsWith(query) || entry.aliases.some((alias) => alias.startsWith(query))) return 4;
-  if (entry.name.includes(query)) return 5;
-  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 6;
+  if (looseQuery.length >= 2) {
+    if (entry.looseName === looseQuery) return 3;
+    if (entry.looseNameEn === looseQuery || entry.looseAliases.includes(looseQuery)) return 4;
+  }
+  if (compactQuery.length >= 2) {
+    if (entry.compactName === compactQuery) return 5;
+    if (entry.compactNameEn === compactQuery || entry.compactAliases.includes(compactQuery)) return 6;
+  }
+  if (entry.name.startsWith(query)) return 7;
+  if (entry.nameEn.startsWith(query) || entry.aliases.some((alias) => alias.startsWith(query))) return 8;
+  if (entry.name.includes(query)) return 9;
+  if (looseQuery.length >= 2) {
+    if (entry.looseName.startsWith(looseQuery)) return 10;
+    if (entry.looseName.includes(looseQuery)) return 11;
+    if (
+      entry.looseNameEn.includes(looseQuery) ||
+      entry.looseAliases.some((alias) => alias.includes(looseQuery))
+    ) {
+      return 12;
+    }
+  }
+  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 13;
   return -1;
 }
 
@@ -144,12 +222,14 @@ export interface DirectorySearchOptions {
 export function searchPlaceDirectory(query: string, options: DirectorySearchOptions = {}): DirectoryPlace[] {
   const cleanQuery = stripCompoundWord(normalizeDirectoryText(query));
   if (cleanQuery.length < 2) return [];
+  const looseQuery = stripCompoundWord(looseMatchKey(query));
+  const compactQuery = stripCompoundWord(compactMatchKey(query));
   const limit = options.limit ?? 6;
   const cityKey = normalizeDirectoryText(options.city ?? '');
 
   const scored: Array<{ entry: IndexedPlace; score: number; sameCity: boolean }> = [];
   for (const entry of INDEX) {
-    const score = scoreOf(entry, cleanQuery);
+    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery);
     if (score < 0) continue;
     const sameCity = Boolean(cityKey) && entry.city === cityKey;
     if (options.strictCity && cityKey && !sameCity) continue;
