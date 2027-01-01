@@ -148,18 +148,21 @@ export const GAZETTEER = [
   // itself in OpenStreetMap, so a selection carries the right point.
   {
     id: 'W:613881818',
-    name: 'مطار برج العرب الدولي',
-    nameEn: 'Borg El Arab International Airport',
+    name: 'مطار الإسكندرية الدولي',
+    nameEn: 'Alexandria International Airport',
     aliases: [
-      'مطار برج العرب', 'مطار الاسكندرية الدولي', 'مطار الإسكندرية الدولي',
-      'مطار الاسكندرية', 'مطار الإسكندرية',
-      'مطار برج العرب الدولى', 'مطار برج العرب (مطار الإسكندرية الدولي)',
+      // The official name changed on 2025-09-04; customers still type the old
+      // one, so every old spelling stays an alias that finds the same airport.
+      'مطار برج العرب الدولي', 'مطار برج العرب الدولى', 'مطار برج العرب',
+      'مطار برج العرب (مطار الإسكندرية الدولي)',
+      'مطار الاسكندرية الدولي', 'مطار الاسكندرية', 'مطار الإسكندرية',
       'Borg El Arab Airport', 'Borg El Arab International Airport', 'Alexandria Airport',
-      'HBE', 'ALY',
+      'Alexandria International Airport',
+      'ALY', 'HBE', 'HEAX', 'HEBA',
     ],
     category: 'aeroway.aerodrome',
     precision: 'exact',
-    address: 'مطار برج العرب الدولي، برج العرب، الإسكندرية',
+    address: 'مطار الإسكندرية الدولي، برج العرب، الإسكندرية',
     city: 'برج العرب',
     governorate: 'الإسكندرية',
     latitude: 30.913987,
