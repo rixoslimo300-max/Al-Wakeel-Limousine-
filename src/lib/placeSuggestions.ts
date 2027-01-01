@@ -1,6 +1,9 @@
 import { inferEgyptianCityLabel, type PlaceSearchFeature } from './placeSearch';
 import {
+  compactMatchKey,
+  joinedMatchKey,
   loadedDirectoryPlaces,
+  looseMatchKey,
   normalizeDirectoryText,
   type DirectoryPlace,
 } from './placeDirectory';
@@ -81,6 +84,28 @@ export function providerCityLabel(feature: PlaceSearchFeature): string {
 }
 
 /**
+ * Every spelling the listed answers go by: the Arabic name, the English name
+ * and the aliases, under the same keys the search itself compares.
+ *
+ * The provider names places in English, so «Abu Qir» is the place the list
+ * already shows as «أبو قير»: offering both rows shows the customer one place
+ * twice, in two scripts.
+ */
+function listedSpellings(places: readonly DirectoryPlace[]): Set<string> {
+  const keys = new Set<string>();
+  for (const place of places) {
+    for (const spelling of [place.name, place.nameEn ?? '', ...(place.aliases ?? [])]) {
+      if (!spelling) continue;
+      keys.add(normalizeDirectoryText(spelling));
+      keys.add(looseMatchKey(spelling));
+      keys.add(compactMatchKey(spelling));
+      keys.add(joinedMatchKey(spelling));
+    }
+  }
+  return keys;
+}
+
+/**
  * Filter and label the provider rows that accompany a directory result.
  *
  * `directory` is what the list already matched for the typed query.
@@ -89,12 +114,19 @@ export function refineProviderSuggestions(
   directory: readonly DirectoryPlace[],
   features: readonly PlaceSearchFeature[]
 ): ProviderSuggestion[] {
-  const directoryNames = new Set(directory.map((place) => normalizeDirectoryText(place.name)));
+  const directoryNames = listedSpellings(directory);
   const allowedGovernorates = new Set(directory.map((place) => normalizeDirectoryText(place.governorate)));
   const rows: ProviderSuggestion[] = [];
   for (const feature of features) {
     const nameKey = normalizeDirectoryText(feature.name);
-    if (directoryNames.has(nameKey)) continue;
+    if (
+      directoryNames.has(nameKey) ||
+      directoryNames.has(looseMatchKey(feature.name)) ||
+      directoryNames.has(compactMatchKey(feature.name)) ||
+      directoryNames.has(joinedMatchKey(feature.name))
+    ) {
+      continue;
+    }
     const cityLabel = providerCityLabel(feature);
     if (allowedGovernorates.size > 0) {
       const featureGovernorate = governorateOfCity(cityLabel);
