@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { mergeCustomerRecipients } from '../src/lib/customerRecipients';
 import type { Booking } from '../src/types';
 
@@ -52,4 +54,11 @@ test('ignores booking rows without customer IDs and returns stable Arabic name o
   ]);
 
   assert.deepEqual(recipients.map((item) => item.id), ['uid-a', 'uid-z']);
+});
+
+test('legacy customer backfill never copies an email without live Firebase Auth verification', () => {
+  const migration = readFileSync(join(process.cwd(), 'scripts/migrate-customer-directory.mjs'), 'utf8');
+  assert.match(migration, /Legacy customer documents do not prove the current Firebase Auth/);
+  assert.doesNotMatch(migration, /projection\.email\s*=/);
+  assert.doesNotMatch(migration, /const email\s*=\s*String\(string\('email'\)/);
 });
