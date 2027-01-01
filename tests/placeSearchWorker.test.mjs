@@ -552,11 +552,11 @@ test('a listed Alexandria neighbourhood is answered from the verified gazetteer,
     assert.equal(emptyBody.features[0].city, 'الإسكندرية');
     assert.equal(emptyBody.features[0].precision, 'approximate');
 
-    // «سيدي بشر بحري» returned nothing; its neighbour «سيدي بشر» keeps its own path.
-    const district = await (await worker.fetch(makeCityRequest('203.0.113.22', 'سيدي بشر بحري', 'الإسكندرية'), env)).json();
+    // «الورديان» returned a housing block; the district record answers instead.
+    const district = await (await worker.fetch(makeCityRequest('203.0.113.22', 'الورديان', 'الإسكندرية'), env)).json();
     assert.equal(district.searchMode, 'gazetteer');
-    assert.equal(district.features[0].name, 'سيدي بشر بحري');
-    assert.ok(Math.abs(district.features[0].latitude - 31.264) < 0.02, String(district.features[0].latitude));
+    assert.equal(district.features[0].name, 'الورديان');
+    assert.ok(Math.abs(district.features[0].latitude - 31.163) < 0.02, String(district.features[0].latitude));
     assert.equal(providerCalls, 0, 'a listed neighbourhood must not cost a provider call');
   } finally {
     globalThis.fetch = originalFetch;
