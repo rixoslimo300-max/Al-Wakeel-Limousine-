@@ -192,8 +192,20 @@ async function readCustomerDirectoryMigrationStatus(env, token) {
     scanned: Number(val(result.data, "scanned")) || 0,
     copied: Number(val(result.data, "copied")) || 0,
     updatedAt: val(result.data, "updatedAt") || null,
-    completedAt: val(result.data, "completedAt") || null
+    completedAt: val(result.data, "completedAt") || null,
+    lastError: val(result.data, "lastError") || null,
+    lastErrorAt: val(result.data, "lastErrorAt") || null
   };
+}
+
+export function safeCustomerDirectoryMigrationError(error) {
+  const message = String(error?.message || "");
+  const firestoreStatus = message.match(/^Firestore REST (\d{3})/);
+  if (firestoreStatus) return "firestore_rest_" + firestoreStatus[1];
+  const oauthStatus = message.match(/^Google OAuth token exchange failed: (\d{3})/);
+  if (oauthStatus) return "google_oauth_" + oauthStatus[1];
+  if (message.includes("firestore_database_id_missing")) return "firestore_database_id_missing";
+  return "customer_directory_backfill_failed";
 }
 
 export async function runCustomerDirectoryBackfill(env, token) {
@@ -254,7 +266,9 @@ export async function runCustomerDirectoryBackfill(env, token) {
     nextPageToken: strField(nextStatus === "complete" || nextPass !== state.pass ? "" : nextPageToken),
     scanned: { integerValue: String(scanned) },
     copied: { integerValue: String(copied) },
-    updatedAt: strField(now)
+    updatedAt: strField(now),
+    lastError: strField(""),
+    lastErrorAt: strField("")
   };
   if (nextStatus === "complete") markerFields.completedAt = strField(now);
   writes.push({
@@ -272,7 +286,9 @@ export async function runCustomerDirectoryBackfill(env, token) {
       nextPageToken: strField(""),
       scanned: { integerValue: "0" },
       copied: { integerValue: "0" },
-      updatedAt: strField(now)
+      updatedAt: strField(now),
+      lastError: strField(""),
+      lastErrorAt: strField("")
     };
     const create = await firestore(env, token, collectionPath, {
       method: "POST",
@@ -2277,8 +2293,21 @@ async function run(env) {
   try {
     await runCustomerDirectoryBackfill(env, token);
   } catch (error) {
-    // A directory migration issue must never suppress booking reminders or pushes.
-    console.error("Customer directory backfill deferred; booking reminders will continue", String(error).slice(0, 300));
+    // Keep the reminder service available, but expose a sanitized reason so the
+    // Pages deployment gate never waits on a migration that is failing silently.
+    const safeError = safeCustomerDirectoryMigrationError(error);
+    console.error("Customer directory backfill deferred; booking reminders will continue", safeError);
+    try {
+      const db = firestoreDatabase(env);
+      const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+      const markerPath = "/projects/" + project + "/databases/" + db + "/documents/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+      await patchDocument(env, token, markerPath, {
+        lastError: strField(safeError),
+        lastErrorAt: strField(new Date().toISOString())
+      });
+    } catch (recordError) {
+      console.error("Could not record customer directory backfill error", safeCustomerDirectoryMigrationError(recordError));
+    }
   }
   // Resolve device tokens only for recipients that actually need a push this run.
   const tokenIndex = new Map();
