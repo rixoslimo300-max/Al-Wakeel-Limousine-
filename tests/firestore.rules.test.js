@@ -1829,6 +1829,9 @@ describe("Customer directory read boundaries", () => {
       updatedAt: "2026-12-01T10:00:00.000Z",
     };
     await assertSucceeds(setDoc(doc(ownerWithEmailDb(), "customerDirectoryProfiles/customer-uid-1"), profile));
+    await assertSucceeds(setDoc(doc(ownerDb(), "customerDirectoryProfiles/customer-uid-2"), {
+      displayName: "Anonymous booking", updatedAt: "2026-12-01T10:00:00.000Z",
+    }));
     await assertFails(setDoc(doc(otherDb(), "customerDirectoryProfiles/customer-uid-1"), profile));
     await assertFails(setDoc(doc(ownerWithEmailDb(), "customerDirectoryProfiles/customer-uid-1"), {
       ...profile, preferences: { preferredCategory: "sedan_comfort" },
