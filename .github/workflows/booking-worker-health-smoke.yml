@@ -36,6 +36,8 @@ jobs:
           base="https://al-wakeel-booking-reminders.rixos-limo300.workers.dev"
           health="$(curl --fail --silent --show-error "$base/health")"
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
+          # This status contains counters and aggressively redacted errors only; never log customer records.
+          echo "$health" | jq '{customerDirectoryMigration: {status: .customerDirectoryMigration.status, pass: .customerDirectoryMigration.pass, scanned: .customerDirectoryMigration.scanned, copied: .customerDirectoryMigration.copied, updatedAt: .customerDirectoryMigration.updatedAt, lastError: .customerDirectoryMigration.lastError, lastErrorAt: .customerDirectoryMigration.lastErrorAt, lastErrorDetail: .customerDirectoryMigration.lastErrorDetail}}'
 
       - name: Verify the reminders cron is still completing runs
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || github.event_name == 'push' }}
