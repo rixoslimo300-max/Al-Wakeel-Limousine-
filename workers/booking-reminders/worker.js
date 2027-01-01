@@ -1082,6 +1082,12 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
                 pushStatus:{stringValue:"failed"},
                 pushAttempts:{integerValue:"0"}
               });
+          } else {
+            await patchDocument(env,token,deliveryPath,{
+              status:{stringValue:"failed"},
+              failureReason:{stringValue:"recipient_not_found"},
+              pushStatus:{stringValue:"failed"}
+            });
           }
           campaignFailed++;
           continue;
