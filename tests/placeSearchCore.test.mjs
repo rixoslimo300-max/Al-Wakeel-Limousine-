@@ -752,3 +752,17 @@ test('the renamed airport answers both its names and all four codes', () => {
     assert.equal(findGazetteerMatches(typed, '', GAZETTEER)[0]?.name, 'مطار الإسكندرية الدولي', typed);
   }
 });
+
+// City Stars and the Cairo Tower are the two Cairo landmarks customers type by
+// name. Both come from OpenStreetMap: way 284147372 and way 767933342.
+test('the Cairo mall and tower answer the names customers type', () => {
+  for (const typed of ['مول سيتي ستارز', 'سيتي ستارز', 'مول سيتى ستارز', 'City Stars', 'City Stars Mall']) {
+    assert.equal(findGazetteerMatches(typed, '', GAZETTEER)[0]?.name, 'مول سيتي ستارز', typed);
+  }
+  for (const typed of ['برج القاهرة', 'برج القاهره', 'Cairo Tower']) {
+    assert.equal(findGazetteerMatches(typed, '', GAZETTEER)[0]?.name, 'برج القاهرة', typed);
+  }
+  assert.equal(GAZETTEER.find((entry) => entry.id === 'W:284147372')?.precision, 'exact');
+  assert.equal(GAZETTEER.find((entry) => entry.id === 'W:767933342')?.precision, 'exact');
+  assert.equal(GAZETTEER.find((entry) => entry.id === 'W:284147372')?.address, 'شارع عمر بن الخطاب، مدينة نصر، القاهرة');
+});
