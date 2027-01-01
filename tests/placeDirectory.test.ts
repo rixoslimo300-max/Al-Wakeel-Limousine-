@@ -670,3 +670,17 @@ test('a hotel from another city is never suggested in this one', () => {
   assert.deepEqual(searchPlaceDirectory('سان جيوفاني', { city: 'القاهرة', strictCity: true }), []);
   assert.deepEqual(searchPlaceDirectory('هاسيندا وايت', { city: 'الإسكندرية', strictCity: true }), []);
 });
+
+test('the office city comes first when two places share a name', () => {
+  // «فورسيزونز» is a hotel in Alexandria and two in Cairo.
+  const fourSeasons = searchPlaceDirectory('فورسيزونز', { limit: 6 });
+  assert.equal(fourSeasons[0]?.name, 'فورسيزونز سان ستيفانو');
+  assert.equal(fourSeasons[0]?.city, 'الإسكندرية');
+  // «هيلتون» the same: the corniche hotel before the Cairo one.
+  assert.equal(searchPlaceDirectory('هيلتون', { limit: 6 })[0]?.name, 'هيلتون كورنيش الإسكندرية');
+  // A city the form already knows still wins over the office city.
+  assert.equal(
+    searchPlaceDirectory('فورسيزونز', { city: 'القاهرة', limit: 6 })[0]?.name,
+    'فورسيزونز نايل بلازا'
+  );
+});
