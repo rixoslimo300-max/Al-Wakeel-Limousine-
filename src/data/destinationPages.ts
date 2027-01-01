@@ -906,15 +906,15 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       },
       {
         "label": "متابعة تشغيل وتطوير مطار العلمين الدولي",
-        "publisher": "الهيئة العامة للاستعلامات – رئاسة مجلس الوزراء",
-        "href": "https://sis.gov.eg/ar/المركز-الإعلامي/الأخبار/رئيس-الوزراء-يتابع-الموقف-التنفيذي-لتشغيل-وتطوير-مطار-العلمين-الدولي/",
-        "checkedOn": "2026-12-25"
+        "publisher": "مصراوي",
+        "href": "https://www.masrawy.com/news/news_egypt/details/2026/3/5/2952790/%D9%85%D8%AF%D8%A8%D9%88%D9%84%D9%8A-%D8%AA%D8%B4%D8%BA%D9%8A%D9%84-%D9%85%D8%B7%D8%A7%D8%B1-%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D9%86-%D8%A8%D9%83%D8%A7%D9%85%D9%84-%D8%B7%D8%A7%D9%82%D8%AA%D9%87-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%8A%D8%B9%D8%A7%D8%A8%D9%8A%D8%A9-%D8%B6%D8%B1%D9%88%D8%B1%D8%A9-%D9%84%D8%AA%D9%86%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D9%85%D9%86%D8%B7%D9%82%D8%A9",
+        "checkedOn": "2027-01-01"
       },
       {
         "label": "ترخيص مطاري العلمين وسوهاج كمطارات دولية وتجديد تراخيص مطارات أخرى (4 نوفمبر 2024)",
         "publisher": "وزارة الطيران المدني المصرية",
-        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1395&title=%D9%85%D9%86%D8%AD+%D9%85%D8%B7%D8%A7%D8%B1%D9%8A+%D8%A7%D9%84%D8%B9%D9%84%D9%85%D9%8A%D9%86+%D9%88%D8%B3%D9%88%D9%87%D8%A7%D8%AC+%D8%B4%D9%87%D8%A7%D8%AF%D8%A9+%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5+%D9%88%D8%A7%D8%B9%D8%AA%D9%85%D8%A7%D8%AF%D9%87%D9%85+%D9%83%D9%85%D8%B7%D8%A7%D8%B1%D8%A7%D8%AA+%D8%AF%D9%88%D9%84%D9%8A%D8%A9+%D9%85%D9%86+%D8%AC%D8%A7%D9%86%D8%A8+%D8%B3%D9%84%D8%B7%D8%A9+%D8%A7%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%89+%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89%D8%9B+%D9%88%D8%B0%D9%84%D9%83+%D9%84%D8%A3%D9%88%D9%84+%D9%85%D8%B1%D8%A9+%D9%85%D9%86%D8%B0+%D8%A8%D8%AF%D8%A1+%D8%AA%D8%B4%D8%BA%D9%8A%D9%84%D9%87%D9%85%D8%A7.",
-        "checkedOn": "2026-12-25"
+        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1395",
+        "checkedOn": "2027-01-01"
       }
     ],
     faqs: [
