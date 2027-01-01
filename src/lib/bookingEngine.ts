@@ -305,6 +305,11 @@ export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
   { id: 'alexandria', labelAr: 'الإسكندرية', isAirport: false },
   { id: 'borg-el-arab-airport', labelAr: 'مطار برج العرب الدولي', isAirport: true },
   { id: 'cairo-airport', labelAr: 'مطار القاهرة الدولي', isAirport: true },
+  // The building the ticket names. A terminal is Cairo airport plus a detail:
+  // the fare is the airport's fare, never a different route.
+  { id: 'cairo-airport-terminal-1', labelAr: 'مطار القاهرة الدولي - مبنى 1', isAirport: true },
+  { id: 'cairo-airport-terminal-2', labelAr: 'مطار القاهرة الدولي - مبنى 2', isAirport: true },
+  { id: 'cairo-airport-terminal-3', labelAr: 'مطار القاهرة الدولي - مبنى 3', isAirport: true },
   { id: 'sphinx-airport', labelAr: 'مطار سفنكس الدولي', isAirport: true },
   { id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true },
 ];
@@ -361,6 +366,12 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     patterns: [
       'مطار القاهرة الدولي',
       'مطار القاهرة الدولى',
+      'مطار القاهرة الدولي - مبنى 1',
+      'مطار القاهرة الدولي - مبنى 2',
+      'مطار القاهرة الدولي - مبنى 3',
+      'مطار القاهرة الدولى - مبنى 1',
+      'مطار القاهرة الدولى - مبنى 2',
+      'مطار القاهرة الدولى - مبنى 3',
       'مطار القاهرة',
       'مطار القاهره',
       'cairo international airport',
