@@ -382,6 +382,22 @@ test('a listed neighbourhood answers with or without the city hint, and never sw
   assert.deepEqual(findGazetteerMatches('أبيس 12', '', GAZETTEER), []);
 });
 
+test('the districts the providers answered with a shop resolve to their own record', () => {
+  const expected = {
+    'لوران': { id: 'wikidata:Q4119403', latitude: 31.248011 },
+    'بولكلي': { id: 'wikidata:Q4939716', latitude: 31.233 },
+    'زيزينيا': { id: 'wikidata:Q4518887', latitude: 31.2354 },
+    'كليوباترا': { id: 'N:14144896611', latitude: 31.2227954 },
+  };
+  for (const [name, want] of Object.entries(expected)) {
+    const matches = findGazetteerMatches(name, 'الإسكندرية', GAZETTEER);
+    assert.equal(matches.length, 1, name);
+    assert.equal(matches[0].id, want.id, name);
+    assert.equal(matches[0].precision, 'approximate', name);
+    assert.ok(Math.abs(matches[0].latitude - want.latitude) < 0.0001, name);
+  }
+});
+
 test('no two gazetteer records claim the same name in the same city', () => {
   const seen = new Map();
   for (const entry of GAZETTEER) {
@@ -398,7 +414,7 @@ test('the cache key carries the resolver version so an older answer is never ser
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
   for (const entry of GAZETTEER) {
-    assert.match(entry.id, /^[NWR]:\d+$/, entry.name);
+    assert.match(entry.id, /^([NWR]:\d+|wikidata:Q\d+)$/, entry.name);
     assert.ok(Number.isFinite(entry.latitude) && Number.isFinite(entry.longitude), entry.name);
     assert.ok(entry.city, entry.name);
     assert.ok(['exact', 'approximate'].includes(entry.precision), entry.name);
