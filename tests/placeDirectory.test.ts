@@ -772,3 +772,17 @@ test('the word rule never invents a place', () => {
   assert.equal(searchPlaceDirectory('سولي ڤي')[0]?.name, 'سولي في');
   assert.equal(searchPlaceDirectory('ماونتن ڤيو').length, 2);
 });
+
+test('a strict city that answers nothing still reaches a whole city', () => {
+  // «برج العرب» is a city entry, not a district inside الإسكندرية, so the
+  // strict pass alone drops the name the customer typed.
+  const airport = searchPlaceDirectory('مطار برج العرب', { city: 'الإسكندرية', strictCity: true });
+  assert.equal(airport[0]?.name, 'برج العرب');
+  assert.equal(airport[0]?.kind, 'city');
+  // A hotel or a district from another city still stays out of this one.
+  assert.deepEqual(searchPlaceDirectory('كمبينسكي', { city: 'الإسكندرية', strictCity: true }), []);
+  // A strict search that does answer is not widened.
+  assert.ok(
+    searchPlaceDirectory('سموحة', { city: 'الإسكندرية', strictCity: true }).every((place) => place.city === 'الإسكندرية')
+  );
+});
