@@ -764,4 +764,5 @@ test('the Cairo mall and tower answer the names customers type', () => {
   }
   assert.equal(GAZETTEER.find((entry) => entry.id === 'W:284147372')?.precision, 'exact');
   assert.equal(GAZETTEER.find((entry) => entry.id === 'W:767933342')?.precision, 'exact');
+  assert.equal(GAZETTEER.find((entry) => entry.id === 'W:284147372')?.address, 'شارع عمر بن الخطاب، مدينة نصر، القاهرة');
 });
