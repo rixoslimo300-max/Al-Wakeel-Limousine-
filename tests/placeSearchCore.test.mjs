@@ -468,7 +468,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v13\|/);
+  assert.match(identity.keyMaterial, /^place-search-v14\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -668,7 +668,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v13|'),
+    identity.keyMaterial.startsWith('place-search-v14|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
@@ -836,6 +836,24 @@ test('a numbered district needs its city', () => {
   assert.equal(findGazetteerMatches('الحي ٧ ٦ أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384328');
   assert.equal(findGazetteerMatches('الحي 7 6 أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384328');
   assert.equal(findGazetteerMatches('الحي الثاني عشر 6 أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384347');
+  // The worker resolves the city from the query itself, so a form with no city
+  // arrives here as «giza». The customer's own words still name the district's
+  // city, and that must be enough, in either digit script.
+  for (const [query, want] of [
+    ['الحي السابع 6 أكتوبر', 'N:1160384328'],
+    ['الحي ٧ ٦ أكتوبر', 'N:1160384328'],
+    ['الحي ٢ ٦ أكتوبر', 'N:1160384428'],
+    ['الحي ١١ ٦ أكتوبر', 'N:1160384421'],
+  ]) {
+    assert.equal(findGazetteerMatches(query, 'giza', GAZETTEER)[0]?.id, want, query + ' with the governorate hint');
+    assert.equal(findGazetteerMatches(query, '', GAZETTEER)[0]?.id, want, query);
+  }
+  // The governorate on its own is not the city: it cannot turn a bare numbered
+  // name into a district of one of its new cities.
+  for (const city of ['giza', 'الجيزة']) {
+    assert.deepEqual(findGazetteerMatches('الحي السابع', city, GAZETTEER), [], 'bare name with ' + city);
+    assert.deepEqual(findGazetteerMatches('بيت الوطن', city, GAZETTEER), [], 'بيت الوطن with ' + city);
+  }
   // Every numbered district answers its own city and nothing else.
   for (let n = 1; n <= 12; n += 1) {
     const name = ['الحي الأول', 'الحي الثاني', 'الحي الثالث', 'الحي الرابع', 'الحي الخامس',
