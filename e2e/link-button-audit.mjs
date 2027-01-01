@@ -96,7 +96,7 @@ for (const routeUrl of routes) {
           }
         }
         if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
-        else if (parsed.kind === 'external' && (checked.error || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
+        else if (parsed.kind === 'external' && (checked.error || checked.status === 402 || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
         else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
       } else if (parsed.kind === 'invalid' || (parsed.valid === false)) failures.push(item);
       else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
