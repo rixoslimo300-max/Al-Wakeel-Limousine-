@@ -444,7 +444,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v9\|/);
+  assert.match(identity.keyMaterial, /^place-search-v10\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -644,7 +644,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v9|'),
+    identity.keyMaterial.startsWith('place-search-v10|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
