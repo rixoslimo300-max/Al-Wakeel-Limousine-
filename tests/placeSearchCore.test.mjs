@@ -444,7 +444,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v8\|/);
+  assert.match(identity.keyMaterial, /^place-search-v9\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -644,7 +644,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v8|'),
+    identity.keyMaterial.startsWith('place-search-v9|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
@@ -688,4 +688,23 @@ test('النزهة answers with its own city on each side', () => {
   assert.equal(findGazetteerMatches('النزهه', 'الإسكندرية', GAZETTEER)[0]?.city, 'الإسكندرية');
   // And a bare name never silently picks one of the two cities.
   assert.equal(findGazetteerMatches('النزهة', '', GAZETTEER).length, 2);
+});
+
+// 2027-01-01, fifth pass: two places the providers answer with something else.
+test('the square and the university resolve to their own points', () => {
+  const square = findGazetteerMatches('ميدان سعد زغلول', 'الإسكندرية', GAZETTEER)[0];
+  assert.equal(square?.name, 'ميدان سعد زغلول');
+  assert.equal(square?.city, 'الإسكندرية');
+  assert.equal(square?.precision, 'exact');
+  assert.ok(Math.abs(square.latitude - 31.201) < 0.01, String(square.latitude));
+
+  const university = findGazetteerMatches('جامعة القاهرة', 'الجيزة', GAZETTEER)[0];
+  assert.equal(university?.name, 'جامعة القاهرة');
+  assert.equal(university?.city, 'الجيزة');
+  assert.equal(university?.precision, 'exact');
+  assert.ok(Math.abs(university.latitude - 30.027) < 0.01, String(university.latitude));
+  // The spelling without the ة reaches the same campus.
+  assert.equal(findGazetteerMatches('جامعه القاهره', '', GAZETTEER)[0]?.name, 'جامعة القاهرة');
+  // The bare family name is not the square: it is a street name in more than one city.
+  assert.deepEqual(findGazetteerMatches('سعد زغلول', '', GAZETTEER), []);
 });
