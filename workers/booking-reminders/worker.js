@@ -37,7 +37,7 @@ async function accessToken(env) {
 }
 export function safeFirestoreErrorDetail(message) {
   return String(message || "")
-    .replace(/projects\/[A-Za-z0-9._-]+\/databases\/[^\s/'"]+\/documents\/[^\s/'"]+/g, "<firestore-document>")
+    .replace(/projects\/[A-Za-z0-9._-]+\/databases\/[^\s/'"]+\/documents\/[^\s'"]+/g, "<firestore-document>")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "<email>")
     .replace(/\+?\d[\d\s().-]{6,}\d/g, "<phone>")
     .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "<token>")
