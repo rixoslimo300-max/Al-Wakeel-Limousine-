@@ -36,22 +36,51 @@ const PLACE_SEARCH_ENDPOINT =
     : '/api/places/search');
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
-const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v2';
+/**
+ * The generation of stored answers. The database name carries it and every entry
+ * carries it too, so an answer saved by an older resolver (the empty provider
+ * answer for «مول مصر» or «مول العرب») is never read again. Bump the version and
+ * the database name together whenever the answers themselves change.
+ */
+export const PLACE_SEARCH_CACHE_VERSION = 3;
+export const PLACE_SEARCH_CACHE_DB = `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`;
 const PERSISTENT_CACHE_STORE = 'results';
 const PERSISTENT_CACHE_MAX_ENTRIES = 150;
 const PERSISTENT_POSITIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const PERSISTENT_NEGATIVE_TTL_MS = 10 * 60 * 1000;
 const resultCache = new Map<string, { expiresAt: number; result: PlaceSearchResult }>();
 
-type PersistentCacheEntry = { key: string; storedAt: number; expiresAt: number; result: PlaceSearchResult };
+type PersistentCacheEntry = {
+  key: string;
+  version: number;
+  storedAt: number;
+  expiresAt: number;
+  result: PlaceSearchResult;
+};
 let persistentDbPromise: Promise<IDBDatabase | null> | null = null;
+
+/**
+ * A stored answer is reusable only if this cache generation wrote it and it has
+ * not expired. Exported so a test can hold the rule: an entry from an older
+ * version is dropped instead of answering the search.
+ */
+export function usablePersistentEntry(
+  entry: Partial<PersistentCacheEntry> | null | undefined,
+  now = Date.now()
+): PersistentCacheEntry | null {
+  if (!entry) return null;
+  if (entry.version !== PLACE_SEARCH_CACHE_VERSION) return null;
+  if (typeof entry.expiresAt !== 'number' || !(entry.expiresAt > now)) return null;
+  if (!entry.result || !Array.isArray(entry.result.features)) return null;
+  return entry as PersistentCacheEntry;
+}
 
 function openPersistentCache(): Promise<IDBDatabase | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   if (!persistentDbPromise) {
     persistentDbPromise = new Promise((resolve) => {
       try {
-        const request = indexedDB.open(PERSISTENT_CACHE_DB, 1);
+        const request = indexedDB.open(PLACE_SEARCH_CACHE_DB, 1);
         request.onupgradeneeded = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains(PERSISTENT_CACHE_STORE)) {
@@ -78,7 +107,7 @@ async function readPersistentCache(key: string): Promise<PersistentCacheEntry | 
         .objectStore(PERSISTENT_CACHE_STORE).get(key);
       request.onsuccess = () => {
         const entry = request.result as PersistentCacheEntry | undefined;
-        resolve(entry && entry.expiresAt > Date.now() ? entry : null);
+        resolve(usablePersistentEntry(entry));
       };
       request.onerror = () => resolve(null);
     } catch { resolve(null); }
@@ -94,7 +123,7 @@ async function writePersistentCache(key: string, result: PlaceSearchResult): Pro
     try {
       const tx = db.transaction(PERSISTENT_CACHE_STORE, 'readwrite');
       const store = tx.objectStore(PERSISTENT_CACHE_STORE);
-      store.put({ key, storedAt: now, expiresAt: now + ttl, result } satisfies PersistentCacheEntry);
+      store.put({ key, version: PLACE_SEARCH_CACHE_VERSION, storedAt: now, expiresAt: now + ttl, result } satisfies PersistentCacheEntry);
       const count = store.count();
       count.onsuccess = () => {
         const excess = count.result - PERSISTENT_CACHE_MAX_ENTRIES;
