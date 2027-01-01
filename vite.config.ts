@@ -694,17 +694,53 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
 
 function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const entry = DESTINATION_PAGES[slug];
-  const sections = entry.sections
-    .map((section) => '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
+  const sourceFor = (href: string) => entry.sources.find((source) => source.href === href);
+  const sectionLinks = entry.sections
+    .map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>')
     .join('');
+  const contents = '<nav aria-label="محتويات دليل المطار"><h2>في هذا الدليل</h2><ol>' + sectionLinks
+    + (entry.routeDistances ? '<li><a href="#destination-route-distances">جدول المسافات التقديرية</a></li>' : '')
+    + (entry.technicalFacts ? '<li><a href="#destination-technical-facts">بيانات فنية مختصرة</a></li>' : '')
+    + '</ol></nav>';
+  const gallery = (entry.gallery || [])
+    .map((photo) => '<figure><a href="' + escapeHtmlAttr(photo.src) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtmlAttr(photo.src) + '" alt="' + escapeHtmlAttr(photo.alt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></a><figcaption>' + escapeHtmlText(photo.caption) + ' <a href="' + escapeHtmlAttr(photo.sourceHref) + '" target="_blank" rel="noopener noreferrer">المصدر الرسمي</a></figcaption></figure>')
+    .join('');
+  const sections = entry.sections
+    .map((section, index) => {
+      const citations = (section.sourceHrefs || [])
+        .map((href) => {
+          const source = sourceFor(href);
+          return source
+            ? '<li><a href="' + escapeHtmlAttr(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.publisher) + ' — ' + escapeHtmlText(source.label) + '</a></li>'
+            : '';
+        })
+        .join('');
+      return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>'
+        + (citations ? '<p>مصادر هذه المعلومة:</p><ul>' + citations + '</ul>' : '')
+        + '</section>'
+        + (index === 3 && entry.routeDistances
+          ? '<section id="destination-route-distances"><h2>المسافات البرية من المطار إلى وجهات معروفة</h2><table><thead><tr><th>الوجهة</th><th>المسافة</th><th>زمن قيادة تقديري</th></tr></thead><tbody>'
+            + entry.routeDistances.map((route) => '<tr><th>' + escapeHtmlText(route.destination) + '</th><td>' + escapeHtmlText(route.distance) + '</td><td>' + escapeHtmlText(route.freeFlowTime) + '</td></tr>').join('')
+            + '</tbody></table><p>هذه تقديرات قيادة حرة محسوبة على بيانات OpenStreetMap من نطاق المطار إلى نقاط جغرافية محددة؛ لا تشمل الزحام أو نقاط التفتيش أو انتظار بوابات المنتجعات، ولا تمثل زمنًا مضمونًا. <a href="https://egyptairports.net/alexandria-airport/">منهجية المسافات ومصدر القياس</a>.</p></section>'
+          : '');
+    })
+    .join('');
+  const technicalFacts = entry.technicalFacts
+    ? '<section id="destination-technical-facts"><h2>بيانات فنية مختصرة لمن يريد التوسع</h2><table><thead><tr><th>العنصر</th><th>البيان</th><th>التفاصيل</th></tr></thead><tbody>'
+      + entry.technicalFacts.map((fact) => '<tr><th>' + escapeHtmlText(fact.label) + '</th><td>' + escapeHtmlText(fact.value) + '</td><td>' + escapeHtmlText(fact.detail) + '</td></tr>').join('')
+      + '</tbody></table><p>الأرقام الواردة تعكس بيانات المصادر وتواريخ نشرها؛ وقد تختلف حالة بعض المرافق أو ترتيبات التشغيل بمرور الوقت.</p></section>'
+    : '';
   const faqs = entry.faqs
     .map((faq) => '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
     .join('');
   const links = [
     ...entry.related.map((link) => ({ href: link.href, label: link.label })),
+    { href: '/airport-transfers/', label: 'خدمات الانتقال إلى المطارات' },
+    { href: '/contact/', label: 'التواصل مع الوكيل' },
     { href: '/destinations/', label: 'كل الوجهات' },
     { href: '/about/', label: 'عن الوكيل' },
   ]
+    .filter((link, index, all) => all.findIndex((candidate) => candidate.href === link.href) === index)
     .map((link) => '<li><a href="' + escapeHtmlAttr(link.href) + '">' + escapeHtmlText(link.label) + '</a></li>')
     .join('');
   const sources = entry.sources
@@ -720,8 +756,11 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   return (
     '<h1>' + escapeHtmlText(entry.h1) + '</h1>' +
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
-    '<ul>' + fareLines + '</ul>' +
-    sections + faqs +
+    '<p>إعداد وتنسيق: الوكيل لخدمات الليموزين. آخر مراجعة للمصادر: ' + escapeHtmlText(entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '')) + '.</p>' +
+    (gallery ? '<section aria-label="صور أرشيفية لمطار الإسكندرية الدولي"><h2>صور من معرض وزارة الطيران المدني</h2>' + gallery + '</section>' : '') +
+    contents +
+    '<section aria-label="الفئات والأسعار"><h2>الفئات على هذا المسار</h2><ul>' + fareLines + '</ul><p>الأسعار المعروضة هي الأسعار المعتمدة لهذا المسار فقط. أي فئة لا يظهر لها سعر تحتاج إلى عرض سعر بعد مراجعة تفاصيل الرحلة.</p></section>' +
+    sections + technicalFacts + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
