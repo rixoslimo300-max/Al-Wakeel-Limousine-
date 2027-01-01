@@ -911,6 +911,35 @@ export const GAZETTEER = [
     latitude: 31.2227954,
     longitude: 29.9368873,
   },
+  // 2027-01-01, third pass: the street and the district customers name and the
+  // providers answer with something else. Both are OpenStreetMap elements.
+  {
+    id: 'W:28582639',
+    name: 'عباس العقاد',
+    nameEn: 'Abbas El Akkad Street',
+    aliases: [
+      'شارع عباس العقاد', 'عباس عقاد', 'Abbas El Akkad', 'Abbas El Akkad Street',
+    ],
+    category: 'highway.primary',
+    precision: 'approximate',
+    address: 'شارع عباس العقاد، مدينة نصر، القاهرة',
+    city: 'القاهرة',
+    governorate: 'القاهرة',
+    latitude: 30.0610955,
+    longitude: 31.337548,
+  },
+  {
+    id: 'W:749734834',
+    name: 'باكوس',
+    nameEn: 'Bakos',
+    aliases: ['بكوس', 'Bakos', 'Bacos'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.2337569,
+    longitude: 29.9685686,
+  },
 ];
 
 export const GAZETTEER_PROVENANCE = {

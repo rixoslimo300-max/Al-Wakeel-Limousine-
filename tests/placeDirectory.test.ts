@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.1');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.2');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -723,4 +723,11 @@ test('a joined spelling keeps the article of the second word', () => {
 test('the joined spelling still never matches a name that only shares letters', () => {
   assert.deepEqual(searchPlaceDirectory('معادي').map((place) => place.name), ['المعادي']);
   assert.deepEqual(searchPlaceDirectory('الاديان').map((place) => place.name), ['مجمع الأديان']);
+});
+
+// The street customers name in Cairo, and the district's other spelling.
+test('Abbas El Akkad and the Bakos spelling reach their places', () => {
+  assert.equal(searchPlaceDirectory('عباس العقاد', { city: 'القاهرة', limit: 1 })[0]?.name, 'عباس العقاد');
+  assert.equal(searchPlaceDirectory('شارع عباس العقاد', { limit: 1 })[0]?.name, 'عباس العقاد');
+  assert.equal(searchPlaceDirectory('بكوس', { city: 'الإسكندرية', limit: 1 })[0]?.name, 'باكوس');
 });
