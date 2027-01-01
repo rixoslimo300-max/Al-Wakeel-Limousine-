@@ -698,7 +698,8 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     .map((section, index) => '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
     .join('');
   const destinationVisual = slug === 'alexandria-borg-el-arab-airport'
-    ? '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"><figcaption>رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption></figure>'
+    ? '<figure><img src="/src/assets/images/hero_soueast_s07_sm.webp" alt="تصور بصري لسيارة SUV سوداء أمام مبنى مطار، للاسترشاد بفئة السيارة وليس صورة توثيقية لسيارة الوكيل" width="800" height="450" loading="eager" decoding="async"><figcaption>تصور بصري لفئة SUV؛ لا يُقدَّم على أنه صورة حقيقية لسيارة من أسطول الوكيل.</figcaption></figure>'
+      + '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"><figcaption>رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption></figure>'
       + '<nav aria-label="محتويات دليل مطار برج العرب"><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol>'
       + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
       + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></nav>'
