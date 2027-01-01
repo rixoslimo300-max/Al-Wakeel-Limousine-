@@ -1152,6 +1152,33 @@ describe("Super Admin controlled admin registry", () => {
     await assertSucceeds(getDocs(collection(managerDb(), "notificationCampaigns/camp-1/deliveries")));
   });
 
+  it("keeps recipient-level campaign delivery details private from audit-only administrators", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "adminUsers/auditor-uid"), {
+        uid: "auditor-uid", email: "auditor@example.com", displayName: "Audit Reader",
+        role: "viewer", active: true, permissions: ["audit.read"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+      await setDoc(doc(db, "notificationCampaigns/audit-campaign"), {
+        id: "audit-campaign", title: "Campaign summary", body: "Summary only",
+        category: "general", type: "admin_message", targetScope: "single_user",
+        senderUid: "manager-uid", senderEmail: "manager@example.com",
+        recipientCount: 1, deliveredCount: 1, failedCount: 0,
+        createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z",
+      });
+      await setDoc(doc(db, "notificationCampaigns/audit-campaign/deliveries/customer-uid-1"), {
+        campaignId: "audit-campaign", recipientUid: "customer-uid-1",
+        recipientName: "Private Customer", status: "sent",
+        sentAt: "2026-12-01T10:00:00.000Z", isRead: false, readAt: null,
+      });
+    });
+
+    await assertSucceeds(getDoc(doc(auditorDb(), "notificationCampaigns/audit-campaign")));
+    await assertFails(getDoc(doc(auditorDb(), "notificationCampaigns/audit-campaign/deliveries/customer-uid-1")));
+    await assertFails(getDocs(collection(auditorDb(), "notificationCampaigns/audit-campaign/deliveries")));
+  });
+
   it("allows authorized message managers to schedule and cancel future campaigns only", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), {
@@ -1221,7 +1248,7 @@ describe("Private fleet and trip operations rules", () => {
     updatedAt: "2026-12-01T00:00:00.000Z",
   };
 
-  it("allows all active managers to read private fleet records but restricts fleet writes to fleet.manage", async () => {
+  it("allows booking managers to read private fleet records but restricts fleet writes to fleet.manage", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
       await setDoc(doc(context.firestore(), "fleetVehicles/fleet-car-1"), fleetVehicle);
@@ -1239,7 +1266,7 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(getDoc(doc(ownerDb(), "fleetVehicles/fleet-car-1")));
   });
 
-  it("allows all active managers to read drivers but restricts driver records to drivers.manage", async () => {
+  it("allows booking managers to read drivers but restricts driver records to drivers.manage", async () => {
     const driver = { id: "driver-1", name: "Test Driver", phone: "+201000000000", vehicleAssigned: "", status: "available" };
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), managerProfile);
@@ -1252,6 +1279,26 @@ describe("Private fleet and trip operations rules", () => {
     await assertFails(updateDoc(doc(managerDb(), "drivers/driver-1"), { ...driver, status: "assigned", assignedBookingId: "booking-not-bound" }));
     await assertFails(updateDoc(doc(managerDb(), "drivers/driver-1"), { phone: "+201111111111" }));
     await assertFails(getDoc(doc(ownerDb(), "drivers/driver-1")));
+  });
+
+  it("denies private fleet and driver reads to administrators without operational permissions", async () => {
+    const viewerProfile = {
+      ...managerProfile,
+      permissions: ["bookings.read"],
+    };
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "adminUsers/manager-uid"), viewerProfile);
+      await setDoc(doc(context.firestore(), "drivers/private-driver"), {
+        id: "private-driver", name: "Private Driver", phone: "+201000000000",
+        vehicleAssigned: "", status: "available",
+      });
+      await setDoc(doc(context.firestore(), "fleetVehicles/private-vehicle"), fleetVehicle);
+    });
+
+    await assertFails(getDoc(doc(managerDb(), "drivers/private-driver")));
+    await assertFails(getDocs(collection(managerDb(), "drivers")));
+    await assertFails(getDoc(doc(managerDb(), "fleetVehicles/private-vehicle")));
+    await assertFails(getDocs(collection(managerDb(), "fleetVehicles")));
   });
 
   it("grants fleet and driver CRUD only to managers with the matching delegated permission", async () => {
