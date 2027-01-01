@@ -340,6 +340,14 @@ for (const route of publicRoutes) {
     assert.match(html, /مصادر المعلومات/, route.path + ': destination guide must expose its source references');
     assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
     const destinationSlug = route.path.split('/')[2];
+    if (destinationSlug === 'alexandria-borg-el-arab-airport') {
+      assert.match(html, /borg-airport-pickup-process\.svg/, route.path + ': original airport pickup process graphic must be prerendered');
+      assert.match(html, /hero_soueast_s07_sm\.webp/, route.path + ': illustrative vehicle visual must be prerendered');
+      assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
+      assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
+      assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
+      assert.match(visibleText, /محمد سعد تفاصيل الطلب ويخصص السيارة والسائق/, route.path + ': owner-led trip allocation must be explained');
+    }
     for (const fact of destinationFactMarkers[destinationSlug] || []) {
       assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
     }
