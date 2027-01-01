@@ -200,9 +200,9 @@ async function readCustomerDirectoryMigrationStatus(env, token) {
 
 export function safeCustomerDirectoryMigrationError(error) {
   const message = String(error?.message || "");
-  const firestoreStatus = message.match(/^Firestore REST (\\d{3})/);
+  const firestoreStatus = message.match(/^Firestore REST (\d{3})/);
   if (firestoreStatus) return "firestore_rest_" + firestoreStatus[1];
-  const oauthStatus = message.match(/^Google OAuth token exchange failed: (\\d{3})/);
+  const oauthStatus = message.match(/^Google OAuth token exchange failed: (\d{3})/);
   if (oauthStatus) return "google_oauth_" + oauthStatus[1];
   if (message.includes("firestore_database_id_missing")) return "firestore_database_id_missing";
   return "customer_directory_backfill_failed";
