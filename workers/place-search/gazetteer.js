@@ -809,10 +809,63 @@ export const GAZETTEER = [
     latitude: 31.2300351,
     longitude: 30.0521994,
   },
+  // Districts the directory lists that the providers answered with a shop or a
+  // street of the same name. لوران, بولكلي and زيزينيا are read from their
+  // Wikidata neighbourhood item on 2027-01-01 (the published coordinate of the
+  // item), and كليوباترا from the OpenStreetMap locality inside the district.
+  // The source item is in each record id so the point can be re-checked.
+  {
+    id: 'wikidata:Q4119403',
+    name: 'لوران',
+    nameEn: 'Laurent',
+    aliases: ['Laurent', 'Loran', 'Louran'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.248011,
+    longitude: 29.971824,
+  },
+  {
+    id: 'wikidata:Q4939716',
+    name: 'بولكلي',
+    nameEn: 'Bolkly',
+    aliases: ['Bolkly'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.233,
+    longitude: 29.9576,
+  },
+  {
+    id: 'wikidata:Q4518887',
+    name: 'زيزينيا',
+    nameEn: 'Zizinia',
+    aliases: ['Zizinia'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.2354,
+    longitude: 29.9682,
+  },
+  {
+    id: 'N:14144896611',
+    name: 'كليوباترا',
+    nameEn: 'Cleopatra',
+    aliases: ['كليوباترا الحمامات', 'Cleopatra al Hamamat', 'Cleopatra'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.2227954,
+    longitude: 29.9368873,
+  },
 ];
 
 export const GAZETTEER_PROVENANCE = {
-  source: 'OpenStreetMap via Nominatim, verified per record on 2026-12-18; airports, terminals, hotels and landmarks checked the same way on 2027-01-01; Alexandria neighbourhoods read through Overpass on 2027-01-01',
+  source: 'OpenStreetMap via Nominatim, verified per record on 2026-12-18; airports, terminals, hotels and landmarks checked the same way on 2027-01-01; Alexandria neighbourhoods read through Overpass on 2027-01-01; لوران, بولكلي and زيزينيا from their Wikidata item on 2027-01-01',
   license: 'ODbL-1.0',
   attribution: GAZETTEER_ATTRIBUTION,
   countryCode: 'EG',
