@@ -198,14 +198,28 @@ async function readCustomerDirectoryMigrationStatus(env, token) {
   };
 }
 
+function customerDirectoryMigrationStageError(stage, error) {
+  return new Error(stage + ": " + String(error?.message || "unknown"));
+}
+
 export function safeCustomerDirectoryMigrationError(error) {
   const message = String(error?.message || "");
-  const firestoreStatus = message.match(/^Firestore REST (\d{3})/);
-  if (firestoreStatus) return "firestore_rest_" + firestoreStatus[1];
-  const oauthStatus = message.match(/^Google OAuth token exchange failed: (\d{3})/);
-  if (oauthStatus) return "google_oauth_" + oauthStatus[1];
-  if (message.includes("firestore_database_id_missing")) return "firestore_database_id_missing";
-  return "customer_directory_backfill_failed";
+  const stage = message.match(/^(customer_directory_(?:list|baseline_create|commit)):/)?.[1] || "customer_directory_backfill";
+  const detail = message.replace(/^(customer_directory_(?:list|baseline_create|commit)):\\s*/, "");
+  const firestoreStatus = detail.match(/^Firestore REST (\\d{3})/);
+  if (firestoreStatus) {
+    const body = detail.match(/^Firestore REST \\d{3}:\\s*(\\{[\\s\\S]*\\})$/);
+    let backendStatus = "";
+    if (body) {
+      try { backendStatus = String(JSON.parse(body[1])?.error?.status || ""); } catch {}
+    }
+    if (/^[A-Z][A-Z0-9_]{1,63}$/.test(backendStatus)) return stage + "_" + backendStatus.toLowerCase();
+    return stage + "_firestore_rest_" + firestoreStatus[1];
+  }
+  const oauthStatus = detail.match(/^Google OAuth token exchange failed: (\\d{3})/);
+  if (oauthStatus) return stage + "_google_oauth_" + oauthStatus[1];
+  if (detail.includes("firestore_database_id_missing")) return stage + "_firestore_database_id_missing";
+  return stage + "_failed";
 }
 
 export async function runCustomerDirectoryBackfill(env, token) {
@@ -227,7 +241,12 @@ export async function runCustomerDirectoryBackfill(env, token) {
 
   const query = new URLSearchParams({ pageSize: String(CUSTOMER_DIRECTORY_MIGRATION_PAGE_SIZE) });
   if (state.nextPageToken) query.set("pageToken", state.nextPageToken);
-  const page = await firestore(env, token, root + "/customers?" + query.toString());
+  let page;
+  try {
+    page = await firestore(env, token, root + "/customers?" + query.toString());
+  } catch (error) {
+    throw customerDirectoryMigrationStageError("customer_directory_list", error);
+  }
   const documents = page.data?.documents || [];
   const now = new Date().toISOString();
   const writes = [];
@@ -290,19 +309,28 @@ export async function runCustomerDirectoryBackfill(env, token) {
       lastError: strField(""),
       lastErrorAt: strField("")
     };
-    const create = await firestore(env, token, collectionPath, {
-      method: "POST",
-      body: JSON.stringify({ fields: baseline })
-    });
+    let create;
+    try {
+      create = await firestore(env, token, collectionPath, {
+        method: "POST",
+        body: JSON.stringify({ fields: baseline })
+      });
+    } catch (error) {
+      throw customerDirectoryMigrationStageError("customer_directory_baseline_create", error);
+    }
     if (create.status === 409) {
       console.log("Customer directory backfill cursor was initialized by another scheduled run; retrying next cron.");
       return { status: "running", skipped: true };
     }
   }
-  await firestore(env, token, root + ":commit", {
-    method: "POST",
-    body: JSON.stringify({ writes })
-  });
+  try {
+    await firestore(env, token, root + ":commit", {
+      method: "POST",
+      body: JSON.stringify({ writes })
+    });
+  } catch (error) {
+    throw customerDirectoryMigrationStageError("customer_directory_commit", error);
+  }
 
   const result = { status: nextStatus, pass: nextPass, scanned, copied, pageSize: documents.length };
   console.log("Customer directory backfill progress", result);
