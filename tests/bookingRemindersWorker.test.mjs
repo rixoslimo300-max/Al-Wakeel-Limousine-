@@ -12,6 +12,10 @@ test("Firestore error details redact customer identifiers and contact data", () 
     safeFirestoreErrorDetail("Invalid value at 'writes[0].update.name' for +201000000000 and private@example.com"),
     "Invalid value at 'writes[0].update.name' for <phone> and <email>"
   );
+  assert.equal(
+    safeFirestoreErrorDetail("Resource projects/test-project/databases/test-db/documents/customers/customer-12345 is invalid"),
+    "Resource <firestore-document> is invalid"
+  );
 });
 
 test("customer directory migration errors are reduced to safe diagnostic codes", () => {
