@@ -11,8 +11,9 @@ name: Deploy site to Cloudflare Pages
 # time (the Web Push VAPID key) do not: the build fails if the published bundle
 # is missing one, see scripts/verify-critical-build-env.mjs.
 #
-# If the integration is ever switched back on, stop this job first (or set it to
-# workflow_dispatch only) so a push cannot publish twice.
+# This job runs only after the Worker has completed the production directory
+# backfill. If the Pages Git integration is ever re-enabled, disable this workflow
+# before it can publish a second time.
 #
 # The last step of the deploy job tells IndexNow (Bing, Yandex, Seznam, Naver)
 # which pages changed. It runs only after the site answers, and it can never
@@ -140,8 +141,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout the same commit that was published
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
