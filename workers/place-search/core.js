@@ -646,7 +646,7 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     // providers returned nothing for, a bare city point for, or a same-named shop
     // for. The key carries the version so an answer cached by the older resolver
     // (the city centre point for «القباري») is never served again.
-    keyMaterial: ['place-search-v4', country, canonicalCity, canonicalQuery].join('|'),
+    keyMaterial: ['place-search-v5', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
