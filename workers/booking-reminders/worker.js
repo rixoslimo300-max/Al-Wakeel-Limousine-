@@ -205,10 +205,10 @@ function customerDirectoryMigrationStageError(stage, error) {
 export function safeCustomerDirectoryMigrationError(error) {
   const message = String(error?.message || "");
   const stage = message.match(/^(customer_directory_(?:list|baseline_create|commit)):/)?.[1] || "customer_directory_backfill";
-  const detail = message.replace(/^(customer_directory_(?:list|baseline_create|commit)):\\s*/, "");
-  const firestoreStatus = detail.match(/^Firestore REST (\\d{3})/);
+  const detail = message.replace(/^(customer_directory_(?:list|baseline_create|commit)):\s*/, "");
+  const firestoreStatus = detail.match(/^Firestore REST (\d{3})/);
   if (firestoreStatus) {
-    const body = detail.match(/^Firestore REST \\d{3}:\\s*(\\{[\\s\\S]*\\})$/);
+    const body = detail.match(/^Firestore REST \d{3}:\s*(\{[\s\S]*\})$/);
     let backendStatus = "";
     if (body) {
       try { backendStatus = String(JSON.parse(body[1])?.error?.status || ""); } catch {}
@@ -216,7 +216,7 @@ export function safeCustomerDirectoryMigrationError(error) {
     if (/^[A-Z][A-Z0-9_]{1,63}$/.test(backendStatus)) return stage + "_" + backendStatus.toLowerCase();
     return stage + "_firestore_rest_" + firestoreStatus[1];
   }
-  const oauthStatus = detail.match(/^Google OAuth token exchange failed: (\\d{3})/);
+  const oauthStatus = detail.match(/^Google OAuth token exchange failed: (\d{3})/);
   if (oauthStatus) return stage + "_google_oauth_" + oauthStatus[1];
   if (detail.includes("firestore_database_id_missing")) return stage + "_firestore_database_id_missing";
   return stage + "_failed";
