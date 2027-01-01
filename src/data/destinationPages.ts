@@ -193,7 +193,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2027-01-01"
       },
       {
-        {
         "label": "معلومات صالة Pearl في مبنى الركاب الثاني",
         "publisher": "Priority Pass",
         "href": "https://www.prioritypass.com/en-GB/lounges/egypt/borg-el-arab-international/hbe1-pearl-lounge",
