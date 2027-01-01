@@ -645,7 +645,7 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     // v11: the local gazetteer now answers 6 أكتوبر and its twelve districts,
     // which the providers answered with nothing at all. The key carries the
     // version so an empty cached answer for «الحي السابع» is never served again.
-    keyMaterial: ['place-search-v11', country, canonicalCity, canonicalQuery].join('|'),
+    keyMaterial: ['place-search-v12', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
