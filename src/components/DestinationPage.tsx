@@ -99,18 +99,6 @@ export const DestinationPage: React.FC<{
 
       {slug === 'alexandria-borg-el-arab-airport' && (
         <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="صور وإرشادات الانتقال من وإلى المطار">
-          <figure className="mb-4 overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
-            <img
-              src="/src/assets/images/hero_soueast_s07_sm.webp"
-              alt="تصور بصري لسيارة SUV سوداء أمام مبنى مطار وقت الغروب، للاسترشاد بفئة السيارة وليس صورة توثيقية لسيارة الوكيل"
-              width="800"
-              height="450"
-              loading="eager"
-              decoding="async"
-              className="block h-auto w-full"
-            />
-            <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">تصور بصري لفئة SUV؛ لا يُقدَّم على أنه صورة حقيقية لسيارة من أسطول الوكيل.</figcaption>
-          </figure>
           <figure className="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
             <img
               src="/illustrations/borg-airport-pickup-process.svg"
@@ -121,7 +109,6 @@ export const DestinationPage: React.FC<{
               decoding="async"
               className="block h-auto w-full"
             />
-            <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption>
           </figure>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد">
             <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
@@ -137,15 +124,6 @@ export const DestinationPage: React.FC<{
               <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">مشهد من المبنى الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
             </figure>
           </div>
-          <nav aria-label="محتويات دليل مطار برج العرب" className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
-            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
-              {entry.sections.map((section, index) => (
-                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
-              ))}
-              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
-            </ol>
-          </nav>
         </section>
       )}
 
@@ -272,6 +250,20 @@ export const DestinationPage: React.FC<{
           ))}
         </ul>
       </section>
+
+      {slug === 'alexandria-borg-el-arab-airport' && (
+        <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
+          <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
+              {entry.sections.map((section, index) => (
+                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
+              ))}
+              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
+            </ol>
+          </div>
+        </nav>
+      )}
     </main>
   );
 };

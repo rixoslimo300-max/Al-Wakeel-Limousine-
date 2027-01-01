@@ -152,6 +152,18 @@ try {
       staticSchema,
       url + ' structured data must be identical before and after React hydration',
     );
+
+    if (airport.code === 'ALY') {
+      const visibleText = await jsPage.locator('body').innerText();
+      assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
+      assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
+      const quickNavPosition = await jsPage.getByRole('heading', { name: 'انتقل مباشرة إلى ما تحتاجه' }).evaluate((heading) => {
+        const nav = heading.closest('nav');
+        const siblings = Array.from(nav.parentElement.children);
+        return { index: siblings.indexOf(nav), total: siblings.length };
+      });
+      assert.equal(quickNavPosition.index, quickNavPosition.total - 1, 'quick navigation must be the final section of the guide');
+    }
   }
   console.log('SEO render smoke passed: four airport guides are crawlable without JavaScript and preserve identical Airport schema after React hydration.');
 } finally {
