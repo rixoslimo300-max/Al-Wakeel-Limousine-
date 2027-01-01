@@ -642,7 +642,10 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    keyMaterial: ['place-search-v2', country, canonicalCity, canonicalQuery].join('|'),
+    // v3: the local gazetteer now answers airports, terminals, hotels and
+    // landmarks. The key carries the version so a cached answer from the older
+    // resolver (the airport road for «مطار برج العرب») is never served again.
+    keyMaterial: ['place-search-v3', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
