@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   findGazetteerMatches,
+  gazetteerCityKey,
   gazetteerEntryToFeature,
   normalizeSearchText,
   canonicalizePlaceAlias,
@@ -346,6 +347,53 @@ test('gazetteer features carry their precision so an area is never an exact poin
   const library = gazetteerEntryToFeature(GAZETTEER.find((entry) => entry.name === 'مكتبة الإسكندرية'));
   assert.equal(library.precision, 'exact');
   assert.ok(library.latitude > 31 && library.longitude > 29);
+});
+
+// The booking form lists these Alexandria neighbourhoods, and the providers
+// answered them with nothing, with the city centre point, or with a shop of the
+// same name. Each one is answered by its own verified record instead.
+const ALEXANDRIA_DIRECTORY_DISTRICTS = [
+  'أبيس', 'حجر النواتية', 'مرغم', 'العامود', 'سيدي بشر بحري', 'سيدي بشر قبلي',
+  'القباري', 'دربالة', 'زعربانة', 'المرغني', 'المفروزة', 'المتراس',
+  'الكينج مريوط', 'المهاجرين', 'صفر', 'المحروسة', 'العجمي', 'الورديان',
+  'شاطئ النخيل', 'زاوية عبد القادر', 'دنا', 'راغب باشا', 'التوفيقية',
+];
+
+test('every listed Alexandria neighbourhood resolves to its own verified record', () => {
+  for (const name of ALEXANDRIA_DIRECTORY_DISTRICTS) {
+    const matches = findGazetteerMatches(name, 'الإسكندرية', GAZETTEER);
+    assert.equal(matches.length, 1, name);
+    const [entry] = matches;
+    assert.equal(entry.city, 'الإسكندرية', name);
+    assert.equal(entry.precision, 'approximate', name);
+    assert.ok(entry.latitude > 30.9 && entry.latitude < 31.35, name + ' latitude');
+    assert.ok(entry.longitude > 29.6 && entry.longitude < 30.15, name + ' longitude');
+    const feature = gazetteerEntryToFeature(entry);
+    assert.equal(feature.source, 'gazetteer', name);
+    assert.equal(feature.precision, 'approximate', name);
+  }
+});
+
+test('a listed neighbourhood answers with or without the city hint, and never swallows an address', () => {
+  assert.equal(findGazetteerMatches('أبيس', '', GAZETTEER)[0].name, 'أبيس');
+  assert.equal(findGazetteerMatches('سيدي بشر بحري', 'الإسكندرية', GAZETTEER)[0].name, 'سيدي بشر بحري');
+  // An extra word is an address the providers still have to resolve.
+  assert.deepEqual(findGazetteerMatches('شارع أبيس', '', GAZETTEER), []);
+  assert.deepEqual(findGazetteerMatches('أبيس 12', '', GAZETTEER), []);
+});
+
+test('no two gazetteer records claim the same name in the same city', () => {
+  const seen = new Map();
+  for (const entry of GAZETTEER) {
+    const key = normalizeForTypoSearch(entry.name) + '|' + gazetteerCityKey(entry.city);
+    assert.ok(!seen.has(key), `duplicate gazetteer record: ${entry.name} in ${entry.city}`);
+    seen.set(key, entry.id);
+  }
+});
+
+test('the cache key carries the resolver version so an older answer is never served', () => {
+  const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
+  assert.match(identity.keyMaterial, /^place-search-v4\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
