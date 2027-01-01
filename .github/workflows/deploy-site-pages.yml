@@ -46,7 +46,10 @@ jobs:
       (github.event_name == 'push' &&
         !contains(join(github.event.head_commit.modified, ','), 'workers/booking-reminders/') &&
         !contains(join(github.event.head_commit.added, ','), 'workers/booking-reminders/') &&
-        !contains(join(github.event.head_commit.removed, ','), 'workers/booking-reminders/'))
+        !contains(join(github.event.head_commit.removed, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.modified, ','), '.github/workflows/deploy-booking-worker.yml') &&
+        !contains(join(github.event.head_commit.added, ','), '.github/workflows/deploy-booking-worker.yml') &&
+        !contains(join(github.event.head_commit.removed, ','), '.github/workflows/deploy-booking-worker.yml'))
     }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
