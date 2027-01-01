@@ -345,6 +345,7 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     canonical: 'borg-el-arab-airport',
     patterns: [
       'مطار برج العرب الدولي',
+      'مطار برج العرب الدولى',
       'مطار برج العرب',
       'مطار الإسكندرية الدولي',
       'مطار الاسكندرية الدولي',
@@ -359,7 +360,9 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     canonical: 'cairo-airport',
     patterns: [
       'مطار القاهرة الدولي',
+      'مطار القاهرة الدولى',
       'مطار القاهرة',
+      'مطار القاهره',
       'cairo international airport',
       'cairo airport',
       'cai',
@@ -369,6 +372,7 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     canonical: 'sphinx-airport',
     patterns: [
       'مطار سفنكس الدولي',
+      'مطار سفنكس الدولى',
       'مطار سفنكس',
       'سفنكس',
       'sphinx international airport',
@@ -380,6 +384,7 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
     canonical: 'el-alamein-airport',
     patterns: [
       'مطار العلمين الدولي',
+      'مطار العلمين الدولى',
       'مطار العلمين',
       'العلمين الدولي',
       'مطار العلمين الدولي (dbb)',
@@ -395,6 +400,14 @@ const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
   },
 ];
 
+/**
+ * «مطار القاهرة الدولي - مبنى 3» is Cairo airport plus the building the
+ * customer lands in. Kept identical to shared/pricing-locations.js: the
+ * building detail is dropped only when the endpoint is decided, so the office
+ * still reads which terminal on the booking.
+ */
+const BUILDING_DETAIL = /\s*[-–—]?\s*(?:مبنى|مبني|مبانى|مباني|terminal|t)\s*(?:\d{1,2}|[٠-٩]{1,2})\s*$/u;
+
 export function normalizeLocationKey(raw: string): string {
   const cleaned = raw.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!cleaned) return '';
@@ -402,6 +415,14 @@ export function normalizeLocationKey(raw: string): string {
   for (const entry of LOCATION_ALIAS_MAP) {
     if (entry.patterns.some((p) => p.toLowerCase() === cleaned)) {
       return entry.canonical;
+    }
+  }
+
+  const withoutBuilding = cleaned.replace(BUILDING_DETAIL, '').trim();
+  if (withoutBuilding && withoutBuilding !== cleaned) {
+    for (const entry of LOCATION_ALIAS_MAP) {
+      if (!entry.canonical.endsWith('-airport')) continue;
+      if (entry.patterns.some((p) => p.toLowerCase() === withoutBuilding)) return entry.canonical;
     }
   }
 

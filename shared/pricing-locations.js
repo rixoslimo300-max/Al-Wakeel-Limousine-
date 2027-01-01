@@ -33,7 +33,7 @@ export const PRICING_PLACES = [
     city: 'برج العرب',
     kind: 'airport',
     values: [
-      'مطار برج العرب الدولي', 'مطار برج العرب', 'مطار برج العرب (مطار الإسكندرية الدولي)', 'مطار الإسكندرية الدولي', 'borg el arab airport',
+      'مطار برج العرب الدولي', 'مطار برج العرب الدولى', 'مطار برج العرب', 'مطار برج العرب (مطار الإسكندرية الدولي)', 'مطار الإسكندرية الدولي', 'مطار الاسكندرية الدولي', 'borg el arab airport',
       'borg el arab international airport', 'hbe',
     ],
   },
@@ -42,14 +42,14 @@ export const PRICING_PLACES = [
     endpoint: 'مطار القاهرة الدولي',
     city: 'القاهرة',
     kind: 'airport',
-    values: ['مطار القاهرة الدولي', 'مطار القاهرة', 'cairo international airport', 'cairo airport', 'cai'],
+    values: ['مطار القاهرة الدولي', 'مطار القاهرة الدولى', 'مطار القاهرة', 'مطار القاهره', 'cairo international airport', 'cairo airport', 'cai'],
   },
   {
     key: 'sphinx-airport',
     endpoint: 'مطار سفنكس الدولي',
     city: 'الجيزة',
     kind: 'airport',
-    values: ['مطار سفنكس الدولي', 'مطار سفنكس', 'سفنكس', 'sphinx international airport', 'sphinx airport', 'spx'],
+    values: ['مطار سفنكس الدولي', 'مطار سفنكس الدولى', 'مطار سفنكس', 'سفنكس', 'sphinx international airport', 'sphinx airport', 'spx'],
   },
   {
     key: 'el-alamein-airport',
@@ -57,12 +57,20 @@ export const PRICING_PLACES = [
     city: 'الضبعة',
     kind: 'airport',
     values: [
-      'مطار العلمين الدولي', 'مطار العلمين', 'العلمين الدولي', 'مطار العلمين الدولي (dbb)',
+      'مطار العلمين الدولي', 'مطار العلمين الدولى', 'مطار العلمين', 'العلمين الدولي', 'مطار العلمين الدولي (dbb)',
       'العلمين الدولي dbb', 'alamein dbb', 'el alamein international airport',
       'al alamein international airport', 'el alamein airport', 'alamein airport', 'dbb', 'heal',
     ],
   },
 ];
+
+/**
+ * «مطار القاهرة الدولي - مبنى 3» is Cairo airport plus the building the
+ * customer lands in. The building is kept in the label the office reads and
+ * dropped only here, where the endpoint the published fares are written
+ * against is decided: a terminal is never a different route.
+ */
+const BUILDING_DETAIL = /\s*[-–—]?\s*(?:مبنى|مبني|مبانى|مباني|terminal|t)\s*(?:\d{1,2}|[٠-٩]{1,2})\s*$/u;
 
 /**
  * Canonical key for a place label, or the cleaned label itself when it is not a
@@ -74,6 +82,13 @@ export function normalizePricingLocation(value) {
   if (!cleaned) return '';
   for (const place of PRICING_PLACES) {
     if (place.values.some((candidate) => candidate.toLowerCase() === cleaned)) return place.key;
+  }
+  const withoutBuilding = cleaned.replace(BUILDING_DETAIL, '').trim();
+  if (withoutBuilding && withoutBuilding !== cleaned) {
+    for (const place of PRICING_PLACES) {
+      if (place.kind !== 'airport') continue;
+      if (place.values.some((candidate) => candidate.toLowerCase() === withoutBuilding)) return place.key;
+    }
   }
   return cleaned;
 }
