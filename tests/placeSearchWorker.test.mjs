@@ -254,13 +254,13 @@ test('uses the selected route city as geocoder context without dropping the type
       'content-type': 'application/json',
       'cf-connecting-ip': '192.0.2.91',
     },
-    body: JSON.stringify({ query: 'Cleopatra', city: 'الإسكندرية', lang: 'ar' }),
+    body: JSON.stringify({ query: 'Bianchi', city: 'الإسكندرية', lang: 'ar' }),
   });
   try {
     const response = await worker.fetch(request, env);
     assert.equal(response.status, 200);
     assert.equal(queries.length, 1);
-    assert.match(queries[0], /Cleopatra/i);
+    assert.match(queries[0], /Bianchi/i);
     assert.match(queries[0], /Alexandria/i);
   } finally {
     globalThis.fetch = originalFetch;
