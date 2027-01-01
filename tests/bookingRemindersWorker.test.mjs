@@ -119,7 +119,7 @@ test('customer directory commit failures expose only the Firestore status and fi
       runCustomerDirectoryBackfill({ FIREBASE_PROJECT_ID: 'test-project', FIRESTORE_DATABASE_ID: 'test-database' }, 'test-access-token'),
       (error) => {
         assert.equal(
-          safeCustomerDirectoryMigrationError(new Error('customer_directory_commit: ' + error.message)),
+          safeCustomerDirectoryMigrationError(error),
           'customer_directory_commit_invalid_argument_writes_0_update_name'
         );
         assert.equal(error.message.includes('private details'), false);
