@@ -10,6 +10,10 @@ const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { s
 test("customer directory migration errors are reduced to safe diagnostic codes", () => {
   assert.equal(safeCustomerDirectoryMigrationError(new Error("Firestore REST 403: private project details")), "customer_directory_backfill_firestore_rest_403");
   assert.equal(
+    safeCustomerDirectoryMigrationError(new Error("customer_directory_commit: Firestore REST 400: INVALID_ARGUMENT field=writes[0].update.name")),
+    "customer_directory_commit_invalid_argument_writes_0_update_name"
+  );
+  assert.equal(
     safeCustomerDirectoryMigrationError(new Error('customer_directory_commit: Firestore REST 400: {"error":{"status":"INVALID_ARGUMENT","message":"private details"}}')),
     "customer_directory_commit_invalid_argument"
   );
@@ -70,6 +74,58 @@ test('customer directory backfill copies only approved fields and atomically adv
     const marker = commit.body.writes[1].update.fields;
     assert.equal(marker.nextPageToken.stringValue, 'page-2');
     assert.equal(marker.pass.integerValue, '1');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('customer directory commit failures expose only the Firestore status and field path', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes('/documents/systemMigrations/customerDirectoryProfilesV1')) {
+      return new Response(JSON.stringify({
+        fields: {
+          status: { stringValue: 'running' },
+          pass: { integerValue: '1' },
+          nextPageToken: { stringValue: '' },
+          scanned: { integerValue: '0' },
+          copied: { integerValue: '0' }
+        }
+      }), { status: 200 });
+    }
+    if (target.includes('/documents/customers?')) {
+      return new Response(JSON.stringify({
+        documents: [{
+          name: 'projects/test/databases/test/documents/customers/customer-1',
+          fields: { displayName: { stringValue: 'Customer One' }, phone: { stringValue: '+201000000000' } }
+        }]
+      }), { status: 200 });
+    }
+    if (target.endsWith('/documents:commit')) {
+      return new Response(JSON.stringify({
+        error: {
+          code: 400,
+          status: 'INVALID_ARGUMENT',
+          message: 'private details',
+          details: [{ fieldViolations: [{ field: 'writes[0].update.name', description: 'private details' }] }]
+        }
+      }), { status: 400 });
+    }
+    throw new Error('Unexpected Firestore request');
+  };
+  try {
+    await assert.rejects(
+      runCustomerDirectoryBackfill({ FIREBASE_PROJECT_ID: 'test-project', FIRESTORE_DATABASE_ID: 'test-database' }, 'test-access-token'),
+      (error) => {
+        assert.equal(
+          safeCustomerDirectoryMigrationError(new Error('customer_directory_commit: ' + error.message)),
+          'customer_directory_commit_invalid_argument_writes_0_update_name'
+        );
+        assert.equal(error.message.includes('private details'), false);
+        return true;
+      }
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
