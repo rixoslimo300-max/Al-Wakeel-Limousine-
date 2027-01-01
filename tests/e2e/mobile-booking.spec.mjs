@@ -420,7 +420,8 @@ test('a destination page opens the route first and shows its quote in the vehicl
   };
   for (const slug of Object.keys(expectedQuoteText)) {
     await page.goto(`/destinations/${slug}`);
-    await page.getByRole('button', { name: 'احجز هذه الرحلة', exact: true }).click();
+    const bookingButtonName = slug === 'alexandria-borg-el-arab-airport' ? 'احجز إلى مطار برج العرب' : 'احجز هذه الرحلة';
+    await page.getByRole('button', { name: bookingButtonName, exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible({ timeout: 15_000 });
     await expect(dialog.locator('#bk-pickup')).toBeVisible();
