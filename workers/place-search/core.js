@@ -642,9 +642,9 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v12: the gazetteer dropped every record only one source confirmed, so an
-    // answer cached while those records existed must not be served again.
-    keyMaterial: ['place-search-v12', country, canonicalCity, canonicalQuery].join('|'),
+    // v13: the numbered 6 October districts and the Alexandria shiyakhas answer
+    // again, so an answer cached while they were absent must not be served.
+    keyMaterial: ['place-search-v13', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
@@ -661,6 +661,9 @@ const GAZETTEER_CITY_KEYS = {
   'بورسعيد': 'portsaid', 'port said': 'portsaid',
   'العلمين': 'alamein', 'alamein': 'alamein', 'el alamein': 'alamein',
   'مطروح': 'matruh', 'marsa matruh': 'matruh', 'مرسى مطروح': 'matruh',
+  '6 اكتوبر': '6 اكتوبر', '٦ اكتوبر': '6 اكتوبر', '6 october': '6 اكتوبر',
+  '6th of october': '6 اكتوبر', 'october 6': '6 اكتوبر',
+  'السادس من اكتوبر': '6 اكتوبر',
 };
 // City comparison must not run through the transliteration table, which turns
 // "alamein" into Arabic letters and would never meet the stored Arabic city.
@@ -684,6 +687,8 @@ export const gazetteerCityKey = (value) => {
 const isAirportEntry = (entry) => String(entry?.category ?? '').startsWith('aeroway.');
 
 const GAZETTEER_CITY_SUFFIXES = [
+  'السادس من أكتوبر', '6 أكتوبر', '٦ أكتوبر', '6 اكتوبر', '٦ اكتوبر',
+  '6 october', '6th of october',
   'الاسكندرية', 'الاسكندريه', 'alexandria',
   'القاهرة', 'القاهره', 'cairo',
   'مطروح', 'marsa matruh', 'مرسى مطروح',
@@ -702,6 +707,19 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
       .map((value) => normalizeForTypoSearch(value));
     return names.includes(candidate);
   });
+  // «الحي الأول» names a district in more than one city, so the words alone are
+  // not enough: the customer has to name that city in their own text, or the
+  // form has to be working in it. Any other city, or none at all, drops a record
+  // marked requiresCity from the match set: the providers answer instead, which
+  // is better than a district in the wrong city.
+  const withCityNamed = (entries) => entries.filter((entry) => {
+    if (!entry.requiresCity) return true;
+    const entryKey = gazetteerCityKey(entry.city);
+    if (!entryKey) return false;
+    if (cityHint && gazetteerCityKey(cityHint) === entryKey) return true;
+    return normalizeCityText(query || '').includes(normalizeCityText(entry.city));
+  });
+
   const inCity = (entries) => {
     const key = gazetteerCityKey(cityHint);
     if (!key) return entries;
@@ -712,14 +730,14 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
 
   // The whole query first: an entry whose own name ends with a city name
   // (مكتبة الإسكندرية) must not be shortened into a different word.
-  const direct = inCity(matchAll(normalized));
+  const direct = inCity(withCityNamed(matchAll(normalized)));
   if (direct.length) return direct;
 
   // The city the form is working in can only disambiguate a name two places
   // share. A name that belongs to exactly one place is that place, wherever the
   // form happens to be: «فندق ماريوت» while the pickup is in Alexandria is the
   // Cairo hotel, not something else entirely.
-  const all = matchAll(normalized);
+  const all = withCityNamed(matchAll(normalized));
   if (all.length === 1) return all;
 
   // The customer may also name a place in another city than the one the form is
@@ -744,8 +762,24 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
       break;
     }
   }
+  // The customer may also write the city after the name in their own words
+  // («الحي الأول 6 أكتوبر»), so try the query with each known city removed.
+  if (!stripped) {
+    const cityNames = new Set(gazetteer.map((entry) => normalizeCityText(entry.city)).filter(Boolean));
+    for (const cityName of cityNames) {
+      if (!normalized.includes(cityName)) continue;
+      const withoutCity = normalized.split(cityName).join(' ').replace(/\s+/g, ' ').trim();
+      if (!withoutCity) continue;
+      // The city the customer wrote is the city the record must belong to.
+      const previousHint = cityHint;
+      if (!cityHint) cityHint = cityName;
+      const remainder = inCity(withCityNamed(matchAll(withoutCity)));
+      if (remainder.length) return remainder;
+      cityHint = previousHint;
+    }
+  }
   if (!stripped) return [];
-  const remainder = matchAll(stripped);
+  const remainder = withCityNamed(matchAll(stripped));
   if (!remainder.length) return [];
   // An explicitly stated city that none of the matches belongs to means the
   // customer meant somewhere else: answer nothing rather than the wrong city.
