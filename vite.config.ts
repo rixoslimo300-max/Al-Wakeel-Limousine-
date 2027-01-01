@@ -703,7 +703,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     + (entry.technicalFacts ? '<li><a href="#destination-technical-facts">بيانات فنية مختصرة</a></li>' : '')
     + '</ol></nav>';
   const gallery = (entry.gallery || [])
-    .map((photo) => '<figure><a href="' + escapeHtmlAttr(photo.src) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtmlAttr(photo.src) + '" alt="' + escapeHtmlAttr(photo.alt) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" /></a><figcaption>' + escapeHtmlText(photo.caption) + ' <a href="' + escapeHtmlAttr(photo.sourceHref) + '" target="_blank" rel="noopener noreferrer">المصدر الرسمي</a></figcaption></figure>')
+    .map((photo, index) => '<figure><a href="' + escapeHtmlAttr(photo.src) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtmlAttr(photo.src) + '" alt="' + escapeHtmlAttr(photo.alt) + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : '') + ' referrerpolicy="no-referrer" width="800" height="450" /></a><figcaption>' + escapeHtmlText(photo.caption) + ' <a href="' + escapeHtmlAttr(photo.sourceHref) + '" target="_blank" rel="noopener noreferrer">المصدر الرسمي</a></figcaption></figure>')
     .join('');
   const sections = entry.sections
     .map((section, index) => {
@@ -727,7 +727,17 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     .join('');
   const technicalFacts = entry.technicalFacts
     ? '<section id="destination-technical-facts"><h2>بيانات فنية مختصرة لمن يريد التوسع</h2><table><thead><tr><th>العنصر</th><th>البيان</th><th>التفاصيل</th></tr></thead><tbody>'
-      + entry.technicalFacts.map((fact) => '<tr><th>' + escapeHtmlText(fact.label) + '</th><td>' + escapeHtmlText(fact.value) + '</td><td>' + escapeHtmlText(fact.detail) + '</td></tr>').join('')
+      + entry.technicalFacts.map((fact) => {
+          const citations = fact.sourceHrefs
+            .map((href) => {
+              const source = sourceFor(href);
+              return source ? '<a href="' + escapeHtmlAttr(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.publisher) + '</a>' : '';
+            })
+            .filter(Boolean)
+            .join('، ');
+          return '<tr><th>' + escapeHtmlText(fact.label) + '</th><td>' + escapeHtmlText(fact.value) + '</td><td>' + escapeHtmlText(fact.detail)
+            + (citations ? '<p>المصدر: ' + citations + '</p>' : '') + '</td></tr>';
+        }).join('')
       + '</tbody></table><p>الأرقام الواردة تعكس بيانات المصادر وتواريخ نشرها؛ وقد تختلف حالة بعض المرافق أو ترتيبات التشغيل بمرور الوقت.</p></section>'
     : '';
   const faqs = entry.faqs
