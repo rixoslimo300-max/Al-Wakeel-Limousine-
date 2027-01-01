@@ -42,7 +42,7 @@ const destinationOgImages = {
 };
 
 const destinationFactMarkers = {
-  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","عام 2010","24,000 متر مربع","1.2 مليون راكب","348 سيارة","32 أتوبيسًا","50 ميكروباصًا","40,000 متر مربع","4.8 ملايين راكب","6 ملايين راكب","120,000 متر مربع","16 طائرة متوسطة الحجم","1,000 سيارة","51 ميني باص","15 أتوبيسًا","ثلاث محطات كهرباء","محطة لمعالجة مياه الصرف","ورشة لصيانة معدات المطار","محطة لرفع المياه","خزان مياه","الطاقة الشمسية","إضاءة LED","نظام تكييف VRV","ترماك رقم 3","عشرة مواقف للطائرات","شاشات معلومات الرحلات FIDS","بوابات بيومترية","أجهزة فحص Ray-X","3,400 متر","45 مترًا","30 مترًا","PCN 55","16 كاونترًا","سيرين للحقائب عند الوصول","سيرًا واحدًا للمغادرة","40 كيلومترًا"],
+  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس 2026","16 سبتمبر 2026","عام 2010","24 ألف متر مربع","1.2 مليون راكب","40 ألف متر مربع","4.8 ملايين راكب","6 ملايين راكب","3,400 متر","45 مترًا","16 كاونترًا","سيرين للحقائب عند الوصول","سيرًا للمغادرة","40 كيلومترًا","عشرة مواقف للطائرات"],
   'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3', '31,434,571', '31,146,265', '232,981', '227,156', '0.93%', '2.56%', '26 ديسمبر 2026', '13 مطارًا دوليًا', 'المسافرين المصريين'],
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير', 'Fly Jordan', 'Flynas', 'سبع رحلات أسبوعيًا', 'يوليو 2026'],
   'alexandria-north-coast-marina': [
@@ -340,6 +340,14 @@ for (const route of publicRoutes) {
     assert.match(html, /مصادر المعلومات/, route.path + ': destination guide must expose its source references');
     assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
     const destinationSlug = route.path.split('/')[2];
+    if (destinationSlug === 'alexandria-borg-el-arab-airport') {
+      assert.match(html, /borg-airport-pickup-process\.svg/, route.path + ': original airport pickup process graphic must be prerendered');
+      assert.match(html, /hero_soueast_s07_sm\.webp/, route.path + ': illustrative vehicle visual must be prerendered');
+      assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
+      assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
+      assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
+      assert.match(visibleText, /محمد سعد تفاصيل الطلب ويخصص السيارة والسائق/, route.path + ': owner-led trip allocation must be explained');
+    }
     for (const fact of destinationFactMarkers[destinationSlug] || []) {
       assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
     }

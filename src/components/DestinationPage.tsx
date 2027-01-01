@@ -97,6 +97,44 @@ export const DestinationPage: React.FC<{
         <p className="font-body text-[#B7B7B7] leading-8 mt-4">{entry.intro}</p>
       </section>
 
+      {slug === 'alexandria-borg-el-arab-airport' && (
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="صور وإرشادات الانتقال من وإلى المطار">
+          <figure className="mb-4 overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
+            <img
+              src="/src/assets/images/hero_soueast_s07_sm.webp"
+              alt="تصور بصري لسيارة SUV سوداء أمام مبنى مطار وقت الغروب، للاسترشاد بفئة السيارة وليس صورة توثيقية لسيارة الوكيل"
+              width="800"
+              height="450"
+              loading="eager"
+              decoding="async"
+              className="block h-auto w-full"
+            />
+            <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">تصور بصري لفئة SUV؛ لا يُقدَّم على أنه صورة حقيقية لسيارة من أسطول الوكيل.</figcaption>
+          </figure>
+          <figure className="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
+            <img
+              src="/illustrations/borg-airport-pickup-process.svg"
+              alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول"
+              width="1200"
+              height="520"
+              loading="eager"
+              decoding="async"
+              className="block h-auto w-full"
+            />
+            <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption>
+          </figure>
+          <nav aria-label="محتويات دليل مطار برج العرب" className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
+              {entry.sections.map((section, index) => (
+                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
+              ))}
+              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
+            </ol>
+          </nav>
+        </section>
+      )}
+
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-5 sm:p-6">
           <div className="flex items-center gap-2 text-[#C9A96B] font-label">
@@ -137,15 +175,15 @@ export const DestinationPage: React.FC<{
       </section>
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 space-y-4" aria-label="تفاصيل الخدمة">
-        {entry.sections.map((section) => (
-          <article key={section.heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+        {entry.sections.map((section, index) => (
+          <article id={slug === 'alexandria-borg-el-arab-airport' ? `destination-section-${index + 1}` : undefined} key={section.heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5 scroll-mt-24">
             <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
             <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
           </article>
         ))}
       </section>
 
-      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="أسئلة شائعة">
+      <section id={slug === 'alexandria-borg-el-arab-airport' ? 'destination-faq' : undefined} className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 scroll-mt-24" aria-label="أسئلة شائعة">
         <h2 className="font-card-heading text-white text-lg mb-3">أسئلة شائعة</h2>
         <div className="space-y-3">
           {entry.faqs.map((faq) => (
