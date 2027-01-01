@@ -412,7 +412,17 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
     return left.entry.place.name.length - right.entry.place.name.length;
   });
 
-  return scored.slice(0, limit).map((item) => item.entry.place);
+  const results = scored.slice(0, limit).map((item) => item.entry.place);
+  // A city the form already knows narrows the list to that city's areas. A
+  // whole city is not an area of another one, so when the strict pass answers
+  // nothing the typed name is still allowed to reach a city entry: «مطار برج
+  // العرب» names برج العرب, which is a city, not a district of الإسكندرية. An
+  // area or a hotel from another city stays out, exactly as before.
+  if (!results.length && options.strictCity && cityKey) {
+    return searchPlaceDirectory(query, { ...options, strictCity: false })
+      .filter((place) => place.kind === 'city');
+  }
+  return results;
 }
 
 export function findDirectoryPlaceById(id: string): DirectoryPlace | undefined {
