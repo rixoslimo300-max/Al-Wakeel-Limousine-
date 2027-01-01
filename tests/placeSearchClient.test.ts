@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   clearPlaceSearchCacheForTests,
+  PERSISTENT_CACHE_DB,
   formatPlaceSelectionLabel,
   inferEgyptianCityLabel,
   searchPlaces,
@@ -368,4 +369,11 @@ test('the airport itself keeps the plain endpoint label', () => {
     rules
   );
   assert.equal(label, 'مطار القاهرة الدولي');
+});
+
+// A browser that searched these names before the resolver knew them holds the
+// old answer for up to 30 days. The database name carries the resolver version
+// so the old answers are dropped instead of served again.
+test('the browser place cache is dropped when the resolver learns new places', () => {
+  assert.equal(PERSISTENT_CACHE_DB, 'aw-place-search-cache-v3');
 });

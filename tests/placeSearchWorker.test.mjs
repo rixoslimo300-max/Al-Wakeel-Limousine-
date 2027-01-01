@@ -532,6 +532,37 @@ test('a bare district name is answered from the verified gazetteer without a pro
   }
 });
 
+test('a listed Alexandria neighbourhood is answered from the verified gazetteer, not the providers', async () => {
+  const env = createEnvironment();
+  env.GEOAPIFY_API_KEY = 'test-only-secret';
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response('{}', { status: 500 });
+  };
+
+  try {
+    // «أبيس» returned nothing at all from the providers; the directory lists it.
+    const empty = await worker.fetch(makeCityRequest('203.0.113.21', 'أبيس', 'الإسكندرية'), env);
+    const emptyBody = await empty.json();
+    assert.equal(empty.status, 200);
+    assert.equal(emptyBody.searchMode, 'gazetteer');
+    assert.equal(emptyBody.features[0].name, 'أبيس');
+    assert.equal(emptyBody.features[0].city, 'الإسكندرية');
+    assert.equal(emptyBody.features[0].precision, 'approximate');
+
+    // «سيدي بشر بحري» returned nothing; its neighbour «سيدي بشر» keeps its own path.
+    const district = await (await worker.fetch(makeCityRequest('203.0.113.22', 'سيدي بشر بحري', 'الإسكندرية'), env)).json();
+    assert.equal(district.searchMode, 'gazetteer');
+    assert.equal(district.features[0].name, 'سيدي بشر بحري');
+    assert.ok(Math.abs(district.features[0].latitude - 31.264) < 0.02, String(district.features[0].latitude));
+    assert.equal(providerCalls, 0, 'a listed neighbourhood must not cost a provider call');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('an address with a house number still goes to the providers, not the gazetteer', async () => {
   const env = createEnvironment();
   env.GEOAPIFY_API_KEY = 'test-only-secret';
