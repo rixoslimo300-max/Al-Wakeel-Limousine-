@@ -234,6 +234,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const malformedRules = findMalformedPricingRules(rawPricingDocuments);
   const canManageFleet = hasPermission('fleet.manage');
   const canManageDrivers = hasPermission('drivers.manage');
+  // Booking operators need read-only driver and fleet data to assign vehicles to trips.
+  const canReadFleetVehicles = canManageFleet || canManageBookings;
+  const canReadDrivers = canManageDrivers || canManageBookings;
   const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
   const canReadAudit = hasPermission('audit.read');
   const canReadPresence = hasPermission('presence.read');
@@ -280,7 +283,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
 
   useEffect(() => {
-    if (!canManageDrivers) {
+    if (!canReadDrivers) {
       setDrivers([]);
       return;
     }
@@ -293,14 +296,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       },
       () => setDriversLoadError(true)
     );
-  }, [canManageDrivers]);
+  }, [canReadDrivers]);
 
   useEffect(() => {
-    if (!canManageFleet) { setFleetVehicles([]); return; }
+    if (!canReadFleetVehicles) { setFleetVehicles([]); return; }
     return onSnapshot(collection(db, 'fleetVehicles'), snapshot => {
       setFleetVehicles(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FleetVehicle)));
     }, () => setDriversLoadError(true));
-  }, [canManageFleet]);
+  }, [canReadFleetVehicles]);
 
   useEffect(() => {
     if (!canReadBookings) { setBookingOperations({}); return; }
