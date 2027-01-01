@@ -6,13 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: "Run tests, verify Google authentication without deployment, or explicitly deploy to production"
+        description: "Run emulator tests or verify Google authentication without deployment"
         required: true
         type: choice
         options:
           - validate
           - verify-auth
-          - deploy
         default: validate
 
 permissions:
@@ -21,7 +20,7 @@ permissions:
 jobs:
   deploy-firestore-rules:
     name: Validate and Deploy Firestore Rules
-    if: ${{ inputs.operation == 'validate' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+    if: ${{ inputs.operation == 'validate' || inputs.operation == 'verify-auth' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,19 +44,8 @@ jobs:
       - name: Validate Firestore rules in emulator
         run: npm run test:firestore
 
-      - name: Require completed production directory backfill before deploying restrictive rules
-        if: ${{ inputs.operation == 'deploy' }}
-        run: |
-          set -euo pipefail
-          response="$(curl --fail --silent --show-error https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health)"
-          status="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.status // "unknown"')"
-          if [ "$status" != "complete" ]; then
-            echo "::error::Refusing to deploy restrictive rules before the customer directory migration is complete (status=$status)."
-            exit 1
-          fi
-
       - name: Authenticate to Google Cloud via Service Account
-        if: ${{ inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+        if: ${{ inputs.operation == 'verify-auth' }}
         id: google-auth
         uses: google-github-actions/auth@v2
         with:
@@ -74,11 +62,3 @@ jobs:
           fi
           echo "Google service account authentication succeeded. No production resources were changed."
 
-      - name: Deploy only the explicitly configured Firestore database rules
-        if: ${{ inputs.operation == 'deploy' }}
-        run: |
-          if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
-            echo "::error::GOOGLE_APPLICATION_CREDENTIALS must point to an existing temporary credentials file created from FIREBASE_SERVICE_ACCOUNT_JSON."
-            exit 1
-          fi
-          npm run deploy:firestore -- --non-interactive
