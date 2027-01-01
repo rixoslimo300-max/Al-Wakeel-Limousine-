@@ -33,7 +33,6 @@ export function buildDestinationSchemaGraph(
         'https://www.civilaviation.gov.eg/Airport/getAirport/8',
         'https://www.iata.org/en/publications/directories/code-search/?airport.search=ALY',
       ],
-      ...(entry.gallery?.length ? { image: entry.gallery.map((photo) => photo.src) } : {}),
     },
     'alexandria-cairo-airport': {
       '@type': 'Airport', '@id': `${pageUrl}#airport`,
@@ -65,13 +64,6 @@ export function buildDestinationSchemaGraph(
     '@graph': [
       ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
       ...(placeEntity ? [placeEntity] : []),
-      ...(entry.gallery || []).map((photo, index) => ({
-        '@type': 'ImageObject',
-        '@id': `${pageUrl}#image-${index + 1}`,
-        contentUrl: photo.src,
-        caption: photo.caption,
-        representativeOfPage: index === 0,
-      })),
       {
         '@type': 'Service', '@id': `${pageUrl}#service`,
         name: entry.h1, serviceType: 'Private chauffeur transfer',
@@ -86,7 +78,6 @@ export function buildDestinationSchemaGraph(
         ...(entry.dateModified ? { dateModified: entry.dateModified } : {}),
         inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` },
         about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
-        ...(entry.gallery?.length ? { primaryImageOfPage: { '@id': `${pageUrl}#image-1` } } : {}),
         mainEntity: slug === 'alexandria-borg-el-arab-airport' && placeId
           ? { '@id': placeId }
           : { '@id': `${pageUrl}#service` },
