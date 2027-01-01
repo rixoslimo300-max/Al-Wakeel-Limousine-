@@ -563,3 +563,53 @@ test('the hotels and landmarks customers name carry a real point and their own c
     assert.ok(Number.isFinite(match.latitude) && Number.isFinite(match.longitude), typed);
   }
 });
+
+// 2027-01-01, second pass: the provider returns no feature at all for these
+// names, so the local record is the only answer. The points are the malls' and
+// the compound's own OpenStreetMap elements (R:13478008, W:83811548,
+// W:290142873), read on 2027-01-01.
+test('the malls and the North Coast compound the providers miss resolve from the gazetteer', () => {
+  const expected = [
+    ['مول مصر', '6 أكتوبر', 'الجيزة', 29.972, 31.017],
+    ['مول العرب', '6 أكتوبر', 'الجيزة', 30.007, 30.976],
+    ['هاسيندا باي', 'الساحل الشمالي', 'مطروح', 30.946, 28.792],
+  ];
+  for (const [typed, city, governorate, latitude, longitude] of expected) {
+    const match = findGazetteerMatches(typed, '', GAZETTEER)[0];
+    assert.ok(match, `typing ${typed} found nothing`);
+    assert.equal(match.city, city, `typing ${typed}`);
+    assert.equal(match.governorate, governorate, `typing ${typed}`);
+    assert.equal(match.precision, 'exact', typed);
+    assert.ok(Math.abs(match.latitude - latitude) < 0.01, `${typed} latitude ${match.latitude}`);
+    assert.ok(Math.abs(match.longitude - longitude) < 0.01, `${typed} longitude ${match.longitude}`);
+  }
+  // The city the form is working in cannot hide a mall that belongs to one place.
+  assert.equal(findGazetteerMatches('مول مصر', 'الإسكندرية', GAZETTEER)[0]?.name, 'مول مصر');
+  assert.equal(findGazetteerMatches('مول العرب', '6 أكتوبر', GAZETTEER)[0]?.name, 'مول العرب');
+  assert.equal(findGazetteerMatches('هاسيندا باي', 'الساحل الشمالي', GAZETTEER)[0]?.name, 'هاسيندا باي');
+  // The names customers type in Latin, and the complex's other name.
+  assert.equal(findGazetteerMatches('Mall of Egypt', '', GAZETTEER)[0]?.name, 'مول مصر');
+  assert.equal(findGazetteerMatches('Mall of Arabia', '', GAZETTEER)[0]?.name, 'مول العرب');
+  assert.equal(findGazetteerMatches('Hacienda Bay', '', GAZETTEER)[0]?.name, 'هاسيندا باي');
+  assert.equal(findGazetteerMatches('سان ستيفانو جراند بلازا', '', GAZETTEER)[0]?.name, 'مول سان ستيفانو');
+  assert.equal(findGazetteerMatches('San Stefano Grand Plaza', '', GAZETTEER)[0]?.name, 'مول سان ستيفانو');
+});
+
+test('the bare «مطار الاسكندرية» is the airport, not the airport road', () => {
+  const match = findGazetteerMatches('مطار الاسكندرية', '', GAZETTEER)[0];
+  assert.equal(match?.name, 'مطار برج العرب الدولي');
+  assert.equal(match?.governorate, 'الإسكندرية');
+  assert.equal(findGazetteerMatches('مطار الإسكندرية', '', GAZETTEER)[0]?.name, 'مطار برج العرب الدولي');
+  // The governorate the customer typed cannot move the airport out of Alexandria.
+  assert.equal(findGazetteerMatches('مطار برج العرب', 'مطروح', GAZETTEER)[0]?.governorate, 'الإسكندرية');
+});
+
+test('the search identity carries the cache generation that answers these places', () => {
+  // The stored answer for these names used to be the provider's empty one. The
+  // key carries the resolver generation so that answer is never served again.
+  const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
+  assert.ok(
+    identity.keyMaterial.startsWith('place-search-v5|'),
+    `the cache key must carry the new generation: ${identity.keyMaterial}`
+  );
+});
