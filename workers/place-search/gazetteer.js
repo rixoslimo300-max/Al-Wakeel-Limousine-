@@ -1425,7 +1425,7 @@ export const GAZETTEER = [
     aliases: ['سيتي ستارز', 'مول سيتى ستارز', 'City Stars', 'City Stars Mall', 'Citystars'],
     category: 'shop.mall',
     precision: 'exact',
-    address: 'شارع الأريف عبد المنعم، مدينة نصر، القاهرة',
+    address: 'شارع عمر بن الخطاب، مدينة نصر، القاهرة',
     city: 'القاهرة',
     governorate: 'القاهرة',
     latitude: 30.0732681,
