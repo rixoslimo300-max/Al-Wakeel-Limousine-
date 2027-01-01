@@ -1191,6 +1191,39 @@ export const GAZETTEER = [
     latitude: 30.053,
     longitude: 31.23,
   },
+  // 2027-01-01, fifth pass: two places the providers answer with something else.
+  // The square is the OSM square itself (the provider answered the city), and
+  // Cairo University is the university campus (the provider answered a housing
+  // estate named after it). Both are the element's own point.
+  {
+    id: 'N:14071345115',
+    name: 'ميدان سعد زغلول',
+    nameEn: 'Saad Zaghloul Square',
+    aliases: [
+      'ميدان سعد زغلول بالإسكندرية', 'ميدان سعد زغلول الاسكندرية',
+      'Saad Zaghloul Square', 'Saad Zaghloul Square Alexandria',
+    ],
+    category: 'place.square',
+    precision: 'exact',
+    address: 'ميدان سعد زغلول، الإسكندرية',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.2010054,
+    longitude: 29.8993853,
+  },
+  {
+    id: 'R:15072032',
+    name: 'جامعة القاهرة',
+    nameEn: 'Cairo University',
+    aliases: ['جامعه القاهره', 'جامعة القاهرة الجيزة', 'Cairo University', 'Cairo University Giza'],
+    category: 'amenity.university',
+    precision: 'exact',
+    address: 'جامعة القاهرة، الجيزة',
+    city: 'الجيزة',
+    governorate: 'الجيزة',
+    latitude: 30.026812,
+    longitude: 31.2059186,
+  },
 ];
 
 export const GAZETTEER_PROVENANCE = {
