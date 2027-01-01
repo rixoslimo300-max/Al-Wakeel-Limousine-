@@ -263,32 +263,30 @@ async function runCustomerDirectoryBackfill(env, token) {
   });
 
   if (stateResult.status === 404) {
+    // Create only a baseline cursor. The page's directory writes and cursor
+    // advancement then commit atomically, so a failed batch is replayed safely.
     const collectionPath = root + "/systemMigrations?documentId=" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+    const baseline = {
+      status: strField("running"),
+      pass: { integerValue: "1" },
+      nextPageToken: strField(""),
+      scanned: { integerValue: "0" },
+      copied: { integerValue: "0" },
+      updatedAt: strField(now)
+    };
     const create = await firestore(env, token, collectionPath, {
       method: "POST",
-      body: JSON.stringify({ fields: markerFields })
+      body: JSON.stringify({ fields: baseline })
     });
     if (create.status === 409) {
-      await firestore(env, token, root + "/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID, {
-        method: "PATCH",
-        body: JSON.stringify({ fields: markerFields })
-      });
+      console.log("Customer directory backfill cursor was initialized by another scheduled run; retrying next cron.");
+      return { status: "running", skipped: true };
     }
-    // Directory records are written after marker creation; if the invocation
-    // fails between these operations, the next pass remains safe and idempotent.
-    if (writes.length > 1) {
-      const directoryWrites = writes.slice(0, -1);
-      await firestore(env, token, root + ":commit", {
-        method: "POST",
-        body: JSON.stringify({ writes: directoryWrites })
-      });
-    }
-  } else {
-    await firestore(env, token, root + ":commit", {
-      method: "POST",
-      body: JSON.stringify({ writes })
-    });
   }
+  await firestore(env, token, root + ":commit", {
+    method: "POST",
+    body: JSON.stringify({ writes })
+  });
 
   const result = { status: nextStatus, pass: nextPass, scanned, copied, pageSize: documents.length };
   console.log("Customer directory backfill progress", result);
