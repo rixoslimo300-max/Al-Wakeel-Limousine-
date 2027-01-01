@@ -795,7 +795,7 @@ test('the malls and the compound the providers answer with nothing come from the
 test('an answer stored by the resolver before these places is not served again', async () => {
   // The Durable Object keys every stored answer by this generation, so moving it
   // is what stops a thirty-day-old empty answer from winning over the new record.
-  assert.equal(PLACE_CACHE_VERSION, 'place-ranking-v12');
+  assert.equal(PLACE_CACHE_VERSION, 'place-ranking-v13');
   const env = createEnvironment();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });

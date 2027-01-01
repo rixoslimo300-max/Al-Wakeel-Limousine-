@@ -393,7 +393,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v5\|/);
+  assert.match(identity.keyMaterial, /^place-search-v6\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -593,7 +593,27 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v5|'),
+    identity.keyMaterial.startsWith('place-search-v6|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
+});
+
+// 2027-01-01, third pass: a Cairo street and an Alexandria district the
+// providers answered with a different place. Both are OpenStreetMap elements
+// (W:28582639, W:749734834) and neither is an exact doorstep.
+test('the street and the district customers name resolve from the gazetteer', () => {
+  const street = findGazetteerMatches('عباس العقاد', '', GAZETTEER)[0];
+  assert.equal(street?.name, 'عباس العقاد');
+  assert.equal(street?.city, 'القاهرة');
+  assert.equal(street?.governorate, 'القاهرة');
+  assert.equal(street?.precision, 'approximate');
+  assert.ok(Math.abs(street.latitude - 30.061) < 0.01, String(street.latitude));
+  assert.equal(findGazetteerMatches('شارع عباس العقاد', 'القاهرة', GAZETTEER)[0]?.name, 'عباس العقاد');
+
+  const district = findGazetteerMatches('باكوس', '', GAZETTEER)[0];
+  assert.equal(district?.name, 'باكوس');
+  assert.equal(district?.city, 'الإسكندرية');
+  assert.equal(district?.precision, 'approximate');
+  assert.equal(findGazetteerMatches('بكوس', '', GAZETTEER)[0]?.name, 'باكوس');
+  assert.equal(findGazetteerMatches('Bakos', '', GAZETTEER)[0]?.name, 'باكوس');
 });

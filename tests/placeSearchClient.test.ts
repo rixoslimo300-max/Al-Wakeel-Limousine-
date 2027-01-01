@@ -377,7 +377,7 @@ test('the airport itself keeps the plain endpoint label', () => {
 // old answer for up to 30 days. The database name carries the resolver version
 // so the old answers are dropped instead of served again.
 test('the browser place cache is dropped when the resolver learns new places', () => {
-  assert.equal(PERSISTENT_CACHE_DB, 'aw-place-search-cache-v4');
+  assert.equal(PERSISTENT_CACHE_DB, 'aw-place-search-cache-v6');
 });
 
 // The phone keeps an answer for thirty days. When the resolver learns places the
