@@ -1227,7 +1227,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       emailVerified: auth.currentUser?.emailVerified === true,
       updatedAt: createdAt,
     });
-    void setDoc(doc(db, 'customers', customerId), customerProfile, { merge: true })
+    void Promise.all([
+      setDoc(doc(db, 'customers', customerId), customerProfile, { merge: true }),
+      setDoc(doc(db, 'customerDirectoryProfiles', customerId), customerProfile, { merge: true }),
+    ])
       .catch((error) => {
         console.warn('Booking saved, but customer directory sync failed:', error);
       });
