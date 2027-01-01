@@ -47,7 +47,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
     routeId: "route-alex-borg",
     bookingOrigin: "الإسكندرية",
     bookingDestination: "مطار برج العرب (مطار الإسكندرية الدولي)",
-    title: withTitleSuffix("مطار برج العرب (مطار الإسكندرية الدولي ALY) | دليل المسافر والليموزين"),
+    title: withTitleSuffix("مطار برج العرب ALY | دليل المسافر"),
     description: "دليل مطار برج العرب بالإسكندرية: الاسم والرموز ALY وHEAX، مباني الركاب والخدمات والرحلات والوصول من المدينة، مع خدمة توصيل واستقبال الوكيل ليموزين.",
     ogTitle: "دليل مطار برج العرب ومطار الإسكندرية الدولي ALY | الوكيل ليموزين",
     ogDescription: "معلومات موثقة عن مطار برج العرب: مبنى الركاب 2، الموقع، الخدمات، شركات الطيران، وإرشادات الوصول والاستقبال بسيارة خاصة من الوكيل.",
