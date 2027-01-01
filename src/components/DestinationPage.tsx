@@ -211,7 +211,7 @@ export const DestinationPage: React.FC<{
             {index === 3 && entry.routeDistances && (
               <section id="destination-route-distances" className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5" aria-label="المسافات البرية التقديرية من المطار">
                 <h2 className="font-card-heading text-white text-base mb-3">المسافات البرية من المطار إلى وجهات معروفة</h2>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="جدول المسافات، يمكن التمرير أفقيًا">
                   <table className="w-full min-w-[420px] text-right text-sm">
                     <thead><tr className="text-[#DFC89B] border-b border-[#C9A96B]/20"><th className="py-2 pl-3">الوجهة</th><th className="py-2 pl-3">المسافة</th><th className="py-2">زمن قيادة تقديري</th></tr></thead>
                     <tbody>
@@ -237,7 +237,7 @@ export const DestinationPage: React.FC<{
         <section id="destination-technical-facts" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="بيانات فنية مختصرة عن المطار">
           <div className="rounded-2xl border border-[#C9A96B]/15 bg-[#171717] p-5">
             <h2 className="font-card-heading text-white text-base mb-3">بيانات فنية مختصرة لمن يريد التوسع</h2>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="البيانات الفنية، يمكن التمرير أفقيًا">
               <table className="w-full min-w-[520px] text-right text-sm">
                 <thead><tr className="text-[#DFC89B] border-b border-[#C9A96B]/20"><th className="py-2 pl-3">العنصر</th><th className="py-2 pl-3">البيان</th><th className="py-2">التفاصيل</th></tr></thead>
                 <tbody>
