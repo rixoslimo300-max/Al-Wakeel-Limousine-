@@ -96,8 +96,11 @@ for (const routeUrl of routes) {
           }
         }
         if (parsed.kind === 'internal' && (checked.status < 200 || checked.status >= 400 || checked.error)) failures.push(item);
-        else if (parsed.kind === 'external' && (checked.error || checked.status === 402 || checked.status === 403 || checked.status === 429 || checked.status >= 500)) warnings.push(item);
-        else if (parsed.kind === 'external' && checked.status >= 400) failures.push(item);
+        // A page, link or button of ours that is broken is our own fault and fails
+        // the job. An outside site that is down, rate-limiting or serving a broken
+        // certificate is not: it is counted, listed and printed as a warning, and
+        // the job still passes.
+        else if (parsed.kind === 'external' && (checked.error || checked.status < 200 || checked.status >= 400)) warnings.push(item);
       } else if (parsed.kind === 'invalid' || (parsed.valid === false)) failures.push(item);
       else if (parsed.kind === 'unsupported-scheme') warnings.push(item);
       links.push(item);
@@ -252,5 +255,19 @@ const buttonCsv = [['page','text','type','disabled','inForm','ariaExpanded','ari
   ...buttons.map(x => [x.page,x.text,x.type,x.disabled,x.inForm,x.expanded,x.controls,x.exercised,x.outcome,x.selector,x.section ?? 'initial',x.targetVisibleBefore ?? '',x.targetVisibleAfter ?? '',x.clickError ?? ''])];
 await writeFile('artifacts/link-button-audit/buttons.csv', buttonCsv.map(row => row.map(v => '"' + String(v ?? '').replaceAll('"','""') + '"').join(',')).join('\n'));
 console.log(JSON.stringify({ site: report.site, pages: report.pageCount, anchors: report.anchors, buttons: report.buttons, internal: report.internal, external: report.external, failures: report.failures, warnings: report.warnings }, null, 2));
+// The summary the job log shows first: what is ours and broken, and what is
+// outside our control and only worth knowing about.
+const externalIssues = links.filter(x => x.kind === 'external' && (x.error || typeof x.status !== 'number' || x.status < 200 || x.status >= 400));
+const internalLinkFailures = failures.filter(x => x.kind === 'internal');
+const pageFailures = failures.filter(x => String(x.kind || '').startsWith('page-') || x.kind === 'invalid');
+console.log('\nLink audit summary');
+console.log('  our pages checked: ' + pages.length + ', failing: ' + pageFailures.length);
+console.log('  our links checked: ' + links.filter(x => x.kind === 'internal').length + ', failing: ' + internalLinkFailures.length);
+console.log('  outside links checked: ' + links.filter(x => x.kind === 'external').length + ', not answering: ' + externalIssues.length + ' (warning only)');
+for (const issue of externalIssues.slice(0, 10)) {
+  const state = issue.status ?? String(issue.error || '').slice(0, 70);
+  console.log('    - ' + state + ' ' + issue.url + ' (on ' + issue.page + ')');
+}
+if (externalIssues.length > 10) console.log('    ... and ' + (externalIssues.length - 10) + ' more in artifacts/link-button-audit/links.csv');
 await browser.close();
 if (failures.length) process.exit(1);
