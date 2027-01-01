@@ -92,7 +92,7 @@ export const AdminMessagesPanel: React.FC<AdminMessagesPanelProps> = ({
     }
     setLoadingCustomers(true);
     return onSnapshot(
-      collection(db, 'customers'),
+      collection(db, 'customerDirectoryProfiles'),
       (snapshot) => {
         const rows = snapshot.docs.map(
           (item) => ({ ...item.data(), id: item.id, source: 'profile' }) as CustomerRecipient
