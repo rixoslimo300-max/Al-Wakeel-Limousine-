@@ -10,7 +10,8 @@ import { buildCustomerDirectoryProfile, buildDailyRentalBookingRecord, buildTran
 
 import { BOOKING_DRAFT_TTL_MS, DRAFT_COORDINATE_FIELDS, isBookingDraftExpiryValid, toPersistedBookingDraft } from '../src/lib/bookingDraft.ts';
 
-import { OFFICIAL_ROUTE_PRICING } from '../src/lib/bookingEngine.ts';
+import { OFFICIAL_ROUTE_PRICING, STANDARD_JOURNEY_LOCATIONS } from '../src/lib/bookingEngine.ts';
+import { resolvePricingEndpointFromLabels } from '../shared/pricing-locations.js';
 
 test('booking draft expiry accepts only finite future deadlines within the six-hour retention window', () => {
   const now = 1_800_000_000_000;
@@ -1233,4 +1234,20 @@ test('the client and the booking server agree on a named terminal', async () => 
     assert.equal(normalizeLocationKey(value), server.normalizeServerLocation(value), value);
   }
   assert.equal(server.normalizeServerLocation('مطار القاهرة الدولى مبنى 3'), 'cairo-airport');
+});
+
+// The building a Cairo ticket names is a choice in the airport list, and it is
+// still Cairo airport for the fare.
+test('the Cairo terminals are airport choices and keep the airport fare', async () => {
+  const terminals = [
+    'مطار القاهرة الدولي - مبنى 1',
+    'مطار القاهرة الدولي - مبنى 2',
+    'مطار القاهرة الدولي - مبنى 3',
+  ];
+  for (const label of terminals) {
+    const option = STANDARD_JOURNEY_LOCATIONS.find((location) => location.labelAr === label);
+    assert.ok(option, `${label} must be in the airport list`);
+    assert.equal(option.isAirport, true, label);
+    assert.equal(resolvePricingEndpointFromLabels({ label, city: 'الإسكندرية' }).endpoint, 'مطار القاهرة الدولي', label);
+  }
 });

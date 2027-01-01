@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.2');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.3');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });

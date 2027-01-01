@@ -409,7 +409,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v6\|/);
+  assert.match(identity.keyMaterial, /^place-search-v7\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -609,7 +609,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v6|'),
+    identity.keyMaterial.startsWith('place-search-v7|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
@@ -632,4 +632,25 @@ test('the street and the district customers name resolve from the gazetteer', ()
   assert.equal(district?.precision, 'approximate');
   assert.equal(findGazetteerMatches('بكوس', '', GAZETTEER)[0]?.name, 'باكوس');
   assert.equal(findGazetteerMatches('Bakos', '', GAZETTEER)[0]?.name, 'باكوس');
+});
+
+// 2027-01-01, fourth pass: one name, two cities. Each record answers only in
+// its own city, and the office city never turns one into the other.
+test('النزهة answers with its own city on each side', () => {
+  const alexandria = findGazetteerMatches('النزهة', 'الإسكندرية', GAZETTEER);
+  assert.equal(alexandria[0]?.city, 'الإسكندرية');
+  assert.equal(alexandria[0]?.governorate, 'الإسكندرية');
+  assert.equal(alexandria[0]?.precision, 'approximate');
+  assert.ok(Math.abs(alexandria[0].latitude - 31.2028) < 0.01, String(alexandria[0].latitude));
+
+  const cairo = findGazetteerMatches('النزهة', 'القاهرة', GAZETTEER);
+  assert.equal(cairo[0]?.city, 'القاهرة');
+  assert.equal(cairo[0]?.governorate, 'القاهرة');
+  assert.ok(Math.abs(cairo[0].latitude - 30.1035) < 0.01, String(cairo[0].latitude));
+
+  // The spelling without the ة reaches the same two places.
+  assert.equal(findGazetteerMatches('النزهه', 'القاهرة', GAZETTEER)[0]?.city, 'القاهرة');
+  assert.equal(findGazetteerMatches('النزهه', 'الإسكندرية', GAZETTEER)[0]?.city, 'الإسكندرية');
+  // And a bare name never silently picks one of the two cities.
+  assert.equal(findGazetteerMatches('النزهة', '', GAZETTEER).length, 2);
 });
