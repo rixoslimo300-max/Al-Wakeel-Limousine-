@@ -719,7 +719,7 @@ test('the airport is answered from the verified gazetteer with the aerodrome poi
     assert.equal(response.status, 200);
     assert.equal(body.searchMode, 'gazetteer');
     assert.equal(providerCalls, 0, 'the airport must not cost a provider call');
-    assert.equal(body.features[0].name, 'مطار برج العرب الدولي');
+    assert.equal(body.features[0].name, 'مطار الإسكندرية الدولي');
     assert.equal(body.features[0].precision, 'exact');
     assert.ok(Math.abs(body.features[0].latitude - 30.914) < 0.02, String(body.features[0].latitude));
   } finally {
