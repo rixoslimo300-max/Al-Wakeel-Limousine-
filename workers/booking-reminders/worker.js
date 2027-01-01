@@ -262,7 +262,11 @@ export async function runCustomerDirectoryBackfill(env, token) {
   const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const root = "/projects/" + project + "/databases/" + db + "/documents";
+  // REST request URLs begin with '/', but Firestore Write.document.name must
+  // be a resource name beginning with 'projects/' (no leading slash).
+  const documentNameRoot = root.replace(/^\//, "");
   const markerPath = root + "/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+  const markerDocumentName = documentNameRoot + "/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
   const stateResult = await firestore(env, token, markerPath);
   const state = stateResult.status === 404 ? {
     status: "running", pass: 1, nextPageToken: "", scanned: 0, copied: 0
@@ -301,7 +305,7 @@ export async function runCustomerDirectoryBackfill(env, token) {
     // Legacy email verification cannot be inferred from a customer profile.
     // Only the live authenticated dual-write may add a verified email address.
     writes.push({
-      update: { name: root + "/customerDirectoryProfiles/" + encodeURIComponent(uid), fields },
+      update: { name: documentNameRoot + "/customerDirectoryProfiles/" + encodeURIComponent(uid), fields },
       updateMask: { fieldPaths: ["displayName", "phone", "updatedAt"] }
     });
   }
@@ -328,7 +332,7 @@ export async function runCustomerDirectoryBackfill(env, token) {
   };
   if (nextStatus === "complete") markerFields.completedAt = strField(now);
   writes.push({
-    update: { name: markerPath, fields: markerFields },
+    update: { name: markerDocumentName, fields: markerFields },
     updateMask: { fieldPaths: Object.keys(markerFields) }
   });
 
