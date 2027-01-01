@@ -152,6 +152,27 @@ try {
       staticSchema,
       url + ' structured data must be identical before and after React hydration',
     );
+
+    if (airport.code === 'ALY') {
+      const visibleText = (await jsPage.locator('body').innerText()).replace(/\\s+/g, ' ');
+      assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
+      assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
+      const sections = await jsPage.locator('main > section').evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute('aria-label') || node.querySelector('h2')?.textContent?.trim() || ''),
+      );
+      const quickNav = await jsPage.getByRole('heading', { name: 'انتقل مباشرة إلى ما تحتاجه' }).locator('..').evaluate((node) =>
+        node.closest('nav')?.parentElement,
+      );
+      const pageSections = await jsPage.locator('main').evaluate((main) =>
+        Array.from(main.children).filter((node) => node.tagName === 'SECTION' || node.tagName === 'NAV'),
+      );
+      const quickNavIndex = await jsPage.getByRole('heading', { name: 'انتقل مباشرة إلى ما تحتاجه' }).locator('..').evaluate((node) => {
+        const nav = node.closest('nav');
+        return Array.from(nav.parentElement.children).indexOf(nav);
+      });
+      assert.equal(quickNavIndex, pageSections.length - 1, 'quick navigation must be the final content section');
+      assert.ok(quickNav, 'quick navigation must remain present at the end of the guide');
+    }
   }
   console.log('SEO render smoke passed: four airport guides are crawlable without JavaScript and preserve identical Airport schema after React hydration.');
 } finally {
