@@ -168,12 +168,19 @@ export const CustomerProfilePage: React.FC<CustomerProfilePageProps> = ({ onOpen
     setSaving(true); setError(''); setNotice('');
     try {
       await updateProfile(user, { displayName: cleanName });
+      const updatedAt = new Date().toISOString();
       await setDoc(doc(db, 'customers', user.uid), {
         displayName: cleanName,
         phone: phone.trim(),
         email: user.email || '',
         preferences,
-        updatedAt: new Date().toISOString()
+        updatedAt,
+      }, { merge: true });
+      await setDoc(doc(db, 'customerDirectoryProfiles', user.uid), {
+        displayName: cleanName.slice(0, 80),
+        phone: phone.trim().slice(0, 35),
+        ...(user.emailVerified && user.email ? { email: user.email.slice(0, 254) } : {}),
+        updatedAt,
       }, { merge: true });
       await user.reload();
       setUser(auth.currentUser);
