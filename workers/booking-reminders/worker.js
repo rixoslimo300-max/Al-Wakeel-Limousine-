@@ -37,7 +37,22 @@ async function accessToken(env) {
 }
 async function firestore(env, token, path, options={}) {
   const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
-  if(!response.ok && response.status!==409 && response.status!==404) throw new Error("Firestore REST "+response.status+": "+(await response.text()).slice(0,500));
+  if (!response.ok && response.status !== 409 && response.status !== 404) {
+    const body = await response.text();
+    let backendStatus = "";
+    let field = "";
+    try {
+      const payload = JSON.parse(body);
+      backendStatus = String(payload?.error?.status || "");
+      const violations = (payload?.error?.details || []).flatMap((detail) => detail?.fieldViolations || []);
+      field = String(violations[0]?.field || "");
+    } catch {}
+    if (!backendStatus) backendStatus = body.match(/"status"\s*:\s*"([A-Z][A-Z0-9_]{1,63})"/)?.[1] || "";
+    if (!field) field = body.match(/"field"\s*:\s*"([A-Za-z0-9_.\[\]]{1,128})"/)?.[1] || "";
+    const safeStatus = /^[A-Z][A-Z0-9_]{1,63}$/.test(backendStatus) ? backendStatus : "unknown";
+    const safeField = /^[A-Za-z0-9_.\[\]]{1,128}$/.test(field) ? " field=" + field : "";
+    throw new Error("Firestore REST " + response.status + ": " + safeStatus + safeField);
+  }
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
 /**
@@ -208,12 +223,11 @@ export function safeCustomerDirectoryMigrationError(error) {
   const detail = message.replace(/^(customer_directory_(?:list|baseline_create|commit)):\s*/, "");
   const firestoreStatus = detail.match(/^Firestore REST (\d{3})/);
   if (firestoreStatus) {
-    const body = detail.match(/^Firestore REST \d{3}:\s*(\{[\s\S]*\})$/);
-    let backendStatus = "";
-    if (body) {
-      try { backendStatus = String(JSON.parse(body[1])?.error?.status || ""); } catch {}
+    const parsed = detail.match(/^Firestore REST \d{3}:\s*([A-Z][A-Z0-9_]{1,63})(?:\s+field=([A-Za-z0-9_.\[\]]{1,128}))?/);
+    if (parsed) {
+      const fieldCode = parsed[2] ? "_" + parsed[2].replace(/[^A-Za-z0-9]+/g, "_").toLowerCase() : "";
+      return stage + "_" + parsed[1].toLowerCase() + fieldCode;
     }
-    if (/^[A-Z][A-Z0-9_]{1,63}$/.test(backendStatus)) return stage + "_" + backendStatus.toLowerCase();
     return stage + "_firestore_rest_" + firestoreStatus[1];
   }
   const oauthStatus = detail.match(/^Google OAuth token exchange failed: (\d{3})/);
