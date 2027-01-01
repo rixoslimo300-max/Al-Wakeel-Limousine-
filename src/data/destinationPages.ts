@@ -14,6 +14,7 @@ export type DestinationPageSlug =
 
 export interface DestinationPageEntry {
   slug: DestinationPageSlug;
+  dateModified?: string;
   /** Short name for the navigation menu and the footer destination links. */
   menuLabelAr: string;
   /** Route id in shared/pricing-fares.js, or null when the route has no approved fare. */
@@ -49,6 +50,7 @@ export const QUOTE_LINE_AR = 'عرض سعر بعد مراجعة تفاصيل ا�
 export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry> = {
   'alexandria-borg-el-arab-airport': {
     slug: 'alexandria-borg-el-arab-airport',
+    dateModified: '2027-01-01',
     menuLabelAr: 'مطار برج العرب',
     routeId: 'route-alex-borg',
     bookingOrigin: 'الإسكندرية',
