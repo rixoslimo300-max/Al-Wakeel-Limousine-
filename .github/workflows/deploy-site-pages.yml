@@ -11,8 +11,9 @@ name: Deploy site to Cloudflare Pages
 # time (the Web Push VAPID key) do not: the build fails if the published bundle
 # is missing one, see scripts/verify-critical-build-env.mjs.
 #
-# If the integration is ever switched back on, stop this job first (or set it to
-# workflow_dispatch only) so a push cannot publish twice.
+# This job runs only after the Worker has completed the production directory
+# backfill. If the Pages Git integration is ever re-enabled, disable this workflow
+# before it can publish a second time.
 #
 # The last step of the deploy job tells IndexNow (Bing, Yandex, Seznam, Naver)
 # which pages changed. It runs only after the site answers, and it can never
@@ -20,6 +21,12 @@ name: Deploy site to Cloudflare Pages
 
 on:
   push:
+    branches: [main]
+  # Worker-changing commits publish only after the Worker has deployed and its
+  # two-pass legacy directory backfill has completed.
+  workflow_run:
+    workflows: ["Deploy booking Worker to production"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -32,17 +39,47 @@ concurrency:
 
 jobs:
   deploy:
-    name: Build and publish the site
+    name: Build and publish the site after customer directory backfill
+    if: ${{
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'push' &&
+        !contains(join(github.event.head_commit.modified, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.added, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.removed, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.modified, ','), '.github/workflows/deploy-booking-worker.yml') &&
+        !contains(join(github.event.head_commit.added, ','), '.github/workflows/deploy-booking-worker.yml') &&
+        !contains(join(github.event.head_commit.removed, ','), '.github/workflows/deploy-booking-worker.yml'))
+    }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
     environment: production
     steps:
-      - name: Checkout
+      - name: Checkout the commit whose Worker was deployed
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           # The sitemap writes each page's real <lastmod> from the commit that
           # last touched that page's copy, so this job needs the history.
           fetch-depth: 0
+
+      - name: Wait for the two-pass production customer directory backfill
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 72); do
+            response="$(curl --fail --silent --show-error https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health)"
+            status="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.status // "unknown"')"
+            scanned="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.scanned // 0')"
+            copied="$(printf '%s' "$response" | jq -r '.customerDirectoryMigration.copied // 0')"
+            echo "Customer directory migration: status=$status scanned=$scanned copied=$copied attempt=$attempt/72"
+            if [ "$status" = "complete" ]; then
+              echo "Both reconciliation passes completed; production site can now switch to the dedicated directory."
+              exit 0
+            fi
+            sleep 300
+          done
+          echo "::error::Customer directory backfill did not complete within six hours. Site and restrictive rules were not deployed."
+          exit 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -68,10 +105,11 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
+          DEPLOY_SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
           npx --yes wrangler@4 pages deploy dist \
             --project-name al-wakeel-limousine \
             --branch main \
-            --commit-hash "$GITHUB_SHA" \
+            --commit-hash "$DEPLOY_SHA" \
             --commit-message "$(git log -1 --pretty=%s)" \
             --commit-dirty=true
 
@@ -115,8 +153,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout the same commit that was published
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -230,3 +270,47 @@ jobs:
           path: /tmp/lighthouse-mobile.json
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy-firestore-rules:
+    name: Tighten production Firestore customer privacy rules
+    needs: smoke
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - name: Checkout the tested deployment commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Revalidate rules before production deployment
+        run: npm run test:firestore
+
+      - name: Authenticate to Google Cloud via Service Account
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          create_credentials_file: true
+          export_environment_variables: true
+
+      - name: Deploy restrictive Firestore rules only after backfill and live-site smoke tests
+        run: |
+          set -euo pipefail
+          test -n "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -f "$GOOGLE_APPLICATION_CREDENTIALS"
+          npm run deploy:firestore -- --non-interactive

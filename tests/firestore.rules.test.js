@@ -846,7 +846,7 @@ describe("Super Admin controlled admin registry", () => {
         role: "manager", active: true, permissions: ["messages.send", "members.read"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), { displayName: "Customer One", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
     });
     await assertSucceeds(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/message-1"), message));
     await assertSucceeds(getDoc(doc(ownerDb(), "customers/customer-uid-1/inbox/message-1")));
@@ -880,7 +880,7 @@ describe("Super Admin controlled admin registry", () => {
         role: "manager", active: true, permissions: ["messages.send"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), { displayName: "Customer One", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
     });
     await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/restricted-message"), {
       title: "غير مصرح", body: "يجب رفض الإرسال دون صلاحية دليل العملاء.", category: "general",
@@ -983,18 +983,18 @@ describe("Super Admin controlled admin registry", () => {
         role: "manager", active: true, permissions: ["members.read"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), {
-        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), {
+        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com", updatedAt: "2026-12-01T10:00:00.000Z",
       });
     });
-    const directory = await getDocs(collection(managerDb(), "customers"));
+    const directory = await getDocs(collection(managerDb(), "customerDirectoryProfiles"));
     assert.equal(directory.size, 1);
-    await assertFails(getDocs(collection(otherDb(), "customers")));
+    await assertFails(getDocs(collection(otherDb(), "customerDirectoryProfiles")));
   });
 
   it("makes an authenticated booking customer visible to administrators with members.read", async () => {
     const bookingCustomerDb = testEnv.authenticatedContext("anonymous-booking-customer").firestore();
-    await assertSucceeds(setDoc(doc(bookingCustomerDb, "customers/anonymous-booking-customer"), {
+    await assertSucceeds(setDoc(doc(bookingCustomerDb, "customerDirectoryProfiles/anonymous-booking-customer"), {
       displayName: "عميل حجز جديد",
       phone: "+201000000000",
       updatedAt: "2026-12-06T00:00:00.000Z",
@@ -1008,7 +1008,7 @@ describe("Super Admin controlled admin registry", () => {
       });
     });
 
-    const directory = await getDocs(collection(managerDb(), "customers"));
+    const directory = await getDocs(collection(managerDb(), "customerDirectoryProfiles"));
     assert.ok(directory.docs.some((customer) => customer.id === "anonymous-booking-customer"));
   });
 
@@ -1020,7 +1020,7 @@ describe("Super Admin controlled admin registry", () => {
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
     });
-    await assertFails(getDocs(collection(managerDb(), "customers")));
+    await assertFails(getDocs(collection(managerDb(), "customerDirectoryProfiles")));
   });
 
   it("denies in-app message sending without messages.send", async () => {
@@ -1030,7 +1030,7 @@ describe("Super Admin controlled admin registry", () => {
         role: "viewer", active: true, permissions: ["bookings.read"],
         createdAt: "2026-11-30T10:00:00.000Z", updatedAt: "2026-11-30T10:00:00.000Z",
       });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), { displayName: "Customer One", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
     });
     await assertFails(setDoc(doc(managerDb(), "customers/customer-uid-1/inbox/unauthorized-message"), {
       title: "غير مصرح", body: "لا ينبغي السماح بهذه الرسالة.", category: "general",
@@ -1040,8 +1040,8 @@ describe("Super Admin controlled admin registry", () => {
 
   it("prevents customers from forging administrative notifications for themselves or others", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-2"), { displayName: "Customer Two" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), { displayName: "Customer One", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-2"), { displayName: "Customer Two", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
     });
     const forgedPayload = {
       title: "إشعار مزور",
@@ -1099,8 +1099,8 @@ describe("Super Admin controlled admin registry", () => {
         role: "manager", active: true, permissions: ["messages.send", "members.read"],
         createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
       });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-1"), { displayName: "Customer One" });
-      await setDoc(doc(context.firestore(), "customers/customer-uid-2"), { displayName: "Customer Two" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-1"), { displayName: "Customer One", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
+      await setDoc(doc(context.firestore(), "customerDirectoryProfiles/customer-uid-2"), { displayName: "Customer Two", phone: "", updatedAt: "2026-12-01T10:00:00.000Z" });
     });
 
     const campaign = {
@@ -1797,49 +1797,17 @@ describe("Reminders worker health cursor", () => {
 
 
 describe("Customer directory read boundaries", () => {
-  it("requires members.read or members.manage for customer directory reads", async () => {
+  it("keeps customer account documents private while exposing only the separate directory projection", async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
       await setDoc(doc(db, "customers/customer-uid-1"), {
-        displayName: "Customer One",
-        phone: "+201000000000",
-        email: "customer@example.com",
+        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
         preferences: { preferredCategory: "sedan_comfort", passengers: 2 },
         updatedAt: "2026-12-01T10:00:00.000Z",
       });
-      await setDoc(doc(db, "adminUsers/manager-uid"), {
-        uid: "manager-uid", email: "manager@example.com", displayName: "Message Only",
-        role: "manager", active: true, permissions: ["messages.send"],
-        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
-      });
-      await setDoc(doc(db, "adminUsers/auditor-uid"), {
-        uid: "auditor-uid", email: "auditor@example.com", displayName: "Audit Only",
-        role: "viewer", active: true, permissions: ["audit.read"],
-        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
-      });
-    });
-
-    await assertFails(getDoc(doc(managerDb(), "customers/customer-uid-1")));
-    await assertFails(getDocs(collection(managerDb(), "customers")));
-    await assertFails(getDoc(doc(auditorDb(), "customers/customer-uid-1")));
-    await assertFails(getDocs(collection(auditorDb(), "customers")));
-    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1")));
-    await assertFails(getDocs(collection(otherDb(), "customers")));
-  });
-
-  it("allows members.read managers to read the directory but not another customer's private inbox", async () => {
-    await testEnv.withSecurityRulesDisabled(async (context) => {
-      const db = context.firestore();
-      await setDoc(doc(db, "customers/customer-uid-1"), {
-        displayName: "Customer One",
-        phone: "+201000000000",
-        email: "customer@example.com",
+      await setDoc(doc(db, "customerDirectoryProfiles/customer-uid-1"), {
+        displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
         updatedAt: "2026-12-01T10:00:00.000Z",
-      });
-      await setDoc(doc(db, "customers/customer-uid-1/inbox/private-message"), {
-        title: "Private", body: "Customer-only message", category: "general",
-        createdAt: "2026-12-01T10:00:00.000Z", senderUid: "manager-uid",
-        isRead: false, readAt: null,
       });
       await setDoc(doc(db, "adminUsers/manager-uid"), {
         uid: "manager-uid", email: "manager@example.com", displayName: "Directory Reader",
@@ -1847,10 +1815,26 @@ describe("Customer directory read boundaries", () => {
         createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
       });
     });
+    await assertFails(getDoc(doc(managerDb(), "customers/customer-uid-1")));
+    await assertFails(getDocs(collection(managerDb(), "customers")));
+    await assertSucceeds(getDoc(doc(managerDb(), "customerDirectoryProfiles/customer-uid-1")));
+    await assertSucceeds(getDocs(collection(managerDb(), "customerDirectoryProfiles")));
+    await assertSucceeds(getDoc(doc(ownerDb(), "customers/customer-uid-1")));
+    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1")));
+  });
 
-    await assertSucceeds(getDoc(doc(managerDb(), "customers/customer-uid-1")));
-    await assertSucceeds(getDocs(collection(managerDb(), "customers")));
-    await assertFails(getDoc(doc(managerDb(), "customers/customer-uid-1/inbox/private-message")));
-    await assertFails(getDocs(collection(managerDb(), "customers/customer-uid-1/inbox")));
+  it("restricts directory creation and updates to the matching customer and approved fields", async () => {
+    const profile = {
+      displayName: "Customer One", phone: "+201000000000", email: "customer@example.com",
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+    await assertSucceeds(setDoc(doc(ownerWithEmailDb(), "customerDirectoryProfiles/customer-uid-1"), profile));
+    await assertSucceeds(setDoc(doc(otherDb(), "customerDirectoryProfiles/customer-uid-2"), {
+      displayName: "Anonymous booking", updatedAt: "2026-12-01T10:00:00.000Z",
+    }));
+    await assertFails(setDoc(doc(otherDb(), "customerDirectoryProfiles/customer-uid-1"), profile));
+    await assertFails(setDoc(doc(ownerWithEmailDb(), "customerDirectoryProfiles/customer-uid-1"), {
+      ...profile, preferences: { preferredCategory: "sedan_comfort" },
+    }));
   });
 });

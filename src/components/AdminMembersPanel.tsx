@@ -22,7 +22,7 @@ export const AdminMembersPanel: React.FC<AdminMembersPanelProps> = ({ customerBo
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
 
   useEffect(() => onSnapshot(
-    collection(db, 'customers'),
+    collection(db, 'customerDirectoryProfiles'),
     (snapshot) => {
       setProfiles(snapshot.docs.map((item) => ({
         ...item.data(),

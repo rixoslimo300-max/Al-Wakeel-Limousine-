@@ -176,6 +176,122 @@ async function readBookingScanCursor(env, token) {
   const value = Date.parse(String(val(result.data, "lastSuccessfulBookingScanAt") || ""));
   return Number.isFinite(value) ? new Date(value).toISOString() : null;
 }
+
+const CUSTOMER_DIRECTORY_MIGRATION_ID = "customerDirectoryProfilesV1";
+const CUSTOMER_DIRECTORY_MIGRATION_PAGE_SIZE = 250;
+
+async function readCustomerDirectoryMigrationStatus(env, token) {
+  const db = firestoreDatabase(env);
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const path = "/projects/" + project + "/databases/" + db + "/documents/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+  const result = await firestore(env, token, path);
+  if (result.status === 404) return { status: "not_started", pass: 1, scanned: 0, copied: 0 };
+  return {
+    status: String(val(result.data, "status") || "running"),
+    pass: Number(val(result.data, "pass")) || 1,
+    scanned: Number(val(result.data, "scanned")) || 0,
+    copied: Number(val(result.data, "copied")) || 0,
+    updatedAt: val(result.data, "updatedAt") || null,
+    completedAt: val(result.data, "completedAt") || null
+  };
+}
+
+export async function runCustomerDirectoryBackfill(env, token) {
+  const db = firestoreDatabase(env);
+  const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
+  const root = "/projects/" + project + "/databases/" + db + "/documents";
+  const markerPath = root + "/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+  const stateResult = await firestore(env, token, markerPath);
+  const state = stateResult.status === 404 ? {
+    status: "running", pass: 1, nextPageToken: "", scanned: 0, copied: 0
+  } : {
+    status: String(val(stateResult.data, "status") || "running"),
+    pass: Number(val(stateResult.data, "pass")) || 1,
+    nextPageToken: String(val(stateResult.data, "nextPageToken") || ""),
+    scanned: Number(val(stateResult.data, "scanned")) || 0,
+    copied: Number(val(stateResult.data, "copied")) || 0
+  };
+  if (state.status === "complete") return { ...state, skipped: true };
+
+  const query = new URLSearchParams({ pageSize: String(CUSTOMER_DIRECTORY_MIGRATION_PAGE_SIZE) });
+  if (state.nextPageToken) query.set("pageToken", state.nextPageToken);
+  const page = await firestore(env, token, root + "/customers?" + query.toString());
+  const documents = page.data?.documents || [];
+  const now = new Date().toISOString();
+  const writes = [];
+  for (const document of documents) {
+    const uid = String(document.name || "").split("/").pop();
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) continue;
+    const source = document.fields || {};
+    const displayName = String(source.displayName?.stringValue || "عميل الوكيل").trim().slice(0, 80) || "عميل الوكيل";
+    const phone = String(source.phone?.stringValue || "").trim().slice(0, 35);
+    const updatedAt = String(source.updatedAt?.stringValue || now).slice(0, 40);
+    const fields = {
+      displayName: strField(displayName),
+      phone: strField(phone),
+      updatedAt: strField(updatedAt)
+    };
+    // Legacy email verification cannot be inferred from a customer profile.
+    // Only the live authenticated dual-write may add a verified email address.
+    writes.push({
+      update: { name: root + "/customerDirectoryProfiles/" + encodeURIComponent(uid), fields },
+      updateMask: { fieldPaths: ["displayName", "phone", "updatedAt"] }
+    });
+  }
+
+  const nextPageToken = String(page.data?.nextPageToken || "");
+  let nextPass = state.pass;
+  let nextStatus = "running";
+  if (!nextPageToken) {
+    if (state.pass < 2) nextPass = state.pass + 1;
+    else nextStatus = "complete";
+  }
+  const scanned = state.scanned + documents.length;
+  const copied = state.copied + writes.length;
+  const markerFields = {
+    status: strField(nextStatus),
+    pass: { integerValue: String(nextPass) },
+    nextPageToken: strField(nextStatus === "complete" || nextPass !== state.pass ? "" : nextPageToken),
+    scanned: { integerValue: String(scanned) },
+    copied: { integerValue: String(copied) },
+    updatedAt: strField(now)
+  };
+  if (nextStatus === "complete") markerFields.completedAt = strField(now);
+  writes.push({
+    update: { name: markerPath, fields: markerFields },
+    updateMask: { fieldPaths: Object.keys(markerFields) }
+  });
+
+  if (stateResult.status === 404) {
+    // Create only a baseline cursor. The page's directory writes and cursor
+    // advancement then commit atomically, so a failed batch is replayed safely.
+    const collectionPath = root + "/systemMigrations?documentId=" + CUSTOMER_DIRECTORY_MIGRATION_ID;
+    const baseline = {
+      status: strField("running"),
+      pass: { integerValue: "1" },
+      nextPageToken: strField(""),
+      scanned: { integerValue: "0" },
+      copied: { integerValue: "0" },
+      updatedAt: strField(now)
+    };
+    const create = await firestore(env, token, collectionPath, {
+      method: "POST",
+      body: JSON.stringify({ fields: baseline })
+    });
+    if (create.status === 409) {
+      console.log("Customer directory backfill cursor was initialized by another scheduled run; retrying next cron.");
+      return { status: "running", skipped: true };
+    }
+  }
+  await firestore(env, token, root + ":commit", {
+    method: "POST",
+    body: JSON.stringify({ writes })
+  });
+
+  const result = { status: nextStatus, pass: nextPass, scanned, copied, pageSize: documents.length };
+  console.log("Customer directory backfill progress", result);
+  return result;
+}
 async function workerHealthResponse(env) {
   // The database name is not a secret (it ships in the public client config) and
   // it is the one thing that silently broke bookings, so /health states it.
@@ -185,12 +301,23 @@ async function workerHealthResponse(env) {
     return jsonResponse({ ok: false, service: "al-wakeel-booking-reminders", databaseId: null, error: "firestore_database_id_missing" }, 503);
   }
   let lastSuccessfulBookingScanAt = null;
+  let customerDirectoryMigration = { status: "unavailable" };
   try {
-    lastSuccessfulBookingScanAt = await readBookingScanCursor(env, await accessToken(env));
+    const token = await accessToken(env);
+    [lastSuccessfulBookingScanAt, customerDirectoryMigration] = await Promise.all([
+      readBookingScanCursor(env, token),
+      readCustomerDirectoryMigrationStatus(env, token)
+    ]);
   } catch (error) {
-    console.error("Health check could not read the booking scan cursor", String(error).slice(0, 180));
+    console.error("Health check could not read Worker state", String(error).slice(0, 180));
   }
-  return jsonResponse({ ok: true, service: "al-wakeel-booking-reminders", databaseId, lastSuccessfulBookingScanAt }, 200);
+  return jsonResponse({
+    ok: true,
+    service: "al-wakeel-booking-reminders",
+    databaseId,
+    lastSuccessfulBookingScanAt,
+    customerDirectoryMigration
+  }, 200);
 }
 async function saveBookingScanCursor(env, token, scannedAt) {
   const db = firestoreDatabase(env);
@@ -1067,7 +1194,7 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
           campaignFailed++;
           continue;
         }
-        const customerPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid);
+        const customerPath="/projects/"+project+"/databases/"+db+"/documents/customerDirectoryProfiles/"+encodeURIComponent(uid);
         const customerResult=await firestore(env,token,customerPath);
         if(!hasScheduledCampaignRecipient(uid,customerResult.data)) {
           if(!deliveryExists) {
@@ -1477,6 +1604,7 @@ export async function handleAccountDelete(request, env) {
       for (const doc of await listDocuments(env, token, customer + "/" + sub)) await remove(doc.name);
     }
     await firestore(env, token, root + customer, { method: "DELETE" });
+    await firestore(env, token, root + "customerDirectoryProfiles/" + encodeURIComponent(uid), { method: "DELETE" });
     await firestore(env, token, root + "userPresence/" + encodeURIComponent(uid), { method: "DELETE" });
     // The sign-in account goes last, so a failed run can simply be repeated.
     const deleted = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
@@ -2133,6 +2261,12 @@ async function run(env) {
     return;
   }
   const token=await accessToken(env);
+  try {
+    await runCustomerDirectoryBackfill(env, token);
+  } catch (error) {
+    // A directory migration issue must never suppress booking reminders or pushes.
+    console.error("Customer directory backfill deferred; booking reminders will continue", String(error).slice(0, 300));
+  }
   // Resolve device tokens only for recipients that actually need a push this run.
   const tokenIndex = new Map();
   const now=Date.now();
@@ -2300,7 +2434,7 @@ export function decideScheduledCampaignSenderAccess({ senderUid, senderEmail, su
 
 export function hasScheduledCampaignRecipient(uid, customerDocument) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || ""))) return false;
-  const expectedSuffix = "/documents/customers/" + uid;
+  const expectedSuffix = "/documents/customerDirectoryProfiles/" + uid;
   return Boolean(customerDocument?.name && String(customerDocument.name).endsWith(expectedSuffix));
 }
 

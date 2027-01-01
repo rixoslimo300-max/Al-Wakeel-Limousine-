@@ -23,6 +23,7 @@
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:push-onboarding": "tsx --test tests/pushOnboarding.test.ts",
     "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
+    "migrate:customer-directory": "node scripts/migrate-customer-directory.mjs",
     "test:worker": "node --test tests/bookingRemindersWorker.test.mjs tests/accountDeletionSecurity.test.mjs",
     "test:admin-push-endpoint": "node --test tests/adminPushTestEndpoint.test.mjs",
     "test:booking-pricing": "node --test tests/bookingPricingWorker.test.mjs",

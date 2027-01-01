@@ -1,22 +1,17 @@
 name: Deploy Firestore Security Rules
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "firestore.rules"
-      - "firebase.json"
-      - ".github/workflows/deploy-firestore-rules.yml"
+  # Production rules are deployed only after the site workflow verifies the
+  # customer-directory backfill and the new admin UI. Manual deploy is guarded too.
   workflow_dispatch:
     inputs:
       operation:
-        description: "Run tests, verify Google authentication without deployment, or explicitly deploy to production"
+        description: "Run emulator tests or verify Google authentication without deployment"
         required: true
         type: choice
         options:
           - validate
           - verify-auth
-          - deploy
         default: validate
 
 permissions:
@@ -25,7 +20,7 @@ permissions:
 jobs:
   deploy-firestore-rules:
     name: Validate and Deploy Firestore Rules
-    if: ${{ github.event_name == 'push' || inputs.operation == 'validate' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+    if: ${{ inputs.operation == 'validate' || inputs.operation == 'verify-auth' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -50,7 +45,7 @@ jobs:
         run: npm run test:firestore
 
       - name: Authenticate to Google Cloud via Service Account
-        if: ${{ github.event_name == 'push' || inputs.operation == 'verify-auth' || inputs.operation == 'deploy' }}
+        if: ${{ inputs.operation == 'verify-auth' }}
         id: google-auth
         uses: google-github-actions/auth@v2
         with:
@@ -67,11 +62,3 @@ jobs:
           fi
           echo "Google service account authentication succeeded. No production resources were changed."
 
-      - name: Deploy only the explicitly configured Firestore database rules
-        if: ${{ github.event_name == 'push' || inputs.operation == 'deploy' }}
-        run: |
-          if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
-            echo "::error::GOOGLE_APPLICATION_CREDENTIALS must point to an existing temporary credentials file created from FIREBASE_SERVICE_ACCOUNT_JSON."
-            exit 1
-          fi
-          npm run deploy:firestore -- --non-interactive

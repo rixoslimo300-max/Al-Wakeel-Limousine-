@@ -3,9 +3,102 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient } from '../workers/booking-reminders/worker.js';
+import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient, runCustomerDirectoryBackfill } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test('customer directory backfill copies only approved fields and atomically advances its cursor', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ target, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null });
+    if (target.includes('/documents/systemMigrations/customerDirectoryProfilesV1')) {
+      return new Response('{}', { status: 404 });
+    }
+    if (target.includes('/documents/customers?')) {
+      return new Response(JSON.stringify({
+        documents: [{
+          name: 'projects/test/databases/test/documents/customers/customer-1',
+          fields: {
+            displayName: { stringValue: 'Customer One' },
+            phone: { stringValue: '+201000000000' },
+            email: { stringValue: 'legacy-unverified@example.com' },
+            updatedAt: { stringValue: '2026-12-01T10:00:00.000Z' },
+            preferences: { mapValue: { fields: { passengers: { integerValue: '3' } } } }
+          }
+        }],
+        nextPageToken: 'page-2'
+      }), { status: 200 });
+    }
+    if (target.includes('/documents/systemMigrations?documentId=')) {
+      return new Response('{}', { status: 200 });
+    }
+    if (target.endsWith('/documents:commit')) return new Response('{}', { status: 200 });
+    throw new Error('Unexpected Firestore request: ' + target);
+  };
+  try {
+    const result = await runCustomerDirectoryBackfill({
+      FIREBASE_PROJECT_ID: 'test-project',
+      FIRESTORE_DATABASE_ID: 'test-database'
+    }, 'test-access-token');
+    assert.deepEqual(result, { status: 'running', pass: 1, scanned: 1, copied: 1, pageSize: 1 });
+    const commit = calls.find(call => call.target.endsWith('/documents:commit'));
+    assert.ok(commit);
+    assert.equal(commit.body.writes.length, 2);
+    const profile = commit.body.writes[0];
+    assert.match(profile.update.name, /customerDirectoryProfiles\/customer-1$/);
+    assert.equal(profile.update.fields.displayName.stringValue, 'Customer One');
+    assert.equal(profile.update.fields.phone.stringValue, '+201000000000');
+    assert.equal('email' in profile.update.fields, false);
+    assert.deepEqual(profile.updateMask.fieldPaths, ['displayName', 'phone', 'updatedAt']);
+    const marker = commit.body.writes[1].update.fields;
+    assert.equal(marker.nextPageToken.stringValue, 'page-2');
+    assert.equal(marker.pass.integerValue, '1');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('customer directory backfill completes only after the second reconciliation pass', async () => {
+  const originalFetch = globalThis.fetch;
+  let commitBody;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target.includes('/documents/systemMigrations/customerDirectoryProfilesV1')) {
+      return new Response(JSON.stringify({
+        fields: {
+          status: { stringValue: 'running' },
+          pass: { integerValue: '2' },
+          nextPageToken: { stringValue: '' },
+          scanned: { integerValue: '10' },
+          copied: { integerValue: '10' }
+        }
+      }), { status: 200 });
+    }
+    if (target.includes('/documents/customers?')) {
+      return new Response(JSON.stringify({ documents: [] }), { status: 200 });
+    }
+    if (target.endsWith('/documents:commit')) {
+      commitBody = JSON.parse(options.body);
+      return new Response('{}', { status: 200 });
+    }
+    throw new Error('Unexpected Firestore request: ' + target);
+  };
+  try {
+    const result = await runCustomerDirectoryBackfill({
+      FIREBASE_PROJECT_ID: 'test-project',
+      FIRESTORE_DATABASE_ID: 'test-database'
+    }, 'test-access-token');
+    assert.deepEqual(result, { status: 'complete', pass: 2, scanned: 10, copied: 10, pageSize: 0 });
+    const marker = commitBody.writes[0].update.fields;
+    assert.equal(marker.status.stringValue, 'complete');
+    assert.ok(marker.completedAt.stringValue);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 
 test('booking consent versions stay synchronized between client and Worker and require explicit acknowledgement', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
@@ -244,7 +337,7 @@ test('scheduled campaigns revalidate the sender active assignment and both requi
 
 test('scheduled campaigns reject recipients without a matching customer profile document', () => {
   const customer = {
-    name: 'projects/demo/databases/(default)/documents/customers/customer-1',
+    name: 'projects/demo/databases/(default)/documents/customerDirectoryProfiles/customer-1',
     fields: { displayName: { stringValue: 'Customer One' } },
   };
   assert.equal(hasScheduledCampaignRecipient('customer-1', customer), true);
