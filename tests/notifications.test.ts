@@ -351,7 +351,7 @@ test('creates the initial customer booking push queue item and runs it through t
   assert.doesNotMatch(bookingHandler, /await setDoc\(doc\(db, 'bookings', bookingId/);
   assert.match(bookingHandler, /buildCustomerDirectoryProfile\(/);
   assert.match(bookingHandler, /setDoc\(doc\(db, 'customers', customerId\), customerProfile, \{ merge: true \}\)/);
-  assert.match(bookingHandler, /void setDoc\(doc\(db, 'customers', customerId\), customerProfile/);
+  assert.match(bookingHandler, /void Promise\.all\(\[/);
   assert.doesNotMatch(bookingHandler, /await setDoc\(doc\(db, 'customers', customerId\)/);
   assert.match(bookingHandler, /Booking saved, but customer directory sync failed/);
   assert.ok(
@@ -383,8 +383,8 @@ test('keeps booking-session inbox notifications visible and actionable for anony
 
 test('keeps the admin message-center customer directory live as booking profiles are created', () => {
   const panel = readFileSync(join(process.cwd(), 'src/components/AdminMessagesPanel.tsx'), 'utf8');
-  assert.match(panel, /onSnapshot\(\s*collection\(db, 'customers'\)/);
-  assert.doesNotMatch(panel, /getDocs\(collection\(db, 'customers'\)\)/);
+  assert.match(panel, /onSnapshot\(\s*collection\(db, 'customerDirectoryProfiles'\)/);
+  assert.doesNotMatch(panel, /getDocs\(collection\(db, 'customerDirectoryProfiles'\)\)/);
 });
 
 test('syncs every authenticated customer profile into the admin message-center directory', () => {
@@ -396,6 +396,7 @@ test('syncs every authenticated customer profile into the admin message-center d
   assert.match(context, /import\(['"]\.\.\/lib\/notifications['"]\)/);
   assert.match(notifications, /export async function syncAuthenticatedCustomerAccount/);
   assert.match(notifications, /setDoc\(doc\(db, 'customers', user\.uid\), payload, \{ merge: true \}\)/);
+  assert.match(notifications, /setDoc\(doc\(db, 'customerDirectoryProfiles', user\.uid\), payload, \{ merge: true \}\)/);
   assert.match(notifications, /if \(!user \|\| user\.isAnonymous\) return/);
   assert.match(notifications, /payload\.email = user\.email\.trim\(\)/);
 });
