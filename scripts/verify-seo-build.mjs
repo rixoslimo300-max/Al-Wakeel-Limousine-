@@ -348,7 +348,7 @@ for (const route of publicRoutes) {
       assert.match(html, /aria-label="محتويات دليل المطار"/, 'Borg El Arab guide must publish a scannable contents navigation');
       assert.match(html, /href="\/airport-transfers\/"/, 'Borg El Arab guide must link to the airport-transfer service hub');
       assert.match(html, /href="\/contact\/"/, 'Borg El Arab guide must link to the contact page');
-      const airportPhotos = html.match(/<img\\b[^>]*src="https:\/\/www\\.civilaviation\\.gov\\.eg\/airportPhotos\\//gi) || [];
+      const airportPhotos = html.match(/<img\b[^>]*src="https:\/\/www\.civilaviation\.gov\.eg\/airportPhotos\//gi) || [];
       assert.equal(airportPhotos.length, 4, 'Borg El Arab guide must include four official airport archive photos');
       assert.equal((nodes.filter((node) => hasType(node, 'ImageObject')) || []).length, 4, 'Borg El Arab guide must expose four visible gallery images as ImageObject nodes');
       assert.match(visibleText, /8 أغسطس[\s\S]*16 سبتمبر 2026/, 'Borg El Arab guide must explain both stages of the IATA code transition');
