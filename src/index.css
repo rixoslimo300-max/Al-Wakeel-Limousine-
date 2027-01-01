@@ -46,6 +46,7 @@
 
   body {
     font-size: 1rem;
+    font-weight: 600; /* owner, 1 Jan 2027: body copy reads bolder */
     background-color: var(--bg-midnight);
     color: var(--ivory-warm);
     text-rendering: optimizeLegibility;
@@ -143,19 +144,19 @@
 .font-body {
   font-size: 1rem;
   line-height: 1.68;
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .font-sub {
   font-size: var(--text-xs);
   line-height: 1.58;
-  font-weight: 400;
+  font-weight: 600;
 }
 
 .font-label {
   font-size: var(--text-xs);
   line-height: 1.45;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Consistent Section & Container Rhythm */
