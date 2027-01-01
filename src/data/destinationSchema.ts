@@ -29,6 +29,10 @@ export function buildDestinationSchemaGraph(
       name: 'مطار الإسكندرية الدولي',
       alternateName: ['مطار برج العرب الدولي', 'Borg El Arab Airport'],
       iataCode: 'ALY', icaoCode: 'HEAX',
+      sameAs: [
+        'https://www.civilaviation.gov.eg/Airport/getAirport/8',
+        'https://www.iata.org/en/publications/directories/code-search/?airport.search=ALY',
+      ],
       ...(entry.gallery?.length ? { image: entry.gallery.map((photo) => photo.src) } : {}),
     },
     'alexandria-cairo-airport': {
@@ -82,7 +86,9 @@ export function buildDestinationSchemaGraph(
         inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` },
         about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
         ...(entry.gallery?.length ? { primaryImageOfPage: { '@id': `${pageUrl}#image-1` } } : {}),
-        mainEntity: { '@id': `${pageUrl}#service` },
+        mainEntity: slug === 'alexandria-borg-el-arab-airport' && placeId
+          ? { '@id': placeId }
+          : { '@id': `${pageUrl}#service` },
         breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
         ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
       },
