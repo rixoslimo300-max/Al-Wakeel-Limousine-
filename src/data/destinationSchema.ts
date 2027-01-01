@@ -71,6 +71,7 @@ export function buildDestinationSchemaGraph(
       {
         '@type': 'WebPage', '@id': `${pageUrl}#webpage`,
         url: pageUrl, name: entry.title, description: entry.description,
+        ...(entry.dateModified ? { dateModified: entry.dateModified } : {}),
         inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` },
         about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
         mainEntity: { '@id': `${pageUrl}#service` },
