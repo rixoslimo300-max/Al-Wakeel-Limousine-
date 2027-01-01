@@ -143,6 +143,37 @@ function isOneSlipApart(candidate: string, query: string): boolean {
   return withinOneEdit(candidate, query);
 }
 
+/**
+ * Whether the typed words are all in the entry, in any order and with a word
+ * in front that the name does not carry.
+ *
+ * Customers write «شارع سيدي جابر» for «سيدي جابر», and «جابر سيدي» happens too.
+ * A word matches when it is the start of one of the entry's words, so «سيد»
+ * still reaches «سيدي» without letting a stray letter through.
+ */
+function hasEveryWord(entry: IndexedPlace, tokens: readonly string[]): boolean {
+  return tokens.every((token) => entry.words.some((word) => word.startsWith(token)));
+}
+
+/**
+ * The name's own words all appear in what was typed, in any order: the customer
+ * put a word in front that the name does not carry («شارع سيدي جابر», «مطار برج
+ * العرب»). Ranked below hasEveryWord, so a name that carries every typed word
+ * still comes first.
+ */
+function fitsInTypedWords(entry: IndexedPlace, tokens: readonly string[]): boolean {
+  // Only the words in the script the customer is typing in: the English name
+  // of a listed place can never be part of an Arabic query.
+  const arabic = /[\u0600-\u06FF]/.test(tokens[0] ?? '');
+  const words = entry.words.filter(
+    (word) => word.length >= 2 && /[\u0600-\u06FF]/.test(word) === arabic
+  );
+  if (!words.length) return false;
+  // The name's own word has to be typed in full: «شارع سيدي جابر» carries
+  // «سيدي» and «جابر», while «فيو» alone is not «فيكتوريا».
+  return words.every((word) => tokens.includes(word));
+}
+
 interface IndexedPlace {
   place: DirectoryPlace;
   name: string;
@@ -159,6 +190,8 @@ interface IndexedPlace {
   joinedName: string;
   joinedNameEn: string;
   joinedAliases: string[];
+  /** Every word the entry answers to, for a query whose words are all there. */
+  words: string[];
 }
 
 let PLACES: readonly DirectoryPlace[] = [];
@@ -183,6 +216,11 @@ function indexPlaces(places: readonly DirectoryPlace[]) {
     joinedName: joinedMatchKey(place.name),
     joinedNameEn: joinedMatchKey(place.nameEn ?? ''),
     joinedAliases: (place.aliases ?? []).map(joinedMatchKey).filter(Boolean),
+    words: [...new Set(
+      [place.name, place.nameEn ?? '', ...(place.aliases ?? [])]
+        .flatMap((spelling) => looseMatchKey(spelling).split(' '))
+        .filter(Boolean)
+    )],
   }));
 }
 
@@ -253,7 +291,8 @@ function scoreOf(
   looseQuery: string,
   compactQuery: string,
   joinedQuery: string,
-  typoQuery: string
+  typoQuery: string,
+  wordTokens: readonly string[] | null
 ): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
@@ -276,14 +315,20 @@ function scoreOf(
   if (looseQuery.length >= 2) {
     if (entry.looseName.startsWith(looseQuery)) return 12;
     if (entry.looseName.includes(looseQuery)) return 13;
+  }
+  if (wordTokens) {
+    if (hasEveryWord(entry, wordTokens)) return 14;
+    if (fitsInTypedWords(entry, wordTokens)) return 15;
+  }
+  if (looseQuery.length >= 2) {
     if (
       entry.looseNameEn.includes(looseQuery) ||
       entry.looseAliases.some((alias) => alias.includes(looseQuery))
     ) {
-      return 14;
+      return 16;
     }
   }
-  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 15;
+  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 17;
   if (typoQuery) {
     // Compared without the spaces: a slip lands in the middle of a word, and a
     // two-word name typed joined would otherwise read as two slips.
@@ -291,7 +336,7 @@ function scoreOf(
       isOneSlipApart(entry.compactName, typoQuery) ||
       isOneSlipApart(entry.joinedName, typoQuery)
     ) {
-      return 16;
+      return 18;
     }
     if (
       isOneSlipApart(entry.compactNameEn, typoQuery) ||
@@ -299,7 +344,7 @@ function scoreOf(
       entry.compactAliases.some((alias) => isOneSlipApart(alias, typoQuery)) ||
       entry.joinedAliases.some((alias) => isOneSlipApart(alias, typoQuery))
     ) {
-      return 17;
+      return 19;
     }
   }
   return -1;
@@ -328,13 +373,16 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
   // The typo key keeps the typed first letter: a query that starts differently
   // is a different name, not a slip.
   const typoQuery = compactQuery.length >= 4 ? compactQuery : '';
+  // Two words or more, in the order typed or any other: «شارع سيدي جابر» and
+  // «جابر سيدي» both mean the listed «سيدي جابر».
+  const wordTokens = looseQuery.includes(' ') ? looseQuery.split(' ').filter((token) => token.length >= 2) : null;
   const limit = options.limit ?? 6;
   const cityKey = normalizeDirectoryText(options.city ?? '');
   const queryLength = cleanQuery.length;
 
   const scored: Array<{ entry: IndexedPlace; score: number; sameCity: boolean }> = [];
   for (const entry of INDEX) {
-    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery, joinedQuery, typoQuery);
+    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery, joinedQuery, typoQuery, wordTokens);
     if (score < 0) continue;
     const sameCity = Boolean(cityKey) && entry.city === cityKey;
     if (options.strictCity && cityKey && !sameCity) continue;
