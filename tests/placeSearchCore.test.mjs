@@ -433,6 +433,38 @@ test('the Cairo districts the providers miss resolve to their own record', () =>
   assert.deepEqual(findGazetteerMatches('بولاق', 'القاهرة', GAZETTEER), []);
 });
 
+test('6 أكتوبر and its districts answer from their verified records', () => {
+  const districts = {
+    '6 أكتوبر': 'N:299523927',
+    'الحي الأول': 'N:1160384365',
+    'الحي الثاني': 'N:1160384428',
+    'الحي الثالث': 'N:1160384408',
+    'الحي الرابع': 'N:1160384358',
+    'الحي الخامس': 'N:2550369258',
+    'الحي السادس': 'N:1160384343',
+    'الحي السابع': 'N:1160384328',
+    'الحي الثامن': 'N:1161019100',
+    'الحي التاسع': 'N:1161017703',
+    'الحي العاشر': 'N:1160384411',
+    'الحي الحادي عشر': 'N:1160384421',
+    'الحي الثاني عشر': 'N:1160384347',
+    'الأشجار': 'N:670235344',
+    'بيت الوطن': 'W:691966648',
+    'مدينة الإنتاج الإعلامي': 'N:2665924496',
+  };
+  for (const [name, id] of Object.entries(districts)) {
+    const matches = findGazetteerMatches(name, '6 أكتوبر', GAZETTEER);
+    assert.equal(matches.length, 1, name);
+    assert.equal(matches[0].id, id, name);
+    assert.equal(matches[0].city, '6 أكتوبر', name);
+    assert.equal(matches[0].precision, 'approximate', name);
+    assert.ok(matches[0].latitude > 29.85 && matches[0].latitude < 30.05, name + ' latitude');
+    assert.ok(matches[0].longitude > 30.85 && matches[0].longitude < 31.1, name + ' longitude');
+  }
+  // The city answers to its official name too.
+  assert.equal(findGazetteerMatches('السادس من أكتوبر', '6 أكتوبر', GAZETTEER)[0].name, '6 أكتوبر');
+});
+
 test('no two gazetteer records claim the same name in the same city', () => {
   const seen = new Map();
   for (const entry of GAZETTEER) {
@@ -444,7 +476,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v10\|/);
+  assert.match(identity.keyMaterial, /^place-search-v11\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -644,7 +676,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v10|'),
+    identity.keyMaterial.startsWith('place-search-v11|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
