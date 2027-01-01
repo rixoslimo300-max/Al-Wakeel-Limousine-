@@ -1,0 +1,22 @@
+name: Customer directory migration diagnostic
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/customer-directory-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-production-state:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read safe production migration counters
+        shell: bash
+        run: |
+          set -euo pipefail
+          health="$(curl --fail --silent --show-error --max-time 20 https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health)"
+          echo "$health" | jq '{ok, service, databaseId, customerDirectoryMigration, lastSuccessfulBookingScanAt, error}'
+          echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
