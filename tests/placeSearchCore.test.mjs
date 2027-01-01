@@ -398,6 +398,41 @@ test('the districts the providers answered with a shop resolve to their own reco
   }
 });
 
+test('the Cairo districts the providers miss resolve to their own record', () => {
+  const expected = {
+    'القاهرة': { id: 'N:271613766', latitude: 30.0443879 },
+    'مصر القديمة': { id: 'N:324283021', latitude: 30.0072008 },
+    'السيدة زينب': { id: 'N:324283307', latitude: 30.0273241 },
+    'المعصرة': { id: 'N:331877496', latitude: 29.9091281 },
+    'الشرابية': { id: 'N:384309616', latitude: 30.079173 },
+    'حدائق القبة': { id: 'N:768551981', latitude: 30.0821784 },
+    'الأميرية': { id: 'N:768590265', latitude: 30.1000001 },
+    'المقطم': { id: 'W:714742689', latitude: 30.0167699 },
+    'الساحل': { id: 'R:23180528', latitude: 30.0920286 },
+    'الموسكي': { id: 'wikidata:Q4165826', latitude: 30.0508333 },
+    'وسط البلد': { id: 'wikidata:Q2933230', latitude: 30.0475 },
+    'التبين': { id: 'wikidata:Q4164256', latitude: 29.77324 },
+    'الوايلي': { id: 'wikidata:Q4166102', latitude: 30.0722222 },
+    'منشأة ناصر': { id: 'wikidata:Q1891140', latitude: 30.0322 },
+    'المرج': { id: 'wikidata:Q4115213', latitude: 30.1583 },
+    'الحسين': { id: 'wikidata:Q12186434', latitude: 30.0479675 },
+    'الزاوية الحمراء': { id: 'wikidata:Q5668322', latitude: 30.095638 },
+    'بولاق أبو العلا': { id: 'wikidata:Q1003523', latitude: 30.053 },
+  };
+  for (const [name, want] of Object.entries(expected)) {
+    const matches = findGazetteerMatches(name, 'القاهرة', GAZETTEER);
+    assert.equal(matches.length, 1, name);
+    assert.equal(matches[0].id, want.id, name);
+    assert.equal(matches[0].city, 'القاهرة', name);
+    assert.equal(matches[0].precision, 'approximate', name);
+    assert.ok(Math.abs(matches[0].latitude - want.latitude) < 0.0001, name);
+    assert.ok(matches[0].latitude > 29.7 && matches[0].latitude < 30.2, name + ' latitude');
+    assert.ok(matches[0].longitude > 31.2 && matches[0].longitude < 31.5, name + ' longitude');
+  }
+  // The Giza district keeps its own name: a bare «بولاق» is not this record.
+  assert.deepEqual(findGazetteerMatches('بولاق', 'القاهرة', GAZETTEER), []);
+});
+
 test('no two gazetteer records claim the same name in the same city', () => {
   const seen = new Map();
   for (const entry of GAZETTEER) {
@@ -409,7 +444,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v7\|/);
+  assert.match(identity.keyMaterial, /^place-search-v8\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -609,7 +644,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v7|'),
+    identity.keyMaterial.startsWith('place-search-v8|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
