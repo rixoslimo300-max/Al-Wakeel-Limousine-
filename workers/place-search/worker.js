@@ -16,7 +16,11 @@ import {
 } from './core.js';
 import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 
-const PLACE_CACHE_VERSION = 'place-ranking-v11';
+// The generation of stored answers. Bumping it, together with the identity
+// generation in core.js, is how a resolver change reaches phones that already
+// searched: v12 is the gazetteer records for the malls and the North Coast
+// compound the providers answer with nothing.
+export const PLACE_CACHE_VERSION = 'place-ranking-v13';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
