@@ -1001,6 +1001,34 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
     const campaignPath="/projects/"+project+"/databases/"+db+"/documents/scheduledNotificationCampaigns/"+encodeURIComponent(campaignId);
     if(!(await claimScheduledNotificationCampaign(env,token,doc,campaignPath))) continue;
 
+    // A scheduled campaign can outlive the administrator who created it.
+    // Re-check the sender's active assignment and message/member permissions
+    // at dispatch time; Firestore rules only protected the original create.
+    const senderUid=String(get("senderUid")||"");
+    const senderEmail=String(get("senderEmail")||"");
+    let senderAdminDocument=null;
+    if(senderUid && senderUid!==String(env.SUPER_ADMIN_UID||"")) {
+      const senderPath="/projects/"+project+"/databases/"+db+"/documents/adminUsers/"+encodeURIComponent(senderUid);
+      const senderResult=await firestore(env,token,senderPath);
+      senderAdminDocument=senderResult.status===200?senderResult.data:null;
+    }
+    const senderAccess=decideScheduledCampaignSenderAccess({
+      senderUid,
+      senderEmail,
+      superAdminUid:env.SUPER_ADMIN_UID,
+      adminDocument:senderAdminDocument
+    });
+    if(senderAccess!=="allowed") {
+      await patchDocument(env,token,campaignPath,{
+        status:strField("cancelled"),
+        updatedAt:strField(new Date().toISOString()),
+        processingAt:{nullValue:null},
+        cancellationReason:strField("sender_permission_revoked")
+      });
+      console.warn("Scheduled campaign cancelled because its sender is no longer authorized",{campaignId,senderUid,reason:senderAccess});
+      continue;
+    }
+
     const recipients=Array.isArray(get("recipients"))?get("recipients"):[];
     const sentAt=new Date(now).toISOString();
     const campaignFields={
@@ -1034,6 +1062,30 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
         const deliveryExists=Boolean(existing.data?.name);
         const existingStatus=decodeFirestoreValue(existingFields.status);
         let pushStatus=decodeFirestoreValue(existingFields.pushStatus);
+
+        if(deliveryExists && existingStatus==="failed") {
+          campaignFailed++;
+          continue;
+        }
+        const customerPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid);
+        const customerResult=await firestore(env,token,customerPath);
+        if(!hasScheduledCampaignRecipient(uid,customerResult.data)) {
+          if(!deliveryExists) {
+            await createDocumentIfMissing(env,token,
+              "/projects/"+project+"/databases/"+db+"/documents/notificationCampaigns/"+encodeURIComponent(campaignId)+"/deliveries?documentId="+encodeURIComponent(uid),{
+                campaignId:{stringValue:campaignId},
+                recipientUid:{stringValue:uid},
+                recipientName:{stringValue:recipientName},
+                status:{stringValue:"failed"},
+                failureReason:{stringValue:"recipient_not_found"},
+                sentAt:{stringValue:sentAt},
+                pushStatus:{stringValue:"failed"},
+                pushAttempts:{integerValue:"0"}
+              });
+          }
+          campaignFailed++;
+          continue;
+        }
 
         if(!deliveryExists || existingStatus!=="sent") {
           const inboxFields={
@@ -2223,6 +2275,27 @@ export function validateFirebaseIdTokenClaims(payload, projectId, nowSeconds) {
   if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return "expired";
   if (Number.isFinite(payload.iat) && payload.iat > nowSeconds + 120) return "issued_in_the_future";
   return "";
+}
+
+export function decideScheduledCampaignSenderAccess({ senderUid, senderEmail, superAdminUid, adminDocument }) {
+  if (!senderUid) return "not_admin";
+  if (superAdminUid && senderUid === superAdminUid) return "allowed";
+  const active = adminDocument && val(adminDocument, "active") === true;
+  const emailMatches = adminDocument &&
+    String(val(adminDocument, "email") || "").toLowerCase() === String(senderEmail || "").toLowerCase();
+  if (!active || !emailMatches) return "not_admin";
+  const permissions = stringArrayField(adminDocument, "permissions");
+  if (!permissions.includes("messages.send")) return "missing_messages_permission";
+  if (!permissions.some((permission) => ["members.read", "members.manage"].includes(permission))) {
+    return "missing_members_permission";
+  }
+  return "allowed";
+}
+
+export function hasScheduledCampaignRecipient(uid, customerDocument) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || ""))) return false;
+  const expectedSuffix = "/documents/customers/" + uid;
+  return Boolean(customerDocument?.name && String(customerDocument.name).endsWith(expectedSuffix));
 }
 
 export function decideAdminPushTestAccess({ uid, emailVerified, superAdminUid, adminDocument }) {
