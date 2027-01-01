@@ -441,3 +441,15 @@ test('a destination page opens the route first and shows its quote in the vehicl
     await expect(page.getByRole('dialog')).toHaveCount(0);
   }
 });
+
+
+test('Borg El Arab guide opens a prefilled airport-arrival booking route', async ({ page }) => {
+  await page.goto('/destinations/alexandria-borg-el-arab-airport/');
+  await page.getByRole('button', { name: 'اطلب استقبالًا من المطار', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.locator('#bk-pickup')).toHaveValue('مطار الإسكندرية الدولي');
+  await expect(dialog.locator('#bk-dropoff')).toHaveValue('الإسكندرية');
+  await expect(dialog).toContainText('الخطوة 1 من 3');
+  await expect(dialog.getByRole('button', { name: 'إغلاق نافذة الحجز' })).toBeVisible();
+});

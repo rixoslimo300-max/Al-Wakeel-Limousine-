@@ -42,7 +42,7 @@ const destinationOgImages = {
 };
 
 const destinationFactMarkers = {
-  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس 2026","16 سبتمبر 2026","عام 2010","24 ألف متر مربع","1.2 مليون راكب","40 ألف متر مربع","4.8 ملايين راكب","6 ملايين راكب","3,400 متر","45 مترًا","16 كاونترًا","سيرين للحقائب عند الوصول","سيرًا للمغادرة","40 كيلومترًا","عشرة مواقف للطائرات"],
+  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس 2026","16 سبتمبر 2026","31 يوليو 2024","عام 2010","24 ألف متر مربع","1.2 مليون راكب","40 ألف متر مربع","4.8 ملايين راكب","6 ملايين راكب","3,400 متر","45 مترًا","16 كاونترًا","سيرين للحقائب عند الوصول","سيرًا للمغادرة","40 كيلومترًا","عشرة مواقف للطائرات"],
   'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3', '31,434,571', '31,146,265', '232,981', '227,156', '0.93%', '2.56%', '26 ديسمبر 2026', '13 مطارًا دوليًا', 'المسافرين المصريين'],
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير', 'Fly Jordan', 'Flynas', 'سبع رحلات أسبوعيًا', 'يوليو 2026'],
   'alexandria-north-coast-marina': [
@@ -348,6 +348,9 @@ for (const route of publicRoutes) {
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
       assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
       assert.match(visibleText, /محمد سعد تفاصيل الطلب ويخصص السيارة والسائق/, route.path + ': owner-led trip allocation must be explained');
+      assert.match(visibleText, /لا ننشر أرقامًا تفصيلية/, route.path + ': route estimates must not be presented without reproducible endpoints and methodology');
+      assert.match(visibleText, /حصاد قطاع الطيران لعام 2025/, route.path + ': later operational updates must be dated separately from 2024 design data');
+      assert.doesNotMatch(visibleText, /24 كيلومترًا|50 كيلومترًا|55 كيلومترًا|67 كيلومترًا|81 كيلومترًا|89 كيلومترًا|202 كيلومترًا/, route.path + ': unverified point-to-point distances must not be rendered');
     }
     for (const fact of destinationFactMarkers[destinationSlug] || []) {
       assert.ok(visibleText.includes(fact), route.path + ': destination-specific fact is missing: ' + fact);
