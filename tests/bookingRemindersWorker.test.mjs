@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity } from '../workers/booking-reminders/worker.js';
+import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
@@ -200,6 +200,66 @@ test('configured production Worker source processes customer cancellation events
   assert.match(deployedWorker, /booking-cancelled/);
   assert.match(deployedWorker, /processCustomerBookingCancellations\(env,token,recipients,tokenIndex\)/);
   assert.match(deployedWorker, /nextAttemptAt/);
+});
+
+test('scheduled campaigns revalidate the sender active assignment and both required permissions at dispatch time', () => {
+  const adminDocument = {
+    fields: {
+      active: { booleanValue: true },
+      email: { stringValue: 'sender@example.com' },
+      permissions: { arrayValue: { values: [
+        { stringValue: 'messages.send' },
+        { stringValue: 'members.read' },
+      ] } },
+    },
+  };
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'manager-1', senderEmail: 'sender@example.com',
+    superAdminUid: 'owner-1', adminDocument,
+  }), 'allowed');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'owner-1', senderEmail: 'owner@example.com',
+    superAdminUid: 'owner-1', adminDocument: null,
+  }), 'allowed');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'manager-1', senderEmail: 'sender@example.com',
+    superAdminUid: 'owner-1', adminDocument: { ...adminDocument, fields: { ...adminDocument.fields, active: { booleanValue: false } } },
+  }), 'not_admin');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'manager-1', senderEmail: 'changed@example.com',
+    superAdminUid: 'owner-1', adminDocument,
+  }), 'not_admin');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'manager-1', senderEmail: 'sender@example.com',
+    superAdminUid: 'owner-1', adminDocument: { fields: { ...adminDocument.fields, permissions: { arrayValue: { values: [{ stringValue: 'members.read' }] } } } },
+  }), 'missing_messages_permission');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: 'manager-1', senderEmail: 'sender@example.com',
+    superAdminUid: 'owner-1', adminDocument: { fields: { ...adminDocument.fields, permissions: { arrayValue: { values: [{ stringValue: 'messages.send' }] } } } },
+  }), 'missing_members_permission');
+  assert.equal(decideScheduledCampaignSenderAccess({
+    senderUid: '', senderEmail: '', superAdminUid: 'owner-1', adminDocument: null,
+  }), 'not_admin');
+});
+
+test('scheduled campaigns reject recipients without a matching customer profile document', () => {
+  const customer = {
+    name: 'projects/demo/databases/(default)/documents/customers/customer-1',
+    fields: { displayName: { stringValue: 'Customer One' } },
+  };
+  assert.equal(hasScheduledCampaignRecipient('customer-1', customer), true);
+  assert.equal(hasScheduledCampaignRecipient('customer-2', customer), false);
+  assert.equal(hasScheduledCampaignRecipient('customer-1', null), false);
+  assert.equal(hasScheduledCampaignRecipient('../customer-1', customer), false);
+
+  const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
+  const campaignStart = worker.indexOf('async function processScheduledNotificationCampaigns');
+  const campaignEnd = worker.indexOf('async function claimCustomerCancellationEvent', campaignStart);
+  const campaignCode = worker.slice(campaignStart, campaignEnd);
+  assert.match(campaignCode, /decideScheduledCampaignSenderAccess/);
+  assert.match(campaignCode, /sender_permission_revoked/);
+  assert.match(campaignCode, /hasScheduledCampaignRecipient/);
+  assert.match(campaignCode, /recipient_not_found/);
 });
 
 test('production booking Worker source keeps scheduled campaigns atomic, retryable, and connected to the deployed runtime', () => {
