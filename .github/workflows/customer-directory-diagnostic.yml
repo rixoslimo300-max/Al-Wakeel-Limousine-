@@ -24,3 +24,5 @@ jobs:
 # Refresh production state after the Worker diagnostic deployment.
 
 # Recheck after the next scheduled backfill cycle.
+
+# Refresh after stage-specific Worker instrumentation is live.
