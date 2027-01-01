@@ -216,6 +216,8 @@ export async function searchPlaces(
 const APPROVED_ENDPOINT_ALIASES: Array<{
   endpoint: string;
   aliases: string[];
+  /** The same endpoint plus a terminal the customer names. The building stays in the label. */
+  terminalAliases?: string[];
   localityAliases: string[];
 }> = [
   {
@@ -233,6 +235,13 @@ const APPROVED_ENDPOINT_ALIASES: Array<{
       'مطار القاهرة الدولي',
       'Cairo International Airport',
       'Cairo Airport',
+    ],
+    // A terminal is the airport plus the building the customer lands in: the
+    // price is the airport's and the office still reads the terminal.
+    terminalAliases: [
+      'مطار القاهرة الدولي - مبنى 1',
+      'مطار القاهرة الدولي - مبنى 2',
+      'مطار القاهرة الدولي - مبنى 3',
     ],
     localityAliases: ['القاهرة', 'cairo', 'heliopolis', 'مصر الجديدة'],
   },
@@ -307,7 +316,10 @@ export function formatPlaceSelectionLabel(
   );
 
   for (const alias of APPROVED_ENDPOINT_ALIASES) {
-    const aliasMatches = alias.aliases.some(
+    const matchedTerminal = (alias.terminalAliases ?? []).find(
+      (candidate) => normalizePlaceText(candidate) === normalizedName
+    );
+    const aliasMatches = Boolean(matchedTerminal) || alias.aliases.some(
       (candidate) => normalizePlaceText(candidate) === normalizedName
     );
     const endpointConfigured = activeEndpoints.has(normalizePlaceText(alias.endpoint));
@@ -319,7 +331,7 @@ export function formatPlaceSelectionLabel(
           (endpoint) =>
             endpoint && normalizePlaceText(endpoint) === normalizePlaceText(alias.endpoint)
         );
-      if (configuredEndpoint) return configuredEndpoint;
+      if (configuredEndpoint) return matchedTerminal ?? configuredEndpoint;
     }
   }
 
