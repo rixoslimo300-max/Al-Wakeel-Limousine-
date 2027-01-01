@@ -423,7 +423,7 @@ test('claims scheduled notification campaigns atomically and retries only recipi
 
 test('treats a missing per-recipient delivery receipt as a first delivery, not a worker failure', () => {
   const worker = readFileSync(join(process.cwd(), 'workers/booking-reminders/worker.js'), 'utf8');
-  assert.match(worker, /response\.status!==409 && response\.status!==404/);
+  assert.match(worker, /response\.status !== 409 && response\.status !== 404/);
   assert.match(worker, /const deliveryExists=Boolean\(existing\.data\?\.name\)/);
   assert.match(worker, /if\(!deliveryExists \|\| existingStatus!==\"sent\"\)/);
 });
