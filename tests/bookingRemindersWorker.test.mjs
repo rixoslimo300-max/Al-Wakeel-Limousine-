@@ -244,7 +244,7 @@ test('scheduled campaigns revalidate the sender active assignment and both requi
 
 test('scheduled campaigns reject recipients without a matching customer profile document', () => {
   const customer = {
-    name: 'projects/demo/databases/(default)/documents/customers/customer-1',
+    name: 'projects/demo/databases/(default)/documents/customerDirectoryProfiles/customer-1',
     fields: { displayName: { stringValue: 'Customer One' } },
   };
   assert.equal(hasScheduledCampaignRecipient('customer-1', customer), true);
