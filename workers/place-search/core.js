@@ -642,11 +642,10 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v8: the local gazetteer now answers the Cairo districts the providers
-    // answered with the city centre point, with a different district, or with
-    // nothing. The key carries the version so an answer cached by the older
-    // resolver (المرج answered with روض الفرج) is never served again.
-    keyMaterial: ['place-search-v10', country, canonicalCity, canonicalQuery].join('|'),
+    // v11: the local gazetteer now answers 6 أكتوبر and its twelve districts,
+    // which the providers answered with nothing at all. The key carries the
+    // version so an empty cached answer for «الحي السابع» is never served again.
+    keyMaterial: ['place-search-v11', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
