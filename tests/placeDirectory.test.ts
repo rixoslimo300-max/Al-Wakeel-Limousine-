@@ -753,3 +753,22 @@ test('a different first letter is a different name, not a slip', () => {
   assert.deepEqual(searchPlaceDirectory('مطار'), []);
   assert.deepEqual(searchPlaceDirectory('جليك'), []);
 });
+
+test('the typed words can come in any order', () => {
+  assert.equal(searchPlaceDirectory('جابر سيدي')[0]?.name, 'سيدي جابر');
+  assert.equal(searchPlaceDirectory('العقاد عباس')[0]?.name, 'عباس العقاد');
+  assert.equal(searchPlaceDirectory('نصر مدينة')[0]?.name, 'مدينة نصر');
+});
+
+test('a word in front that the name does not carry still reaches it', () => {
+  assert.equal(searchPlaceDirectory('شارع سيدي جابر')[0]?.name, 'سيدي جابر');
+  assert.equal(searchPlaceDirectory('مطار برج العرب')[0]?.name, 'برج العرب');
+  assert.equal(searchPlaceDirectory('فندق فورسيزونز سان ستيفانو')[0]?.name, 'فورسيزونز سان ستيفانو');
+});
+
+test('the word rule never invents a place', () => {
+  assert.deepEqual(searchPlaceDirectory('جابر محمد'), []);
+  // «فيو» on its own is not «فيكتوريا».
+  assert.equal(searchPlaceDirectory('سولي ڤي')[0]?.name, 'سولي في');
+  assert.equal(searchPlaceDirectory('ماونتن ڤيو').length, 2);
+});
