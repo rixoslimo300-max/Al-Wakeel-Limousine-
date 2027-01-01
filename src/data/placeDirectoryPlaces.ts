@@ -532,7 +532,7 @@ export const DIRECTORY_PLACES: readonly DirectoryPlace[] = [
   { id: "eg:القاهرة:القاهرة الجديدة:التجمع الرابع", name: "التجمع الرابع", nameEn: "Fourth Settlement", aliases: ["التجمع الرابع", "Fourth Settlement"], kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة الجديدة:زيد إيست", name: "زيد إيست", nameEn: "ZED East", aliases: ["ZED East", "زد إيست"], kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة الجديدة:الجامعة الأمريكية بالقاهرة الجديدة", name: "الجامعة الأمريكية بالقاهرة الجديدة", nameEn: "AUC New Cairo", aliases: ["AUC", "الجامعة الامريكية", "American University in Cairo"], kind: "area", city: "القاهرة الجديدة", governorate: "القاهرة", pricingReview: true },
-  { id: "eg:القاهرة:القاهرة:النزهة", name: "النزهة", nameEn: "El Nozha", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
+  { id: "eg:القاهرة:القاهرة:النزهة", name: "النزهة", nameEn: "El Nozha", aliases: ["النزهه"], address: "حي النزهة، مصر الجديدة", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة:البساتين", name: "البساتين", nameEn: "El Basatin", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة:طره", name: "طره", nameEn: "Tora", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
   { id: "eg:القاهرة:القاهرة:المعصرة", name: "المعصرة", nameEn: "Maasara", kind: "area", city: "القاهرة", governorate: "القاهرة", pricingReview: true },
