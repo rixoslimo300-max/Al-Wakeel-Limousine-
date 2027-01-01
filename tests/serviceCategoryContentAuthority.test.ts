@@ -70,7 +70,7 @@ test('homepage category comparison reuses each service page capacity record', ()
   assert.ok(comparisonSource.includes('ORDERED_SERVICE_CATEGORY_SPECS.map((category) => ('));
   assert.ok(comparisonSource.includes('category.capacityDisplayAr'));
   assert.ok(comparisonSource.includes('category.comparisonUseAr'));
-  assert.doesNotMatch(comparisonSource, /luggageAr:\\s*['"]/);
+  assert.doesNotMatch(comparisonSource, /luggageAr:\s*['"]/);
   const categoryRecords = categoryContentSource.split('export const SERVICE_CATEGORIES_CONTENT:')[1]?.split('export const ORDERED_SERVICE_CATEGORY_SPECS')[0] || '';
   assert.equal((categoryRecords.match(/comparisonUseAr:/g) || []).length, ALL_SERVICE_SLUGS.length);
   assert.equal((categoryRecords.match(/capacityDisplayAr:/g) || []).length, ALL_SERVICE_SLUGS.length);
