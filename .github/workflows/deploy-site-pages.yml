@@ -40,7 +40,7 @@ concurrency:
 jobs:
   deploy:
     name: Build and publish the site after customer directory backfill
-    if: ${{
+    if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'push' &&
@@ -50,7 +50,6 @@ jobs:
         !contains(join(github.event.head_commit.modified, ','), '.github/workflows/deploy-booking-worker.yml') &&
         !contains(join(github.event.head_commit.added, ','), '.github/workflows/deploy-booking-worker.yml') &&
         !contains(join(github.event.head_commit.removed, ','), '.github/workflows/deploy-booking-worker.yml'))
-    }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     environment: production
