@@ -123,6 +123,20 @@ export const DestinationPage: React.FC<{
             />
             <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption>
           </figure>
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد">
+            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
+              <img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg" alt="صورة أرشيفية من وزارة الطيران المدني لصالة مبنى الركاب الجديد بمطار برج العرب خلال جولة نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">صالة مبنى الركاب الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+            </figure>
+            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
+              <img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg" alt="صورة أرشيفية رسمية لمدخل وصالة مبنى الركاب الجديد بمطار برج العرب في نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">منطقة داخلية بالمبنى — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+            </figure>
+            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
+              <img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg" alt="صورة أرشيفية رسمية للمساحة الداخلية بمبنى الركاب الجديد في مطار برج العرب" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">مشهد من المبنى الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+            </figure>
+          </div>
           <nav aria-label="محتويات دليل مطار برج العرب" className="mt-5 rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
             <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
             <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
