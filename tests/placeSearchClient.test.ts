@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  PLACE_SEARCH_CACHE_DB,
+  PERSISTENT_CACHE_DB,
   PLACE_SEARCH_CACHE_VERSION,
   clearPlaceSearchCacheForTests,
   formatPlaceSelectionLabel,
@@ -373,6 +373,13 @@ test('the airport itself keeps the plain endpoint label', () => {
   assert.equal(label, 'مطار القاهرة الدولي');
 });
 
+// A browser that searched these names before the resolver knew them holds the
+// old answer for up to 30 days. The database name carries the resolver version
+// so the old answers are dropped instead of served again.
+test('the browser place cache is dropped when the resolver learns new places', () => {
+  assert.equal(PERSISTENT_CACHE_DB, 'aw-place-search-cache-v4');
+});
+
 // The phone keeps an answer for thirty days. When the resolver learns places the
 // provider could not answer (the empty answer for «مول مصر»), the stored answer
 // must not survive the change: the generation is in the database name and in
@@ -398,6 +405,6 @@ test('a stored answer from an older browser cache generation is never reused', (
 });
 
 test('the browser cache database moved with the answer generation', () => {
-  assert.equal(PLACE_SEARCH_CACHE_DB, `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`);
-  assert.ok(PLACE_SEARCH_CACHE_VERSION > 2, 'the empty provider answers from v2 must not be read');
+  assert.equal(PERSISTENT_CACHE_DB, `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`);
+  assert.ok(PLACE_SEARCH_CACHE_VERSION > 3, 'the empty provider answers from v3 must not be read');
 });
