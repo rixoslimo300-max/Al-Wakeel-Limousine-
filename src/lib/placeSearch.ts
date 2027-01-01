@@ -38,12 +38,14 @@ const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
 /**
  * The generation of stored answers. The database name carries it and every entry
- * carries it too, so an answer saved by an older resolver (the empty provider
- * answer for «مول مصر» or «مول العرب») is never read again. Bump the version and
- * the database name together whenever the answers themselves change.
+ * carries it too, so an answer saved by an older resolver (an empty provider
+ * answer for «مول مصر» or «مول العرب») is never read again. v3 answered the
+ * verified Alexandria neighbourhoods; v4 answers the malls and the North Coast
+ * compound the providers return nothing for. Bump the version and the database
+ * name together whenever the answers themselves change.
  */
-export const PLACE_SEARCH_CACHE_VERSION = 3;
-export const PLACE_SEARCH_CACHE_DB = `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`;
+export const PLACE_SEARCH_CACHE_VERSION = 4;
+export const PERSISTENT_CACHE_DB = `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`;
 const PERSISTENT_CACHE_STORE = 'results';
 const PERSISTENT_CACHE_MAX_ENTRIES = 150;
 const PERSISTENT_POSITIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -80,7 +82,7 @@ function openPersistentCache(): Promise<IDBDatabase | null> {
   if (!persistentDbPromise) {
     persistentDbPromise = new Promise((resolve) => {
       try {
-        const request = indexedDB.open(PLACE_SEARCH_CACHE_DB, 1);
+        const request = indexedDB.open(PERSISTENT_CACHE_DB, 1);
         request.onupgradeneeded = () => {
           const db = request.result;
           if (!db.objectStoreNames.contains(PERSISTENT_CACHE_STORE)) {
