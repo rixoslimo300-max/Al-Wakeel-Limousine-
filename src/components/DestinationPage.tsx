@@ -176,14 +176,24 @@ export const DestinationPage: React.FC<{
             الأسعار المعروضة هي الأسعار المعتمدة لهذا المسار فقط. أي فئة أو مسار آخر يُعرض كعرض سعر بعد مراجعة تفاصيل الرحلة.
           </p>
           {slug === 'alexandria-borg-el-arab-airport' && (
-            <button
-              type="button"
-              onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
-              className="mt-5 w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
-            >
-              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-              <span>احجز إلى مطار برج العرب</span>
-            </button>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
+                className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+              >
+                <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                <span>احجز إلى مطار برج العرب</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onBook(entry.bookingDestination, entry.bookingOrigin)}
+                className="w-full min-h-[48px] border border-[#C9A96B]/60 hover:bg-[#C9A96B]/10 text-[#DFC89B] font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
+              >
+                <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                <span>اطلب استقبالًا من المطار</span>
+              </button>
+            </div>
           )}
         </div>
       </section>
