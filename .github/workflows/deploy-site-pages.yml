@@ -179,7 +179,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Install the browser driver
-        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+        run: npm install --no-save --no-audit --no-fund @playwright/test
 
       - name: Install the browser
         run: npx playwright install --with-deps chromium
@@ -206,7 +206,7 @@ jobs:
         run: |
           set -euo pipefail
           CHROME_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          npm install --no-save --no-package-lock --no-audit --no-fund lighthouse@13.9.0
+          npm install --no-save --no-audit --no-fund lighthouse@13.9.0
           export CHROME_PATH
           npx lighthouse https://al-wakeel-limousine.pages.dev/ \
             --only-categories=performance \
