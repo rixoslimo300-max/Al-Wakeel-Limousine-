@@ -123,6 +123,16 @@ export const DestinationPage: React.FC<{
           <p className="mt-4 text-xs leading-6 text-[#9A9A96]">
             الأسعار المعروضة هي الأسعار المعتمدة لهذا المسار فقط. أي فئة أو مسار آخر يُعرض كعرض سعر بعد مراجعة تفاصيل الرحلة.
           </p>
+          {slug === 'alexandria-borg-el-arab-airport' && (
+            <button
+              type="button"
+              onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
+              className="mt-5 w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+            >
+              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+              <span>احجز إلى مطار برج العرب</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -166,16 +176,18 @@ export const DestinationPage: React.FC<{
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
-        <button
-          type="button"
-          onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
-          className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
-        >
-          <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-          <span>احجز هذه الرحلة</span>
-        </button>
-      </section>
+      {slug !== 'alexandria-borg-el-arab-airport' && (
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
+          <button
+            type="button"
+            onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
+            className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+          >
+            <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+            <span>احجز هذه الرحلة</span>
+          </button>
+        </section>
+      )}
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="صفحات ذات صلة">
         <h2 className="font-card-heading text-white text-base mb-3">صفحات ذات صلة</h2>
