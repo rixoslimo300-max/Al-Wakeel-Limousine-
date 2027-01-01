@@ -20,8 +20,10 @@ name: Deploy site to Cloudflare Pages
 # fail the deploy: see scripts/indexnow-ping.mjs.
 
 on:
-  # The Worker deployment runs first and performs the two-pass legacy directory
-  # backfill on its existing five-minute schedule. Publishing waits for completion.
+  push:
+    branches: [main]
+  # Worker-changing commits publish only after the Worker has deployed and its
+  # two-pass legacy directory backfill has completed.
   workflow_run:
     workflows: ["Deploy booking Worker to production"]
     types: [completed]
@@ -38,7 +40,14 @@ concurrency:
 jobs:
   deploy:
     name: Build and publish the site after customer directory backfill
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'push' &&
+        !contains(join(github.event.head_commit.modified, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.added, ','), 'workers/booking-reminders/') &&
+        !contains(join(github.event.head_commit.removed, ','), 'workers/booking-reminders/'))
+    }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     environment: production
