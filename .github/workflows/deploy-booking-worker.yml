@@ -36,9 +36,14 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5 6; do
-            if curl --fail --silent --show-error https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'; then
+            response="$(curl --silent --show-error --max-time 20 https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health || true)"
+            if printf '%s' "$response" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"' >/dev/null; then
+              echo "Worker health verified; Firestore state is readable."
               exit 0
             fi
-            sleep 5
+            error="$(printf '%s' "$response" | jq -r '.error // .customerDirectoryMigration.status // "health_endpoint_unavailable"' 2>/dev/null || echo "health_endpoint_unavailable")"
+            echo "Worker health check attempt $attempt/6 failed: $error"
+            if [ "$attempt" -lt 6 ]; then sleep 5; fi
           done
+          echo "::error::Worker deployed but health verification could not confirm Firestore state access."
           exit 1
