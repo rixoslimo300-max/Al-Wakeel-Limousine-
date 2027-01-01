@@ -20,3 +20,5 @@ jobs:
           health="$(curl --fail --silent --show-error --max-time 20 https://al-wakeel-booking-reminders.rixos-limo300.workers.dev/health)"
           echo "$health" | jq '{ok, service, databaseId, customerDirectoryMigration, lastSuccessfulBookingScanAt, error}'
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
+
+# Refresh production state after the Worker diagnostic deployment.
