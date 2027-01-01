@@ -35,7 +35,10 @@ permissions:
 
 concurrency:
   group: pages-production
-  cancel-in-progress: false
+  # A newer main commit must supersede an older run stalled before build/publish.
+  # The deploy job always checks the currently deployed Worker migration state
+  # before publishing, so cancelling a stale waiter cannot bypass the data gate.
+  cancel-in-progress: true
 
 jobs:
   deploy:
