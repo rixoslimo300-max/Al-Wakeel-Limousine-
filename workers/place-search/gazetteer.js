@@ -940,6 +940,35 @@ export const GAZETTEER = [
     latitude: 31.2337569,
     longitude: 29.9685686,
   },
+  // 2027-01-01, fourth pass: one name, two cities. Alexandria's النزهة is the
+  // شياخة in حي شرق (ar.wikipedia شياخة النزهة, wikidata Q141910648, citing
+  // alexandria.gov.eg);
+  // Cairo's is the حي النزهة east of مصر الجديدة (cairo.gov.eg, and OSM
+  // W:701289197). Both are approximate: a district is never a doorstep.
+  {
+    id: 'wikidata:Q141910648',
+    name: 'النزهة',
+    nameEn: 'El Nozha',
+    aliases: ['النزهه', 'شياخة النزهة', 'النزهة الإسكندرية', 'El Nozha Alexandria'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'الإسكندرية',
+    governorate: 'الإسكندرية',
+    latitude: 31.2027945,
+    longitude: 29.9502913,
+  },
+  {
+    id: 'W:701289197',
+    name: 'النزهة',
+    nameEn: 'El Nozha',
+    aliases: ['النزهه', 'حي النزهة', 'النزهة القاهرة', 'النزهة مصر الجديدة', 'El Nozha Cairo'],
+    category: 'place.neighbourhood',
+    precision: 'approximate',
+    city: 'القاهرة',
+    governorate: 'القاهرة',
+    latitude: 30.1035211,
+    longitude: 31.3374151,
+  },
 ];
 
 export const GAZETTEER_PROVENANCE = {
