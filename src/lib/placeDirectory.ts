@@ -90,6 +90,59 @@ export function joinedMatchKey(value: string): string {
     .replace(/\s+/g, '');
 }
 
+/**
+ * Whether two spellings are one typing slip apart: a wrong, missing, extra or
+ * swapped letter. Customers type «الاسكندرييه» for «الإسكندرية» and «الماعدي»
+ * for «المعادي», and neither is a different place.
+ */
+function withinOneEdit(left: string, right: string): boolean {
+  if (left === right) return true;
+  // The length check runs on the strings first: it settles most pairs without
+  // splitting either side into characters.
+  if (Math.abs(left.length - right.length) > 1) return false;
+  const a = [...left];
+  const b = [...right];
+  if (!a.length || !b.length) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    if (++edits > 1) return false;
+    if (a.length === b.length) {
+      // A swapped pair is one slip, not two.
+      if (a[i + 1] === b[j] && a[i] === b[j + 1]) {
+        i += 2;
+        j += 2;
+        continue;
+      }
+      i++;
+      j++;
+      continue;
+    }
+    if (a.length > b.length) i++;
+    else j++;
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * One typing slip, and the first letter still where the customer put it.
+ *
+ * Without the first letter the list fills with other places that share the
+ * middle of the word: «نموحه» would answer «سموحة».
+ */
+function isOneSlipApart(candidate: string, query: string): boolean {
+  // Four letters is the shortest name a slip can still leave recognisable.
+  if (candidate.length < 5 || query.length < 4) return false;
+  if (candidate[0] !== query[0]) return false;
+  return withinOneEdit(candidate, query);
+}
+
 interface IndexedPlace {
   place: DirectoryPlace;
   name: string;
@@ -199,7 +252,8 @@ function scoreOf(
   query: string,
   looseQuery: string,
   compactQuery: string,
-  joinedQuery: string
+  joinedQuery: string,
+  typoQuery: string
 ): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
@@ -230,6 +284,24 @@ function scoreOf(
     }
   }
   if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 15;
+  if (typoQuery) {
+    // Compared without the spaces: a slip lands in the middle of a word, and a
+    // two-word name typed joined would otherwise read as two slips.
+    if (
+      isOneSlipApart(entry.compactName, typoQuery) ||
+      isOneSlipApart(entry.joinedName, typoQuery)
+    ) {
+      return 16;
+    }
+    if (
+      isOneSlipApart(entry.compactNameEn, typoQuery) ||
+      isOneSlipApart(entry.joinedNameEn, typoQuery) ||
+      entry.compactAliases.some((alias) => isOneSlipApart(alias, typoQuery)) ||
+      entry.joinedAliases.some((alias) => isOneSlipApart(alias, typoQuery))
+    ) {
+      return 17;
+    }
+  }
   return -1;
 }
 
@@ -253,12 +325,16 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
   const looseQuery = stripCompoundWord(looseMatchKey(query));
   const compactQuery = stripCompoundWord(compactMatchKey(query));
   const joinedQuery = stripCompoundWord(joinedMatchKey(query));
+  // The typo key keeps the typed first letter: a query that starts differently
+  // is a different name, not a slip.
+  const typoQuery = compactQuery.length >= 4 ? compactQuery : '';
   const limit = options.limit ?? 6;
   const cityKey = normalizeDirectoryText(options.city ?? '');
+  const queryLength = cleanQuery.length;
 
   const scored: Array<{ entry: IndexedPlace; score: number; sameCity: boolean }> = [];
   for (const entry of INDEX) {
-    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery, joinedQuery);
+    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery, joinedQuery, typoQuery);
     if (score < 0) continue;
     const sameCity = Boolean(cityKey) && entry.city === cityKey;
     if (options.strictCity && cityKey && !sameCity) continue;
@@ -268,6 +344,13 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
   scored.sort((left, right) => {
     if (left.sameCity !== right.sameCity) return left.sameCity ? -1 : 1;
     if (left.score !== right.score) return left.score - right.score;
+    // Among equally good slips, the name closest in length to what was typed
+    // is the one the customer most likely meant.
+    if (left.score >= 16) {
+      const leftGap = Math.abs(left.entry.place.name.length - queryLength);
+      const rightGap = Math.abs(right.entry.place.name.length - queryLength);
+      if (leftGap !== rightGap) return leftGap - rightGap;
+    }
     const leftCity = left.entry.place.kind === 'city' ? 0 : 1;
     const rightCity = right.entry.place.kind === 'city' ? 0 : 1;
     if (leftCity !== rightCity) return leftCity - rightCity;

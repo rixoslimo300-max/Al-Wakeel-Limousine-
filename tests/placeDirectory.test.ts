@@ -731,3 +731,25 @@ test('Abbas El Akkad and the Bakos spelling reach their places', () => {
   assert.equal(searchPlaceDirectory('شارع عباس العقاد', { limit: 1 })[0]?.name, 'عباس العقاد');
   assert.equal(searchPlaceDirectory('بكوس', { city: 'الإسكندرية', limit: 1 })[0]?.name, 'باكوس');
 });
+
+test('one typing slip still reaches the place', () => {
+  // An extra letter, a missing one, a swapped pair, a wrong one.
+  assert.equal(searchPlaceDirectory('الاسكندرييه')[0]?.name, 'الإسكندرية');
+  assert.equal(searchPlaceDirectory('سموحا')[0]?.name, 'سموحة');
+  assert.equal(searchPlaceDirectory('الشاطببي')[0]?.name, 'الشاطبي');
+  assert.equal(searchPlaceDirectory('الماعدي')[0]?.name, 'المعادي');
+  assert.equal(searchPlaceDirectory('كورنييش')[0]?.name, 'كورنيش الإسكندرية');
+});
+
+test('a slip never outranks a name that was typed right', () => {
+  assert.equal(searchPlaceDirectory('سموحة')[0]?.name, 'سموحة');
+  assert.equal(searchPlaceDirectory('المنتزه')[0]?.name, 'المنتزه');
+  assert.equal(searchPlaceDirectory('الإسكندرية')[0]?.name, 'الإسكندرية');
+});
+
+test('a different first letter is a different name, not a slip', () => {
+  assert.deepEqual(searchPlaceDirectory('نموحه'), []);
+  // Four letters is the shortest name a slip still leaves recognisable.
+  assert.deepEqual(searchPlaceDirectory('مطار'), []);
+  assert.deepEqual(searchPlaceDirectory('جليك'), []);
+});
