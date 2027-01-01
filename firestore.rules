@@ -607,8 +607,8 @@ service cloud.firestore {
     }
 
     match /drivers/{driverId} {
-      // All active managers may view operational driver details and phone numbers.
-      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      // Driver identity and contact details are limited to booking operators and driver managers.
+      allow get, list: if hasPermission('drivers.manage') || hasPermission('bookings.manage');
       // Driver records are managed only by drivers.manage administrators.
       allow create: if isValidId(driverId) && hasPermission('drivers.manage') &&
         isValidDriverPayload(driverId);
@@ -661,11 +661,10 @@ service cloud.firestore {
         (request.method != 'create' || ((!('assignedBookingId' in data) || data.assignedBookingId == '') && (!('lastReleasedBookingId' in data) || data.lastReleasedBookingId == '')));
     }
 
-    // Permission-scoped management: all active managers read; fleet.manage and drivers.manage control CRUD; bookings.manage can update operational availability only.
-// Private operational fleet data. Never exposed through the public vehicle catalogue.
+    // Private operational fleet data. Never exposed through the public vehicle catalogue.
     match /fleetVehicles/{vehicleId} {
-      // All active managers may view the internal fleet.
-      allow get, list: if hasAdminAssignment() || isSuperAdmin();
+      // Vehicle identity and plate details are limited to booking operators and fleet managers.
+      allow get, list: if hasPermission('fleet.manage') || hasPermission('bookings.manage');
       // Fleet records are managed only by fleet.manage administrators.
       allow create: if isValidId(vehicleId) && hasPermission('fleet.manage') &&
         isValidFleetVehiclePayload(vehicleId);
@@ -961,10 +960,10 @@ service cloud.firestore {
       match /deliveries/{recipientUid} {
         allow get: if isValidId(campaignId) && isValidId(recipientUid) && (
           hasPermission('messages.send') ||
-          hasPermission('audit.read') ||
           (isAuthenticated() && request.auth.uid == recipientUid)
         );
-        allow list: if hasPermission('messages.send') || hasPermission('audit.read');
+        // Audit readers may inspect campaign summaries, but recipient-level PII is restricted to senders.
+        allow list: if hasPermission('messages.send');
         allow create: if isValidId(campaignId) && isValidId(recipientUid) &&
           hasPermission('messages.send') &&
           (hasPermission('members.read') || hasPermission('members.manage')) &&
