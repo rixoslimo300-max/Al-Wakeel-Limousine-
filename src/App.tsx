@@ -1208,7 +1208,7 @@ export default function App() {
           <LazyCustomerProfilePage
             onBack={() => handleNavigateSection('home')}
             onOpenBookings={() => handleNavigateSection('my-bookings')}
-            onOpenBooking={(origin, destination) => handleOpenBookingWithDestination(origin || 'الإسكندرية', destination || 'مطار برج العرب الدولي')}
+            onOpenBooking={(origin, destination) => handleOpenBookingWithDestination(origin || 'الإسكندرية', destination || 'مطار الإسكندرية الدولي')}
           />
         </Suspense>
       )}
