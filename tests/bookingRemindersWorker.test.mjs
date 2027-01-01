@@ -17,8 +17,8 @@ test("customer directory migration errors are reduced to safe diagnostic codes",
     safeCustomerDirectoryMigrationError(new Error("customer_directory_list: Firestore REST 403: private details")),
     "customer_directory_list_firestore_rest_403"
   );
-  assert.equal(safeCustomerDirectoryMigrationError(new Error("Google OAuth token exchange failed: 401: private token details")), "google_oauth_401");
-  assert.equal(safeCustomerDirectoryMigrationError(new Error("firestore_database_id_missing")), "firestore_database_id_missing");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("Google OAuth token exchange failed: 401: private token details")), "customer_directory_backfill_google_oauth_401");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("firestore_database_id_missing")), "customer_directory_backfill_firestore_database_id_missing");
   assert.equal(safeCustomerDirectoryMigrationError(new Error("unexpected private data")), "customer_directory_backfill_failed");
 });
 
