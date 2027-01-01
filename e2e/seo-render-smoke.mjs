@@ -154,6 +154,21 @@ try {
     );
 
     if (airport.code === 'ALY') {
+      const archiveImages = jsPage.locator('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] div[aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد"] img');
+      await jsPage.waitForFunction(() => {
+        const images = Array.from(document.querySelectorAll('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] div[aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد"] img'));
+        return images.length === 3 && images.every((image) => image.complete);
+      }, { timeout: 20000 });
+      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      for (const image of await archiveImages.all()) {
+        const state = await image.evaluate((element) => ({
+          loaded: element.complete && element.naturalWidth > 0,
+          referrerPolicy: element.referrerPolicy,
+        }));
+        assert.ok(state.loaded, 'each official archive image must load successfully in the browser');
+        assert.equal(state.referrerPolicy, 'no-referrer', 'archive image requests must not send a cross-site referrer');
+      }
+
       const visibleText = await jsPage.locator('body').innerText();
       assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
       assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
