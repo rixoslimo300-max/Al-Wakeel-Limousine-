@@ -77,12 +77,16 @@ test('customer directory backfill copies only approved fields and atomically adv
     assert.ok(commit);
     assert.equal(commit.body.writes.length, 2);
     const profile = commit.body.writes[0];
-    assert.match(profile.update.name, /customerDirectoryProfiles\/customer-1$/);
+    assert.match(profile.update.name, /^projects\/test-project\/databases\/test-database\/documents\/customerDirectoryProfiles\/customer-1$/);
+    assert.equal(profile.update.name.startsWith("/"), false);
     assert.equal(profile.update.fields.displayName.stringValue, 'Customer One');
     assert.equal(profile.update.fields.phone.stringValue, '+201000000000');
     assert.equal('email' in profile.update.fields, false);
     assert.deepEqual(profile.updateMask.fieldPaths, ['displayName', 'phone', 'updatedAt']);
-    const marker = commit.body.writes[1].update.fields;
+    const markerWrite = commit.body.writes[1];
+    assert.equal(markerWrite.update.name, "projects/test-project/databases/test-database/documents/systemMigrations/customerDirectoryProfilesV1");
+    assert.equal(markerWrite.update.name.startsWith("/"), false);
+    const marker = markerWrite.update.fields;
     assert.equal(marker.nextPageToken.stringValue, 'page-2');
     assert.equal(marker.pass.integerValue, '1');
   } finally {
@@ -178,6 +182,8 @@ test('customer directory backfill completes only after the second reconciliation
       FIRESTORE_DATABASE_ID: 'test-database'
     }, 'test-access-token');
     assert.deepEqual(result, { status: 'complete', pass: 2, scanned: 10, copied: 10, pageSize: 0 });
+    assert.equal(commitBody.writes[0].update.name, "projects/test-project/databases/test-database/documents/systemMigrations/customerDirectoryProfilesV1");
+    assert.equal(commitBody.writes[0].update.name.startsWith("/"), false);
     const marker = commitBody.writes[0].update.fields;
     assert.equal(marker.status.stringValue, 'complete');
     assert.ok(marker.completedAt.stringValue);
