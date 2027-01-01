@@ -6,6 +6,7 @@ import {
   inferEgyptianCityLabel,
   searchPlaces,
 } from '../src/lib/placeSearch.ts';
+import { resolvePricingEndpointFromLabels } from '../shared/pricing-locations.js';
 import type { PricingRule } from '../src/types.ts';
 
 const pricingRules: PricingRule[] = [
@@ -294,4 +295,77 @@ test('an exact landmark keeps its own name and detail', () => {
     pricingRules
   );
   assert.equal(library, 'مكتبة الإسكندرية — شارع الأزهر, الشاطبي, الإسكندرية');
+});
+
+test('a terminal keeps its building in the label and still prices as its airport', () => {
+  const rules: PricingRule[] = [
+    {
+      id: 'alex-cairo',
+      serviceId: 'airport',
+      vehicleCategoryId: 'sedan',
+      routeName: 'الإسكندرية ↔ مطار القاهرة الدولي',
+      origin: 'الإسكندرية',
+      destination: 'مطار القاهرة الدولي',
+      baseRate: 1850,
+      sedanPrice: 1850,
+      isActive: true,
+      bidirectional: true,
+      notes: '',
+    },
+  ];
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'terminal:3',
+      name: 'مطار القاهرة الدولي - مبنى 3',
+      address: 'مبنى الركاب 3، مطار القاهرة الدولي، القاهرة',
+      city: 'القاهرة',
+      state: 'القاهرة',
+      country: 'مصر',
+      latitude: 30.111,
+      longitude: 31.397,
+      category: 'aeroway.terminal',
+      precision: 'exact',
+      source: 'gazetteer',
+    },
+    rules
+  );
+  // The office reads which terminal the customer lands in...
+  assert.equal(label, 'مطار القاهرة الدولي - مبنى 3');
+  // ...and the fare is the airport's, not a quote.
+  assert.equal(resolvePricingEndpointFromLabels({ label, city: 'القاهرة' }).endpoint, 'مطار القاهرة الدولي');
+});
+
+test('the airport itself keeps the plain endpoint label', () => {
+  const rules: PricingRule[] = [
+    {
+      id: 'alex-cairo',
+      serviceId: 'airport',
+      vehicleCategoryId: 'sedan',
+      routeName: 'الإسكندرية ↔ مطار القاهرة الدولي',
+      origin: 'الإسكندرية',
+      destination: 'مطار القاهرة الدولي',
+      baseRate: 1850,
+      sedanPrice: 1850,
+      isActive: true,
+      bidirectional: true,
+      notes: '',
+    },
+  ];
+  const label = formatPlaceSelectionLabel(
+    {
+      id: 'airport:cai',
+      name: 'مطار القاهرة الدولي',
+      address: 'مطار القاهرة الدولي، مدينة نصر، القاهرة',
+      city: 'القاهرة',
+      state: 'القاهرة',
+      country: 'مصر',
+      latitude: 30.114,
+      longitude: 31.424,
+      category: 'aeroway.aerodrome',
+      precision: 'exact',
+      source: 'gazetteer',
+    },
+    rules
+  );
+  assert.equal(label, 'مطار القاهرة الدولي');
 });

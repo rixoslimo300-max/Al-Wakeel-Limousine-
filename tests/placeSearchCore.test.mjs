@@ -420,3 +420,82 @@ test('the venue keeps its own name query and street addresses are left alone', (
   const street = { id: 'street', name: 'شارع فؤاد ابراهيم جرجس', city: 'الإسكندرية', address: '12, شارع فؤاد, الإسكندرية', category: 'house' };
   assert.deepEqual(filterToVerifiedVenueMatches([street], '12 شارع فؤاد، سموحة').map((f) => f.id), ['street']);
 });
+
+// 2027-01-01: the places the providers answered wrong. «مطار برج العرب» used to
+// come back as the airport road, and «فورسيزونز» as a hotel in Cairo.
+test('the airport a customer names is the airport, not the airport road', () => {
+  const airport = findGazetteerMatches('مطار برج العرب', '', GAZETTEER);
+  assert.equal(airport.length, 1);
+  assert.equal(airport[0].name, 'مطار برج العرب الدولي');
+  assert.equal(airport[0].precision, 'exact');
+  assert.equal(airport[0].category, 'aeroway.aerodrome');
+  // The aerodrome point, not the city centre or the airport road.
+  assert.ok(Math.abs(airport[0].latitude - 30.914) < 0.02, String(airport[0].latitude));
+  assert.ok(Math.abs(airport[0].longitude - 29.692) < 0.02, String(airport[0].longitude));
+  // The town of برج العرب stays the town.
+  assert.ok(findGazetteerMatches('برج العرب', '', GAZETTEER).every((entry) => entry.name !== 'مطار برج العرب الدولي'));
+});
+
+test('the four airports and the Cairo terminals resolve by the names customers type', () => {
+  const expected = [
+    ['مطار برج العرب', 'مطار برج العرب الدولي'],
+    ['مطار برج العرب الدولى', 'مطار برج العرب الدولي'],
+    ['مطار الاسكندرية الدولي', 'مطار برج العرب الدولي'],
+    ['Borg El Arab Airport', 'مطار برج العرب الدولي'],
+    ['HBE', 'مطار برج العرب الدولي'],
+    ['مطار القاهرة', 'مطار القاهرة الدولي'],
+    ['Cairo Airport', 'مطار القاهرة الدولي'],
+    ['مطار القاهرة الدولى مبنى 3', 'مطار القاهرة الدولي - مبنى 3'],
+    ['مبنى 2 مطار القاهرة', 'مطار القاهرة الدولي - مبنى 2'],
+    ['Terminal 1 Cairo Airport', 'مطار القاهرة الدولي - مبنى 1'],
+    ['مطار سفنكس', 'مطار سفنكس الدولي'],
+    ['SPX', 'مطار سفنكس الدولي'],
+    ['مطار العلمين', 'مطار العلمين الدولي'],
+    ['DBB', 'مطار العلمين الدولي'],
+  ];
+  for (const [typed, name] of expected) {
+    assert.equal(findGazetteerMatches(typed, '', GAZETTEER)[0]?.name, name, `typing ${typed}`);
+  }
+});
+
+test('an airport keeps its name when the form is working in another city', () => {
+  assert.equal(findGazetteerMatches('مطار القاهرة', 'الإسكندرية', GAZETTEER)[0]?.name, 'مطار القاهرة الدولي');
+  assert.equal(findGazetteerMatches('مطار العلمين', 'الإسكندرية', GAZETTEER)[0]?.name, 'مطار العلمين الدولي');
+});
+
+test('Four Seasons resolves to San Stefano in Alexandria, not to a Cairo hotel', () => {
+  assert.equal(findGazetteerMatches('فورسيزونز', 'الإسكندرية', GAZETTEER)[0]?.name, 'فورسيزونز سان ستيفانو');
+  assert.equal(findGazetteerMatches('Four Seasons Alexandria', '', GAZETTEER)[0]?.name, 'فورسيزونز سان ستيفانو');
+  assert.equal(findGazetteerMatches('فورسيزونز سان ستيفانو', '', GAZETTEER)[0]?.city, 'الإسكندرية');
+  // A Cairo hotel keeps its own name, even when the form is working in Alexandria.
+  assert.equal(findGazetteerMatches('فورسيزونز نايل بلازا', 'الإسكندرية', GAZETTEER)[0]?.name, 'فورسيزونز نايل بلازا');
+  // With Cairo context the same word means the Cairo hotel.
+  assert.equal(findGazetteerMatches('فورسيزونز', 'القاهرة', GAZETTEER)[0]?.name, 'فورسيزونز نايل بلازا');
+});
+
+test('the hotels and landmarks customers name carry a real point and their own city', () => {
+  const expected = [
+    ['سان جيوفاني', 'الإسكندرية'],
+    ['هلنان فلسطين', 'الإسكندرية'],
+    ['شيراتون المنتزه', 'الإسكندرية'],
+    ['هيلتون كورنيش الإسكندرية', 'الإسكندرية'],
+    ['سيسيل', 'الإسكندرية'],
+    ['ماريوت الزمالك', 'القاهرة'],
+    ['كمبينسكي النيل', 'القاهرة'],
+    ['رمسيس هيلتون', 'القاهرة'],
+    ['مينا هاوس', 'الجيزة'],
+    ['جرين بلازا مول', 'الإسكندرية'],
+    ['محطة سيدي جابر', 'الإسكندرية'],
+    ['جامعة فاروس', 'الإسكندرية'],
+    ['الأكاديمية العربية للعلوم والتكنولوجيا', 'الإسكندرية'],
+    ['مستشفى الشاطبي الجامعي', 'الإسكندرية'],
+    ['هاسيندا وايت', 'الساحل الشمالي'],
+  ];
+  for (const [typed, city] of expected) {
+    const match = findGazetteerMatches(typed, '', GAZETTEER)[0];
+    assert.ok(match, `typing ${typed} found nothing`);
+    assert.equal(match.city, city, `typing ${typed}`);
+    assert.equal(match.precision, 'exact', typed);
+    assert.ok(Number.isFinite(match.latitude) && Number.isFinite(match.longitude), typed);
+  }
+});

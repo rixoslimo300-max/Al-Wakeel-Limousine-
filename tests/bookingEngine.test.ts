@@ -1202,3 +1202,35 @@ test('the premium capacity wording states every approved combination', () => {
   // The wording change must not move the capacity limits themselves.
   assert.match(source, /suv_premium: \{[\s\S]*?maxPassengers: 5,\s*\n\s*maxLuggage: 4,/);
 });
+
+test('a named terminal is the same priced airport as the airport itself', () => {
+  const expected: Array<[string, string]> = [
+    ['مطار القاهرة الدولي - مبنى 3', 'cairo-airport'],
+    ['مطار القاهرة الدولى مبنى 3', 'cairo-airport'],
+    ['مطار القاهرة مبنى 1', 'cairo-airport'],
+    ['مطار القاهرة الدولى - مبنى ٣', 'cairo-airport'],
+    ['Cairo Airport Terminal 2', 'cairo-airport'],
+    ['مطار برج العرب الدولى', 'borg-el-arab-airport'],
+    ['مطار برج العرب الدولى - مبنى 1', 'borg-el-arab-airport'],
+  ];
+  for (const [value, key] of expected) {
+    assert.equal(normalizeLocationKey(value), key, value);
+    assert.equal(isAirportLocation(value), true, value);
+  }
+  // The town and the airport road are still neither the airport nor a terminal.
+  assert.equal(normalizeLocationKey('برج العرب'), 'برج العرب');
+  assert.equal(normalizeLocationKey('طريق المطار'), 'طريق المطار');
+});
+
+test('the client and the booking server agree on a named terminal', async () => {
+  const server = await import('../workers/booking-reminders/booking-pricing.js');
+  for (const value of [
+    'مطار القاهرة الدولي - مبنى 3',
+    'مطار القاهرة الدولى مبنى 3',
+    'Cairo Airport Terminal 2',
+    'مطار برج العرب الدولى',
+  ]) {
+    assert.equal(normalizeLocationKey(value), server.normalizeServerLocation(value), value);
+  }
+  assert.equal(server.normalizeServerLocation('مطار القاهرة الدولى مبنى 3'), 'cairo-airport');
+});

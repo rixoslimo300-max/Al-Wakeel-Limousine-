@@ -94,10 +94,13 @@ test('100 simultaneous users share exactly one provider request for the same des
     }), { status: 200, headers: { 'content-type': 'application/json' } });
   };
 
+  // An address, not a place the local gazetteer answers: this test is about
+  // one shared provider request, so the query must actually reach the provider.
+  const providerQuery = '12 Corniche Road Alexandria';
   try {
     const responses = await Promise.all(
       Array.from({ length: 100 }, (_, index) => worker.fetch(
-        makeRequest(`192.0.2.${index + 1}`),
+        makeRequest(`192.0.2.${index + 1}`, providerQuery),
         env,
       )),
     );
@@ -105,7 +108,7 @@ test('100 simultaneous users share exactly one provider request for the same des
     assert.equal(responses.every((response) => response.status === 200), true);
     assert.equal(providerCalls, 1);
 
-    const cachedResponse = await worker.fetch(makeRequest('198.51.100.1'), env);
+    const cachedResponse = await worker.fetch(makeRequest('198.51.100.1', providerQuery), env);
     const cachedBody = await cachedResponse.json();
     assert.equal(cachedBody.cacheHit, true);
     assert.equal(cachedBody.providerCalls, 0);
@@ -657,4 +660,67 @@ test('the Google provider proxy paths are closed while nothing calls them', asyn
   }
   const health = await worker.fetch(new Request('https://place.example/health', { headers: { Origin: 'https://al-wakeel-limousine.pages.dev' } }), {});
   assert.equal(health.status, 200, 'health checks must keep working');
+});
+
+function makeCityRequest(ip, query, city) {
+  return new Request('https://place-search.test/places/search', {
+    method: 'POST',
+    headers: {
+      origin: 'https://al-wakeel-limousine.pages.dev',
+      'content-type': 'application/json',
+      'cf-connecting-ip': ip,
+    },
+    body: JSON.stringify({ query, city, lang: 'ar' }),
+  });
+}
+
+test('the airport is answered from the verified gazetteer with the aerodrome point', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response(JSON.stringify({ features: [] }), { status: 200 });
+  };
+  try {
+    const response = await worker.fetch(makeRequest('203.0.113.7', 'مطار برج العرب'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.searchMode, 'gazetteer');
+    assert.equal(providerCalls, 0, 'the airport must not cost a provider call');
+    assert.equal(body.features[0].name, 'مطار برج العرب الدولي');
+    assert.equal(body.features[0].precision, 'exact');
+    assert.ok(Math.abs(body.features[0].latitude - 30.914) < 0.02, String(body.features[0].latitude));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a hotel name resolves to its own city branch, not to another city', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response(JSON.stringify({ features: [] }), { status: 200 });
+  };
+  try {
+    const alexandria = await (await worker.fetch(
+      makeCityRequest('203.0.113.8', 'فورسيزونز', 'الإسكندرية'),
+      env,
+    )).json();
+    assert.equal(alexandria.searchMode, 'gazetteer');
+    assert.equal(alexandria.features[0].name, 'فورسيزونز سان ستيفانو');
+    assert.equal(alexandria.features[0].city, 'الإسكندرية');
+    assert.equal(providerCalls, 0);
+
+    const cairo = await (await worker.fetch(
+      makeCityRequest('203.0.113.9', 'فورسيزونز', 'القاهرة'),
+      env,
+    )).json();
+    assert.equal(cairo.features[0].name, 'فورسيزونز نايل بلازا');
+    assert.equal(cairo.features[0].city, 'القاهرة');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

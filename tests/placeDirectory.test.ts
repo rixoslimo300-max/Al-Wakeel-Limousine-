@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2026-12-25.3');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.1');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -578,4 +578,95 @@ test('typing كومباوند in front of a name still reaches the place', () =>
   }
   assert.equal(searchPlaceDirectory('كومباوند انطونيويادس', { limit: 1 })[0]?.name, 'أنطونيادس');
   assert.equal(searchPlaceDirectory('كومباوند', { limit: 5 }).length, 0);
+});
+
+/**
+ * The hotels, malls, stations, universities and hospitals added in the
+ * 2027-01-01.1 pass, each checked against the place's own page:
+ * فورسيزونز سان ستيفانو (fourseasons.com/alexandria)، سان جيوفاني
+ * (sangiovanni.com)، هلنان فلسطين (helnan.com)، شيراتون المنتزه
+ * (marriott.com alysi-sheraton-montazah-hotel)، هيلتون كورنيش الإسكندرية
+ * (hilton.com)، سيسيل (hrewards.com steigenberger-cecil-hotel-alexandria)،
+ * جرين بلازا مول (greenplazaeg.com)، فورسيزونز نايل بلازا (fourseasons.com/cairo),
+ * ماريوت الزمالك (marriott.com caiwi)، كمبينسكي النيل (kempinski.com)،
+ * رمسيس هيلتون (hilton.com)، مينا هاوس (marriott.com caimn)،
+ * ومول سان ستيفانو ومحطة سيدي جابر وجامعة فاروس والأكاديمية العربية
+ * ومستشفى الشاطبي الجامعي وهاسيندا وايت (the operator's or the place's own page).
+ */
+const NAMED_PLACES: Array<[city: string, governorate: string, name: string, english: string]> = [
+  ['الإسكندرية', 'الإسكندرية', 'فورسيزونز سان ستيفانو', 'Four Seasons Hotel Alexandria at San Stefano'],
+  ['الإسكندرية', 'الإسكندرية', 'سان جيوفاني', 'San Giovanni Hotel'],
+  ['الإسكندرية', 'الإسكندرية', 'هلنان فلسطين', 'Helnan Palestine Hotel'],
+  ['الإسكندرية', 'الإسكندرية', 'شيراتون المنتزه', 'Sheraton Montazah Hotel'],
+  ['الإسكندرية', 'الإسكندرية', 'هيلتون كورنيش الإسكندرية', 'Hilton Alexandria Corniche'],
+  ['الإسكندرية', 'الإسكندرية', 'سيسيل', 'Steigenberger Cecil Hotel'],
+  ['الإسكندرية', 'الإسكندرية', 'جرين بلازا مول', 'Green Plaza Mall'],
+  ['الإسكندرية', 'الإسكندرية', 'مول سان ستيفانو', 'San Stefano Mall'],
+  ['الإسكندرية', 'الإسكندرية', 'محطة سيدي جابر', 'Sidi Gaber Railway Station'],
+  ['الإسكندرية', 'الإسكندرية', 'جامعة فاروس', 'Pharos University in Alexandria'],
+  ['الإسكندرية', 'الإسكندرية', 'الأكاديمية العربية للعلوم والتكنولوجيا', 'Arab Academy for Science, Technology and Maritime Transport'],
+  ['الإسكندرية', 'الإسكندرية', 'مستشفى الشاطبي الجامعي', 'Shatby University Hospital'],
+  ['القاهرة', 'القاهرة', 'فورسيزونز نايل بلازا', 'Four Seasons Hotel Cairo at Nile Plaza'],
+  ['القاهرة', 'القاهرة', 'ماريوت الزمالك', 'Cairo Marriott Hotel'],
+  ['القاهرة', 'القاهرة', 'كمبينسكي النيل', 'Kempinski Nile Hotel'],
+  ['القاهرة', 'القاهرة', 'رمسيس هيلتون', 'Ramses Hilton'],
+  ['الجيزة', 'الجيزة', 'مينا هاوس', 'Marriott Mena House'],
+  ['الساحل الشمالي', 'مطروح', 'هاسيندا وايت', 'Hacienda White'],
+];
+
+test('every named hotel or landmark is listed once, in its own city, and asks for a price review', () => {
+  for (const [city, governorate, name] of NAMED_PLACES) {
+    const matches = DIRECTORY_PLACES.filter(
+      (place) => normalizeDirectoryText(place.name) === normalizeDirectoryText(name)
+    );
+    assert.equal(matches.length, 1, `${name} must be listed once, found ${matches.length}`);
+    assert.equal(matches[0]?.city, city, `${name} is filed under ${matches[0]?.city}`);
+    assert.equal(matches[0]?.governorate, governorate, name);
+    assert.equal(matches[0]?.kind, 'area', name);
+    assert.equal(matches[0]?.pricingReview, true, `${name} must carry the price review label`);
+    assert.equal(areaConfirmsCity(matches[0]!), false, `${name} must not confirm the city for pricing`);
+  }
+});
+
+test('every named hotel or landmark is found in Arabic, in English and inside its city', () => {
+  for (const [city, , name, english] of NAMED_PLACES) {
+    assert.equal(searchPlaceDirectory(name, { city, limit: 1 })[0]?.name, name, `Arabic: ${name}`);
+    assert.equal(searchPlaceDirectory(english, { city, limit: 1 })[0]?.name, name, `English: ${english}`);
+    assert.ok(
+      searchPlaceDirectory(name, { city, strictCity: true, limit: 10 }).some((place) => place.name === name),
+      `${name} is not suggested inside ${city}`
+    );
+  }
+});
+
+test('the words customers actually type reach the right hotel', () => {
+  const typed: Array<[typed: string, expected: string, city: string]> = [
+    ['فورسيزونز', 'فورسيزونز سان ستيفانو', 'الإسكندرية'],
+    ['فور سيزون', 'فورسيزونز سان ستيفانو', 'الإسكندرية'],
+    ['Four Seasons', 'فورسيزونز سان ستيفانو', 'الإسكندرية'],
+    ['سان جوفاني', 'سان جيوفاني', 'الإسكندرية'],
+    ['شيراتون', 'شيراتون المنتزه', 'الإسكندرية'],
+    ['هيلتون', 'هيلتون كورنيش الإسكندرية', 'الإسكندرية'],
+    ['فندق سيسيل', 'سيسيل', 'الإسكندرية'],
+    ['جرين بلازا', 'جرين بلازا مول', 'الإسكندرية'],
+    ['محطة قطار سيدي جابر', 'محطة سيدي جابر', 'الإسكندرية'],
+    ['الاكاديمية العربية', 'الأكاديمية العربية للعلوم والتكنولوجيا', 'الإسكندرية'],
+    ['كمبينسكي', 'كمبينسكي النيل', 'القاهرة'],
+    ['ماريوت', 'ماريوت الزمالك', 'القاهرة'],
+    ['مينا هاوس', 'مينا هاوس', 'الجيزة'],
+    ['Hacienda White', 'هاسيندا وايت', 'الساحل الشمالي'],
+  ];
+  for (const [typing, expected, city] of typed) {
+    assert.equal(
+      searchPlaceDirectory(typing, { city, limit: 1 })[0]?.name,
+      expected,
+      `typing ${typing} in ${city}`
+    );
+  }
+});
+
+test('a hotel from another city is never suggested in this one', () => {
+  assert.deepEqual(searchPlaceDirectory('كمبينسكي', { city: 'الإسكندرية', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('سان جيوفاني', { city: 'القاهرة', strictCity: true }), []);
+  assert.deepEqual(searchPlaceDirectory('هاسيندا وايت', { city: 'الإسكندرية', strictCity: true }), []);
 });
