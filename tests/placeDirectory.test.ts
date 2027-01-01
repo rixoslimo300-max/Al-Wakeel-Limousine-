@@ -21,7 +21,7 @@ import {
 setPlaceDirectoryForTests(DIRECTORY_PLACES);
 
 test('the directory is versioned and covers the 27 governorates', () => {
-  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.1');
+  assert.equal(PLACE_DIRECTORY_VERSION, '2027-01-01.2');
   assert.equal(GOVERNORATES.length, 27);
   assert.equal(new Set(GOVERNORATES).size, 27);
 });
@@ -683,4 +683,23 @@ test('the office city comes first when two places share a name', () => {
     searchPlaceDirectory('فورسيزونز', { city: 'القاهرة', limit: 6 })[0]?.name,
     'فورسيزونز نايل بلازا'
   );
+});
+
+/**
+ * San Stefano Grand Plaza is the mall's other name (its own site and the
+ * building's name carry both). The complex is listed once, as مول سان ستيفانو.
+ */
+test('San Stefano Grand Plaza reaches the mall, not a second entry', () => {
+  assert.equal(
+    searchPlaceDirectory('سان ستيفانو جراند بلازا', { city: 'الإسكندرية', limit: 1 })[0]?.name,
+    'مول سان ستيفانو'
+  );
+  assert.equal(
+    searchPlaceDirectory('San Stefano Grand Plaza', { city: 'الإسكندرية', limit: 1 })[0]?.name,
+    'مول سان ستيفانو'
+  );
+  const entries = DIRECTORY_PLACES.filter(
+    (place) => normalizeDirectoryText(place.name) === normalizeDirectoryText('سان ستيفانو جراند بلازا')
+  );
+  assert.equal(entries.length, 0, 'the complex must not be listed twice');
 });

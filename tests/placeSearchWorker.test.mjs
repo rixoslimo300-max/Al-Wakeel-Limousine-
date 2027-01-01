@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { SearchCoordinator } from '../workers/place-search/worker.js';
+import worker, { PLACE_CACHE_VERSION, SearchCoordinator } from '../workers/place-search/worker.js';
 
 function createStorage() {
   const values = new Map();
@@ -720,6 +720,59 @@ test('a hotel name resolves to its own city branch, not to another city', async 
     )).json();
     assert.equal(cairo.features[0].name, 'فورسيزونز نايل بلازا');
     assert.equal(cairo.features[0].city, 'القاهرة');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+// 2027-01-01, second pass: the provider answers these four names with no
+// feature at all, so before this change the form showed nothing for them.
+test('the malls and the compound the providers answer with nothing come from the gazetteer', async () => {
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async () => {
+    providerCalls += 1;
+    return new Response(JSON.stringify({ features: [] }), { status: 200 });
+  };
+  try {
+    const cases = [
+      ['مول مصر', '6 أكتوبر', 'مول مصر', 'الجيزة'],
+      ['مول العرب', '6 أكتوبر', 'مول العرب', 'الجيزة'],
+      ['سان ستيفانو جراند بلازا', 'الإسكندرية', 'مول سان ستيفانو', 'الإسكندرية'],
+      ['هاسيندا باي', 'الساحل الشمالي', 'هاسيندا باي', 'مطروح'],
+    ];
+    let ip = 40;
+    for (const [query, city, name, state] of cases) {
+      const response = await worker.fetch(makeCityRequest(`203.0.113.${ip}`, query, city), env);
+      ip += 1;
+      const body = await response.json();
+      assert.equal(response.status, 200, query);
+      assert.equal(body.searchMode, 'gazetteer', query);
+      assert.equal(body.providerCalls, 0, `${query} must not cost a provider call`);
+      assert.equal(body.features[0]?.name, name, query);
+      assert.equal(body.features[0]?.state, state, query);
+      assert.equal(body.features[0]?.precision, 'exact', query);
+      assert.ok(Number.isFinite(body.features[0]?.latitude), query);
+    }
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('an answer stored by the resolver before these places is not served again', async () => {
+  // The Durable Object keys every stored answer by this generation, so moving it
+  // is what stops a thirty-day-old empty answer from winning over the new record.
+  assert.equal(PLACE_CACHE_VERSION, 'place-ranking-v12');
+  const env = createEnvironment();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ features: [] }), { status: 200 });
+  try {
+    const response = await worker.fetch(makeCityRequest('203.0.113.60', 'مول مصر', '6 أكتوبر'), env);
+    const body = await response.json();
+    assert.equal(body.cacheHit, false, 'nothing was stored under the new generation yet');
+    assert.equal(body.searchMode, 'gazetteer');
   } finally {
     globalThis.fetch = originalFetch;
   }

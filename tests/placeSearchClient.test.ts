@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  PLACE_SEARCH_CACHE_DB,
+  PLACE_SEARCH_CACHE_VERSION,
   clearPlaceSearchCacheForTests,
   formatPlaceSelectionLabel,
   inferEgyptianCityLabel,
   searchPlaces,
+  usablePersistentEntry,
 } from '../src/lib/placeSearch.ts';
 import { resolvePricingEndpointFromLabels } from '../shared/pricing-locations.js';
 import type { PricingRule } from '../src/types.ts';
@@ -368,4 +371,33 @@ test('the airport itself keeps the plain endpoint label', () => {
     rules
   );
   assert.equal(label, 'مطار القاهرة الدولي');
+});
+
+// The phone keeps an answer for thirty days. When the resolver learns places the
+// provider could not answer (the empty answer for «مول مصر»), the stored answer
+// must not survive the change: the generation is in the database name and in
+// every stored entry.
+test('a stored answer from an older browser cache generation is never reused', () => {
+  const now = Date.now();
+  const result = { features: [], attribution: '© OpenStreetMap contributors' };
+  const current = {
+    key: 'ar:6 اكتوبر:مول مصر',
+    version: PLACE_SEARCH_CACHE_VERSION,
+    storedAt: now,
+    expiresAt: now + 60_000,
+    result,
+  };
+  assert.equal(usablePersistentEntry(current, now)?.key, 'ar:6 اكتوبر:مول مصر');
+  // An entry written before this generation carries no version at all.
+  const legacy = { key: current.key, storedAt: now, expiresAt: now + 60_000, result };
+  assert.equal(usablePersistentEntry(legacy, now), null);
+  // And one written by the previous version is dropped as well.
+  assert.equal(usablePersistentEntry({ ...current, version: PLACE_SEARCH_CACHE_VERSION - 1 }, now), null);
+  // An expired entry of this generation is still dropped.
+  assert.equal(usablePersistentEntry({ ...current, expiresAt: now - 1 }, now), null);
+});
+
+test('the browser cache database moved with the answer generation', () => {
+  assert.equal(PLACE_SEARCH_CACHE_DB, `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`);
+  assert.ok(PLACE_SEARCH_CACHE_VERSION > 2, 'the empty provider answers from v2 must not be read');
 });
