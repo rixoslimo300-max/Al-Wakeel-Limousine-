@@ -375,6 +375,7 @@ for (const route of publicRoutes) {
       if (slug === 'alexandria-borg-el-arab-airport') {
         assert.equal(page?.mainEntity?.['@id'], airport['@id'], route.path + ': airport guide must identify the Airport as its primary entity');
         assert.equal((airport.sameAs || []).length, 2, route.path + ': Airport entity must reconcile to official Ministry and IATA references');
+        assert.equal(page?.dateModified, '2027-01-01', route.path + ': WebPage structured data must reflect the verified editorial update date');
       }
     }
     if (slug === 'alexandria-north-coast-marina') {
