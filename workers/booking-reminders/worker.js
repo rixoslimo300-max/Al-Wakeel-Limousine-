@@ -1067,7 +1067,7 @@ async function processScheduledNotificationCampaigns(env,token,tokenIndex) {
           campaignFailed++;
           continue;
         }
-        const customerPath="/projects/"+project+"/databases/"+db+"/documents/customers/"+encodeURIComponent(uid);
+        const customerPath="/projects/"+project+"/databases/"+db+"/documents/customerDirectoryProfiles/"+encodeURIComponent(uid);
         const customerResult=await firestore(env,token,customerPath);
         if(!hasScheduledCampaignRecipient(uid,customerResult.data)) {
           if(!deliveryExists) {
@@ -1477,6 +1477,7 @@ export async function handleAccountDelete(request, env) {
       for (const doc of await listDocuments(env, token, customer + "/" + sub)) await remove(doc.name);
     }
     await firestore(env, token, root + customer, { method: "DELETE" });
+    await firestore(env, token, root + "customerDirectoryProfiles/" + encodeURIComponent(uid), { method: "DELETE" });
     await firestore(env, token, root + "userPresence/" + encodeURIComponent(uid), { method: "DELETE" });
     // The sign-in account goes last, so a failed run can simply be repeated.
     const deleted = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY), {
@@ -2300,7 +2301,7 @@ export function decideScheduledCampaignSenderAccess({ senderUid, senderEmail, su
 
 export function hasScheduledCampaignRecipient(uid, customerDocument) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(uid || ""))) return false;
-  const expectedSuffix = "/documents/customers/" + uid;
+  const expectedSuffix = "/documents/customerDirectoryProfiles/" + uid;
   return Boolean(customerDocument?.name && String(customerDocument.name).endsWith(expectedSuffix));
 }
 
