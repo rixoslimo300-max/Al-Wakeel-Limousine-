@@ -72,13 +72,14 @@ if (!projectId || !rawServiceAccount) {
         const displayName = String(string('displayName') || 'عميل الوكيل').trim().slice(0, 80);
         const phone = String(string('phone') || '').trim().slice(0, 35);
         const updatedAt = String(string('updatedAt') || new Date().toISOString()).slice(0, 40);
+        // Legacy customer documents do not prove the current Firebase Auth
+        // emailVerified claim. Never copy their email into the admin directory.
+        // A verified account sync can add the address later from its live Auth state.
         const projection = {
           displayName: { stringValue: displayName },
           phone: { stringValue: phone },
           updatedAt: { stringValue: updatedAt },
         };
-        const email = String(string('email') || '').trim().slice(0, 254);
-        if (email) projection.email = { stringValue: email };
         eligible += 1;
         if (!apply) continue;
 
