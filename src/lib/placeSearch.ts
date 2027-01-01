@@ -254,7 +254,9 @@ const APPROVED_ENDPOINT_ALIASES: Array<{
   {
     endpoint: 'مطار برج العرب الدولي',
     aliases: [
+      'مطار الإسكندرية الدولي',
       'مطار برج العرب الدولي',
+      'Alexandria International Airport',
       'Borg El Arab International Airport',
       'Borg El Arab Airport',
     ],

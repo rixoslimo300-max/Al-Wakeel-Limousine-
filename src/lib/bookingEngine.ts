@@ -303,7 +303,7 @@ export interface JourneyLocationOption {
 
 export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
   { id: 'alexandria', labelAr: 'الإسكندرية', isAirport: false },
-  { id: 'borg-el-arab-airport', labelAr: 'مطار برج العرب الدولي', isAirport: true },
+  { id: 'borg-el-arab-airport', labelAr: 'مطار الإسكندرية الدولي', isAirport: true },
   { id: 'cairo-airport', labelAr: 'مطار القاهرة الدولي', isAirport: true },
   // The building the ticket names. A terminal is Cairo airport plus a detail:
   // the fare is the airport's fare, never a different route.

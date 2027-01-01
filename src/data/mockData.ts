@@ -15,9 +15,9 @@ const airportFare = (routeId: string): number => {
 export const initialServices: Service[] = [
   {
     id: 'borg-el-arab-airport',
-    titleAr: 'الانتقال من وإلى مطار برج العرب الدولي',
+    titleAr: 'الانتقال من وإلى مطار الإسكندرية الدولي',
     titleEn: 'Borg El Arab Airport Transfers',
-    descriptionAr: 'خدمة انتقال خاصة من نقطة إلى نقطة بين الإسكندرية ومطار برج العرب الدولي بأسعار ثابتة وواضحة.',
+    descriptionAr: 'خدمة انتقال خاصة من نقطة إلى نقطة بين الإسكندرية ومطار الإسكندرية الدولي بأسعار ثابتة وواضحة.',
     descriptionEn: 'Private point-to-point pickup and drop-off service between Alexandria and Borg El Arab International Airport.',
     category: 'airport',
     basePrice: airportFare('route-alex-borg'),

@@ -525,23 +525,23 @@ test('the venue keeps its own name query and street addresses are left alone', (
 test('the airport a customer names is the airport, not the airport road', () => {
   const airport = findGazetteerMatches('مطار برج العرب', '', GAZETTEER);
   assert.equal(airport.length, 1);
-  assert.equal(airport[0].name, 'مطار برج العرب الدولي');
+  assert.equal(airport[0].name, 'مطار الإسكندرية الدولي');
   assert.equal(airport[0].precision, 'exact');
   assert.equal(airport[0].category, 'aeroway.aerodrome');
   // The aerodrome point, not the city centre or the airport road.
   assert.ok(Math.abs(airport[0].latitude - 30.914) < 0.02, String(airport[0].latitude));
   assert.ok(Math.abs(airport[0].longitude - 29.692) < 0.02, String(airport[0].longitude));
   // The town of برج العرب stays the town.
-  assert.ok(findGazetteerMatches('برج العرب', '', GAZETTEER).every((entry) => entry.name !== 'مطار برج العرب الدولي'));
+  assert.ok(findGazetteerMatches('برج العرب', '', GAZETTEER).every((entry) => entry.name !== 'مطار الإسكندرية الدولي'));
 });
 
 test('the four airports and the Cairo terminals resolve by the names customers type', () => {
   const expected = [
-    ['مطار برج العرب', 'مطار برج العرب الدولي'],
-    ['مطار برج العرب الدولى', 'مطار برج العرب الدولي'],
-    ['مطار الاسكندرية الدولي', 'مطار برج العرب الدولي'],
-    ['Borg El Arab Airport', 'مطار برج العرب الدولي'],
-    ['HBE', 'مطار برج العرب الدولي'],
+    ['مطار برج العرب', 'مطار الإسكندرية الدولي'],
+    ['مطار برج العرب الدولى', 'مطار الإسكندرية الدولي'],
+    ['مطار الاسكندرية الدولي', 'مطار الإسكندرية الدولي'],
+    ['Borg El Arab Airport', 'مطار الإسكندرية الدولي'],
+    ['HBE', 'مطار الإسكندرية الدولي'],
     ['مطار القاهرة', 'مطار القاهرة الدولي'],
     ['Cairo Airport', 'مطار القاهرة الدولي'],
     ['مطار القاهرة الدولى مبنى 3', 'مطار القاهرة الدولي - مبنى 3'],
@@ -632,9 +632,9 @@ test('the malls and the North Coast compound the providers miss resolve from the
 
 test('the bare «مطار الاسكندرية» is the airport, not the airport road', () => {
   const match = findGazetteerMatches('مطار الاسكندرية', '', GAZETTEER)[0];
-  assert.equal(match?.name, 'مطار برج العرب الدولي');
+  assert.equal(match?.name, 'مطار الإسكندرية الدولي');
   assert.equal(match?.governorate, 'الإسكندرية');
-  assert.equal(findGazetteerMatches('مطار الإسكندرية', '', GAZETTEER)[0]?.name, 'مطار برج العرب الدولي');
+  assert.equal(findGazetteerMatches('مطار الإسكندرية', '', GAZETTEER)[0]?.name, 'مطار الإسكندرية الدولي');
   // The governorate the customer typed cannot move the airport out of Alexandria.
   assert.equal(findGazetteerMatches('مطار برج العرب', 'مطروح', GAZETTEER)[0]?.governorate, 'الإسكندرية');
 });
@@ -707,4 +707,16 @@ test('the square and the university resolve to their own points', () => {
   assert.equal(findGazetteerMatches('جامعه القاهره', '', GAZETTEER)[0]?.name, 'جامعة القاهرة');
   // The bare family name is not the square: it is a street name in more than one city.
   assert.deepEqual(findGazetteerMatches('سعد زغلول', '', GAZETTEER), []);
+});
+
+// The airport's official name changed on 2025-09-04 (ICAO HEBA→HEAX). Every old
+// spelling still finds it, and the new codes find it too.
+test('the renamed airport answers both its names and all four codes', () => {
+  const record = GAZETTEER.find((entry) => entry.id === 'W:613881818');
+  assert.equal(record?.name, 'مطار الإسكندرية الدولي');
+  assert.equal(record?.nameEn, 'Alexandria International Airport');
+  assert.ok(record.aliases.includes('مطار برج العرب الدولي'), 'the old name stays an alias');
+  for (const typed of ['مطار برج العرب', 'مطار الإسكندرية الدولي', 'مطار الاسكندرية', 'HEAX', 'HEBA', 'ALY', 'HBE', 'Alexandria International Airport']) {
+    assert.equal(findGazetteerMatches(typed, '', GAZETTEER)[0]?.name, 'مطار الإسكندرية الدولي', typed);
+  }
 });
