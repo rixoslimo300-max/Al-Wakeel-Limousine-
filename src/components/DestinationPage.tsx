@@ -95,7 +95,35 @@ export const DestinationPage: React.FC<{
         <p className="font-label text-[#C9A96B] text-xs tracking-[0.18em]">AL WAKEEL LIMOUSINE</p>
         <h1 className="font-card-heading text-2xl sm:text-3xl leading-snug mt-2">{entry.h1}</h1>
         <p className="font-body text-[#B7B7B7] leading-8 mt-4">{entry.intro}</p>
+        <p className="font-body text-xs text-[#9A9A96] leading-6 mt-3">
+          إعداد وتنسيق: الوكيل لخدمات الليموزين. آخر مراجعة للمصادر: {lastReviewedOn}. بيانات المطار موثقة بروابطها، وتفاصيل الخدمة تُراجع قبل تأكيد كل طلب.
+        </p>
       </section>
+
+      {entry.gallery && entry.gallery.length > 0 && (
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-7" aria-label="صور أرشيفية لمطار الإسكندرية الدولي">
+          <h2 className="font-card-heading text-white text-base mb-3">صور من معرض وزارة الطيران المدني</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {entry.gallery.map((photo) => (
+              <figure key={photo.src} className="overflow-hidden rounded-2xl border border-[#C9A96B]/20 bg-[#171717]">
+                <a href={photo.src} target="_blank" rel="noopener noreferrer">
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="block w-full aspect-[16/9] object-cover"
+                  />
+                </a>
+                <figcaption className="p-3 text-xs leading-6 text-[#B7B7B7]">
+                  {photo.caption} <a href={photo.sourceHref} target="_blank" rel="noopener noreferrer" className="text-[#DFC89B] underline">المصدر الرسمي</a>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-5 sm:p-6">
@@ -136,14 +164,86 @@ export const DestinationPage: React.FC<{
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 space-y-4" aria-label="تفاصيل الخدمة">
-        {entry.sections.map((section) => (
-          <article key={section.heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
-            <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
-            <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
-          </article>
+      <nav className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="محتويات دليل المطار">
+        <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+          <h2 className="font-card-heading text-white text-base mb-3">في هذا الدليل</h2>
+          <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 list-decimal list-inside">
+            {entry.sections.map((section, index) => (
+              <li key={section.heading} className="text-sm leading-7 text-[#DFC89B]">
+                <a href={`#destination-section-${index + 1}`} className="hover:text-white underline underline-offset-4">{section.heading}</a>
+              </li>
+            ))}
+            {entry.routeDistances && <li className="text-sm leading-7 text-[#DFC89B]"><a href="#destination-route-distances" className="hover:text-white underline underline-offset-4">جدول المسافات التقديرية</a></li>}
+            {entry.technicalFacts && <li className="text-sm leading-7 text-[#DFC89B]"><a href="#destination-technical-facts" className="hover:text-white underline underline-offset-4">بيانات فنية مختصرة</a></li>}
+          </ol>
+        </div>
+      </nav>
+
+      <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 space-y-4" aria-label="دليل المسافر وخطوات الخدمة">
+        {entry.sections.map((section, index) => (
+          <React.Fragment key={section.heading}>
+            <article id={`destination-section-${index + 1}`} className="scroll-mt-24 rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+              <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
+              <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
+              {section.sourceHrefs && section.sourceHrefs.length > 0 && (
+                <div className="mt-3 pt-3 border-t border-[#C9A96B]/10">
+                  <span className="text-[11px] text-[#9A9A96]">مصادر هذه المعلومة: </span>
+                  {section.sourceHrefs.map((href) => {
+                    const source = entry.sources.find((item) => item.href === href);
+                    return source ? (
+                      <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-block ml-2 text-[11px] leading-6 text-[#DFC89B] underline underline-offset-4">{source.publisher}</a>
+                    ) : null;
+                  })}
+                </div>
+              )}
+            </article>
+            {index === 3 && entry.routeDistances && (
+              <section id="destination-route-distances" className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5" aria-label="المسافات البرية التقديرية من المطار">
+                <h2 className="font-card-heading text-white text-base mb-3">المسافات البرية من المطار إلى وجهات معروفة</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[420px] text-right text-sm">
+                    <thead><tr className="text-[#DFC89B] border-b border-[#C9A96B]/20"><th className="py-2 pl-3">الوجهة</th><th className="py-2 pl-3">المسافة</th><th className="py-2">زمن قيادة تقديري</th></tr></thead>
+                    <tbody>
+                      {entry.routeDistances.map((route) => (
+                        <tr key={route.destination} className="border-b border-[#C9A96B]/10 text-[#B7B7B7]">
+                          <th scope="row" className="py-2 pl-3 font-medium text-white">{route.destination}</th>
+                          <td className="py-2 pl-3 tabular-nums">{route.distance}</td>
+                          <td className="py-2 tabular-nums">{route.freeFlowTime}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs leading-6 text-[#9A9A96]">هذه تقديرات قيادة حرة محسوبة على بيانات OpenStreetMap من نطاق المطار إلى نقاط جغرافية محددة؛ لا تشمل الزحام أو نقاط التفتيش أو انتظار بوابات المنتجعات، ولا تمثل زمنًا مضمونًا.</p>
+                <a href="https://egyptairports.net/alexandria-airport/" target="_blank" rel="noopener noreferrer" className="inline-block mt-2 text-xs text-[#DFC89B] underline">منهجية المسافات ومصدر القياس</a>
+              </section>
+            )}
+          </React.Fragment>
         ))}
       </section>
+
+      {entry.technicalFacts && entry.technicalFacts.length > 0 && (
+        <section id="destination-technical-facts" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="بيانات فنية مختصرة عن المطار">
+          <div className="rounded-2xl border border-[#C9A96B]/15 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base mb-3">بيانات فنية مختصرة لمن يريد التوسع</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-right text-sm">
+                <thead><tr className="text-[#DFC89B] border-b border-[#C9A96B]/20"><th className="py-2 pl-3">العنصر</th><th className="py-2 pl-3">البيان</th><th className="py-2">التفاصيل</th></tr></thead>
+                <tbody>
+                  {entry.technicalFacts.map((fact) => (
+                    <tr key={fact.label} className="align-top border-b border-[#C9A96B]/10 text-[#B7B7B7]">
+                      <th scope="row" className="py-3 pl-3 font-medium text-white">{fact.label}</th>
+                      <td className="py-3 pl-3 text-[#DFC89B]">{fact.value}</td>
+                      <td className="py-3 leading-7">{fact.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs leading-6 text-[#9A9A96]">الأرقام الواردة تعكس بيانات المصادر وتواريخ نشرها؛ وقد تختلف حالة بعض المرافق أو ترتيبات التشغيل بمرور الوقت.</p>
+          </div>
+        </section>
+      )}
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="أسئلة شائعة">
         <h2 className="font-card-heading text-white text-lg mb-3">أسئلة شائعة</h2>
