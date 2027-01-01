@@ -22,6 +22,11 @@ name: Deploy site to Cloudflare Pages
 on:
   push:
     branches: [main]
+    # Worker commits publish only from the successful workflow_run below,
+    # after the new Worker is live; never race a Pages push against old state.
+    paths-ignore:
+      - "workers/booking-reminders/**"
+      - ".github/workflows/deploy-booking-worker.yml"
   # Worker-changing commits publish only after the Worker has deployed and its
   # two-pass legacy directory backfill has completed.
   workflow_run:
