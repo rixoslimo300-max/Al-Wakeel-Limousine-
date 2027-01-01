@@ -28,3 +28,5 @@ jobs:
 # Refresh after stage-specific Worker instrumentation is live.
 
 # Read the operation-specific error from the latest production cron attempt.
+
+# Read the sanitized Firestore batch-commit diagnostic from the latest cron.
