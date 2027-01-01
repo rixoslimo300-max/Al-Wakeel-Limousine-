@@ -766,3 +766,23 @@ test('the Cairo mall and tower answer the names customers type', () => {
   assert.equal(GAZETTEER.find((entry) => entry.id === 'W:767933342')?.precision, 'exact');
   assert.equal(GAZETTEER.find((entry) => entry.id === 'W:284147372')?.address, 'شارع عمر بن الخطاب، مدينة نصر، القاهرة');
 });
+
+// Every address below was checked against the place's own site or an official
+// listing as well as OpenStreetMap on 2027-01-01. The street a place sits on is
+// the part a customer checks, so a wrong one is worse than no place at all.
+test('the verified addresses match the sources they were read from', () => {
+  const byId = new Map(GAZETTEER.map((entry) => [entry.id, entry]));
+  const expected = {
+    'W:135896473': 'طريق العروبة، النزهة، القاهرة',
+    'W:83811548': 'طريق الواحات، أول 6 أكتوبر، الجيزة',
+    'W:213182648': '16 شارع سرايا الجزيرة، الزمالك، القاهرة',
+    'W:301413602': 'الكيلو 138 طريق الإسكندرية مطروح، سيدي عبد الرحمن، الساحل الشمالي',
+    'W:28826260': 'الشاطبي، الإسكندرية',
+    'R:17173739': 'حديقة المنتزه، الإسكندرية',
+    'N:1179095077': 'ميامي، الإسكندرية',
+  };
+  for (const [id, address] of Object.entries(expected)) {
+    assert.equal(byId.get(id)?.address, address, id);
+  }
+});
+
