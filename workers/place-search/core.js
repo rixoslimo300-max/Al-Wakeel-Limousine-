@@ -646,7 +646,7 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     // answered with the city centre point, with a different district, or with
     // nothing. The key carries the version so an answer cached by the older
     // resolver (المرج answered with روض الفرج) is never served again.
-    keyMaterial: ['place-search-v9', country, canonicalCity, canonicalQuery].join('|'),
+    keyMaterial: ['place-search-v10', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
