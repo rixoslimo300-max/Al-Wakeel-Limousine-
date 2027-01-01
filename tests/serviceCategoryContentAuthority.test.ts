@@ -10,6 +10,7 @@ import { SERVICE_CATEGORY_STATIC_COPY } from '../src/data/serviceCategoryStaticC
 import { allocateVehicleForTrip } from '../src/lib/bookingEngine.ts';
 
 const categorySource = readFileSync(new URL('../src/data/serviceCategoriesContent.ts', import.meta.url), 'utf8');
+const categoryContentSource = readFileSync(new URL('../src/data/serviceCategoriesContent.ts', import.meta.url), 'utf8');
 const viteSource = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
 
 test('every service category has one authoritative identity and editorial record', () => {
@@ -61,6 +62,17 @@ test('booking category descriptions use the same zero-to-maximum capacity langua
       `${slug}: booking description must describe the actual allowed maximum, including zero bags`,
     );
   }
+});
+
+
+test('homepage category comparison reuses each service page capacity record', () => {
+  const comparisonSource = readFileSync(new URL('../src/components/ServiceCategoriesEditorial.tsx', import.meta.url), 'utf8');
+  assert.ok(comparisonSource.includes('ORDERED_SERVICE_CATEGORY_SPECS.map((category) => ('));
+  assert.ok(comparisonSource.includes('category.capacityDisplayAr'));
+  assert.ok(comparisonSource.includes('category.comparisonUseAr'));
+  assert.doesNotMatch(comparisonSource, /luggageAr:\\s*['"]/);
+  assert.equal((categoryContentSource.match(/comparisonUseAr:/g) || []).length, ALL_SERVICE_SLUGS.length);
+  assert.equal((categoryContentSource.match(/capacityDisplayAr:/g) || []).length, ALL_SERVICE_SLUGS.length);
 });
 
 test('published Premium capacity wording matches zero-to-maximum luggage eligibility', () => {
