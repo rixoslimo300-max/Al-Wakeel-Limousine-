@@ -22,3 +22,5 @@ jobs:
           echo "$health" | jq -e '.ok == true and .service == "al-wakeel-booking-reminders"'
 
 # Refresh production state after the Worker diagnostic deployment.
+
+# Recheck after the next scheduled backfill cycle.
