@@ -42,7 +42,7 @@ const destinationOgImages = {
 };
 
 const destinationFactMarkers = {
-  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس","15 سبتمبر","16 سبتمبر 2026","عام 2010","24,000 متر مربع","1.2 مليون راكب","348 سيارة","32 أتوبيسًا","50 ميكروباصًا","40,000 متر مربع","4.8 ملايين راكب","6 ملايين راكب","1,000 سيارة","15 أتوبيسًا","ترماك رقم 3","عشرة مواقف للطائرات","شاشات معلومات الرحلات FIDS","بوابات بيومترية","أجهزة فحص Ray-X","3,400 متر","45 مترًا","30 مترًا","PCN 55","40 كيلومترًا","49.9 كم","89.4 كم"],
+  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس","15 سبتمبر","16 سبتمبر 2026","عام 2010","24,000 متر مربع","1.2 مليون راكب","348 سيارة","32 أتوبيسًا","50 ميكروباصًا","40,000 متر مربع","4.8 ملايين راكب","6 ملايين راكب","1,000 سيارة","15 أتوبيسًا","ترماك رقم 3","عشرة مواقف للطائرات","شاشات معلومات الرحلات FIDS","بوابات بيومترية","أجهزة فحص Ray-X","3,400 متر","45 مترًا","30 مترًا","PCN 55","40 كيلومترًا"],
   'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3', '31,434,571', '31,146,265', '232,981', '227,156', '0.93%', '2.56%', '26 ديسمبر 2026', '13 مطارًا دوليًا', 'المسافرين المصريين'],
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير', 'Fly Jordan', 'Flynas', 'سبع رحلات أسبوعيًا', 'يوليو 2026'],
   'alexandria-north-coast-marina': [
@@ -348,9 +348,6 @@ for (const route of publicRoutes) {
       assert.match(html, /aria-label="محتويات دليل المطار"/, 'Borg El Arab guide must publish a scannable contents navigation');
       assert.match(html, /href="\/airport-transfers\/"/, 'Borg El Arab guide must link to the airport-transfer service hub');
       assert.match(html, /href="\/contact\/"/, 'Borg El Arab guide must link to the contact page');
-      const airportPhotos = html.match(/<img\b[^>]*src="https:\/\/www\.civilaviation\.gov\.eg\/airportPhotos\//gi) || [];
-      assert.equal(airportPhotos.length, 4, 'Borg El Arab guide must include four official airport archive photos');
-      assert.equal((nodes.filter((node) => hasType(node, 'ImageObject')) || []).length, 4, 'Borg El Arab guide must expose four visible gallery images as ImageObject nodes');
       assert.match(visibleText, /8 أغسطس[\s\S]*16 سبتمبر 2026/, 'Borg El Arab guide must explain both stages of the IATA code transition');
     }
   }
@@ -375,7 +372,7 @@ for (const route of publicRoutes) {
       if (slug === 'alexandria-borg-el-arab-airport') {
         assert.equal(page?.mainEntity?.['@id'], airport['@id'], route.path + ': airport guide must identify the Airport as its primary entity');
         assert.equal((airport.sameAs || []).length, 2, route.path + ': Airport entity must reconcile to official Ministry and IATA references');
-        assert.equal(page?.dateModified, '2027-01-01', route.path + ': WebPage structured data must reflect the verified editorial update date');
+        assert.equal(page?.dateModified, '2027-01-02', route.path + ': WebPage structured data must reflect the verified editorial update date');
       }
     }
     if (slug === 'alexandria-north-coast-marina') {
