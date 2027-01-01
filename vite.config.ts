@@ -695,8 +695,14 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
 function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const entry = DESTINATION_PAGES[slug];
   const sections = entry.sections
-    .map((section) => '<section><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
+    .map((section, index) => '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
     .join('');
+  const destinationVisual = slug === 'alexandria-borg-el-arab-airport'
+    ? '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"><figcaption>رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption></figure>'
+      + '<nav aria-label="محتويات دليل مطار برج العرب"><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol>'
+      + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
+      + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></nav>'
+    : '';
   const faqs = entry.faqs
     .map((faq) => '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
     .join('');
@@ -720,8 +726,9 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   return (
     '<h1>' + escapeHtmlText(entry.h1) + '</h1>' +
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
+    destinationVisual +
     '<ul>' + fareLines + '</ul>' +
-    sections + faqs +
+    sections + (slug === 'alexandria-borg-el-arab-airport' ? '<div id="destination-faq"></div>' : '') + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
