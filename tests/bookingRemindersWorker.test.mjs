@@ -3,9 +3,16 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient, runCustomerDirectoryBackfill } from '../workers/booking-reminders/worker.js';
+import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient, runCustomerDirectoryBackfill, safeCustomerDirectoryMigrationError } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test("customer directory migration errors are reduced to safe diagnostic codes", () => {
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("Firestore REST 403: private project details")), "firestore_rest_403");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("Google OAuth token exchange failed: 401: private token details")), "google_oauth_401");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("firestore_database_id_missing")), "firestore_database_id_missing");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("unexpected private data")), "customer_directory_backfill_failed");
+});
 
 test('customer directory backfill copies only approved fields and atomically advances its cursor', async () => {
   const originalFetch = globalThis.fetch;
