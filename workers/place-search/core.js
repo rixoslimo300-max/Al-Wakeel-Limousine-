@@ -651,9 +651,10 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v13: the numbered 6 October districts and the Alexandria shiyakhas answer
-    // again, so an answer cached while they were absent must not be served.
-    keyMaterial: ['place-search-v13', country, canonicalCity, canonicalQuery].join('|'),
+    // v14: a city named in the customer's own words now overrules the city the
+    // form resolved (often the governorate), so answers cached for a numbered
+    // district while it did not answer must not be served again.
+    keyMaterial: ['place-search-v14', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
@@ -691,6 +692,11 @@ export const gazetteerCityKey = (value) => {
   const normalized = normalizeCityText(value);
   return GAZETTEER_CITY_KEYS[normalized] ?? normalized;
 };
+// A city name the customer writes may carry Arabic-Indic digits («٦ أكتوبر»)
+// while the stored city carries Latin ones. Compare them as one name.
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹';
+const foldCityDigits = (value) => String(value ?? '').replace(/[٠-٩۰-۹]/g, (digit) => String(ARABIC_INDIC_DIGITS.indexOf(digit) % 10));
+export const cityNameKey = (value) => foldCityDigits(normalizeCityText(value));
 
 /** Airports and their terminals: a name that means the same place in every city. */
 const isAirportEntry = (entry) => String(entry?.category ?? '').startsWith('aeroway.');
@@ -726,7 +732,7 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
     const entryKey = gazetteerCityKey(entry.city);
     if (!entryKey) return false;
     if (cityHint && gazetteerCityKey(cityHint) === entryKey) return true;
-    return normalizeCityText(query || '').includes(normalizeCityText(entry.city));
+    return cityNameKey(query || '').includes(cityNameKey(entry.city));
   });
 
   const inCity = (entries) => {
@@ -734,7 +740,12 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
     if (!key) return entries;
     // An airport is the airport: the city the form happens to be working in
     // cannot turn «مطار القاهرة» into something in Alexandria.
-    return entries.filter((entry) => isAirportEntry(entry) || gazetteerCityKey(entry.city) === key);
+    // The customer's own words also win: a city named in the query is a
+    // constraint the hint must not overrule, and the hint can be the governorate
+    // («giza») rather than the city the customer wrote.
+    return entries.filter((entry) => isAirportEntry(entry)
+      || gazetteerCityKey(entry.city) === key
+      || cityNameKey(query || '').includes(cityNameKey(entry.city)));
   };
 
   // The whole query first: an entry whose own name ends with a city name
