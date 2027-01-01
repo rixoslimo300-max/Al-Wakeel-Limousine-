@@ -108,6 +108,14 @@ function stripCompoundWord(query: string): string {
   return query.replace(COMPOUND_WORD, '');
 }
 
+/** The office's own governorate first, then the capital, then everywhere else. */
+const HOME_GOVERNORATES = ['الإسكندرية', 'القاهرة'];
+
+function homeGovernorateRank(place: DirectoryPlace): number {
+  const index = HOME_GOVERNORATES.indexOf(place.governorate);
+  return index === -1 ? HOME_GOVERNORATES.length : index;
+}
+
 function scoreOf(entry: IndexedPlace, query: string): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
@@ -154,6 +162,13 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
     const leftCity = left.entry.place.kind === 'city' ? 0 : 1;
     const rightCity = right.entry.place.kind === 'city' ? 0 : 1;
     if (leftCity !== rightCity) return leftCity - rightCity;
+    // The office works out of Alexandria. With nothing else to separate two
+    // places that share a name («فورسيزونز» is a hotel here and two in Cairo),
+    // its own governorate comes first, then the capital. It is only a tie-break:
+    // a city the form already knows still wins above this.
+    const leftHome = homeGovernorateRank(left.entry.place);
+    const rightHome = homeGovernorateRank(right.entry.place);
+    if (leftHome !== rightHome) return leftHome - rightHome;
     return left.entry.place.name.length - right.entry.place.name.length;
   });
 
