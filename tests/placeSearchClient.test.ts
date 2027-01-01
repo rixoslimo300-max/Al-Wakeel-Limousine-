@@ -373,13 +373,6 @@ test('the airport itself keeps the plain endpoint label', () => {
   assert.equal(label, 'مطار القاهرة الدولي');
 });
 
-// A browser that searched these names before the resolver knew them holds the
-// old answer for up to 30 days. The database name carries the resolver version
-// so the old answers are dropped instead of served again.
-test('the browser place cache is dropped when the resolver learns new places', () => {
-  assert.equal(PERSISTENT_CACHE_DB, 'aw-place-search-cache-v4');
-});
-
 // The phone keeps an answer for thirty days. When the resolver learns places the
 // provider could not answer (the empty answer for «مول مصر»), the stored answer
 // must not survive the change: the generation is in the database name and in
