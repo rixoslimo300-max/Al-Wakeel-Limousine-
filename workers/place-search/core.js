@@ -642,10 +642,11 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v3: the local gazetteer now answers airports, terminals, hotels and
-    // landmarks. The key carries the version so a cached answer from the older
-    // resolver (the airport road for «مطار برج العرب») is never served again.
-    keyMaterial: ['place-search-v3', country, canonicalCity, canonicalQuery].join('|'),
+    // v4: the gazetteer now answers the malls and the North Coast compound the
+    // providers return nothing for (مول مصر, مول العرب, سان ستيفانو جراند بلازا,
+    // هاسيندا باي). The key carries the version so the stored empty answer from
+    // the resolver before those records is never served again.
+    keyMaterial: ['place-search-v4', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 

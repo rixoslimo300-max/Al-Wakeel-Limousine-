@@ -150,6 +150,7 @@ export const GAZETTEER = [
     nameEn: 'Borg El Arab International Airport',
     aliases: [
       'مطار برج العرب', 'مطار الاسكندرية الدولي', 'مطار الإسكندرية الدولي',
+      'مطار الاسكندرية', 'مطار الإسكندرية',
       'مطار برج العرب الدولى', 'مطار برج العرب (مطار الإسكندرية الدولي)',
       'Borg El Arab Airport', 'Borg El Arab International Airport', 'Alexandria Airport',
       'HBE', 'ALY',
@@ -444,6 +445,7 @@ export const GAZETTEER = [
     nameEn: 'San Stefano Mall',
     aliases: [
       'سان ستيفانو مول', 'مول سان استيفانو', 'San Stefano Mall', 'San Stefano Grand Plaza',
+      'سان ستيفانو جراند بلازا', 'سان استيفانو جراند بلازا',
     ],
     category: 'shop.mall',
     precision: 'exact',
@@ -541,6 +543,53 @@ export const GAZETTEER = [
     governorate: 'مطروح',
     latitude: 30.9982646,
     longitude: 28.6620046,
+  },
+  // 2027-01-01, second pass: the malls and the North Coast compound the
+  // providers answer with nothing at all. Each record is the OpenStreetMap
+  // element that carries the place's own name, so a selection has a real point.
+  {
+    id: 'R:13478008',
+    name: 'مول العرب',
+    nameEn: 'Mall of Arabia',
+    aliases: [
+      'Mall of Arabia', 'Mall of Arabia 6th of October', 'مول العرب 6 اكتوبر',
+    ],
+    category: 'shop.mall',
+    precision: 'exact',
+    address: 'محور 26 يوليو، 6 أكتوبر، الجيزة',
+    city: '6 أكتوبر',
+    governorate: 'الجيزة',
+    latitude: 30.0067645,
+    longitude: 30.9761146,
+  },
+  {
+    id: 'W:83811548',
+    name: 'مول مصر',
+    nameEn: 'Mall of Egypt',
+    aliases: ['Mall of Egypt', 'مول مصر 6 اكتوبر'],
+    category: 'shop.mall',
+    precision: 'exact',
+    address: 'طريق المدينة التعليمية، 6 أكتوبر، الجيزة',
+    city: '6 أكتوبر',
+    governorate: 'الجيزة',
+    latitude: 29.9721325,
+    longitude: 31.0170639,
+  },
+  {
+    id: 'W:290142873',
+    name: 'هاسيندا باي',
+    nameEn: 'Hacienda Bay',
+    aliases: [
+      'هاسيندا باى', 'لا هاسيندا باي', 'لا هاسيندا باى',
+      'Hacienda Bay', 'Hacienda Bay North Coast', 'La Hacienda Bay',
+    ],
+    category: 'leisure.resort',
+    precision: 'exact',
+    address: 'سيدي عبد الرحمن، الساحل الشمالي',
+    city: 'الساحل الشمالي',
+    governorate: 'مطروح',
+    latitude: 30.9460827,
+    longitude: 28.792349,
   },
 ];
 
