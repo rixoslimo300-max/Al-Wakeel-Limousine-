@@ -642,11 +642,11 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v4: the local gazetteer now also answers the Alexandria neighbourhoods the
-    // providers returned nothing for, a bare city point for, or a same-named shop
-    // for. The key carries the version so an answer cached by the older resolver
-    // (the city centre point for «القباري») is never served again.
-    keyMaterial: ['place-search-v7', country, canonicalCity, canonicalQuery].join('|'),
+    // v8: the local gazetteer now answers the Cairo districts the providers
+    // answered with the city centre point, with a different district, or with
+    // nothing. The key carries the version so an answer cached by the older
+    // resolver (المرج answered with روض الفرج) is never served again.
+    keyMaterial: ['place-search-v8', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
