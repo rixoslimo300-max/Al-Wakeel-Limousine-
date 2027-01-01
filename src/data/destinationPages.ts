@@ -193,8 +193,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "publisher": "الاتحاد الدولي للنقل الجوي IATA",
         "href": "https://www.iata.org/en/publications/directories/code-search/?airport.search=ALY",
         "checkedOn": "2026-12-31"
-      }
-    ],
+      },
       {
         "label": "تغيير الاسم الرسمي ورمز ICAO من HEBA إلى HEAX اعتبارًا من 4 سبتمبر 2025",
         "publisher": "EUROCONTROL – نشرة رسوم الملاحة الجوية لمصر",
@@ -278,7 +277,8 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "publisher": "FlightAware",
         "href": "https://www.flightaware.com/live/airport/HEAX",
         "checkedOn": "2027-01-01"
-      },
+      }
+    ],
     faqs: [
         {
           "question": "هل مطار برج العرب هو نفسه مطار الإسكندرية الدولي؟",
