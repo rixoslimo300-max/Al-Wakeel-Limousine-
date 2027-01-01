@@ -79,9 +79,9 @@ test('booking starts without an assumed route and supports an airport pickup sel
   await page.getByRole('button', { name: 'استقبال من المطار', exact: true }).click();
   await expect(pickup).toHaveAttribute('aria-label', 'اختر مطار التحرك');
   await expect(dropoff).toHaveAttribute('placeholder', 'الوجهة أو مكان الوصول');
-  await pickup.selectOption({ label: 'مطار برج العرب الدولي' });
+  await pickup.selectOption({ label: 'مطار الإسكندرية الدولي' });
   await dropoff.fill('الإسكندرية');
-  await expect(pickup).toHaveValue('مطار برج العرب الدولي');
+  await expect(pickup).toHaveValue('مطار الإسكندرية الدولي');
   await expect(dropoff).toHaveValue('الإسكندرية');
 });
 
@@ -174,7 +174,7 @@ test('first step shows the current approved fare and route survives back navigat
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await page.locator('#bk-dropoff').fill('مطار الإسكندرية الدولي');
   await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
   await expect(dialog.getByTestId('early-booking-price')).toContainText('850');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
@@ -188,7 +188,7 @@ test('first step shows the current approved fare and route survives back navigat
   await dialog.getByRole('button', { name: 'رجوع', exact: true }).click();
   await expect(dialog).toContainText('الخطوة 1 من 3');
   await expect(page.locator('#bk-pickup')).toHaveValue('الإسكندرية');
-  await expect(page.locator('#bk-dropoff')).toHaveValue('مطار برج العرب الدولي');
+  await expect(page.locator('#bk-dropoff')).toHaveValue('مطار الإسكندرية الدولي');
   await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
 });
 

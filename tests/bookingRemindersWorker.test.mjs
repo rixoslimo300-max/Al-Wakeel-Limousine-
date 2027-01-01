@@ -8,9 +8,17 @@ import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, booking
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
 
 test("customer directory migration errors are reduced to safe diagnostic codes", () => {
-  assert.equal(safeCustomerDirectoryMigrationError(new Error("Firestore REST 403: private project details")), "firestore_rest_403");
-  assert.equal(safeCustomerDirectoryMigrationError(new Error("Google OAuth token exchange failed: 401: private token details")), "google_oauth_401");
-  assert.equal(safeCustomerDirectoryMigrationError(new Error("firestore_database_id_missing")), "firestore_database_id_missing");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("Firestore REST 403: private project details")), "customer_directory_backfill_firestore_rest_403");
+  assert.equal(
+    safeCustomerDirectoryMigrationError(new Error('customer_directory_commit: Firestore REST 400: {"error":{"status":"INVALID_ARGUMENT","message":"private details"}}')),
+    "customer_directory_commit_invalid_argument"
+  );
+  assert.equal(
+    safeCustomerDirectoryMigrationError(new Error("customer_directory_list: Firestore REST 403: private details")),
+    "customer_directory_list_firestore_rest_403"
+  );
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("Google OAuth token exchange failed: 401: private token details")), "customer_directory_backfill_google_oauth_401");
+  assert.equal(safeCustomerDirectoryMigrationError(new Error("firestore_database_id_missing")), "customer_directory_backfill_firestore_database_id_missing");
   assert.equal(safeCustomerDirectoryMigrationError(new Error("unexpected private data")), "customer_directory_backfill_failed");
 });
 
