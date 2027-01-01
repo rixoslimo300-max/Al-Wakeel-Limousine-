@@ -120,6 +120,9 @@ jobs:
       - name: Stale chunk recovery
         run: npm run test:chunk-reload
 
+      - name: Service worker cache cleanup
+        run: node --test tests/swCleanup.test.mjs
+
       - name: Address to screen routing
         run: npm run test:routes
 
