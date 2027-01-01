@@ -234,6 +234,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const malformedRules = findMalformedPricingRules(rawPricingDocuments);
   const canManageFleet = hasPermission('fleet.manage');
   const canManageDrivers = hasPermission('drivers.manage');
+  // Booking operators need read-only driver and fleet data to assign vehicles to trips.
+  const canReadFleetVehicles = canManageFleet || canManageBookings;
+  const canReadDrivers = canManageDrivers || canManageBookings;
   const canReadAnalytics = hasPermission('analytics.read') && canReadBookings;
   const canReadAudit = hasPermission('audit.read');
   const canReadPresence = hasPermission('presence.read');
@@ -280,7 +283,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
 
   useEffect(() => {
-    if (!isAdmin) {
+    if (!canReadDrivers) {
       setDrivers([]);
       return;
     }
@@ -293,14 +296,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       },
       () => setDriversLoadError(true)
     );
-  }, [isAdmin]);
+  }, [canReadDrivers]);
 
   useEffect(() => {
-    if (!isAdmin) { setFleetVehicles([]); return; }
+    if (!canReadFleetVehicles) { setFleetVehicles([]); return; }
     return onSnapshot(collection(db, 'fleetVehicles'), snapshot => {
       setFleetVehicles(snapshot.docs.map(item => ({ id: item.id, ...item.data() } as FleetVehicle)));
     }, () => setDriversLoadError(true));
-  }, [isAdmin]);
+  }, [canReadFleetVehicles]);
 
   useEffect(() => {
     if (!canReadBookings) { setBookingOperations({}); return; }
@@ -1159,13 +1162,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             إدارة المديرين والصلاحيات
           </button>}
-          {isAdmin && <button
+          {canManageDrivers && <button
             onClick={() => setActiveTab('drivers')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'drivers' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
           >
             إدارة السائقين
           </button>}
-          {isAdmin && <button onClick={() => setActiveTab('fleetInternal')} className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'fleetInternal' ? 'bg-[#C9A96B] text-[#101010]' : 'bg-[#242424] text-[#9A9A96] border border-[#C9A96B]/20'}`}>سجل سيارات التشغيل ({fleetVehicles.length})</button>}
+          {canManageFleet && <button onClick={() => setActiveTab('fleetInternal')} className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'fleetInternal' ? 'bg-[#C9A96B] text-[#101010]' : 'bg-[#242424] text-[#9A9A96] border border-[#C9A96B]/20'}`}>سجل سيارات التشغيل ({fleetVehicles.length})</button>}
           {canManageMedia && <button
             onClick={() => setActiveTab('media')}
             className={`px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${activeTab === 'media' ? 'bg-[#C9A96B] text-[#101010] shadow-xl' : 'bg-[#242424] text-[#9A9A96] hover:text-white border border-[#C9A96B]/20'}`}
@@ -1335,7 +1338,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
-        {activeTab === 'fleetInternal' && isAdmin && <AdminFleetVehiclesPanel canManage={canManageFleet} />}
+        {activeTab === 'fleetInternal' && canManageFleet && <AdminFleetVehiclesPanel canManage={canManageFleet} />}
 
         {/* Tab 2: Administrator Route Pricing Configuration */}
         {activeTab === 'pricing' && canManagePricing && (
@@ -1666,7 +1669,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <AdminMessagesPanel canSendMessages={canSendMessages} canReadRecipients={canReadRecipients} customerBookings={canReadBookings ? bookings : []} />
         )}
 
-        {activeTab === 'drivers' && isAdmin && <AdminDriversPanel canManage={canManageDrivers} />}
+        {activeTab === 'drivers' && canManageDrivers && <AdminDriversPanel canManage={canManageDrivers} />}
         {activeTab === 'analytics' && canReadAnalytics && canReadBookings && <AdminAnalyticsPanel bookings={bookings} />}
         {activeTab === 'audit' && canReadAudit && <AdminAuditLogPanel />}
         {activeTab === 'members' && canReadRecipients && <AdminMembersPanel customerBookings={canReadBookings ? bookings : []} canReadBookings={canReadBookings} />}
