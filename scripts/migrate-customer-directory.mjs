@@ -1,7 +1,7 @@
 import { createSign } from 'node:crypto';
 
-const projectId = process.env.FIREBASE_PROJECT_ID;
-const databaseId = process.env.FIRESTORE_DATABASE_ID || '(default)';
+const projectId = process.env.FIREBASE_PROJECT_ID || 'gen-lang-client-0549936851';
+const databaseId = process.env.FIRESTORE_DATABASE_ID || 'ai-studio-b275346b-7a44-492c-932b-7c87a20b5557';
 const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
 const apply = process.argv.includes('--apply');
 
