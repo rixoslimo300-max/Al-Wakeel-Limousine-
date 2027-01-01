@@ -20,7 +20,7 @@ import { GAZETTEER, GAZETTEER_ATTRIBUTION } from './gazetteer.js';
 // generation in core.js, is how a resolver change reaches phones that already
 // searched: v12 is the gazetteer records for the malls and the North Coast
 // compound the providers answer with nothing.
-export const PLACE_CACHE_VERSION = 'place-ranking-v13';
+export const PLACE_CACHE_VERSION = 'place-ranking-v12';
 const POSITIVE_TTL_SECONDS = 60 * 60 * 24 * 30;
 const NEGATIVE_TTL_SECONDS = 60 * 3;
 const RATE_WINDOW_MS = 10 * 60 * 1000;
