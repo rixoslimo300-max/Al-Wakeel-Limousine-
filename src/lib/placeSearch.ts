@@ -44,7 +44,7 @@ const CLIENT_CACHE_MAX_ENTRIES = 100;
  * compound the providers return nothing for. Bump the version and the database
  * name together whenever the answers themselves change.
  */
-export const PLACE_SEARCH_CACHE_VERSION = 13;
+export const PLACE_SEARCH_CACHE_VERSION = 14;
 export const PERSISTENT_CACHE_DB = `aw-place-search-cache-v${PLACE_SEARCH_CACHE_VERSION}`;
 const PERSISTENT_CACHE_STORE = 'results';
 const PERSISTENT_CACHE_MAX_ENTRIES = 150;
