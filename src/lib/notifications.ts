@@ -262,7 +262,10 @@ export async function syncAuthenticatedCustomerAccount(user: User | null): Promi
   }
 
   try {
-    await setDoc(doc(db, 'customers', user.uid), payload, { merge: true });
+    await Promise.all([
+      setDoc(doc(db, 'customers', user.uid), payload, { merge: true }),
+      setDoc(doc(db, 'customerDirectoryProfiles', user.uid), payload, { merge: true }),
+    ]);
     markAccountSynced(user.uid);
   } catch (error) {
     if (!isOfflineOrNetworkError(error)) {
