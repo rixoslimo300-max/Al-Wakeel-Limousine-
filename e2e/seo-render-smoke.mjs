@@ -164,7 +164,9 @@ try {
         const state = await image.evaluate((element) => ({
           loaded: element.complete && element.naturalWidth > 0,
           referrerPolicy: element.referrerPolicy,
+          source: element.currentSrc,
         }));
+        assert.ok(state.source.startsWith('https://www.civilaviation.gov.eg/News/'), 'archive images must use the verified www source host');
         assert.ok(state.loaded, 'each official archive image must load successfully in the browser');
         assert.equal(state.referrerPolicy, 'no-referrer', 'archive image requests must not send a cross-site referrer');
       }
