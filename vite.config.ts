@@ -705,7 +705,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
       + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></nav>'
     : '';
   const faqs = entry.faqs
-    .map((faq) => '<section><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
+    .map((faq, index) => '<section' + (slug === 'alexandria-borg-el-arab-airport' && index === 0 ? ' id="destination-faq"' : '') + '><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
     .join('');
   const links = [
     ...entry.related.map((link) => ({ href: link.href, label: link.label })),
@@ -729,7 +729,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
     destinationVisual +
     '<ul>' + fareLines + '</ul>' +
-    sections + (slug === 'alexandria-borg-el-arab-airport' ? '<div id="destination-faq"></div>' : '') + faqs +
+    sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
