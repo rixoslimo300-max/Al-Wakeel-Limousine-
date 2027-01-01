@@ -353,10 +353,7 @@ test('gazetteer features carry their precision so an area is never an exact poin
 // answered them with nothing, with the city centre point, or with a shop of the
 // same name. Each one is answered by its own verified record instead.
 const ALEXANDRIA_DIRECTORY_DISTRICTS = [
-  'أبيس', 'حجر النواتية', 'مرغم', 'العامود', 'سيدي بشر بحري', 'سيدي بشر قبلي',
-  'القباري', 'دربالة', 'زعربانة', 'المرغني', 'المفروزة', 'المتراس',
-  'الكينج مريوط', 'المهاجرين', 'صفر', 'المحروسة', 'العجمي', 'الورديان',
-  'شاطئ النخيل', 'زاوية عبد القادر', 'دنا', 'راغب باشا', 'التوفيقية',
+  'أبيس', 'مرغم', 'القباري', 'الكينج مريوط', 'المهاجرين', 'صفر', 'العجمي', 'الورديان',
 ];
 
 test('every listed Alexandria neighbourhood resolves to its own verified record', () => {
@@ -376,7 +373,7 @@ test('every listed Alexandria neighbourhood resolves to its own verified record'
 
 test('a listed neighbourhood answers with or without the city hint, and never swallows an address', () => {
   assert.equal(findGazetteerMatches('أبيس', '', GAZETTEER)[0].name, 'أبيس');
-  assert.equal(findGazetteerMatches('سيدي بشر بحري', 'الإسكندرية', GAZETTEER)[0].name, 'سيدي بشر بحري');
+  assert.equal(findGazetteerMatches('الورديان', 'الإسكندرية', GAZETTEER)[0].name, 'الورديان');
   // An extra word is an address the providers still have to resolve.
   assert.deepEqual(findGazetteerMatches('شارع أبيس', '', GAZETTEER), []);
   assert.deepEqual(findGazetteerMatches('أبيس 12', '', GAZETTEER), []);
@@ -433,26 +430,14 @@ test('the Cairo districts the providers miss resolve to their own record', () =>
   assert.deepEqual(findGazetteerMatches('بولاق', 'القاهرة', GAZETTEER), []);
 });
 
-test('6 أكتوبر and its districts answer from their verified records', () => {
-  const districts = {
+test('the 6 October records that two sources confirm answer locally', () => {
+  const kept = {
     '6 أكتوبر': 'N:299523927',
-    'الحي الأول': 'N:1160384365',
-    'الحي الثاني': 'N:1160384428',
-    'الحي الثالث': 'N:1160384408',
     'الحي الرابع': 'N:1160384358',
-    'الحي الخامس': 'N:2550369258',
-    'الحي السادس': 'N:1160384343',
-    'الحي السابع': 'N:1160384328',
-    'الحي الثامن': 'N:1161019100',
-    'الحي التاسع': 'N:1161017703',
-    'الحي العاشر': 'N:1160384411',
-    'الحي الحادي عشر': 'N:1160384421',
-    'الحي الثاني عشر': 'N:1160384347',
     'الأشجار': 'N:670235344',
-    'بيت الوطن': 'W:691966648',
     'مدينة الإنتاج الإعلامي': 'N:2665924496',
   };
-  for (const [name, id] of Object.entries(districts)) {
+  for (const [name, id] of Object.entries(kept)) {
     const matches = findGazetteerMatches(name, '6 أكتوبر', GAZETTEER);
     assert.equal(matches.length, 1, name);
     assert.equal(matches[0].id, id, name);
@@ -461,8 +446,22 @@ test('6 أكتوبر and its districts answer from their verified records', () =
     assert.ok(matches[0].latitude > 29.85 && matches[0].latitude < 30.05, name + ' latitude');
     assert.ok(matches[0].longitude > 30.85 && matches[0].longitude < 31.1, name + ' longitude');
   }
-  // The city answers to its official name too.
   assert.equal(findGazetteerMatches('السادس من أكتوبر', '6 أكتوبر', GAZETTEER)[0].name, '6 أكتوبر');
+});
+
+test('a name only one source confirms is not answered locally', () => {
+  // Removed on 2027-01-01 after the two-source review: OpenStreetMap alone was
+  // not enough, and «الحي السابع» and «بيت الوطن» also exist in other cities.
+  for (const name of ['الحي الأول', 'الحي الثاني', 'الحي الثالث', 'الحي الخامس', 'الحي السادس',
+    'الحي السابع', 'الحي الثامن', 'الحي التاسع', 'الحي العاشر', 'الحي الحادي عشر',
+    'الحي الثاني عشر', 'بيت الوطن']) {
+    assert.deepEqual(findGazetteerMatches(name, '6 أكتوبر', GAZETTEER), [], name);
+  }
+  for (const name of ['حجر النواتية', 'العامود', 'سيدي بشر بحري', 'سيدي بشر قبلي', 'دربالة',
+    'زعربانة', 'المرغني', 'المفروزة', 'المتراس', 'المحروسة', 'شاطئ النخيل',
+    'زاوية عبد القادر', 'دنا', 'راغب باشا', 'التوفيقية']) {
+    assert.deepEqual(findGazetteerMatches(name, 'الإسكندرية', GAZETTEER), [], name);
+  }
 });
 
 test('no two gazetteer records claim the same name in the same city', () => {
@@ -476,7 +475,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v11\|/);
+  assert.match(identity.keyMaterial, /^place-search-v12\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -676,7 +675,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v11|'),
+    identity.keyMaterial.startsWith('place-search-v12|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
