@@ -196,7 +196,7 @@ async function readCustomerDirectoryMigrationStatus(env, token) {
   };
 }
 
-async function runCustomerDirectoryBackfill(env, token) {
+export async function runCustomerDirectoryBackfill(env, token) {
   const db = firestoreDatabase(env);
   const project = encodeURIComponent(env.FIREBASE_PROJECT_ID);
   const root = "/projects/" + project + "/databases/" + db + "/documents";
