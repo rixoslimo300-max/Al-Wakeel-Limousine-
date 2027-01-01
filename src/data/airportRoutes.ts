@@ -13,8 +13,8 @@ export const AIRPORT_TRANSFER_ROUTES: readonly AirportRouteSpec[] = [
   {
     id: 'borg-el-arab-airport',
     origin: 'الإسكندرية',
-    destination: 'مطار برج العرب الدولي',
-    titleAr: 'الإسكندرية ↔ مطار برج العرب الدولي',
+    destination: 'مطار الإسكندرية الدولي',
+    titleAr: 'الإسكندرية ↔ مطار الإسكندرية الدولي',
   },
   {
     id: 'cairo-airport',
