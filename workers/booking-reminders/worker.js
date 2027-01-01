@@ -309,7 +309,20 @@ async function workerHealthResponse(env) {
       readCustomerDirectoryMigrationStatus(env, token)
     ]);
   } catch (error) {
-    console.error("Health check could not read Worker state", String(error).slice(0, 180));
+    // A successful HTTP response must mean Firestore state was actually read.
+    // Otherwise deploy gates can wait indefinitely on a fabricated "healthy" response.
+    const message = String(error?.message || "");
+    const safeError = message.match(/^(?:Firestore REST \\d{3}|Google OAuth token exchange failed: \\d{3}|firestore_database_id_missing)/)?.[0]
+      || "worker_state_read_failed";
+    console.error("Health check could not read Worker state", safeError);
+    return jsonResponse({
+      ok: false,
+      service: "al-wakeel-booking-reminders",
+      databaseId,
+      lastSuccessfulBookingScanAt: null,
+      customerDirectoryMigration: { status: "unavailable" },
+      error: safeError
+    }, 503);
   }
   return jsonResponse({
     ok: true,
