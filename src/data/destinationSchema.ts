@@ -29,6 +29,7 @@ export function buildDestinationSchemaGraph(
       name: 'مطار الإسكندرية الدولي',
       alternateName: ['مطار برج العرب الدولي', 'Borg El Arab Airport'],
       iataCode: 'ALY', icaoCode: 'HEAX',
+      ...(entry.gallery?.length ? { image: entry.gallery.map((photo) => photo.src) } : {}),
     },
     'alexandria-cairo-airport': {
       '@type': 'Airport', '@id': `${pageUrl}#airport`,
@@ -60,6 +61,13 @@ export function buildDestinationSchemaGraph(
     '@graph': [
       ...homeGraph.filter((node) => node['@type'] !== 'WebPage'),
       ...(placeEntity ? [placeEntity] : []),
+      ...(entry.gallery || []).map((photo, index) => ({
+        '@type': 'ImageObject',
+        '@id': `${pageUrl}#image-${index + 1}`,
+        contentUrl: photo.src,
+        caption: photo.caption,
+        representativeOfPage: index === 0,
+      })),
       {
         '@type': 'Service', '@id': `${pageUrl}#service`,
         name: entry.h1, serviceType: 'Private chauffeur transfer',
@@ -73,6 +81,7 @@ export function buildDestinationSchemaGraph(
         url: pageUrl, name: entry.title, description: entry.description,
         inLanguage: 'ar-EG', isPartOf: { '@id': `${siteOrigin}/#website` },
         about: placeId ? { '@id': placeId } : { '@id': `${siteOrigin}/#organization` },
+        ...(entry.gallery?.length ? { primaryImageOfPage: { '@id': `${pageUrl}#image-1` } } : {}),
         mainEntity: { '@id': `${pageUrl}#service` },
         breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
         ...(faqNode ? { hasPart: { '@id': `${pageUrl}#faq` } } : {}),
