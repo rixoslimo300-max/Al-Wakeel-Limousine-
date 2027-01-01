@@ -678,6 +678,9 @@ export const gazetteerCityKey = (value) => {
   return GAZETTEER_CITY_KEYS[normalized] ?? normalized;
 };
 
+/** Airports and their terminals: a name that means the same place in every city. */
+const isAirportEntry = (entry) => String(entry?.category ?? '').startsWith('aeroway.');
+
 const GAZETTEER_CITY_SUFFIXES = [
   'الاسكندرية', 'الاسكندريه', 'alexandria',
   'القاهرة', 'القاهره', 'cairo',
@@ -699,13 +702,33 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
   });
   const inCity = (entries) => {
     const key = gazetteerCityKey(cityHint);
-    return key ? entries.filter((entry) => gazetteerCityKey(entry.city) === key) : entries;
+    if (!key) return entries;
+    // An airport is the airport: the city the form happens to be working in
+    // cannot turn «مطار القاهرة» into something in Alexandria.
+    return entries.filter((entry) => isAirportEntry(entry) || gazetteerCityKey(entry.city) === key);
   };
 
   // The whole query first: an entry whose own name ends with a city name
   // (مكتبة الإسكندرية) must not be shortened into a different word.
   const direct = inCity(matchAll(normalized));
   if (direct.length) return direct;
+
+  // The city the form is working in can only disambiguate a name two places
+  // share. A name that belongs to exactly one place is that place, wherever the
+  // form happens to be: «فندق ماريوت» while the pickup is in Alexandria is the
+  // Cairo hotel, not something else entirely.
+  const all = matchAll(normalized);
+  if (all.length === 1) return all;
+
+  // The customer may also name a place in another city than the one the form is
+  // working in, spelling that city out («فندق ماريوت القاهرة»). The words win
+  // when they carry that place's own city or governorate name.
+  const cityWords = normalizeCityText(query || '');
+  const named = all.filter((entry) =>
+    (entry.city && cityWords.includes(normalizeCityText(entry.city))) ||
+    (entry.governorate && cityWords.includes(normalizeCityText(entry.governorate)))
+  );
+  if (named.length) return named;
 
   // Otherwise a trailing city name narrows the search instead of becoming part
   // of it: "سموحة الإسكندرية" is the same place as "سموحة".
