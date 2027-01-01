@@ -642,11 +642,11 @@ export function buildPlaceSearchIdentity({ query, city = '', lang = 'ar', countr
     canonicalCity,
     lang: safeLang,
     country,
-    // v4: the gazetteer now answers the malls and the North Coast compound the
-    // providers return nothing for (مول مصر, مول العرب, سان ستيفانو جراند بلازا,
-    // هاسيندا باي). The key carries the version so the stored empty answer from
-    // the resolver before those records is never served again.
-    keyMaterial: ['place-search-v4', country, canonicalCity, canonicalQuery].join('|'),
+    // v4: the local gazetteer now also answers the Alexandria neighbourhoods the
+    // providers returned nothing for, a bare city point for, or a same-named shop
+    // for. The key carries the version so an answer cached by the older resolver
+    // (the city centre point for «القباري») is never served again.
+    keyMaterial: ['place-search-v5', country, canonicalCity, canonicalQuery].join('|'),
   };
 }
 
