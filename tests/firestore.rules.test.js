@@ -1794,3 +1794,63 @@ describe("Reminders worker health cursor", () => {
     await assertFails(setDoc(doc(verifiedAdminDb(), "workerState/booking-scan-cursor"), cursor));
   });
 });
+
+
+describe("Customer directory read boundaries", () => {
+  it("requires members.read or members.manage for customer directory reads", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "customers/customer-uid-1"), {
+        displayName: "Customer One",
+        phone: "+201000000000",
+        email: "customer@example.com",
+        preferences: { preferredCategory: "sedan_comfort", passengers: 2 },
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      });
+      await setDoc(doc(db, "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Message Only",
+        role: "manager", active: true, permissions: ["messages.send"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+      await setDoc(doc(db, "adminUsers/auditor-uid"), {
+        uid: "auditor-uid", email: "auditor@example.com", displayName: "Audit Only",
+        role: "viewer", active: true, permissions: ["audit.read"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+    });
+
+    await assertFails(getDoc(doc(managerDb(), "customers/customer-uid-1")));
+    await assertFails(getDocs(collection(managerDb(), "customers")));
+    await assertFails(getDoc(doc(auditorDb(), "customers/customer-uid-1")));
+    await assertFails(getDocs(collection(auditorDb(), "customers")));
+    await assertFails(getDoc(doc(otherDb(), "customers/customer-uid-1")));
+    await assertFails(getDocs(collection(otherDb(), "customers")));
+  });
+
+  it("allows members.read managers to read the directory but not another customer's private inbox", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "customers/customer-uid-1"), {
+        displayName: "Customer One",
+        phone: "+201000000000",
+        email: "customer@example.com",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+      });
+      await setDoc(doc(db, "customers/customer-uid-1/inbox/private-message"), {
+        title: "Private", body: "Customer-only message", category: "general",
+        createdAt: "2026-12-01T10:00:00.000Z", senderUid: "manager-uid",
+        isRead: false, readAt: null,
+      });
+      await setDoc(doc(db, "adminUsers/manager-uid"), {
+        uid: "manager-uid", email: "manager@example.com", displayName: "Directory Reader",
+        role: "manager", active: true, permissions: ["members.read"],
+        createdAt: "2026-12-01T09:00:00.000Z", updatedAt: "2026-12-01T09:00:00.000Z",
+      });
+    });
+
+    await assertSucceeds(getDoc(doc(managerDb(), "customers/customer-uid-1")));
+    await assertSucceeds(getDocs(collection(managerDb(), "customers")));
+    await assertFails(getDoc(doc(managerDb(), "customers/customer-uid-1/inbox/private-message")));
+    await assertFails(getDocs(collection(managerDb(), "customers/customer-uid-1/inbox")));
+  });
+});
