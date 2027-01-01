@@ -36,10 +36,10 @@ const PLACE_SEARCH_ENDPOINT =
     : '/api/places/search');
 const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000;
 const CLIENT_CACHE_MAX_ENTRIES = 100;
-// v3: the resolver now answers the verified Alexandria neighbourhoods locally,
-// so an answer this browser cached before that change (a city-centre point for
-// «القباري», an empty result for «أبيس») must not be reused.
-export const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v3';
+// v4: the resolver now answers لوران, بولكلي, زيزينيا and كليوباترا locally, so
+// an answer this browser cached before that change (a clothes shop for «لوران»,
+// a bank branch for «بولكلي») must not be reused.
+export const PERSISTENT_CACHE_DB = 'aw-place-search-cache-v4';
 const PERSISTENT_CACHE_STORE = 'results';
 const PERSISTENT_CACHE_MAX_ENTRIES = 150;
 const PERSISTENT_POSITIVE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
