@@ -99,3 +99,37 @@ test('a listed area beats the city name the provider already gave', () => {
   const plain = feature({ id: 'p', name: 'كشك', city: 'الجيزة', address: 'شارع الهرم, الجيزة, مصر' });
   assert.equal(providerCityLabel(plain), 'الجيزة');
 });
+
+test('a listed place is not offered twice, once in each script', () => {
+  const directory = searchPlaceDirectory('ابوقير', { limit: 6 });
+  assert.equal(directory[0]?.name, 'أبو قير');
+  const rows = refineProviderSuggestions(directory, [
+    // The same place the list already shows, named in English.
+    feature({ id: 'abu-qir', name: 'Abu Qir', city: 'الإسكندرية', address: 'Abu Qir, Alexandria, Egypt' }),
+    // A street inside it is a different place and stays.
+    feature({
+      id: 'street',
+      name: 'شارع خلف مستشفى ابو قير',
+      city: 'الإسكندرية',
+      address: 'أبو قير, الإسكندرية, مصر',
+    }),
+    feature({
+      id: 'housing',
+      name: 'Abou Qir Economic Housing',
+      city: 'الإسكندرية',
+      address: '1, شارع بورسعيد, أبو قير',
+    }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.feature.id), ['street', 'housing']);
+});
+
+test('a compound is not offered again under its English name or an alias', () => {
+  const directory = searchPlaceDirectory('ماونتن فيو', { limit: 6 });
+  assert.equal(directory.length, 2);
+  const rows = refineProviderSuggestions(directory, [
+    feature({ id: 'park-en', name: 'Mountain View October Park', city: '6 أكتوبر', address: '6th of October, Giza' }),
+    feature({ id: 'park-alias', name: 'مونتن فيو اكتوبر بارك', city: '6 أكتوبر', address: 'الجيزة' }),
+    feature({ id: 'icity', name: 'Mountain View iCity', city: 'القاهرة الجديدة', address: 'New Cairo' }),
+  ]);
+  assert.deepEqual(rows.map((row) => row.feature.id), []);
+});
