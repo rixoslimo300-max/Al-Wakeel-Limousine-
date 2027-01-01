@@ -712,3 +712,15 @@ test('the looser spelling never matches a name that only shares letters', () => 
   // «مجمع اديان» carries the letters of «معادي» once the spaces come out.
   assert.deepEqual(searchPlaceDirectory('معادي').map((place) => place.name), ['المعادي']);
 });
+
+test('a joined spelling keeps the article of the second word', () => {
+  assert.equal(searchPlaceDirectory('برجالعرب')[0]?.name, 'برج العرب');
+  assert.equal(searchPlaceDirectory('كفرالدوار')[0]?.name, 'كفر الدوار');
+  assert.equal(searchPlaceDirectory('أبوالمطامير')[0]?.name, 'أبو المطامير');
+  assert.equal(searchPlaceDirectory('واديالنطرون')[0]?.name, 'وادي النطرون');
+});
+
+test('the joined spelling still never matches a name that only shares letters', () => {
+  assert.deepEqual(searchPlaceDirectory('معادي').map((place) => place.name), ['المعادي']);
+  assert.deepEqual(searchPlaceDirectory('الاديان').map((place) => place.name), ['مجمع الأديان']);
+});

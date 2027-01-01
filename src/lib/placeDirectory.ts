@@ -73,6 +73,23 @@ export function compactMatchKey(value: string): string {
   return looseMatchKey(value).replace(/\s+/g, '');
 }
 
+/**
+ * The name as typed, with the spaces taken out and every article kept.
+ *
+ * «برج العرب» typed as «برجالعرب» keeps the article of its second word, and a
+ * joined spelling has no word start left to strip it from. Comparing the
+ * unstripped joined form as a whole name covers that without letting the
+ * article out of the comparison anywhere else.
+ */
+export function joinedMatchKey(value: string): string {
+  return normalizeDirectoryText(value)
+    .replace(/\u06A4/g, '\u0641')
+    .replace(/\u067E/g, '\u0628')
+    .replace(/\u0686/g, '\u062C')
+    .replace(/\u06AF/g, '\u0643')
+    .replace(/\s+/g, '');
+}
+
 interface IndexedPlace {
   place: DirectoryPlace;
   name: string;
@@ -86,6 +103,9 @@ interface IndexedPlace {
   compactName: string;
   compactNameEn: string;
   compactAliases: string[];
+  joinedName: string;
+  joinedNameEn: string;
+  joinedAliases: string[];
 }
 
 let PLACES: readonly DirectoryPlace[] = [];
@@ -107,6 +127,9 @@ function indexPlaces(places: readonly DirectoryPlace[]) {
     compactName: compactMatchKey(place.name),
     compactNameEn: compactMatchKey(place.nameEn ?? ''),
     compactAliases: (place.aliases ?? []).map(compactMatchKey).filter(Boolean),
+    joinedName: joinedMatchKey(place.name),
+    joinedNameEn: joinedMatchKey(place.nameEn ?? ''),
+    joinedAliases: (place.aliases ?? []).map(joinedMatchKey).filter(Boolean),
   }));
 }
 
@@ -175,7 +198,8 @@ function scoreOf(
   entry: IndexedPlace,
   query: string,
   looseQuery: string,
-  compactQuery: string
+  compactQuery: string,
+  joinedQuery: string
 ): number {
   if (entry.name === query) return 0;
   if (entry.nameEn && entry.nameEn === query) return 1;
@@ -188,20 +212,24 @@ function scoreOf(
     if (entry.compactName === compactQuery) return 5;
     if (entry.compactNameEn === compactQuery || entry.compactAliases.includes(compactQuery)) return 6;
   }
-  if (entry.name.startsWith(query)) return 7;
-  if (entry.nameEn.startsWith(query) || entry.aliases.some((alias) => alias.startsWith(query))) return 8;
-  if (entry.name.includes(query)) return 9;
+  if (joinedQuery.length >= 2) {
+    if (entry.joinedName === joinedQuery) return 7;
+    if (entry.joinedNameEn === joinedQuery || entry.joinedAliases.includes(joinedQuery)) return 8;
+  }
+  if (entry.name.startsWith(query)) return 9;
+  if (entry.nameEn.startsWith(query) || entry.aliases.some((alias) => alias.startsWith(query))) return 10;
+  if (entry.name.includes(query)) return 11;
   if (looseQuery.length >= 2) {
-    if (entry.looseName.startsWith(looseQuery)) return 10;
-    if (entry.looseName.includes(looseQuery)) return 11;
+    if (entry.looseName.startsWith(looseQuery)) return 12;
+    if (entry.looseName.includes(looseQuery)) return 13;
     if (
       entry.looseNameEn.includes(looseQuery) ||
       entry.looseAliases.some((alias) => alias.includes(looseQuery))
     ) {
-      return 12;
+      return 14;
     }
   }
-  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 13;
+  if (entry.nameEn.includes(query) || entry.aliases.some((alias) => alias.includes(query))) return 15;
   return -1;
 }
 
@@ -224,12 +252,13 @@ export function searchPlaceDirectory(query: string, options: DirectorySearchOpti
   if (cleanQuery.length < 2) return [];
   const looseQuery = stripCompoundWord(looseMatchKey(query));
   const compactQuery = stripCompoundWord(compactMatchKey(query));
+  const joinedQuery = stripCompoundWord(joinedMatchKey(query));
   const limit = options.limit ?? 6;
   const cityKey = normalizeDirectoryText(options.city ?? '');
 
   const scored: Array<{ entry: IndexedPlace; score: number; sameCity: boolean }> = [];
   for (const entry of INDEX) {
-    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery);
+    const score = scoreOf(entry, cleanQuery, looseQuery, compactQuery, joinedQuery);
     if (score < 0) continue;
     const sameCity = Boolean(cityKey) && entry.city === cityKey;
     if (options.strictCity && cityKey && !sameCity) continue;
