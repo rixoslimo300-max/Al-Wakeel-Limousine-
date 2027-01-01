@@ -343,6 +343,7 @@ for (const route of publicRoutes) {
     if (destinationSlug === 'alexandria-borg-el-arab-airport') {
       assert.match(html, /borg-airport-pickup-process\.svg/, route.path + ': original airport pickup process graphic must be prerendered');
       assert.match(html, /hero_soueast_s07_sm\.webp/, route.path + ': illustrative vehicle visual must be prerendered');
+      assert.equal((html.match(/civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/g) || []).length, 3, route.path + ': all three attributed official terminal archive photos must be prerendered');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
       assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
