@@ -104,13 +104,14 @@ export const DestinationPage: React.FC<{
         <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-7" aria-label="صور أرشيفية لمطار الإسكندرية الدولي">
           <h2 className="font-card-heading text-white text-base mb-3">صور من معرض وزارة الطيران المدني</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {entry.gallery.map((photo) => (
+            {entry.gallery.map((photo, index) => (
               <figure key={photo.src} className="overflow-hidden rounded-2xl border border-[#C9A96B]/20 bg-[#171717]">
                 <a href={photo.src} target="_blank" rel="noopener noreferrer">
                   <img
                     src={photo.src}
                     alt={photo.alt}
-                    loading="lazy"
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={index === 0 ? 'high' : 'auto'}
                     decoding="async"
                     referrerPolicy="no-referrer"
                     className="block w-full aspect-[16/9] object-cover"
@@ -152,14 +153,24 @@ export const DestinationPage: React.FC<{
             الأسعار المعروضة هي الأسعار المعتمدة لهذا المسار فقط. أي فئة أو مسار آخر يُعرض كعرض سعر بعد مراجعة تفاصيل الرحلة.
           </p>
           {slug === 'alexandria-borg-el-arab-airport' && (
-            <button
-              type="button"
-              onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
-              className="mt-5 w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-5 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
-            >
-              <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
-              <span>احجز إلى مطار برج العرب</span>
-            </button>
+            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => onBook(entry.bookingOrigin, entry.bookingDestination)}
+                className="w-full min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
+              >
+                <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                <span>احجز إلى مطار برج العرب</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onBook(entry.bookingDestination, entry.bookingOrigin)}
+                className="w-full min-h-[48px] border border-[#C9A96B]/60 hover:bg-[#C9A96B]/10 text-[#DFC89B] font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2"
+              >
+                <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
+                <span>اطلب استقبالًا من المطار</span>
+              </button>
+            </div>
           )}
         </div>
       </section>
@@ -234,7 +245,17 @@ export const DestinationPage: React.FC<{
                     <tr key={fact.label} className="align-top border-b border-[#C9A96B]/10 text-[#B7B7B7]">
                       <th scope="row" className="py-3 pl-3 font-medium text-white">{fact.label}</th>
                       <td className="py-3 pl-3 text-[#DFC89B]">{fact.value}</td>
-                      <td className="py-3 leading-7">{fact.detail}</td>
+                      <td className="py-3 leading-7">
+                        {fact.detail}
+                        {fact.sourceHrefs.length > 0 && (
+                          <div className="mt-2">
+                            {fact.sourceHrefs.map((href) => {
+                              const source = entry.sources.find((item) => item.href === href);
+                              return source ? <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="ml-2 text-[11px] text-[#DFC89B] underline">{source.publisher}</a> : null;
+                            })}
+                          </div>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
