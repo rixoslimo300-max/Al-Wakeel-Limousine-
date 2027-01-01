@@ -157,6 +157,26 @@ test('normalizes common Arabic orthographic variants and Arabizi forms for match
   assert.equal(normalizeForTypoSearch('El Ma3adi'), normalizeForTypoSearch('المعادي'));
   assert.equal(normalizeForTypoSearch('الاسكندريه'), normalizeForTypoSearch('الإسكندرية'));
 });
+test('a digit standing on its own stays a number while Arabizi digits still convert', () => {
+  // «الحي 7 6 أكتوبر» carries two numbers, not two Arabizi letters.
+  assert.equal(normalizeForTypoSearch('الحي 7 6 أكتوبر'), 'الحي 7 6 اكتوبر');
+  assert.ok(normalizeForTypoSearch('الحي ٧ ٦ أكتوبر').includes('٧ ٦'));
+  // A digit inside a word is still an Arabizi letter.
+  assert.ok(normalizeForTypoSearch('7elwan').startsWith('ح'));
+  assert.ok(normalizeForTypoSearch('3ezba').startsWith('ع'));
+  assert.equal(normalizeForTypoSearch('El Ma3adi'), normalizeForTypoSearch('المعادي'));
+});
+
+test('a district number in front of a known name still reaches the gazetteer', () => {
+  const gazetteer = [
+    { id: 'N:1', name: '6 أكتوبر', nameEn: '6th of October', aliases: ['السادس من أكتوبر'], category: 'place.city', city: '6 أكتوبر', governorate: 'الجيزة' },
+  ];
+  for (const query of ['الحي 7 6 أكتوبر', 'الحي ٧ ٦ أكتوبر', '6 أكتوبر']) {
+    const matches = findGazetteerMatches(query, '', gazetteer);
+    assert.deepEqual(matches.map((entry) => entry.id), ['N:1'], query);
+  }
+});
+
 test('fuzzy token scoring tolerates one insertion, deletion, substitution and adjacent transposition', () => {
   assert.ok(typoAwareTokenScore('smouha','smouh') > 0);
   assert.ok(typoAwareTokenScore('alexandria','alexandira') > 0);
@@ -450,9 +470,16 @@ test('the 6 October records that two sources confirm answer locally', () => {
 });
 
 test('a name only one source confirms is not answered locally', () => {
-  // Still out after the 2027-01-01 restoration: each of these has one source
-  // only, so it stays out until a second independent one shows up.
-  for (const name of ['سيدي بشر بحري', 'سيدي بشر قبلي', 'زاوية عبد القادر']) {
+  // Removed on 2027-01-01 after the two-source review: OpenStreetMap alone was
+  // not enough, and «الحي السابع» and «بيت الوطن» also exist in other cities.
+  for (const name of ['الحي الأول', 'الحي الثاني', 'الحي الثالث', 'الحي الخامس', 'الحي السادس',
+    'الحي السابع', 'الحي الثامن', 'الحي التاسع', 'الحي العاشر', 'الحي الحادي عشر',
+    'الحي الثاني عشر', 'بيت الوطن']) {
+    assert.deepEqual(findGazetteerMatches(name, '6 أكتوبر', GAZETTEER), [], name);
+  }
+  for (const name of ['حجر النواتية', 'العامود', 'سيدي بشر بحري', 'سيدي بشر قبلي', 'دربالة',
+    'زعربانة', 'المرغني', 'المفروزة', 'المتراس', 'المحروسة', 'شاطئ النخيل',
+    'زاوية عبد القادر', 'دنا', 'راغب باشا', 'التوفيقية']) {
     assert.deepEqual(findGazetteerMatches(name, 'الإسكندرية', GAZETTEER), [], name);
   }
 });
@@ -468,7 +495,7 @@ test('no two gazetteer records claim the same name in the same city', () => {
 
 test('the cache key carries the resolver version so an older answer is never served', () => {
   const identity = buildPlaceSearchIdentity({ query: 'القباري', city: 'الإسكندرية' });
-  assert.match(identity.keyMaterial, /^place-search-v13\|/);
+  assert.match(identity.keyMaterial, /^place-search-v12\|/);
 });
 
 test('every gazetteer record keeps its OpenStreetMap provenance', () => {
@@ -668,7 +695,7 @@ test('the search identity carries the cache generation that answers these places
   // key carries the resolver generation so that answer is never served again.
   const identity = buildPlaceSearchIdentity({ query: 'مول مصر', city: '6 أكتوبر' });
   assert.ok(
-    identity.keyMaterial.startsWith('place-search-v13|'),
+    identity.keyMaterial.startsWith('place-search-v12|'),
     `the cache key must carry the new generation: ${identity.keyMaterial}`
   );
 });
@@ -778,56 +805,3 @@ test('the verified addresses match the sources they were read from', () => {
   }
 });
 
-// The restored Alexandria shiyakhas answer their official names, and the name
-// customers type stays an alias.
-test('the Alexandria shiyakhas answer their official names', () => {
-  const pairs = [
-    ['زعربانة', 'زعربانة والحمام'],
-    ['المفروزة', 'المفروزة شرق'],
-    ['دنا', 'دنا الجديدة وعزبة الوسطانية'],
-    ['دربالة', 'السيوف قبلي ودربالة'],
-    ['العامود', 'العامود'],
-    ['المتراس', 'المتراس'],
-    ['المحروسة', 'المحروسة'],
-    ['حجر النواتية', 'حجر النواتية'],
-    ['المرغني', 'المرغني'],
-    ['راغب باشا', 'راغب باشا'],
-    ['التوفيقية', 'التوفيقية'],
-  ];
-  for (const [typed, official] of pairs) {
-    assert.equal(findGazetteerMatches(typed, 'الإسكندرية', GAZETTEER)[0]?.name, official, typed);
-    assert.equal(findGazetteerMatches(official, '', GAZETTEER)[0]?.name, official, official);
-  }
-  assert.equal(findGazetteerMatches('شاطئ النخيل', 'الإسكندرية', GAZETTEER)[0]?.name, 'شاطئ النخيل');
-});
-
-// A numbered district only answers when the customer says which city it is in.
-test('a numbered district needs its city', () => {
-  assert.deepEqual(findGazetteerMatches('الحي الأول', '', GAZETTEER), []);
-  assert.equal(findGazetteerMatches('الحي الأول', '6 أكتوبر', GAZETTEER)[0]?.name, 'الحي الأول');
-  assert.equal(findGazetteerMatches('الحي الأول 6 أكتوبر', '', GAZETTEER)[0]?.name, 'الحي الأول');
-  assert.equal(findGazetteerMatches('الحي السابع', '6 أكتوبر', GAZETTEER)[0]?.name, 'الحي السابع');
-  assert.equal(findGazetteerMatches('بيت الوطن', '6 أكتوبر', GAZETTEER)[0]?.name, 'بيت الوطن');
-  // A different city, or none, is not this district: the providers answer.
-  for (const city of ['', 'القاهرة', 'الإسكندرية']) {
-    for (const name of ['الحي الأول', 'الحي السابع', 'الحي الثاني عشر', 'بيت الوطن']) {
-      assert.deepEqual(findGazetteerMatches(name, city, GAZETTEER), [], `${name} in "${city}"`);
-    }
-  }
-  assert.deepEqual(findGazetteerMatches('بيت الوطن', '', GAZETTEER), []);
-  // The customer may write the number in Arabic-Indic or Latin digits, and may
-  // name the city in the same text, in either script.
-  assert.equal(findGazetteerMatches('الحي ٧', '6 أكتوبر', GAZETTEER)[0]?.id, 'N:1160384328');
-  assert.equal(findGazetteerMatches('الحي 7', '6 أكتوبر', GAZETTEER)[0]?.id, 'N:1160384328');
-  assert.equal(findGazetteerMatches('الحي ٧ ٦ أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384328');
-  assert.equal(findGazetteerMatches('الحي 7 6 أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384328');
-  assert.equal(findGazetteerMatches('الحي الثاني عشر 6 أكتوبر', '', GAZETTEER)[0]?.id, 'N:1160384347');
-  // Every numbered district answers its own city and nothing else.
-  for (let n = 1; n <= 12; n += 1) {
-    const name = ['الحي الأول', 'الحي الثاني', 'الحي الثالث', 'الحي الرابع', 'الحي الخامس',
-      'الحي السادس', 'الحي السابع', 'الحي الثامن', 'الحي التاسع', 'الحي العاشر',
-      'الحي الحادي عشر', 'الحي الثاني عشر'][n - 1];
-    assert.equal(findGazetteerMatches(name, '6 أكتوبر', GAZETTEER).length, 1, name);
-    assert.deepEqual(findGazetteerMatches(name, 'الجيزة', GAZETTEER), [], `${name} in الجيزة`);
-  }
-});
