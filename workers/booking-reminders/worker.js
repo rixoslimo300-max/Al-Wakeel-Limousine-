@@ -35,15 +35,35 @@ async function accessToken(env) {
   if(!response.ok) throw new Error("Google OAuth token exchange failed: "+response.status);
   return (await response.json()).access_token;
 }
+export function safeFirestoreErrorDetail(message) {
+  return String(message || "")
+    .replace(/projects\/[A-Za-z0-9._-]+\/databases\/[^\s/'"]+\/documents\/[^\s/'"]+/g, "<firestore-document>")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "<email>")
+    .replace(/\+?\d[\d\s().-]{6,}\d/g, "<phone>")
+    .replace(/\b[A-Za-z0-9_-]{24,}\b/g, "<token>")
+    .replace(/(['"])[^'"]{32,}\1/g, "<value>")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 160);
+}
+
+export function safeCustomerDirectoryMigrationDetail(error) {
+  const message = String(error?.message || "");
+  return message.match(/\bdetail=(.*)$/)?.[1]?.slice(0, 160) || "";
+}
+
 async function firestore(env, token, path, options={}) {
   const response = await fetch(API+path,{...options,headers:{authorization:"Bearer "+token,"content-type":"application/json",...(options.headers||{})}});
   if (!response.ok && response.status !== 409 && response.status !== 404) {
     const body = await response.text();
     let backendStatus = "";
+    let backendMessage = "";
     let field = "";
     try {
       const payload = JSON.parse(body);
       backendStatus = String(payload?.error?.status || "");
+      backendMessage = String(payload?.error?.message || "");
       const violations = (payload?.error?.details || []).flatMap((detail) => detail?.fieldViolations || []);
       field = String(violations[0]?.field || "");
     } catch {}
@@ -51,7 +71,8 @@ async function firestore(env, token, path, options={}) {
     if (!field) field = body.match(/"field"\s*:\s*"([A-Za-z0-9_.\[\]]{1,128})"/)?.[1] || "";
     const safeStatus = /^[A-Z][A-Z0-9_]{1,63}$/.test(backendStatus) ? backendStatus : "unknown";
     const safeField = /^[A-Za-z0-9_.\[\]]{1,128}$/.test(field) ? " field=" + field : "";
-    throw new Error("Firestore REST " + response.status + ": " + safeStatus + safeField);
+    const safeDetail = safeFirestoreErrorDetail(backendMessage);
+    throw new Error("Firestore REST " + response.status + ": " + safeStatus + safeField + (safeDetail ? " detail=" + safeDetail : ""));
   }
   return {status:response.status,data:response.status===409?null:await response.json().catch(()=>null)};
 }
@@ -209,7 +230,8 @@ async function readCustomerDirectoryMigrationStatus(env, token) {
     updatedAt: val(result.data, "updatedAt") || null,
     completedAt: val(result.data, "completedAt") || null,
     lastError: val(result.data, "lastError") || null,
-    lastErrorAt: val(result.data, "lastErrorAt") || null
+    lastErrorAt: val(result.data, "lastErrorAt") || null,
+    lastErrorDetail: val(result.data, "lastErrorDetail") || null
   };
 }
 
@@ -301,7 +323,8 @@ export async function runCustomerDirectoryBackfill(env, token) {
     copied: { integerValue: String(copied) },
     updatedAt: strField(now),
     lastError: strField(""),
-    lastErrorAt: strField("")
+    lastErrorAt: strField(""),
+    lastErrorDetail: strField("")
   };
   if (nextStatus === "complete") markerFields.completedAt = strField(now);
   writes.push({
@@ -2345,7 +2368,8 @@ async function run(env) {
       const markerPath = "/projects/" + project + "/databases/" + db + "/documents/systemMigrations/" + CUSTOMER_DIRECTORY_MIGRATION_ID;
       await patchDocument(env, token, markerPath, {
         lastError: strField(safeError),
-        lastErrorAt: strField(new Date().toISOString())
+        lastErrorAt: strField(new Date().toISOString()),
+        lastErrorDetail: strField(safeCustomerDirectoryMigrationDetail(error))
       });
     } catch (recordError) {
       console.error("Could not record customer directory backfill error", safeCustomerDirectoryMigrationError(recordError));
