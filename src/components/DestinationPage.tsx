@@ -98,7 +98,19 @@ export const DestinationPage: React.FC<{
       </section>
 
       {slug === 'alexandria-borg-el-arab-airport' && (
-        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="خطوات استقبال المطار">
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="صور وإرشادات الانتقال من وإلى المطار">
+          <figure className="mb-4 overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
+            <img
+              src="/src/assets/images/hero_soueast_s07_sm.webp"
+              alt="تصور بصري لسيارة SUV سوداء أمام مبنى مطار وقت الغروب، للاسترشاد بفئة السيارة وليس صورة توثيقية لسيارة الوكيل"
+              width="800"
+              height="450"
+              loading="eager"
+              decoding="async"
+              className="block h-auto w-full"
+            />
+            <figcaption className="px-4 py-3 text-xs leading-6 text-[#9A9A96]">تصور بصري لفئة SUV؛ لا يُقدَّم على أنه صورة حقيقية لسيارة من أسطول الوكيل.</figcaption>
+          </figure>
           <figure className="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
             <img
               src="/illustrations/borg-airport-pickup-process.svg"
