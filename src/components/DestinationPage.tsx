@@ -100,32 +100,6 @@ export const DestinationPage: React.FC<{
         </p>
       </section>
 
-      {entry.gallery && entry.gallery.length > 0 && (
-        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-7" aria-label="صور أرشيفية لمطار الإسكندرية الدولي">
-          <h2 className="font-card-heading text-white text-base mb-3">صور من معرض وزارة الطيران المدني</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {entry.gallery.map((photo, index) => (
-              <figure key={photo.src} className="overflow-hidden rounded-2xl border border-[#C9A96B]/20 bg-[#171717]">
-                <a href={photo.src} target="_blank" rel="noopener noreferrer">
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    fetchPriority={index === 0 ? 'high' : 'auto'}
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="block w-full aspect-[16/9] object-cover"
-                  />
-                </a>
-                <figcaption className="p-3 text-xs leading-6 text-[#B7B7B7]">
-                  {photo.caption} <a href={photo.sourceHref} target="_blank" rel="noopener noreferrer" className="text-[#DFC89B] underline">المصدر الرسمي</a>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-5 sm:p-6">
           <div className="flex items-center gap-2 text-[#C9A96B] font-label">
