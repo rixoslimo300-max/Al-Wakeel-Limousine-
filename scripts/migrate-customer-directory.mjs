@@ -69,10 +69,9 @@ if (!projectId || !rawServiceAccount) {
         if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) continue;
         const fields = document.fields || {};
         const string = (key) => fields[key]?.stringValue;
-        const displayName = String(string('displayName') || '').trim().slice(0, 80);
+        const displayName = String(string('displayName') || 'عميل الوكيل').trim().slice(0, 80);
         const phone = String(string('phone') || '').trim().slice(0, 35);
         const updatedAt = String(string('updatedAt') || new Date().toISOString()).slice(0, 40);
-        if (!displayName) continue;
         const projection = {
           displayName: { stringValue: displayName },
           phone: { stringValue: phone },
