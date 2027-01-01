@@ -203,14 +203,23 @@ const ARABIC_SUFFIXES = ['ها','هم','هن','كم','كن','نا','ية','يا�
 const LATIN_ARABIC_CONFUSIONS = [
   ['kh','خ'], ['gh','غ'], ['sh','ش'], ['ch','تش'], ['th','ث'], ['dh','ذ'],
   ['ph','ف'], ['ou','و'], ['oo','و'], ['ee','ي'], ['ai','اي'], ['ei','ي'],
-  ['aa','ا'], ['7','ح'], ['3','ع'], ['2','ء'], ['5','خ'], ['f','ف'], ['r','ر'],
+  ['aa','ا'], ['f','ف'], ['r','ر'],
 ];
+const ARABIZI_DIGIT_LETTERS = { 7: 'ح', 3: 'ع', 2: 'ء', 5: 'خ' };
 export function normalizeForTypoSearch(value) {
   let raw = String(value ?? '').normalize('NFKC').toLowerCase().trim();
   raw = raw.replace(/\bel\s*ma3adi\b/g, 'المعادي').replace(/\bma3adi\b/g, 'معادي');
   let s = normalizeSearchText(raw).replace(/\s+/g, ' ').trim();
   // Common Arabizi digits and phonetic spellings, normalized without changing display text.
-  s = s.replace(/7/g,'ح').replace(/3/g,'ع').replace(/2/g,'ء').replace(/5/g,'خ');
+  // A digit standing on its own is a number the customer typed, not an Arabizi
+  // letter: «الحي 7 6 أكتوبر» keeps its 7 and 6, while «7elwan» still reads as
+  // حلوان because that digit sits inside the word.
+  s = s.replace(/\d/g, (digit, offset, whole) => {
+    const before = offset > 0 ? whole[offset - 1] : ' ';
+    const after = offset + 1 < whole.length ? whole[offset + 1] : ' ';
+    if (/\s/.test(before) && /\s/.test(after)) return digit;
+    return ARABIZI_DIGIT_LETTERS[digit] ?? digit;
+  });
   for (const [latin, arabic] of LATIN_ARABIC_CONFUSIONS) s = s.replaceAll(latin, arabic);
   return s.replace(/\s+/g,' ').trim();
 }
@@ -732,6 +741,7 @@ export function findGazetteerMatches(query, city = '', gazetteer = []) {
   // (مكتبة الإسكندرية) must not be shortened into a different word.
   const direct = inCity(withCityNamed(matchAll(normalized)));
   if (direct.length) return direct;
+
 
   // The city the form is working in can only disambiguate a name two places
   // share. A name that belongs to exactly one place is that place, wherever the

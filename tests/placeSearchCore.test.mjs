@@ -802,6 +802,20 @@ test('the Alexandria shiyakhas answer their official names', () => {
 });
 
 // A numbered district only answers when the customer says which city it is in.
+test('a digit standing on its own stays a number while Arabizi digits still convert', () => {
+  // «الحي 7 6 أكتوبر» carries two numbers, not two Arabizi letters.
+  assert.equal(normalizeForTypoSearch('الحي 7 6 أكتوبر'), 'الحي 7 6 اكتوبر');
+  assert.ok(normalizeForTypoSearch('الحي ٧ ٦ أكتوبر').includes('٧ ٦'));
+  // A digit inside a word is still an Arabizi letter.
+  assert.ok(normalizeForTypoSearch('7elwan').startsWith('ح'));
+  assert.ok(normalizeForTypoSearch('3ezba').startsWith('ع'));
+  assert.equal(normalizeForTypoSearch('El Ma3adi'), normalizeForTypoSearch('المعادي'));
+  // And the two spellings of the seventh district still reach its own record.
+  for (const query of ['الحي 7 6 أكتوبر', 'الحي ٧ ٦ أكتوبر']) {
+    assert.equal(findGazetteerMatches(query, '', GAZETTEER)[0]?.id, 'N:1160384328', query);
+  }
+});
+
 test('a numbered district needs its city', () => {
   assert.deepEqual(findGazetteerMatches('الحي الأول', '', GAZETTEER), []);
   assert.equal(findGazetteerMatches('الحي الأول', '6 أكتوبر', GAZETTEER)[0]?.name, 'الحي الأول');
