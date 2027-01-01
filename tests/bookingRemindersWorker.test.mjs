@@ -3,9 +3,16 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateKeyPairSync } from 'node:crypto';
-import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient, runCustomerDirectoryBackfill, safeCustomerDirectoryMigrationError } from '../workers/booking-reminders/worker.js';
+import { ADMIN_CANCELLATION_SWEEP_HOURS, ADMIN_CANCELLATION_SWEEP_LIMIT, bookingOriginAllowed, strictOriginAllowed, bookingReceiptPushBody, alertAdminsAboutCancellation, createAlert, loadPricingRules, sweepUnnotifiedAdminCancellations, processCustomerBookingCancellations, resetPricingRulesCache, PRICING_RULES_TTL_MS, buildBookingScanPlan, buildFcmTokenIndex, checkBookingRateLimit, formatBookingReference, hasValidBookingConsent, isAirportBookingLocation, isPushDeliveryComplete, isUnregisteredFcmTokenError, normalizeGeocodedCity, decideScheduledCampaignSenderAccess, hasScheduledCampaignRecipient, runCustomerDirectoryBackfill, safeCustomerDirectoryMigrationError, safeFirestoreErrorDetail, safeCustomerDirectoryMigrationDetail } from '../workers/booking-reminders/worker.js';
 
 const token = (uid, value) => ({ fields: { uid: { stringValue: uid }, token: { stringValue: value } } });
+
+test("Firestore error details redact customer identifiers and contact data", () => {
+  assert.equal(
+    safeFirestoreErrorDetail("Invalid value at 'writes[0].update.name' for +201000000000 and private@example.com"),
+    "Invalid value at 'writes[0].update.name' for <phone> and <email>"
+  );
+});
 
 test("customer directory migration errors are reduced to safe diagnostic codes", () => {
   assert.equal(safeCustomerDirectoryMigrationError(new Error("Firestore REST 403: private project details")), "customer_directory_backfill_firestore_rest_403");
@@ -107,7 +114,7 @@ test('customer directory commit failures expose only the Firestore status and fi
         error: {
           code: 400,
           status: 'INVALID_ARGUMENT',
-          message: 'private details',
+          message: "Invalid value at 'writes[0].update.name' for +201000000000 and private@example.com",
           details: [{ fieldViolations: [{ field: 'writes[0].update.name', description: 'private details' }] }]
         }
       }), { status: 400 });
@@ -122,7 +129,12 @@ test('customer directory commit failures expose only the Firestore status and fi
           safeCustomerDirectoryMigrationError(error),
           'customer_directory_commit_invalid_argument_writes_0_update_name'
         );
-        assert.equal(error.message.includes('private details'), false);
+        assert.equal(error.message.includes('private@example.com'), false);
+        assert.equal(error.message.includes('+201000000000'), false);
+        assert.equal(
+          safeCustomerDirectoryMigrationDetail(error),
+          "Invalid value at 'writes[0].update.name' for <phone> and <email>"
+        );
         return true;
       }
     );
