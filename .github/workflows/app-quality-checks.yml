@@ -149,7 +149,7 @@ jobs:
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
       - name: Install isolated Playwright runner
-        run: npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test
+        run: npm install --no-save --no-audit --no-fund @playwright/test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Crawl production links and safe controls
