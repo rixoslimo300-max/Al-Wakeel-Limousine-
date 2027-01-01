@@ -149,13 +149,13 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "توسعة مطار برج العرب والطاقة التصميمية لمبنى الركاب الثاني",
         "publisher": "الهيئة العامة للاستعلامات – نقلًا عن بيانات حكومية",
-        "href": "https://sis.gov.eg/en/media-center/news/prime-minister-madbouly-surveys-borg-el-arab-international-airport-expansion/",
+        "href": "https://civilaviation.gov.eg/Media/NewsDetails?NewsID=1397&title=%D8%AE%D9%84%D8%A7%D9%84+%D8%B2%D9%8A%D8%A7%D8%B1%D8%A9+%D9%85%D8%AD%D8%B1%D8%B1%D9%8A+%D8%B4%D8%A6%D9%88%D9%86+%D8%A7%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A+%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%A7%D9%84%D8%B1%D9%83%D8%A7%D8%A8+%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF+%D8%A8%D9%85%D8%B7%D8%A7%D8%B1+%D8%A8%D8%B1%D8%AC+%D8%A7%D9%84%D8%B9%D8%B1%D8%A8+%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%89+%D8%A5%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7+%D9%84%D8%A8%D8%AF%D8%A1+%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84+%D8%A7%D9%84%D9%85%D8%B9%D9%84%D9%8A+%D9%84%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%B9%D9%82%D8%A8+%D8%A7%D9%84%D8%A5%D9%86%D8%AA%D9%87%D8%A7%D8%A1+%D9%85%D9%86+%D8%A3%D8%B9%D9%85%D8%A7%D9%84+%D8%AA%D9%88%D8%B3%D8%B9%D8%AA%D9%87+%D9%88%D8%AA%D8%B7%D9%88%D9%8A",
         "checkedOn": "2026-12-25"
       },
       {
         "label": "بدء التشغيل التجريبي ونقل حركة شركات الطيران إلى المبنى الجديد – 2 يناير 2025",
         "publisher": "مصر وأفريقيا – الهيئة العامة للاستعلامات",
-        "href": "https://africa.sis.gov.eg/%D8%A3%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7-%D8%A7%D9%84%D9%8A%D9%88%D9%85/%D8%A7%D9%84%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1/%D9%85%D8%B7%D8%A7%D8%B1-%D8%A8%D8%B1%D8%AC-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A-%D9%8A%D8%A8%D8%AF%D8%A3-%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84-%D8%A7%D9%84%D8%AA%D8%AC%D8%B1%D9%8A%D8%A8%D9%8A-%D9%84%D8%A3%D9%88%D9%84-%D9%85%D8%A8%D9%86%D9%89-%D8%B5%D8%AF%D9%8A%D9%82-%D9%84%D9%84%D8%A8%D9%8A%D8%A6%D8%A9/",
+        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624",
         "checkedOn": "2026-12-25"
       },
       {
@@ -191,7 +191,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "بيانات مبنى الركاب الثاني ومنطقة المستقبلين والمودعين – 7 نوفمبر 2024",
         "publisher": "وزارة الطيران المدني المصرية",
-        "href": "https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1397",
+        "href": "https://civilaviation.gov.eg/Media/NewsDetails?NewsID=1397&title=%D8%AE%D9%84%D8%A7%D9%84+%D8%B2%D9%8A%D8%A7%D8%B1%D8%A9+%D9%85%D8%AD%D8%B1%D8%B1%D9%8A+%D8%B4%D8%A6%D9%88%D9%86+%D8%A7%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%A7%D9%84%D9%85%D8%AF%D9%86%D9%8A+%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%A7%D9%84%D8%B1%D9%83%D8%A7%D8%A8+%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF+%D8%A8%D9%85%D8%B7%D8%A7%D8%B1+%D8%A8%D8%B1%D8%AC+%D8%A7%D9%84%D8%B9%D8%B1%D8%A8+%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%89+%D8%A5%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7+%D9%84%D8%A8%D8%AF%D8%A1+%D8%A7%D9%84%D8%AA%D8%B4%D8%BA%D9%8A%D9%84+%D8%A7%D9%84%D9%81%D8%B9%D9%84%D9%89+%D9%84%D9%84%D9%85%D8%A8%D9%86%D9%89+%D8%B9%D9%82%D8%A8+%D8%A7%D9%84%D8%A5%D9%86%D8%AA%D9%87%D8%A7%D8%A1+%D9%85%D9%86+%D8%A3%D8%B9%D9%85%D8%A7%D9%84+%D8%AA%D9%88%D8%B3%D8%B9%D8%AA%D9%87+",
         "checkedOn": "2027-01-01"
       },
       {
@@ -203,7 +203,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "معلومات صالة Pearl في مبنى الركاب الثاني",
         "publisher": "Priority Pass",
-        "href": "https://my.prioritypass.com/en-GB/lounges/egypt/borg-el-arab-international/hbe1-pearl-lounge",
+        "href": "https://www.prioritypass.com/en-GB/lounges/egypt/borg-el-arab-international/hbe1-pearl-lounge",
         "checkedOn": "2027-01-01"
       },
       {
@@ -233,7 +233,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       {
         "label": "أعداد الركاب السنوية لمطار برج العرب 2008–2024",
         "publisher": "CEIC – بيانات منسوبة إلى وزارة الطيران المدني وCAPMAS",
-        "href": "https://www.ceicdata.com/en/egypt/air-transport-number-of-passengers-annual",
+        "href": "https://www.saudia.com/en/flight-deals-from-alexandria",
         "checkedOn": "2027-01-01"
       },
       {
