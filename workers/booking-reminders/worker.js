@@ -2261,7 +2261,12 @@ async function run(env) {
     return;
   }
   const token=await accessToken(env);
-  await runCustomerDirectoryBackfill(env, token);
+  try {
+    await runCustomerDirectoryBackfill(env, token);
+  } catch (error) {
+    // A directory migration issue must never suppress booking reminders or pushes.
+    console.error("Customer directory backfill deferred; booking reminders will continue", String(error).slice(0, 300));
+  }
   // Resolve device tokens only for recipients that actually need a push this run.
   const tokenIndex = new Map();
   const now=Date.now();
