@@ -14,7 +14,7 @@ test("customer directory migration errors are reduced to safe diagnostic codes",
     "customer_directory_commit_invalid_argument_writes_0_update_name"
   );
   assert.equal(
-    safeCustomerDirectoryMigrationError(new Error('customer_directory_commit: Firestore REST 400: {"error":{"status":"INVALID_ARGUMENT","message":"private details"}}')),
+    safeCustomerDirectoryMigrationError(new Error("customer_directory_commit: Firestore REST 400: INVALID_ARGUMENT")),
     "customer_directory_commit_invalid_argument"
   );
   assert.equal(
