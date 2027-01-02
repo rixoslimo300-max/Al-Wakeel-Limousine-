@@ -507,6 +507,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     luggageCount: number;
     allowedCategories: ServiceCategoryKey[];
   } | null>(null);
+  // A service-type change the route suggests but the customer has not approved yet.
+  const [tripTypeSuggestion, setTripTypeSuggestion] = useState<{ from: TripTypeOption; to: TripTypeOption } | null>(null);
+  // The category the customer had before a passenger count forced a bigger one.
+  const autoCategoryRef = useRef<{ from: ServiceCategoryKey; to: ServiceCategoryKey } | null>(null);
+  const [categoryRestored, setCategoryRestored] = useState<ServiceCategoryKey | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -780,6 +785,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     value: WhatsAppBookingFormData[K]
   ) => {
     resetSubmissionBookingId();
+    let restoreCategory: ServiceCategoryKey | null = null;
     // A capacity change that drops the chosen category is explained once, on the
     // category step. Choosing a category by hand clears the note.
     if (field === 'passengersCount' || field === 'luggageCount') {
@@ -799,6 +805,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           preferredCategory: previousCategory,
         });
         if (allocation.effectiveCategory !== previousCategory) {
+          autoCategoryRef.current = { from: previousCategory, to: allocation.effectiveCategory };
           setCapacityNotice({
             from: previousCategory,
             passengersCount: nextPax,
@@ -820,7 +827,34 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         }
       }
     }
-    if (field === 'serviceCategory') setCapacityNotice(null);
+    if (field === 'serviceCategory') {
+      setCapacityNotice(null);
+      autoCategoryRef.current = null;
+      setCategoryRestored(null);
+    }
+    if (field === 'passengersCount' || field === 'luggageCount') {
+      const nextPaxValue = parseStrictInt(field === 'passengersCount' ? sanitizeIntegerInput(String(value)) : formData.passengersCount);
+      const nextBagsValue = parseStrictInt(field === 'luggageCount' ? sanitizeIntegerInput(String(value)) : formData.luggageCount);
+      const forced = autoCategoryRef.current;
+      if (forced && nextPaxValue !== null && nextPaxValue >= 1 && nextBagsValue !== null && nextBagsValue >= 0) {
+        const fitsAgain = allocateVehicleForTrip({
+          passengersCount: nextPaxValue,
+          luggageCount: nextBagsValue,
+          preferredCategory: forced.from,
+        }).effectiveCategory === forced.from;
+        if (fitsAgain) {
+          restoreCategory = forced.from;
+          autoCategoryRef.current = null;
+          setCategoryRestored(forced.from);
+        }
+      }
+    }
+    if (field === 'pickupLocation' || field === 'dropoffLocation') {
+      const nextOrigin = field === 'pickupLocation' ? String(value) : formData.pickupLocation;
+      const nextDestination = field === 'dropoffLocation' ? String(value) : formData.dropoffLocation;
+      const suggested = syncTripTypeWithRoute(formData.tripType, nextOrigin, nextDestination);
+      setTripTypeSuggestion(suggested !== formData.tripType ? { from: formData.tripType as TripTypeOption, to: suggested as TripTypeOption } : null);
+    }
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
@@ -831,20 +865,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
-
-      // The service type follows the route. Leaving «توصيل إلى المطار» on a
-      // coastal trip made the summary and the WhatsApp message describe a trip
-      // the customer did not book.
-      if (field === 'pickupLocation' || field === 'dropoffLocation') {
-        const syncedTripType = syncTripTypeWithRoute(next.tripType, next.pickupLocation, next.dropoffLocation);
-        if (syncedTripType !== next.tripType) {
-          next.tripType = syncedTripType as WhatsAppBookingFormData['tripType'];
-          if (syncedTripType !== 'استقبال من المطار') {
-            next.airline = '';
-            next.flightNumber = '';
-          }
-        }
-      }
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
@@ -887,7 +907,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             luggageCount: bags,
             preferredCategory: prev.serviceCategory,
           });
-          next.serviceCategory = outAlloc.effectiveCategory;
+          // A category the numbers forced is handed back the moment they fit again;
+          // a category the customer picked himself is never touched.
+          next.serviceCategory = restoreCategory ?? outAlloc.effectiveCategory;
         }
       }
 
@@ -2123,6 +2145,36 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <label className="block font-label text-[#DFC89B] mb-2">
                       نوع الخدمة *
                     </label>
+                    {tripTypeSuggestion && (
+                      <div
+                        role="status"
+                        aria-live="polite"
+                        className="mb-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/70 bg-[#101010] px-3 py-2 text-xs leading-relaxed text-[#DFC89B]"
+                      >
+                        <span className="flex-1 min-w-[12rem]">
+                          العنوان اللي كتبته يبان إنه «{tripTypeSuggestion.to}». نحوّل نوع الخدمة؟
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = tripTypeSuggestion.to;
+                            setTripTypeSuggestion(null);
+                            setFormData((prev) => ({ ...prev, tripType: next }));
+                          }}
+                          className="shrink-0 inline-flex items-center min-h-[36px] px-3 rounded-lg bg-[#C9A96B] text-[#101010] text-xs font-bold"
+                        >
+                          تحويل إلى {tripTypeSuggestion.to}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTripTypeSuggestion(null)}
+                          aria-label="إغلاق اقتراح نوع الخدمة"
+                          className="shrink-0 -my-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2 aw-trip-type-grid">
                       {TRIP_TYPE_OPTIONS.map((typeOption) => {
                         const active = formData.tripType === typeOption;
@@ -2837,6 +2889,25 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-xs text-[#9A9A96]">اضغط على الفئة لمشاهدة السعر</span>
                           </div>
 
+                          {categoryRestored && (
+                            <div
+                              role="status"
+                              aria-live="polite"
+                              className="flex items-start gap-2 rounded-xl border border-[#C9A96B]/60 bg-[#101010] px-3 py-2 text-xs leading-relaxed text-[#DFC89B]"
+                            >
+                              <span className="flex-1">
+                                رجّعنا فئة العربية إلى {SERVICE_CATEGORIES[categoryRestored].titleAr} لأن عدد الركاب والحقائب بقى يناسبها.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setCategoryRestored(null)}
+                                aria-label="إغلاق تنبيه رجوع الفئة"
+                                className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          )}
                           {capacityNotice && (
                             <div
                               role="status"
