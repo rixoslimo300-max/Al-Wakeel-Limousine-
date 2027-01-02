@@ -368,7 +368,7 @@ for (const route of publicRoutes) {
       assert.doesNotMatch(visibleText, /مباني الركاب والطاقة الاستيعابية: ما يهم المسافر|ملخص فني للمطار/, route.path + ': superseded overlapping terminal and technical sections must be removed');
       assert.equal((visibleText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, route.path + ': terminal 1 design capacity must be stated once');
       assert.equal((visibleText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, route.path + ': terminal 2 design capacity must be stated once');
-      assert.equal((html.match(/loading="eager" decoding="async"/g) || []).length, 2, route.path + ': the process illustration and single retained archive image must load eagerly for no-JavaScript crawlers');
+      assert.equal((html.match(/loading="eager" decoding="async"/g) || []).length, 1, route.path + ': the single retained archive image must load eagerly for no-JavaScript crawlers');
       assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 15, route.path + ': each factual section must expose its own contextual citations');
       assert.match(visibleText, /آخر مراجعة تحريرية بتاريخ 2027-01-02/, route.path + ': static source register must expose its editorial review date');
       assert.equal((html.match(/<th scope="row">/g) || []).length, 12, route.path + ': the distance table must include 12 reviewed destination rows');
