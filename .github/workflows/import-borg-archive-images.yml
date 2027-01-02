@@ -17,7 +17,7 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: fix/borg-airport-local-webp-images
           fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -68,5 +68,5 @@ jobs:
           git add public/images/borg-airport-archive-event-2024-*.webp
           git diff --cached --quiet && echo "No image changes to commit" && exit 0
           git commit -m "Add optimized local WebP archive photos for Borg airport"
-          git pull --rebase origin "${GITHUB_HEAD_REF}"
-          git push origin HEAD:${GITHUB_HEAD_REF}
+          git pull --rebase origin fix/borg-airport-local-webp-images
+          git push origin HEAD:fix/borg-airport-local-webp-images
