@@ -124,12 +124,13 @@ export const DestinationPage: React.FC<{
         <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
           <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
             <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
-              {entry.sections.map((section, index) => (
-                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
+            <ol className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 list-decimal list-inside text-xs sm:text-sm text-[#DFC89B]">
+              {[0, 3, 4, 5, 6, 12, 15].filter((index) => entry.sections[index]).map((index) => (
+                <li key={entry.sections[index].heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{entry.sections[index].heading}</a></li>
               ))}
               <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
             </ol>
+            <p className="mt-3 text-[11px] leading-5 text-[#9A9A96]">روابط سريعة لأكثر المعلومات طلبًا؛ بقية التفاصيل مرتبة في الدليل أدناه.</p>
           </div>
         </nav>
       )}
