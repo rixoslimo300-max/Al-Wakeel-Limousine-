@@ -9,7 +9,7 @@ const files = {
   booking: read('src/lib/bookingEngine.ts'),
   faq: read('src/components/FAQSection.tsx'),
   categories: read('src/data/serviceCategoriesContent.ts'),
-  staticCopy: read('src/data/serviceCategoryStaticCopy.ts'),
+  editorial: read('src/data/serviceCategoryEditorial.ts'),
   categoryRegistry: read('src/data/serviceCategoryRegistry.ts'),
   seo: read('src/data/seoCatalog.ts'),
   policies: read('src/data/companyPageContent.ts'),
@@ -107,7 +107,17 @@ requireText('booking', 'pax > 10 || bags > 10', 'maximum Van capacity boundary')
 requireText('faq', '4 ركاب مع حتى 3 حقائب', 'four-passenger Premium maximum-bag limit');
 requireText('categories', '4 ركاب مع حتى 3 حقائب', 'category page Premium maximum-bag limit');
 requireText('categories', "staticSeoParagraphsAr: SERVICE_CATEGORY_STATIC_COPY['", 'category pages referencing the canonical prerendered content source');
-requireText('staticCopy', 'SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySlug, string[]>', 'dedicated editorial copy catalog');
+requireText('editorial', 'SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySlug, string[]>', 'dedicated editorial copy catalog');
+requireText('editorial', 'SERVICE_CATEGORY_EDITORIAL_METADATA: Record<ServiceCategorySlug', 'canonical category SEO and social metadata catalog');
+requireText('seo', "import { SERVICE_CATEGORY_EDITORIAL_METADATA } from './serviceCategoryEditorial';", 'SEO catalog consuming canonical editorial metadata');
+requireText('seo', '...SERVICE_CATEGORY_EDITORIAL_METADATA[slug]', 'SEO entries derived from canonical editorial metadata');
+const editorialMetadataSection = files.editorial.split('export const SERVICE_CATEGORY_EDITORIAL_METADATA')[1] || '';
+for (const slug of ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van']) {
+  const keyPattern = new RegExp("^\\s*['\\\"]?" + slug + "['\\\"]?:\\s*\\{", 'm');
+  if (!keyPattern.test(editorialMetadataSection)) failures.push('Missing canonical SEO/social metadata for service category: ' + slug);
+}
+forbidText('seo', 'const SERVICE_SEO_METADATA:', 'duplicate category SEO metadata inside the SEO catalog');
+forbidText('seo', "'sedan-comfort': {\n    seoTitle:", 'hard-coded category metadata duplicated in the SEO catalog');
 requireText('categoryRegistry', 'SERVICE_CATEGORY_REGISTRY: Record<ServiceCategorySlug, ServiceCategoryIdentity>', 'single category identity registry');
 forbidText('seo', 'staticContent:', 'duplicate category editorial copy inside the SEO metadata catalog');
 requireText('categories', "{ passengersAr: '3 ركاب أو أقل', luggageAr: 'حتى 5 حقائب' }", 'Mini Van capacity row with explicit maximum');
@@ -124,6 +134,7 @@ requireText('services', 'CategoryCapacity', 'capacity block on the homepage cate
 requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
 
 // The same category FAQ catalog must feed the visible page, prerendered HTML, and JSON-LD.
+requireText('vite', "import { SERVICE_CATEGORY_STATIC_COPY } from './src/data/serviceCategoryEditorial.ts';", 'prerender consuming the canonical editorial source');
 requireText('vite', 'const paragraphs = SERVICE_CATEGORY_STATIC_COPY[slug]', 'prerendered category copy from the canonical editorial catalog');
 requireText('vite', 'const categoryFaqs = SERVICE_FAQ_ITEMS[slug];', 'canonical FAQ source for static category content');
 requireText('vite', 'faq.questionAr', 'Arabic FAQ question mapping in static category content');
