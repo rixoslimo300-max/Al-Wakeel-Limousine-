@@ -371,6 +371,9 @@ for (const route of publicRoutes) {
           assert.ok(readFileSync(absolutePath).byteLength < 500 * 1024, route.path + ': WebP visual exceeds 500 KiB: ' + relativePath);
         }
       }
+      for (const retiredArchiveImage of ['images/borg-airport-archive-event-2024-2.webp', 'images/borg-airport-archive-event-2024-3.webp']) {
+        assert.equal(existsSync(join(dist, retiredArchiveImage)), false, route.path + ': unused repetitive archive image must not ship');
+      }
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);
