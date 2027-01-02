@@ -22,18 +22,8 @@ const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; route
 const BORG_ARCHIVE_PHOTOS: Record<number, { src: string; alt: string; caption: string }> = {
   3: {
     src: '/images/borg-airport-archive-event-2024-1.webp',
-    alt: 'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
-    caption: 'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
-  },
-  4: {
-    src: '/images/borg-airport-archive-event-2024-2.webp',
-    alt: 'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
-    caption: 'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
-  },
-  5: {
-    src: '/images/borg-airport-archive-event-2024-3.webp',
-    alt: 'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
-    caption: 'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+    alt: 'صورة أرشيفية رسمية واسعة لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+    caption: 'مشهد أرشيفي لصالة مبنى الركاب الجديد بمطار برج العرب الدولي خلال فعالية رسمية — نوفمبر 2024. الصورة توثيق تاريخي وليست تصويرًا للحالة التشغيلية الحالية.',
   },
 };
 export const DestinationPage: React.FC<{
@@ -128,6 +118,21 @@ export const DestinationPage: React.FC<{
             />
           </figure>
         </section>
+      )}
+
+      {slug === 'alexandria-borg-el-arab-airport' && (
+        <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
+          <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
+            <ol className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 list-decimal list-inside text-xs sm:text-sm text-[#DFC89B]">
+              {[0, 3, 4, 5, 6, 12, 15].filter((index) => entry.sections[index]).map((index) => (
+                <li key={entry.sections[index].heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{entry.sections[index].heading}</a></li>
+              ))}
+              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
+            </ol>
+            <p className="mt-3 text-[11px] leading-5 text-[#9A9A96]">روابط سريعة لأكثر المعلومات طلبًا؛ بقية التفاصيل مرتبة في الدليل أدناه.</p>
+          </div>
+        </nav>
       )}
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
@@ -303,19 +308,6 @@ export const DestinationPage: React.FC<{
         </ul>
       </section>
 
-      {slug === 'alexandria-borg-el-arab-airport' && (
-        <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
-          <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
-            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
-              {entry.sections.map((section, index) => (
-                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
-              ))}
-              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
-            </ol>
-          </div>
-        </nav>
-      )}
     </main>
   );
 };
