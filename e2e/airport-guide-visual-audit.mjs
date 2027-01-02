@@ -81,10 +81,24 @@ async function inspectViewport(name, viewport) {
         const rect = node.getBoundingClientRect();
         return [{ index, backgroundImage: value, width: Math.round(rect.width), height: Math.round(rect.height), top: Math.round(rect.top + scrollY) }];
       }).filter(item => item.width > 0 && item.height > 0),
-      h2: [...document.querySelectorAll('h2')].map(node => node.textContent.trim()).filter(Boolean)
+      h2: [...document.querySelectorAll('h2')].map(node => node.textContent.trim()).filter(Boolean),
+      quickNavigation: (() => {
+        const nav = document.querySelector('nav[aria-label="محتويات دليل مطار برج العرب"]');
+        const pricing = document.querySelector('[aria-label="الفئات والأسعار"]');
+        const links = nav ? [...nav.querySelectorAll('a[href^="#"]')] : [];
+        return {
+          present: Boolean(nav),
+          top: nav ? Math.round(nav.getBoundingClientRect().top + scrollY) : null,
+          beforePricing: Boolean(nav && pricing && nav.compareDocumentPosition(pricing) & Node.DOCUMENT_POSITION_FOLLOWING),
+          brokenAnchors: links.filter(link => !document.getElementById(decodeURIComponent(link.getAttribute('href').slice(1)))).map(link => link.getAttribute('href'))
+        };
+      })()
     };
   });
 
+  if (!inventory.quickNavigation.present || !inventory.quickNavigation.beforePricing || inventory.quickNavigation.brokenAnchors.length) {
+    failures.push({ viewport: name, kind: 'quick-navigation', details: inventory.quickNavigation });
+  }
   const brokenImages = inventory.images.filter(image => !image.loaded && image.renderedWidth > 0 && image.renderedHeight > 0);
   const missingAlt = inventory.images.filter(image => image.alt === null);
   if (brokenImages.length) failures.push({ viewport: name, kind: 'broken-images', images: brokenImages });
