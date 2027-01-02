@@ -1609,7 +1609,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <span>الخطوة {page} من 3</span>
                     <span>{page === 1 ? 'تفاصيل الرحلة' : page === 2 ? 'السيارة والسعر' : 'بياناتك والتأكيد'}</span>
                   </div>
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#3A342A]" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={page}>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#3A342A]" role="progressbar" aria-label="تقدم خطوات الحجز" aria-valuetext={`الخطوة ${page} من 3`} aria-valuemin={1} aria-valuemax={3} aria-valuenow={page}>
                     <div className="h-full rounded-full bg-[#C9A96B] transition-[width] duration-300" style={{ width: `${(page / 3) * 100}%` }} />
                   </div>
                 </div>
