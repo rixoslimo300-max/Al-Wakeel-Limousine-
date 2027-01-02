@@ -122,7 +122,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       },
       {
         "heading": "الموقع والمسافة من الإسكندرية",
-        "sourceRefs": [16,18],
+        "sourceRefs": [16,17],
         "body": "يذكر دليل Blue Bus أن المطار يقع على مسافة تقارب 40 كم جنوب غرب الإسكندرية، لكن المسافة البرية إلى عنوان داخل المدينة تختلف؛ فالمسافة إلى محرم بك أو سيدي جابر أو سموحة ليست هي المسافة إلى وسط المدينة كنقطة عامة. وتعرض مخططات النقل المنشورة أرقامًا أعلى عند تحديد وجهة داخل الأحياء، كما يظهر في جدول الوجهات أدناه. لذلك لا تستخدم رقم 40 كم كمسافة باب إلى باب أو كتقدير لزمن الوصول. اكتب الشارع أو رابط الموقع وحدد موعد وجودك المطلوب داخل مبنى الركاب حتى يُراجع المسار على نقطة حقيقية."
       },
       {
@@ -132,9 +132,9 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
       },
       {
         "heading": "المسافات التقريبية من المطار إلى أبرز الوجهات",
-        "sourceRefs": [16,17,18],
-        "body": "الأرقام التالية مؤشرات تخطيط منشورة وليست مسافات رسمية ثابتة؛ فهي تتغير باختلاف نقطة الوصول داخل الحي والطريق المختار. قارنت الصفحة بين أكثر من مخطط مسار عند توافره، وأظهرت بعض الوجهات نطاقًا بدل رقم واحد عندما اختلفت النتائج. لا تستخدم هذه القيم لحساب موعد التحرك بدقة؛ أدخل عنوان المبنى أو الفندق الفعلي ووقت الرحلة للحصول على مسار محدث.",
-        "table": [{"destination":"محرم بك","distance":"نحو 50–54 كم","note":"تقديرات منشورة تختلف باختلاف نقطة الوصول."},{"destination":"سيدي جابر","distance":"نحو 52–57 كم","note":"نطاق تقريبي من عدة مخططات مسار ونقاط وصول."},{"destination":"سموحة","distance":"نحو 58 كم","note":"تقدير منشور من مخطط مسار تجاري واحد."},{"destination":"سبورتنج","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"محطة الرمل","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"كفر عبده","distance":"نحو 58 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ستانلي وجليم","distance":"نحو 59 كم","note":"تقدير منشور؛ نقطة الوصول تؤثر في النتيجة."},{"destination":"سان ستيفانو","distance":"نحو 60 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"لوران","distance":"نحو 61 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"سيدي بشر","distance":"نحو 63 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ميامي","distance":"نحو 64 كم","note":"تقدير من مخطط مسار تجاري."}]
+        "sourceRefs": [16,17],
+        "body": "هذه مسافات طريق منشورة للتخطيط الأولي وليست قياسات رسمية أو مسافات ثابتة لكل عنوان. اعتمدت القيم التفصيلية أدناه على مخطط Ahlan Transfer المنشور والمحدّث في 2 يناير 2027؛ وقورنت محرم بك وسيدي جابر ببيانات Blue Bus التي تذكر نحو 50 كم لمحرم بك ونحو 55 كم لسيدي جابر. لذلك يظهر نطاق للوجهتين عند اختلاف نقطة الوصول أو طريقة احتساب المسار، بينما بقية الأحياء لها قيمة منشورة واحدة في المرجع المذكور. لا تستخدم هذه الأرقام وحدها لتحديد موعد التحرك؛ فالمسافة والزمن يتغيران حسب العنوان الدقيق والطريق والمرور.",
+        "table": [{"destination":"محرم بك","distance":"نحو 50–54 كم","note":"Blue Bus: 50 كم تقريبًا؛ Ahlan Transfer: 54 كم."},{"destination":"سيدي جابر","distance":"نحو 55–57 كم","note":"Blue Bus: 55 كم تقريبًا؛ Ahlan Transfer: 57 كم."},{"destination":"سموحة","distance":"نحو 58 كم","note":"Ahlan Transfer؛ نقطة الوصول داخل الحي قد تغيّر المسافة."},{"destination":"سبورتنج","distance":"نحو 55 كم","note":"Ahlan Transfer؛ قيمة مرجعية وليست لكل عنوان."},{"destination":"محطة الرمل","distance":"نحو 55 كم","note":"Ahlan Transfer؛ قيمة مرجعية وليست لكل عنوان."},{"destination":"كفر عبده","distance":"نحو 58 كم","note":"Ahlan Transfer؛ نقطة الوصول داخل الحي قد تغيّر المسافة."},{"destination":"ستانلي","distance":"نحو 59 كم","note":"Ahlan Transfer."},{"destination":"جليم","distance":"نحو 59 كم","note":"Ahlan Transfer."},{"destination":"سان ستيفانو","distance":"نحو 60 كم","note":"Ahlan Transfer."},{"destination":"لوران","distance":"نحو 61 كم","note":"Ahlan Transfer."},{"destination":"سيدي بشر","distance":"نحو 63 كم","note":"Ahlan Transfer."},{"destination":"ميامي","distance":"نحو 64 كم","note":"Ahlan Transfer."}]
       },
       {
         "heading": "مواسم السفر والذروة: ما تثبته البيانات المنشورة",
@@ -253,13 +253,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2027-01-02"
       },
       {
-        "label": "مسافة القيادة من مطار الإسكندرية الدولي إلى طريق سيدي جابر",
-        "publisher": "Rome2Rio – مخطط مسارات",
-        "href": "https://www.rome2rio.com/s/WMJW-XH8-Alexandria-International-Airport-ALY-Borg-El-Arab-Airport-Rd-New-Borg-El-Arab-Alexandria-Governorate-21934-Egypt/Sidi-Gabir-Rd-Sidi-Gabir-Sidi-Gaber-Alexandria-Governorate-Egypt",
-        "checkedOn": "2027-01-02"
-      },
-      {
-        "label": "مؤشرات المسافة إلى أحياء الإسكندرية من مطار برج العرب",
+        "label": "مسافات الطريق المنشورة من مطار برج العرب إلى أحياء الإسكندرية (تحديث 2 يناير 2027)",
         "publisher": "Ahlan Transfer – مخطط مسارات نقل",
         "href": "https://ahlantransfer.com/ar/transfers/borg-el-arab-airport",
         "checkedOn": "2027-01-02"
