@@ -155,11 +155,12 @@ try {
 
     if (airport.code === 'ALY') {
       const archiveImages = jsPage.locator('figure[data-archive-photo] img');
+      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
       await jsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
         return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
-      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
       assert.deepEqual(
         await jsPage.locator('figure[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
           section: Number(figure.getAttribute('data-archive-photo')),
