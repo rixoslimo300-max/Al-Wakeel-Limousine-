@@ -201,6 +201,11 @@ try {
       })));
       assert.ok(visualPlacement.every((visual) => visual.heading.length > 0), 'each contextual visual must stay beside its own explanatory section');
       assert.ok(visualPlacement.every((visual) => visual.src.startsWith('/')), 'each contextual visual must be served from the site');
+      const fleetVisual = visualPlacement.find((visual) => visual.heading.includes('اختيار السيارة'));
+      assert.ok(
+        fleetVisual && /^\\/assets\\/fleet_toyota_corolla-[A-Za-z0-9_-]+\\.webp$/.test(fleetVisual.src),
+        'the fleet photograph must use its locally bundled, content-hashed WebP asset',
+      );
       const visualStates = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
         src: figure.querySelector('img')?.getAttribute('src') || '',
         alt: figure.querySelector('img')?.getAttribute('alt') || '',
