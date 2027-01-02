@@ -2076,7 +2076,7 @@ button *,
   .aw-home-hero-brand small { display: none !important; }
   .aw-home-hero-copy h1 { font-size: clamp(1.85rem, 6.4vw, 2.35rem) !important; max-width: none; }
   .aw-home-hero-description { font-size: .875rem !important; line-height: 1.65 !important; }
-  .aw-home-hero-eyebrow { font-size: 10px !important; margin-bottom: 6px !important; }
+  .aw-home-hero-eyebrow { font-size: clamp(7px, 2.05vw, 10px) !important; letter-spacing: .05em !important; white-space: nowrap !important; margin-bottom: 6px !important; }
   .aw-home-hero-inner { padding-bottom: 0 !important; }
   .aw-home-hero-actions { margin-top: 8px !important; gap: 10px !important; flex-direction: row !important; align-items: stretch !important; }
   .aw-home-hero-actions button { height: 50px !important; min-height: 50px !important; width: auto !important; flex: 1 1 0 !important; padding: 0 10px !important; font-size: .82rem !important; }
