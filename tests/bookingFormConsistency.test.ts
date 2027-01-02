@@ -33,10 +33,13 @@ test('a refused airport-to-airport change leaves the priced route intact', () =>
   const source = modal();
   assert.match(source, /rejectedEndpointRef\.current = true;/);
   assert.match(source, /return false;/);
-  // The city is only cleared when the change was accepted, so the price that
-  // depends on it cannot flip to a quote under a route that stayed the same.
-  assert.match(source, /if \(handleEndpointChange\('pickupLocation', value\)\) updateField\('pickupCity', ''\)/);
-  assert.match(source, /if \(handleEndpointChange\('dropoffLocation', value\)\) updateField\('dropoffCity', ''\)/);
+  // The city is only written when the change was accepted (the handler returns
+  // before updateField on a refusal), so the price that depends on it cannot
+  // flip to a quote under a route that stayed the same. The city now follows
+  // the typed label inside updateField.
+  assert.match(source, /onChange=\{\(value\) => \{ handleEndpointChange\('pickupLocation', value\); \}\}/);
+  assert.match(source, /onChange=\{\(value\) => \{ handleEndpointChange\('dropoffLocation', value\); \}\}/);
+  assert.match(source, /if \(field === 'pickupLocation'\) next\.pickupCity = getQuickLocationCity\(String\(value\)\);/);
   assert.match(source, /if \(handleEndpointChange\('pickupLocation', loc\)\) updateField\('pickupCity', getQuickLocationCity\(loc\)\)/);
   // A refused place never writes its coordinates or city either.
   assert.match(source, /onCityChange=\{\(city\) => \{ if \(!rejectedEndpointRef\.current\) updateField\('pickupCity', city\); \}\}/);
