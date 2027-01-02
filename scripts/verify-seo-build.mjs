@@ -359,7 +359,13 @@ for (const route of publicRoutes) {
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       assert.ok(html.lastIndexOf('aria-label="محتويات دليل مطار برج العرب"') > html.lastIndexOf('aria-label="صفحات ذات صلة"'), route.path + ': quick navigation must follow the substantive guide and related links');
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
-      assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 16, route.path + ': each factual section must expose its own contextual citations');
+      assert.match(visibleText, /مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر/, route.path + ': terminal capacities must be consolidated in one comparison section');
+      assert.match(visibleText, /المدرج والحقل الجوي: المواصفات الفنية المنشورة/, route.path + ': technical facts must focus on runway and airfield specifications');
+      assert.doesNotMatch(visibleText, /مباني الركاب والطاقة الاستيعابية: ما يهم المسافر|ملخص فني للمطار/, route.path + ': superseded overlapping terminal and technical sections must be removed');
+      assert.equal((visibleText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, route.path + ': terminal 1 design capacity must be stated once');
+      assert.equal((visibleText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, route.path + ': terminal 2 design capacity must be stated once');
+      assert.equal((html.match(/loading="eager" decoding="async"/g) || []).length, 4, route.path + ': static airport visuals must load eagerly for no-JavaScript crawlers');
+      assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 15, route.path + ': each factual section must expose its own contextual citations');
       assert.match(visibleText, /آخر مراجعة تحريرية بتاريخ 2027-01-02/, route.path + ': static source register must expose its editorial review date');
       assert.equal((html.match(/<th scope="row">/g) || []).length, 11, route.path + ': the distance table must include 11 reviewed destination rows');
       assert.match(html, /52–57 كم/, route.path + ': route-planner disagreement must be represented as a range');
