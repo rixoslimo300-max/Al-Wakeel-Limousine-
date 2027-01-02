@@ -759,20 +759,20 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
       ].join('')
     : '<li>' + escapeHtmlText(QUOTE_LINE_AR) + '</li>';
   const quickNav = isBorgAirport
-    ? '<nav aria-label="محتويات دليل مطار برج العرب"><div><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol>'
-      + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
+    ? '<nav aria-label="محتويات دليل مطار برج العرب"><div><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol class="grid grid-cols-2 sm:grid-cols-3">'
+      + [0, 3, 4, 5, 6, 12, 15].filter((index) => entry.sections[index]).map((index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(entry.sections[index].heading) + '</a></li>').join('')
       + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></div></nav>'
     : '';
   return (
     '<h1>' + escapeHtmlText(entry.h1) + '</h1>' +
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
     destinationVisual +
-    '<ul>' + fareLines + '</ul>' +
+    quickNav +
+    '<section aria-label="الفئات والأسعار"><ul>' + fareLines + '</ul></section>' +
     sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ ' + escapeHtmlText(lastReviewedOn) + '.</p><ul>' + sources + '</ul></section>' +
-    '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>' +
-    quickNav
+    '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
 }
 function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): string {
