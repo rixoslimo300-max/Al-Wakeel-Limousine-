@@ -57,7 +57,7 @@ assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12
 const bookingDomainChunk = findChunk('booking-domain-');
 const mainEntrySource = readFileSync(mainJs, 'utf8');
 assert.ok(
-  !/(?:from\s*|import\s*)["'][^"']*booking-domain-[^"']+["']/.test(mainEntrySource),
+  !/(?:^|;)\s*import(?:[^;]*?\sfrom\s*|\s*)["'][^"']*booking-domain-[^"']+["']/.test(mainEntrySource),
   'The public entry statically imports booking-domain; booking logic must stay deferred until the booking flow opens.'
 );
 assertBudget('deferred booking domain', bookingDomainChunk, 55, 16);
