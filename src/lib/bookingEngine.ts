@@ -3,8 +3,8 @@ import type { PricingRule } from '../types';
 import { BOOKING_TIMING_MINUTES } from '../../shared/pricing-fares.js';
 import { DAILY_RENTAL_PACKAGES, OFFICIAL_ROUTE_PRICING, extractStructuredRouteRules } from '../data/bookingCatalog';
 import type { DailyRentalPackage, DailyRentalPackageId } from '../data/bookingCatalog';
-export { DAILY_RENTAL_PACKAGES, OFFICIAL_ROUTE_PRICING, extractStructuredRouteRules } from '../data/bookingCatalog';
-export type { DailyRentalPackage, DailyRentalPackageId } from '../data/bookingCatalog';
+export { DAILY_RENTAL_PACKAGES, OFFICIAL_ROUTE_PRICING, extractStructuredRouteRules };
+export type { DailyRentalPackage, DailyRentalPackageId };
 import { cairoDateInputValue, cairoWallClockToEpoch } from './cairoTime';
 
 export {
@@ -275,10 +275,6 @@ export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
   { id: 'el-alamein-airport', labelAr: 'مطار العلمين الدولي (DBB)', isAirport: true },
 ];
 
-/**
- * Route presentation fields that are not fares. Every figure comes from
- * shared/pricing-fares.js; only the labels and the legacy category id live here.
- */
 const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
   {
     canonical: 'alexandria',
