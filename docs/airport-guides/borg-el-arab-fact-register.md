@@ -43,8 +43,10 @@
 
 ## Phase 2 — route measurement register (not yet approved)
 
-No road distance is approved for publication yet. A named district is not a route endpoint. Each measurement must store:
-- airport-side origin point (prefer the public vehicle drop-off / passenger-terminal access point, not the aerodrome reference point);
+No road distance is approved for publication yet. A named district is not a route endpoint. The current candidate airport-side point is the mapped **New Terminal Building** (OSM/Mapcarta: 30.92733, 29.69972); it is a building reference point, not a verified public vehicle drop-off pin. The final origin must be the legal passenger pick-up/drop-off access point, confirmed against the live road network before routing.
+
+Each measurement must store:
+- airport-side origin point (public vehicle drop-off / passenger-terminal access point, not the aerodrome reference point);
 - one named, mappable destination landmark;
 - coordinates and map data/version;
 - routing provider and route profile (driving);
@@ -52,20 +54,24 @@ No road distance is approved for publication yet. A named district is not a rout
 - distance in km and whether tolls/restricted roads are included;
 - a second check for implausible results.
 
-| Requested area | Candidate destination reference point | Status |
-|---|---|---|
-| Sidi Gaber | Sidi Gaber railway station | Candidate; route distance not verified |
-| Misr Station | Alexandria / Misr railway station main entrance | Candidate; route distance not verified |
-| Moharam Bek | A named fixed landmark to be selected (not the whole district) | Needs exact landmark |
-| Smouha | Victor Emmanuel Square / Sidi Gaber Station Garage area | Candidate; route distance not verified |
-| Roshdy | Roshdy tram station | Candidate; route distance not verified |
-| Sporting | Sporting Club main entrance or a specified tram stop | Needs endpoint selection |
-| Kafr Abdo | A named square / street intersection to be selected | Needs exact landmark |
-| Gleem | Gleem tram station | Candidate; route distance not verified |
-| Miami | A named square / beach access to be selected | Needs exact landmark |
-| Agami | A named point such as Hanoville clock tower / entrance, subject to map verification | Needs exact landmark |
-| Borg El Arab | Borg El Arab city centre reference point, not the full municipality | Needs exact landmark |
-| New Borg El Arab | A fixed central landmark within New Borg El Arab | Needs exact landmark |
+| Requested area | Candidate destination reference point | Candidate coordinates (lat, lon) | Status |
+|---|---|---:|---|
+| Sidi Gaber | Sidi Gaber railway station | 31.219371, 29.942787 | Candidate from OSM/Mapcarta; route distance not verified |
+| Misr Station | Alexandria / Misr railway station | 31.19336, 29.90676 | Candidate from OSM/Mapcarta; route distance not verified |
+| Moharam Bek | Moharram Bey railway station | 31.18609, 29.92615 | Candidate from OSM/Mapcarta; route distance not verified |
+| Smouha | Victor Emmanuel Square | 31.21452, 29.94566 | Candidate from OSM-derived place listing; route distance not verified |
+| Roshdy | Roshdy tram station | 31.22895, 29.95150 | Candidate from OSM/Mapcarta; route distance not verified |
+| Sporting | Alexandria Sporting Club mapped site | 31.21512, 29.93331 | Candidate from OSM/Mapcarta; public vehicle gate still to be pinned |
+| Kafr Abdo | Kafr Abdo neighbourhood mapped point | 31.22530, 29.95420 | Neighbourhood centroid, not a street address; route distance not verified |
+| Gleem | Gleem tram station | 31.23967, 29.96036 | Candidate from OSM/Mapcarta; route distance not verified |
+| Miami | Miami neighbourhood mapped point | 31.26567, 29.99369 | Neighbourhood point, not a beach entrance; route distance not verified |
+| Agami | Al Hanuvil locality point | 31.11139, 29.76500 | Locality point only; replace with a named road-accessible landmark before publication |
+| Borg El Arab | A named central civic/commercial landmark in Borg El Arab | — | Coordinates unresolved; city-centre point must be selected |
+| New Borg El Arab | New Borg El Arab city mapped point | 30.86952, 29.60027 | City point candidate; city-authority/central landmark still to be fixed |
+
+**Geospatial references for candidate points:** OSM/Mapcarta records include Sidi Gaber Station (https://mapcarta.com/13042484), Misr Station (https://mapcarta.com/N1125997846), Moharram Bey Station (https://mapcarta.com/13049618), Smouha Victor Emmanuel Square (https://www.mypacer.com/parks/277289/mydn-smwh-alexandria), Roshdy Station (https://mapcarta.com/N4628330183), Alexandria Sporting Club (https://mapcarta.com/W28806216), Kafr Abdo (https://mapcarta.com/N9621572768), Gleem Station (https://mapcarta.com/N4478874012), Miami (https://mapcarta.com/34823362), Al Hanuvil (https://mapcarta.com/13176726), New Borg El Arab (https://mapcarta.com/13213936), and the New Terminal Building (https://mapcarta.com/W1187017965).
+
+These are **candidate reference points only**. Coordinates from OSM/Mapcarta identify mapped features; they do not establish the correct vehicle entrance, legal stopping point, or route distance.
 
 ### Rejected route figures
 
