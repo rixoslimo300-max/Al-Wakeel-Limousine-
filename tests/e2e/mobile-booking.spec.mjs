@@ -136,6 +136,7 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
   // Step 1: customer-selected route and schedule.
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -175,6 +176,7 @@ test('first step shows the current approved fare and route survives back navigat
   await expect(dialog).toBeVisible();
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار الإسكندرية الدولي');
+  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
   await expect(dialog.getByTestId('early-booking-price')).toContainText('850');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
@@ -220,6 +222,7 @@ test('failed booking save stays on the review step and preserves the customer de
   await page.goto('/book');
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -284,6 +287,7 @@ test('the home page carries the same three-step booking form and the header lift
 
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await inline.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -346,11 +350,10 @@ test('the trip time is chosen in Arabic and reads the same way throughout the th
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
-  // The service type is the customer's choice: airport destinations require
-  // the matching airport drop-off type rather than an internal-city transfer.
-  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
+
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('6');
   await page.locator('#bk-time-minute').selectOption('45');
@@ -388,11 +391,10 @@ test('transfer booking separates trip, capacity and customer details into three 
   await expect(page.locator('#bk-fullname')).toHaveCount(0);
   await expect(dialog).toContainText('الخطوة 1 من 3');
   await expect(page.getByRole('button', { name: 'متابعة', exact: true })).toBeVisible();
-  // The service type is the customer's choice: airport destinations require
-  // the matching airport drop-off type rather than an internal-city transfer.
-  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
+
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
+  await page.getByRole('button', { name: 'توصيل إلى المطار', exact: true }).click();
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
