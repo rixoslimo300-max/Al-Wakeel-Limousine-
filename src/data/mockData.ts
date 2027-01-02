@@ -1,5 +1,5 @@
 import { Service, Vehicle, PricingRule } from '../types';
-import { OFFICIAL_ROUTE_PRICING, DAILY_RENTAL_PACKAGES } from '../lib/bookingEngine';
+import { OFFICIAL_ROUTE_PRICING, DAILY_RENTAL_PACKAGES } from './bookingCatalog';
 import { AIRPORT_ROUTE_FARES } from '../../shared/pricing-fares.js';
 
 // The published airport fares live in shared/pricing-fares.js only; a service
