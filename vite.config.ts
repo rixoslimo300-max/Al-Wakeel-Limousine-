@@ -714,7 +714,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   };
   const sections = entry.sections.map((section, index) => {
     const table = section.table
-      ? '<div class="mt-4 overflow-x-auto"><table><thead><tr><th scope="col">الوجهة</th><th scope="col">المسافة المرجعية</th><th scope="col">ملاحظة</th></tr></thead><tbody>'
+      ? '<div class="mt-4 overflow-x-auto" role="region" aria-label="جدول المسافات قابل للتمرير أفقيًا" tabindex="0"><table><thead><tr><th scope="col">الوجهة</th><th scope="col">المسافة المرجعية</th><th scope="col">ملاحظة</th></tr></thead><tbody>'
         + section.table.map((item) => '<tr><th scope="row">' + escapeHtmlText(item.destination) + '</th><td>' + escapeHtmlText(item.distance) + '</td><td>' + escapeHtmlText(item.note || 'تقدير تقريبي') + '</td></tr>').join('')
         + '</tbody></table></div>'
       : '';
