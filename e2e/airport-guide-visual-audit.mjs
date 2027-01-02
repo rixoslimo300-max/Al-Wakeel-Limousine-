@@ -88,6 +88,7 @@ async function inspectViewport(name, viewport) {
   const brokenImages = inventory.images.filter(image => !image.loaded && image.renderedWidth > 0 && image.renderedHeight > 0);
   const missingAlt = inventory.images.filter(image => image.alt === null);
   if (brokenImages.length) failures.push({ viewport: name, kind: 'broken-images', images: brokenImages });
+  if (pageErrors.length) failures.push({ viewport: name, kind: 'page-errors', errors: pageErrors });
   if (failedRequests.length) failures.push({ viewport: name, kind: 'same-origin-request-failures', requests: failedRequests });
   results.push({ viewport: name, ...inventory, brokenImages, missingAlt, pageErrors, failedRequests });
 
