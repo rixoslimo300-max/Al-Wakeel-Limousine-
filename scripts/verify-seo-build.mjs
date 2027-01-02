@@ -401,6 +401,7 @@ for (const route of publicRoutes) {
       assert.equal(service?.areaServed?.['@id'], airport['@id'], route.path + ': transfer Service must reference its Airport entity');
       const page = nodes.find((node) => hasType(node, 'WebPage'));
       assert.equal(page?.about?.['@id'], airport['@id'], route.path + ': WebPage must identify the airport it describes');
+      assert.equal(page?.author?.['@id'], `${SITE_ORIGIN}/#organization`, route.path + ': WebPage must identify the publishing organization as author');
     }
     if (slug === 'alexandria-north-coast-marina') {
       const destination = nodes.find((node) => hasType(node, 'TouristDestination') && node['@id'] === canonical.href + '#destination');
