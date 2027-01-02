@@ -134,6 +134,7 @@ requireText('services', 'CategoryCapacity', 'capacity block on the homepage cate
 requireText('categoryPage', 'capacityInlineTextAr', 'capacity line on the category page');
 
 // The same category FAQ catalog must feed the visible page, prerendered HTML, and JSON-LD.
+requireText('vite', "import { SERVICE_CATEGORY_STATIC_COPY } from './src/data/serviceCategoryEditorial.ts';", 'prerender consuming the canonical editorial source');
 requireText('vite', 'const paragraphs = SERVICE_CATEGORY_STATIC_COPY[slug]', 'prerendered category copy from the canonical editorial catalog');
 requireText('vite', 'const categoryFaqs = SERVICE_FAQ_ITEMS[slug];', 'canonical FAQ source for static category content');
 requireText('vite', 'faq.questionAr', 'Arabic FAQ question mapping in static category content');
