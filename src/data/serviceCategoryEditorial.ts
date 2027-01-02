@@ -63,7 +63,14 @@ export const SERVICE_CATEGORY_STATIC_COPY: Record<ServiceCategorySlug, string[]>
  * Canonical SEO and social metadata for each service category.
  * Titles use the shared brand suffix and search-length policy.
  */
-export const SERVICE_CATEGORY_EDITORIAL_METADATA: Record<ServiceCategorySlug, Omit<ServiceSeoEntry, 'key' | 'slug' | 'path' | 'nameAr' | 'nameEn'>> = {
+export const SERVICE_CATEGORY_EDITORIAL_METADATA: Record<ServiceCategorySlug, {
+  seoTitle: string;
+  metaDescription: string;
+  ogTitle: string;
+  ogDescription: string;
+  ogImagePath: string;
+  ogImageAltAr: string;
+}> = {
   'sedan-comfort': {
     seoTitle: withTitleSuffix('سيدان خاصة من الإسكندرية للمطارات'),
     metaDescription: "سيارة سيدان خاصة من الإسكندرية إلى مطار برج العرب أو القاهرة، أو اطلب استقبالًا من المطار. حتى 3 ركاب و3 حقائب، مع سعر المسار المعتمد قبل تأكيد الرحلة.",
