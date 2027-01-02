@@ -87,12 +87,12 @@ async function inspectViewport(name, viewport) {
       h2: [...document.querySelectorAll('h2')].map(node => node.textContent.trim()).filter(Boolean),
       destinationVisuals: [...document.querySelectorAll('figure[data-destination-visual]')].map((figure) => {
         const image = figure.querySelector('img');
-        const article = figure.closest('article');
+        const section = figure.closest('article, section');
         return {
           src: image?.currentSrc || image?.src || '',
           alt: image?.getAttribute('alt'),
           loaded: Boolean(image && image.complete && image.naturalWidth > 0),
-          sectionHeading: article?.querySelector('h2')?.textContent?.trim() || '',
+          sectionHeading: section?.querySelector('h2')?.textContent?.trim() || '',
           top: Math.round(figure.getBoundingClientRect().top + scrollY)
         };
       }),
