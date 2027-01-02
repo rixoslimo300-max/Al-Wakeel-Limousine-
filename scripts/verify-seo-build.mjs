@@ -265,6 +265,8 @@ for (const route of publicRoutes) {
   const staticBlockStart = html.indexOf('<div id="aw-static-seo-content"');
   const staticBlockEnd = html.indexOf('<!--/aw-static-seo-->', staticBlockStart);
   const staticBlockBodyEnd = html.indexOf('</body>', staticBlockStart);
+  // HTML minifiers may remove boundary comments; in that case inspect the
+  // remaining document rather than silently treating the static block as empty.
   const staticBlock = staticBlockStart >= 0
     ? html.slice(
         staticBlockStart,
