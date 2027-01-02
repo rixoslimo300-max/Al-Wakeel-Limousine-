@@ -136,11 +136,11 @@ try {
     assert.equal(await noJsPage.locator('#root').innerHTML(), '', url + ' must keep the React mount empty before startup');
     if (airport.code === 'ALY') {
       const staticArchiveImages = noJsPage.locator('#aw-static-seo-content figure[data-archive-photo] img');
-      assert.equal(await staticArchiveImages.count(), 3, 'no-JavaScript airport HTML must contain all three contextual archive images');
+      assert.equal(await staticArchiveImages.count(), 1, 'no-JavaScript airport HTML must contain the single retained contextual archive image');
       for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
       await noJsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
-        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+        return images.length === 1 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       const staticArchiveState = await staticArchiveImages.evaluateAll((images) => images.map((image) => ({
         src: image.getAttribute('src'),
@@ -149,12 +149,10 @@ try {
       })));
       assert.deepEqual(staticArchiveState.map((image) => image.src), [
         '/images/borg-airport-archive-event-2024-1.webp',
-        '/images/borg-airport-archive-event-2024-2.webp',
-        '/images/borg-airport-archive-event-2024-3.webp',
-      ], 'no-JavaScript airport HTML must use the same locally hosted WebP archive assets');
+      ], 'no-JavaScript airport HTML must use the retained locally hosted WebP archive asset');
       assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'each static archive image must have a meaningful alt and visible caption');
-      assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 11, 'no-JavaScript airport HTML must contain all 11 route-distance rows');
-      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 3, 'no-JavaScript archive images must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
+      assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 12, 'no-JavaScript airport HTML must contain all 12 route-distance rows');
+      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 1, 'the retained no-JavaScript archive image must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
       assert.equal((staticText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, 'terminal 2 capacity must appear once in static content');
@@ -162,10 +160,10 @@ try {
       assert.ok(await noJsPage.locator('#aw-static-seo-content #destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'static route-distance estimates must expose their supporting route planners');
       assert.ok(!staticText.includes('تصور بصري لفئة SUV') && !staticText.includes('رسم توضيحي لآلية التنسيق'), 'static airport copy must not expose internal image provenance disclaimers');
       const staticQuickNavPosition = await noJsPage.locator('#aw-static-seo-content nav[aria-label="محتويات دليل مطار برج العرب"]').evaluate((nav) => {
-        const siblings = Array.from(nav.parentElement.children);
-        return { index: siblings.indexOf(nav), total: siblings.length };
+        const pricing = nav.parentElement.querySelector('section[aria-label="الفئات والأسعار"]');
+        return Boolean(pricing && (nav.compareDocumentPosition(pricing) & Node.DOCUMENT_POSITION_FOLLOWING));
       });
-      assert.equal(staticQuickNavPosition.index, staticQuickNavPosition.total - 1, 'static quick navigation must be the final guide section');
+      assert.equal(staticQuickNavPosition, true, 'static quick navigation must appear after the introduction and before pricing');
     }
 
     const staticSchema = parseSchema(await noJsPage.content());
@@ -189,7 +187,7 @@ try {
 
     if (airport.code === 'ALY') {
       const archiveImages = jsPage.locator('figure[data-archive-photo] img');
-      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      assert.equal(await archiveImages.count(), 1, 'the airport guide must render the single retained official archive image');
       for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
       await jsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
@@ -203,15 +201,11 @@ try {
         }))),
         [
           { section: 3, heading: 'مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر', src: '/images/borg-airport-archive-event-2024-1.webp' },
-          { section: 4, heading: 'الاستقبال والمغادرة: منطقة اللقاء ومرافق مبنى الركاب', src: '/images/borg-airport-archive-event-2024-2.webp' },
-          { section: 5, heading: 'استقبال المطار: تفاصيل صغيرة تمنع ارتباك الوصول', src: '/images/borg-airport-archive-event-2024-3.webp' },
         ],
-        'each archive image must be placed beside the closest relevant explanatory section and served from the site',
+        'the retained archive image must be placed beside the relevant terminal-capacity section and served from the site',
       );
       const expectedArchiveDescriptions = [
-        'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
-        'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
-        'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+        'مشهد أرشيفي لصالة مبنى الركاب الجديد بمطار برج العرب الدولي خلال فعالية رسمية — نوفمبر 2024. الصورة توثيق تاريخي وليست تصويرًا للحالة التشغيلية الحالية.',
       ];
       assert.deepEqual(
         await jsPage.locator('figure[data-archive-photo] figcaption').allTextContents(),
@@ -221,9 +215,7 @@ try {
       assert.deepEqual(
         await archiveImages.evaluateAll((images) => images.map((image) => image.alt)),
         [
-          'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
-          'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
-          'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
+          'صورة أرشيفية رسمية واسعة لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
         ],
         'archive image alt text must accurately describe each image',
       );
@@ -244,7 +236,7 @@ try {
       assert.ok(airportHeadings.includes('المدرج والحقل الجوي: المواصفات الفنية المنشورة'), 'hydrated content must show the focused airfield specifications section');
       assert.ok(!airportHeadings.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !airportHeadings.includes('ملخص فني للمطار'), 'hydrated content must not restore overlapping sections');
       const distanceRows = jsPage.locator('#destination-section-16 table tbody tr');
-      assert.equal(await distanceRows.count(), 11, 'the airport guide must publish the 11 reviewed route-distance reference rows');
+      assert.equal(await distanceRows.count(), 12, 'the airport guide must publish the 12 reviewed route-distance reference rows');
       assert.ok(await jsPage.locator('#destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'airport identity facts must expose their direct supporting sources');
       assert.ok(await jsPage.locator('#destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'route-distance estimates must expose their route-planner sources');
       const visibleText = await jsPage.locator('body').innerText();
@@ -252,10 +244,10 @@ try {
       assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
       const quickNavPosition = await jsPage.getByRole('heading', { name: 'انتقل مباشرة إلى ما تحتاجه' }).evaluate((heading) => {
         const nav = heading.closest('nav');
-        const siblings = Array.from(nav.parentElement.children);
-        return { index: siblings.indexOf(nav), total: siblings.length };
+        const pricing = nav.parentElement.querySelector('section[aria-label="الفئات والأسعار"]');
+        return Boolean(pricing && (nav.compareDocumentPosition(pricing) & Node.DOCUMENT_POSITION_FOLLOWING));
       });
-      assert.equal(quickNavPosition.index, quickNavPosition.total - 1, 'quick navigation must be the final section of the guide');
+      assert.equal(quickNavPosition, true, 'quick navigation must appear after the introduction and before pricing');
     }
   }
   console.log('SEO render smoke passed: four airport guides are crawlable without JavaScript and preserve identical Airport schema after React hydration.');
