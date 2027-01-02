@@ -351,7 +351,7 @@ for (const route of publicRoutes) {
     assert.match(html, /href="https?:\/\//, route.path + ': destination guide must link to at least one external source');
     const destinationSlug = route.path.split('/')[2];
     if (destinationSlug === 'alexandria-borg-el-arab-airport') {
-      assert.match(html, /borg-airport-pickup-process\.svg/, route.path + ': airport pickup process graphic must be prerendered');
+      assert.match(html, /class="aw-arrival-steps"/, route.path + ': airport handover steps must be prerendered as text');
       assert.doesNotMatch(html, /تصور بصري لسيارة SUV سوداء أمام مبنى مطار/, route.path + ': removed illustrative vehicle hero and its provenance disclaimer must not leak into crawler HTML');
       assert.equal((html.match(/src="\/images\/borg-airport-archive-event-2024-[123]\.webp"/g) || []).length, 3, route.path + ': all three official archive photos must be prerendered as local WebP assets');
       assert.equal((html.match(/data-archive-photo="/g) || []).length, 3, route.path + ': archive photos must be placed in their relevant sections');
