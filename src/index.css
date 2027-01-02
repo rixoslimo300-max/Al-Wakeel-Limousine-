@@ -2068,3 +2068,30 @@ button *,
 @media(max-width:639px){.aw-booking-conversion-v2 .aw-premium-booking-scroll{padding:14px}.aw-booking-conversion-v2 .aw-booking-stage{padding:14px;border-radius:16px}.aw-booking-conversion-v2 .aw-service-tier-card{min-height:154px;padding:13px}.aw-booking-conversion-v2 .sticky.bottom-0{margin-inline:-14px;padding-inline:14px}}
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* AL WAKEEL "The Arrival" direction (Jan 2027).
+   Full-height cinematic hero with the copy low and the actions above the fold,
+   the proof strip as a band under the hero, and a print-like section rhythm.
+   Palette, fonts and radii are unchanged; the gold is one action per page. */
+.aw-home-hero { min-height: calc(100svh - 86px) !important; background: #0b0b0b; }
+.aw-home-hero-vignette { background: linear-gradient(180deg, rgba(8,8,8,.12) 0%, rgba(8,8,8,.30) 42%, rgba(8,8,8,.88) 74%, #0b0b0b 100%) !important; }
+.aw-home-hero-inner { align-items: flex-end !important; padding-bottom: clamp(22px,3.2vh,44px) !important; }
+.aw-home-hero-copy h1 { font-size: clamp(2.15rem, 3.4vw, 3.1rem) !important; line-height: 1.24 !important; letter-spacing: -.035em !important; max-width: 24ch; }
+.aw-home-hero-description { max-width: 54ch !important; font-size: .95rem !important; line-height: 1.8 !important; color: rgba(246,245,241,.74) !important; }
+.aw-home-hero-eyebrow { margin-bottom: 10px !important; }
+.aw-home-hero-actions { margin-top: 22px !important; }
+.aw-home-hero-actions button { height: 56px !important; }
+
+.aw-home-proofband { background: #0b0b0b; border-top: 1px solid rgba(220,196,148,.16); }
+.aw-home-proofband-inner { max-width: 1360px; margin: 0 auto; display: flex; align-items: center; gap: clamp(18px,3vw,38px); padding: 22px clamp(24px,4vw,34px); }
+.aw-home-proofband-inner div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.8); font-size: .88235294rem; }
+.aw-home-proofband-inner svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
+@media (max-width: 767px) {
+  .aw-home-proofband-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 19px; }
+}
+
+.section-shell { padding-top: clamp(3.6rem,6vw,5.6rem) !important; padding-bottom: clamp(3.6rem,6vw,5.6rem) !important; border-top: 1px solid rgba(220,196,148,.14); }
+.section-shell h2 { font-size: clamp(1.8rem,2.8vw,2.4rem) !important; letter-spacing: -.03em; }
+.section-shell h2::after { content: ""; display: block; width: 48px; height: 1px; margin-top: 16px; background: linear-gradient(90deg,#C9A96B,rgba(201,169,107,0)); }
+.luxury-card-surface { border-radius: 0 !important; }
+.luxury-card-surface img { border-radius: 0 !important; }
