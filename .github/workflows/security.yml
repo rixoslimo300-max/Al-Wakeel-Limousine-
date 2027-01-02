@@ -51,11 +51,10 @@ jobs:
           fetch-depth: 0
 
       - name: Scan the history for committed secrets
-        env:
-          GITLEAKS_ENABLE_COMMENTS: "false"
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
 
   code-scan:
     name: Code scanning
