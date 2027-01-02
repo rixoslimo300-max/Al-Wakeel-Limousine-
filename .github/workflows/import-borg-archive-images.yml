@@ -1,0 +1,71 @@
+name: Import Borg airport archive photos as local WebP
+
+on:
+  push:
+    branches:
+      - fix/borg-airport-local-webp-images
+    paths:
+      - .github/workflows/import-borg-archive-images.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-compress:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/borg-airport-local-webp-images
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install image processor
+        run: npm install --no-save --package-lock=false sharp
+      - name: Download official archive photos and convert to WebP
+        run: |
+          node --input-type=module <<'NODE'
+          import sharp from 'sharp';
+          import { mkdir, writeFile, stat } from 'node:fs/promises';
+
+          const sources = [
+            ['https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg', 'public/images/borg-airport-archive-event-2024-1.webp'],
+            ['https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg', 'public/images/borg-airport-archive-event-2024-2.webp'],
+            ['https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg', 'public/images/borg-airport-archive-event-2024-3.webp'],
+          ];
+
+          await mkdir('public/images', { recursive: true });
+          for (const [url, output] of sources) {
+            const response = await fetch(url, {
+              headers: {
+                'user-agent': 'Mozilla/5.0 (compatible; AlWakeelAssetImporter/1.0)',
+                'referer': 'https://www.civilaviation.gov.eg/',
+                'accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+              },
+              signal: AbortSignal.timeout(30000),
+            });
+            if (!response.ok) throw new Error(`Download failed (${response.status}) for ${url}`);
+            const input = Buffer.from(await response.arrayBuffer());
+            if (input.length < 10000) throw new Error(`Unexpectedly small source image: ${url} (${input.length} bytes)`);
+            const metadata = await sharp(input).metadata();
+            if (!['jpeg', 'jpg'].includes(metadata.format)) throw new Error(`Unexpected source format ${metadata.format} for ${url}`);
+            await sharp(input)
+              .rotate()
+              .resize({ width: 1800, height: 1400, fit: 'inside', withoutEnlargement: true })
+              .webp({ quality: 80, effort: 6, smartSubsample: true })
+              .toFile(output);
+            const result = await stat(output);
+            console.log(`SAVED ${output}: source=${input.length} bytes, webp=${result.size} bytes, dimensions=${metadata.width}x${metadata.height}`);
+          }
+          NODE
+      - name: Commit local WebP assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/images/borg-airport-archive-event-2024-*.webp
+          git diff --cached --quiet && echo "No image changes to commit" && exit 0
+          git commit -m "Add optimized local WebP archive photos for Borg airport"
+          git push origin HEAD:fix/borg-airport-local-webp-images
