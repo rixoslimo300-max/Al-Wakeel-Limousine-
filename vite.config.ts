@@ -750,6 +750,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const sources = entry.sources
     .map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>')
     .join('');
+  const lastReviewedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
   const approved = approvedFareForRoute(entry.routeId);
   const fareLines = approved
     ? [
@@ -769,7 +770,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<ul>' + fareLines + '</ul>' +
     sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
-    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
+    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ ' + escapeHtmlText(lastReviewedOn) + '.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>' +
     quickNav
   );
