@@ -77,7 +77,7 @@ These are **candidate reference points only**. Coordinates from OSM/Mapcarta ide
 
 Public commercial pages currently return materially different airport-to-Sidi-Gaber estimates (for example, 49.3 km on Rome2Rio versus 57 km on a transfer vendor page). The destination point and routing method are not consistently specified. These figures are therefore **not accepted** for the page's distance table.
 
-- https://www.rome2rio.com/s/Borg-El-Arab-Airport-HBE/Sidi-Gaber
+- https://www.rome2rio.com/s/Borg-El-Arab-Airport-HBE/Sidi-Gaber-Station
 - https://ahlantransfer.com/transfers/borg-el-arab-airport-alexandria-to-sidi-gaber
 
 **Phase 2 acceptance rule:** no distance enters the public page until the exact endpoints and reproducible driving route are recorded. Do not replace missing measurements with straight-line distances or estimated travel times.
