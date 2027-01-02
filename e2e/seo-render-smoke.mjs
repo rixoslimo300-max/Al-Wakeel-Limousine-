@@ -202,7 +202,7 @@ try {
           src: figure.querySelector('img')?.getAttribute('src'),
         }))),
         [
-          { section: 3, heading: 'مبنى الركاب الثاني: التوسعة والطاقة الاستيعابية', src: '/images/borg-airport-archive-event-2024-1.webp' },
+          { section: 3, heading: 'مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر', src: '/images/borg-airport-archive-event-2024-1.webp' },
           { section: 4, heading: 'الاستقبال والمغادرة: منطقة اللقاء ومرافق مبنى الركاب', src: '/images/borg-airport-archive-event-2024-2.webp' },
           { section: 5, heading: 'استقبال المطار: تفاصيل صغيرة تمنع ارتباك الوصول', src: '/images/borg-airport-archive-event-2024-3.webp' },
         ],
