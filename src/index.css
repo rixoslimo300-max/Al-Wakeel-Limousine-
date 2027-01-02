@@ -2073,12 +2073,12 @@ button *,
   .aw-home-hero-brand { flex-wrap: wrap !important; row-gap: 4px !important; }
   .aw-home-hero-brand span { white-space: nowrap !important; font-size: .9375rem !important; }
   .aw-home-hero-brand i { display: none !important; }
-  .aw-home-hero-brand small { order: 3; flex-basis: 100%; text-align: right; letter-spacing: .12em !important; }
+  .aw-home-hero-brand small { display: none !important; }
   .aw-home-hero-copy h1 { font-size: clamp(1.85rem, 6.4vw, 2.35rem) !important; max-width: none; }
   .aw-home-hero-description { font-size: .875rem !important; line-height: 1.65 !important; }
   .aw-home-hero-eyebrow { font-size: 10px !important; margin-bottom: 6px !important; }
-  .aw-home-hero-inner { padding-bottom: 6px !important; }
-  .aw-home-hero-actions { margin-top: 10px !important; gap: 10px !important; flex-direction: row !important; align-items: stretch !important; }
+  .aw-home-hero-inner { padding-bottom: 0 !important; }
+  .aw-home-hero-actions { margin-top: 8px !important; gap: 10px !important; flex-direction: row !important; align-items: stretch !important; }
   .aw-home-hero-actions button { height: 50px !important; min-height: 50px !important; width: auto !important; flex: 1 1 0 !important; padding: 0 10px !important; font-size: .82rem !important; }
 }
 
