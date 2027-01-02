@@ -694,22 +694,51 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
 
 function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const entry = DESTINATION_PAGES[slug];
-  const sections = entry.sections
-    .map((section, index) => '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p></section>')
-    .join('');
-  const destinationVisual = slug === 'alexandria-borg-el-arab-airport'
-    ? '<figure><img src="/src/assets/images/hero_soueast_s07_sm.webp" alt="تصور بصري لسيارة SUV سوداء أمام مبنى مطار، للاسترشاد بفئة السيارة وليس صورة توثيقية لسيارة الوكيل" width="800" height="450" loading="eager" decoding="async"><figcaption>تصور بصري لفئة SUV؛ لا يُقدَّم على أنه صورة حقيقية لسيارة من أسطول الوكيل.</figcaption></figure>'
-      + '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"><figcaption>رسم توضيحي لآلية التنسيق، وليس صورة فوتوغرافية للمطار أو لسيارات الأسطول.</figcaption></figure>'
-      + '<section class="airport-archive-gallery" aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">'
-      + '<figure><img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg" alt="صورة أرشيفية من وزارة الطيران المدني لصالة مبنى الركاب الجديد بمطار برج العرب خلال جولة نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async"><figcaption>صالة مبنى الركاب الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption></figure>'
-      + '<figure><img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg" alt="صورة أرشيفية رسمية لمدخل وصالة مبنى الركاب الجديد بمطار برج العرب في نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async"><figcaption>منطقة داخلية بالمبنى — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption></figure>'
-      + '<figure><img src="https://civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg" alt="صورة أرشيفية رسمية للمساحة الداخلية بمبنى الركاب الجديد في مطار برج العرب" width="1000" height="667" loading="lazy" decoding="async"><figcaption>مشهد من المبنى الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption></figure></section>'
-      + '<nav aria-label="محتويات دليل مطار برج العرب"><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol>'
-      + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
-      + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></nav>'
+  const isBorgAirport = slug === 'alexandria-borg-el-arab-airport';
+  const archivePhotos: Record<number, { src: string; alt: string; caption: string }> = {
+    3: {
+      src: '/images/borg-airport-archive-event-2024-1.webp',
+      alt: 'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+      caption: 'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+    },
+    4: {
+      src: '/images/borg-airport-archive-event-2024-2.webp',
+      alt: 'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
+      caption: 'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
+    },
+    5: {
+      src: '/images/borg-airport-archive-event-2024-3.webp',
+      alt: 'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
+      caption: 'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+    },
+  };
+  const sections = entry.sections.map((section, index) => {
+    const table = section.table
+      ? '<div class="mt-4 overflow-x-auto"><table><thead><tr><th scope="col">الوجهة</th><th scope="col">المسافة المرجعية</th><th scope="col">ملاحظة</th></tr></thead><tbody>'
+        + section.table.map((item) => '<tr><th scope="row">' + escapeHtmlText(item.destination) + '</th><td>' + escapeHtmlText(item.distance) + '</td><td>' + escapeHtmlText(item.note || 'تقدير تقريبي') + '</td></tr>').join('')
+        + '</tbody></table></div>'
+      : '';
+    const sectionSources = (section.sourceRefs || [])
+      .map((sourceIndex) => {
+        const source = entry.sources[sourceIndex];
+        if (!source) return '';
+        return '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a><span> — ' + escapeHtmlText(source.publisher) + ' · تحقق ' + escapeHtmlText(source.checkedOn) + '</span></li>';
+      })
+      .join('');
+    const sourceLinks = sectionSources
+      ? '<ul aria-label="مصادر هذا القسم">' + sectionSources + '</ul>'
+      : '';
+    const archive = isBorgAirport ? archivePhotos[index] : undefined;
+    const archiveFigure = archive
+      ? '<figure data-archive-photo="' + index + '"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="lazy" decoding="async"><figcaption>' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
+      : '';
+    return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + archiveFigure + '</section>';
+  }).join('');
+  const destinationVisual = isBorgAirport
+    ? '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"></figure>'
     : '';
   const faqs = entry.faqs
-    .map((faq, index) => '<section' + (slug === 'alexandria-borg-el-arab-airport' && index === 0 ? ' id="destination-faq"' : '') + '><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
+    .map((faq, index) => '<section' + (isBorgAirport && index === 0 ? ' id="destination-faq"' : '') + '><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
     .join('');
   const links = [
     ...entry.related.map((link) => ({ href: link.href, label: link.label })),
@@ -728,6 +757,11 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
         '<li>بريميوم: ' + (approved.suvPrice !== null ? approved.suvPrice + ' ج.م' : escapeHtmlText(QUOTE_LINE_AR)) + '</li>',
       ].join('')
     : '<li>' + escapeHtmlText(QUOTE_LINE_AR) + '</li>';
+  const quickNav = isBorgAirport
+    ? '<nav aria-label="محتويات دليل مطار برج العرب"><div><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol>'
+      + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
+      + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></div></nav>'
+    : '';
   return (
     '<h1>' + escapeHtmlText(entry.h1) + '</h1>' +
     '<p>' + escapeHtmlText(entry.intro) + '</p>' +
@@ -736,10 +770,10 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
     '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية روجعت بالرجوع إلى المصادر التالية.</p><ul>' + sources + '</ul></section>' +
-    '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
+    '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>' +
+    quickNav
   );
 }
-
 function injectDestinationsHubSeoHtml(baseHtml: string, siteOrigin: string): string {
   const pageUrl = `${siteOrigin}/destinations/`;
   const ogImageUrl = `${siteOrigin}/og/al-wakeel-home.jpg`;
