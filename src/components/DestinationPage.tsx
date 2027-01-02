@@ -116,17 +116,23 @@ export const DestinationPage: React.FC<{
 
       {slug === 'alexandria-borg-el-arab-airport' && (
         <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار">
-          <figure className="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
-            <img
-              src="/illustrations/borg-airport-pickup-process.svg"
-              alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول"
-              width="1200"
-              height="520"
-              loading="eager"
-              decoding="async"
-              className="block h-auto w-full"
-            />
-          </figure>
+          <div className="aw-arrival-steps" role="list" aria-label="ثلاث خطوات لتنسيق استقبال مطار برج العرب">
+            <div role="listitem">
+              <span className="aw-arrival-step-index" aria-hidden="true">٠١</span>
+              <h2>بيانات الرحلة</h2>
+              <p>رقم الرحلة · الموعد · الركاب · الحقائب · العنوان</p>
+            </div>
+            <div role="listitem">
+              <span className="aw-arrival-step-index" aria-hidden="true">٠٢</span>
+              <h2>مراجعة وتخصيص</h2>
+              <p>مراجعة الفئة والتوافر وتخصيص السيارة والسائق</p>
+            </div>
+            <div role="listitem">
+              <span className="aw-arrival-step-index" aria-hidden="true">٠٣</span>
+              <h2>تأكيد اللقاء</h2>
+              <p>نقطة الالتقاء والتواصل وتأكيد التفاصيل قبل الوصول</p>
+            </div>
+          </div>
         </section>
       )}
 

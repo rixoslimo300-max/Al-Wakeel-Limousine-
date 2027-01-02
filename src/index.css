@@ -2075,8 +2075,8 @@ button *,
   .aw-home-hero-copy h1 { font-size: clamp(1.85rem, 6.4vw, 2.35rem) !important; max-width: none; }
   .aw-home-hero-description { font-size: .875rem !important; line-height: 1.65 !important; }
   .aw-home-hero-eyebrow { font-size: 10px !important; margin-bottom: 6px !important; }
-  .aw-home-hero-actions { margin-top: 14px !important; gap: 10px !important; }
-  .aw-home-hero-actions button { height: 52px !important; min-height: 52px !important; }
+  .aw-home-hero-actions { margin-top: 14px !important; gap: 10px !important; flex-direction: row !important; align-items: stretch !important; }
+  .aw-home-hero-actions button { height: 50px !important; min-height: 50px !important; width: auto !important; flex: 1 1 0 !important; padding: 0 10px !important; font-size: .82rem !important; }
 }
 
 .aw-home-proofband { background: #0b0b0b; border-top: 1px solid rgba(220,196,148,.16); }
@@ -2087,8 +2087,18 @@ button *,
   .aw-home-proofband-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 19px; }
 }
 
-.section-shell { padding-top: clamp(3.6rem,6vw,5.6rem) !important; padding-bottom: clamp(3.6rem,6vw,5.6rem) !important; border-top: 1px solid rgba(220,196,148,.14); }
+.section-shell:not(.aw-editorial-section) { padding-top: clamp(3.6rem,6vw,5.6rem) !important; padding-bottom: clamp(3.6rem,6vw,5.6rem) !important; border-top: 1px solid rgba(220,196,148,.14); }
+.aw-editorial-section { padding-top: clamp(2.2rem,3.4vw,3.2rem) !important; padding-bottom: clamp(2.2rem,3.4vw,3.2rem) !important; }
 .section-shell h2 { font-size: clamp(1.8rem,2.8vw,2.4rem) !important; letter-spacing: -.03em; }
-.section-shell h2::after { content: ""; display: block; width: 48px; height: 1px; margin-top: 16px; background: linear-gradient(90deg,#C9A96B,rgba(201,169,107,0)); }
+.section-shell:not(.aw-editorial-section) h2::after { content: ""; display: block; width: 48px; height: 1px; margin-top: 16px; background: linear-gradient(90deg,#C9A96B,rgba(201,169,107,0)); }
 .luxury-card-surface { border-radius: 0 !important; }
 .luxury-card-surface img { border-radius: 0 !important; }
+
+
+/* Arrival: the airport handover steps as a ruled list, not a decorated diagram. */
+.aw-arrival-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(18px,2.6vw,34px); }
+.aw-arrival-steps > div { border-top: 1px solid rgba(220,196,148,.28); padding-top: 18px; }
+.aw-arrival-step-index { display: block; font: 600 12px 'Plus Jakarta Sans', sans-serif; letter-spacing: .22em; color: rgba(201,169,107,.9); direction: ltr; text-align: right; }
+.aw-arrival-steps h2 { margin: 10px 0 8px; font-family: Cairo, 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: clamp(1.05rem,1.5vw,1.3rem); color: #F7F4ED; }
+.aw-arrival-steps p { margin: 0; font-family: 'Noto Naskh Arabic', system-ui, sans-serif; font-weight: 600; font-size: .95rem; line-height: 1.75; color: #C2C2C2; }
+@media (max-width: 767px) { .aw-arrival-steps { grid-template-columns: 1fr; gap: 22px; } }
