@@ -2114,3 +2114,12 @@ button *,
   .aw-home-hero-description { font-size: .8125rem !important; line-height: 1.55 !important; }
   .aw-home-hero-inner { padding-top: 96px !important; }
 }
+
+/* Short phone screens: the hero copy compacts so both actions stay on the first screen. */
+@media (max-width: 767px) and (max-height: 790px) {
+  .aw-home-hero-inner { padding-top: 84px !important; }
+  .aw-home-hero-copy h1 { font-size: 1.58rem !important; line-height: 1.22 !important; }
+  .aw-home-hero-description { font-size: .8125rem !important; line-height: 1.5 !important; }
+  .aw-home-hero-eyebrow { font-size: 9px !important; margin-bottom: 4px !important; }
+  .aw-home-hero-actions { margin-top: 6px !important; }
+}
