@@ -160,6 +160,25 @@ try {
         return images.length === 3 && images.every((image) => image.complete);
       }, { timeout: 20000 });
       assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      const expectedArchiveDescriptions = [
+        'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+        'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
+        'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+      ];
+      assert.deepEqual(
+        await jsPage.locator('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] figcaption').allTextContents().then((captions) => captions.slice(0, 3)),
+        expectedArchiveDescriptions,
+        'the visible archive photo captions must describe the actual content of each photo',
+      );
+      assert.deepEqual(
+        await archiveImages.evaluateAll((images) => images.map((image) => image.alt)),
+        [
+          'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+          'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
+          'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
+        ],
+        'archive image alt text must accurately describe each image',
+      );
       for (const image of await archiveImages.all()) {
         const state = await image.evaluate((element) => ({
           loaded: element.complete && element.naturalWidth > 0,
