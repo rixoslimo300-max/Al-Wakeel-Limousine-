@@ -43,7 +43,8 @@ import { WhatsAppFab } from './components/WhatsAppFab';
 import type { CompanyPageSlug } from './components/CompanyPage';
 import { Service, Vehicle, PricingRule, ServiceCategoryKey } from './types';
 import { initialServices, initialVehicles, initialPricingRules } from './data/mockData';
-import { extractStructuredRouteRules, DailyRentalPackageId } from './lib/bookingEngine';
+import { extractStructuredRouteRules } from './data/bookingCatalog';
+import type { DailyRentalPackageId } from './data/bookingCatalog';
 import { parsePricingRule, parsePricingRules } from './lib/pricingRuleParser';
 import { getPricingAuthorityMessage, resolveCustomerPricingRules, type PricingAuthority } from './lib/catalogAuthority';
 import {
