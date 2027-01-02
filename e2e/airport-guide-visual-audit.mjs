@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const URL = 'https://alwakeel-limousine.com/destinations/alexandria-borg-el-arab-airport/';
+const TARGET_URL = 'https://alwakeel-limousine.com/destinations/alexandria-borg-el-arab-airport/';
 const OUT = 'artifacts/airport-guide-visual-audit';
 const browser = await chromium.launch({ headless: true });
 const results = [];
@@ -15,12 +15,12 @@ async function inspectViewport(name, viewport) {
   const failedRequests = [];
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 300)));
   page.on('requestfailed', request => {
-    if (new URL(request.url()).origin === new URL(URL).origin) {
+    if (new URL(request.url()).origin === new URL(TARGET_URL).origin) {
       failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
     }
   });
 
-  const response = await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  const response = await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 45000 });
   if (!response || !response.ok()) {
     failures.push({ viewport: name, kind: 'page-response', status: response?.status() ?? null });
   }
@@ -99,9 +99,9 @@ async function inspectViewport(name, viewport) {
 
 await inspectViewport('mobile', { width: 390, height: 844 });
 await inspectViewport('desktop', { width: 1440, height: 1000 });
-await writeFile(`${OUT}/summary.json`, JSON.stringify({ url: URL, generatedAt: new Date().toISOString(), results, failures }, null, 2));
+await writeFile(`${OUT}/summary.json`, JSON.stringify({ url: TARGET_URL, generatedAt: new Date().toISOString(), results, failures }, null, 2));
 console.log(JSON.stringify({
-  url: URL,
+  url: TARGET_URL,
   viewports: results.map(result => ({
     viewport: result.viewport,
     pageHeight: result.pageHeight,
