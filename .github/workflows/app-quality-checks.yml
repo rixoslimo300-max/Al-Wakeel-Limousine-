@@ -44,6 +44,10 @@ jobs:
       - name: Verify single-source service category content and SEO metadata
         run: npm run test:service-category-content
 
+      - name: Verify airport destination facts, source references and approved fare parity
+        run: npm run test:destination-content
+
+
       - name: Run account-bound notification tests
         run: npm run test:notifications
 
