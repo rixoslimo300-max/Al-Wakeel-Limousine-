@@ -4,13 +4,18 @@
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 import { SITE_ORIGIN } from '../config/site-origin.mjs';
+import { DESTINATION_PAGES } from '../src/data/destinationPages.ts';
 
 const SITE = process.env.E2E_SITE_URL || SITE_ORIGIN;
+// The heading is read from the page data itself: a copy written here goes stale
+// the moment the page copy changes, and then the check fails on a page that is
+// right.
+const headingOf = (slug) => DESTINATION_PAGES[slug].h1;
 const airports = [
-  { path: '/destinations/alexandria-borg-el-arab-airport/', name: 'مطار الإسكندرية الدولي', heading: 'مطار برج العرب بالإسكندرية (مطار الإسكندرية الدولي): دليل المسافر والانتقال الخاص', code: 'ALY' },
-  { path: '/destinations/alexandria-cairo-airport/', name: 'مطار القاهرة الدولي', heading: 'توصيل مطار القاهرة من الإسكندرية واستقبال المطار إلى الإسكندرية', code: 'CAI' },
-  { path: '/destinations/alexandria-sphinx-airport/', name: 'مطار سفنكس الدولي', heading: 'ليموزين مطار سفنكس من الإسكندرية واستقبال SPX', code: 'SPX' },
-  { path: '/destinations/alexandria-alamein-airport/', name: 'مطار العلمين الدولي', heading: 'ليموزين مطار العلمين والضبعة من الإسكندرية واستقبال DBB', code: 'DBB' },
+  { path: '/destinations/alexandria-borg-el-arab-airport/', name: 'مطار الإسكندرية الدولي', heading: headingOf('alexandria-borg-el-arab-airport'), code: 'ALY' },
+  { path: '/destinations/alexandria-cairo-airport/', name: 'مطار القاهرة الدولي', heading: headingOf('alexandria-cairo-airport'), code: 'CAI' },
+  { path: '/destinations/alexandria-sphinx-airport/', name: 'مطار سفنكس الدولي', heading: headingOf('alexandria-sphinx-airport'), code: 'SPX' },
+  { path: '/destinations/alexandria-alamein-airport/', name: 'مطار العلمين الدولي', heading: headingOf('alexandria-alamein-airport'), code: 'DBB' },
 ];
 
 function nodesOf(schema) {
