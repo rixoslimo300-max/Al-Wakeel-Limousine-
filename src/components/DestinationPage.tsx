@@ -130,6 +130,20 @@ export const DestinationPage: React.FC<{
         </section>
       )}
 
+      {slug === 'alexandria-borg-el-arab-airport' && (
+        <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
+          <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
+            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
+              {entry.sections.map((section, index) => (
+                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
+              ))}
+              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
+            </ol>
+          </div>
+        </nav>
+      )}
+
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8" aria-label="الفئات والأسعار">
         <div className="rounded-2xl border border-[#C9A96B]/25 bg-[#171717] p-5 sm:p-6">
           <div className="flex items-center gap-2 text-[#C9A96B] font-label">
@@ -303,19 +317,6 @@ export const DestinationPage: React.FC<{
         </ul>
       </section>
 
-      {slug === 'alexandria-borg-el-arab-airport' && (
-        <nav aria-label="محتويات دليل مطار برج العرب" className="max-w-5xl mx-auto px-5 sm:px-8 mt-8">
-          <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
-            <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 list-decimal list-inside text-sm text-[#DFC89B]">
-              {entry.sections.map((section, index) => (
-                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
-              ))}
-              <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
-            </ol>
-          </div>
-        </nav>
-      )}
     </main>
   );
 };
