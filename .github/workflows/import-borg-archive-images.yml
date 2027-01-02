@@ -1,10 +1,11 @@
 name: Import Borg airport archive photos as local WebP
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
-    types: [opened, synchronize, reopened]
+      - fix/borg-airport-local-webp-images
+    paths:
+      - .github/workflows/import-borg-archive-images.yml
 
 permissions:
   contents: write
