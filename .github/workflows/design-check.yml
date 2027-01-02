@@ -1,0 +1,46 @@
+name: Design check
+
+# Runs the Impeccable design detector on every pull request and fails only on
+# findings that are new in that PR. It never runs on main, and a tool or network
+# failure downgrades to a warning so an outside service can never stop a deploy.
+# The comparison logic lives in .github/scripts/design-check.mjs.
+
+on:
+  pull_request:
+    branches:
+      - main
+      - ai-development
+
+permissions:
+  contents: read
+
+concurrency:
+  group: design-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  design-check:
+    name: Impeccable design check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+          cache: npm
+
+      - name: Compare design findings against the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DO_NOT_TRACK: "1"
+          IMPECCABLE_NO_UPDATE_CHECK: "1"
+          # Set to "true" to fail on new advisory findings (undocumented colours,
+          # off-ramp font sizes) instead of reporting them as warnings.
+          FAIL_ON_ADVISORY: "false"
+        run: node .github/scripts/design-check.mjs
