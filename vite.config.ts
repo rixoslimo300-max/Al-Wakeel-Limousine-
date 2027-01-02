@@ -730,12 +730,12 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
       : '';
     const archive = isBorgAirport ? archivePhotos[index] : undefined;
     const archiveFigure = archive
-      ? '<figure data-archive-photo="' + index + '"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="lazy" decoding="async"><figcaption>' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
+      ? '<figure data-archive-photo="' + index + '" class="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="lazy" decoding="async" class="block h-auto w-full"><figcaption class="px-3 py-2 text-xs leading-5 text-[#9A9A96]">' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
       : '';
     return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + archiveFigure + '</section>';
   }).join('');
   const destinationVisual = isBorgAirport
-    ? '<figure><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async"></figure>'
+    ? '<section class="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار"><figure class="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]"><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async" class="block h-auto w-full"></figure></section>'
     : '';
   const faqs = entry.faqs
     .map((faq, index) => '<section' + (isBorgAirport && index === 0 ? ' id="destination-faq"' : '') + '><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')
