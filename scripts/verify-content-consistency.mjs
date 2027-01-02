@@ -113,8 +113,8 @@ requireText('seo', "import { SERVICE_CATEGORY_EDITORIAL_METADATA } from './servi
 requireText('seo', '...SERVICE_CATEGORY_EDITORIAL_METADATA[slug]', 'SEO entries derived from canonical editorial metadata');
 const editorialMetadataSection = files.editorial.split('export const SERVICE_CATEGORY_EDITORIAL_METADATA')[1] || '';
 for (const slug of ['sedan-comfort', 'premium', 'mini-van', 'mini-van-premium', 'van']) {
-  const keyPattern = "'" + slug + "': {";
-  if (!editorialMetadataSection.includes(keyPattern)) failures.push('Missing canonical SEO/social metadata for service category: ' + slug);
+  const keyPattern = new RegExp("^\\s*['\\\"]?" + slug + "['\\\"]?:\\s*\\{", 'm');
+  if (!keyPattern.test(editorialMetadataSection)) failures.push('Missing canonical SEO/social metadata for service category: ' + slug);
 }
 forbidText('seo', 'const SERVICE_SEO_METADATA:', 'duplicate category SEO metadata inside the SEO catalog');
 forbidText('seo', "'sedan-comfort': {\n    seoTitle:", 'hard-coded category metadata duplicated in the SEO catalog');
