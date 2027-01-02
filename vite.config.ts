@@ -730,7 +730,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
       : '';
     const archive = isBorgAirport ? archivePhotos[index] : undefined;
     const archiveFigure = archive
-      ? '<figure data-archive-photo="' + index + '" class="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="lazy" decoding="async" class="block h-auto w-full"><figcaption class="px-3 py-2 text-xs leading-5 text-[#9A9A96]">' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
+      ? '<figure data-archive-photo="' + index + '" class="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="eager" decoding="async" class="block h-auto w-full"><figcaption class="px-3 py-2 text-xs leading-5 text-[#9A9A96]">' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
       : '';
     return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + archiveFigure + '</section>';
   }).join('');
