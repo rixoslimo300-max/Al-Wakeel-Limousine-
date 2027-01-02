@@ -151,7 +151,9 @@ async function inspectViewport(name, viewport) {
   await context.close();
 }
 
-await inspectViewport('mobile', { width: 390, height: 844 });
+await inspectViewport('mobile-360', { width: 360, height: 800 });
+await inspectViewport('mobile-390', { width: 390, height: 844 });
+await inspectViewport('mobile-430', { width: 430, height: 932 });
 await inspectViewport('desktop', { width: 1440, height: 1000 });
 await writeFile(`${OUT}/summary.json`, JSON.stringify({ url: TARGET_URL, generatedAt: new Date().toISOString(), results, failures }, null, 2));
 console.log(JSON.stringify({
