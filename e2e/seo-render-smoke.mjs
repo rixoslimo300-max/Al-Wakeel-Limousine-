@@ -136,7 +136,7 @@ try {
     assert.equal(await noJsPage.locator('#root').innerHTML(), '', url + ' must keep the React mount empty before startup');
     if (airport.code === 'ALY') {
       const staticArchiveImages = noJsPage.locator('#aw-static-seo-content figure[data-archive-photo] img');
-      assert.equal(await staticArchiveImages.count(), 1, 'no-JavaScript airport HTML must contain the single retained contextual archive image');
+      assert.equal(await staticArchiveImages.count(), 3, 'no-JavaScript airport HTML must contain all three contextual archive images');
       for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
       await noJsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
