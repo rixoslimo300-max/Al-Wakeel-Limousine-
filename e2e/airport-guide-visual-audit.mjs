@@ -1,0 +1,123 @@
+import { chromium } from '@playwright/test';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const URL = 'https://alwakeel-limousine.com/destinations/alexandria-borg-el-arab-airport/';
+const OUT = 'artifacts/airport-guide-visual-audit';
+const browser = await chromium.launch({ headless: true });
+const results = [];
+const failures = [];
+
+async function inspectViewport(name, viewport) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  const pageErrors = [];
+  const failedRequests = [];
+  page.on('pageerror', error => pageErrors.push(String(error).slice(0, 300)));
+  page.on('requestfailed', request => {
+    if (new URL(request.url()).origin === new URL(URL).origin) {
+      failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
+    }
+  });
+
+  const response = await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  if (!response || !response.ok()) {
+    failures.push({ viewport: name, kind: 'page-response', status: response?.status() ?? null });
+  }
+
+  await page.evaluate(async () => {
+    if (document.fonts?.ready) await document.fonts.ready;
+    const step = Math.max(500, Math.floor(window.innerHeight * 0.75));
+    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise(resolve => setTimeout(resolve, 120));
+    }
+    window.scrollTo(0, 0);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    await Promise.all([...document.images].map(image => image.decode().catch(() => undefined)));
+  });
+
+  const inventory = await page.evaluate(() => {
+    const headingFor = (image) => {
+      const section = image.closest('section, article, [data-section]');
+      if (section) {
+        const heading = section.querySelector('h1,h2,h3,h4');
+        if (heading?.textContent?.trim()) return heading.textContent.trim();
+      }
+      let node = image.parentElement;
+      while (node && node !== document.body) {
+        const previous = node.previousElementSibling;
+        const heading = previous?.matches('h1,h2,h3,h4') ? previous : previous?.querySelector('h1,h2,h3,h4');
+        if (heading?.textContent?.trim()) return heading.textContent.trim();
+        node = node.parentElement;
+      }
+      return '';
+    };
+    return {
+      title: document.title,
+      viewport: { width: innerWidth, height: innerHeight },
+      pageHeight: document.documentElement.scrollHeight,
+      h1: [...document.querySelectorAll('h1')].map(node => node.textContent.trim()),
+      images: [...document.images].map((image, index) => {
+        const rect = image.getBoundingClientRect();
+        return {
+          index,
+          src: image.currentSrc || image.src,
+          alt: image.getAttribute('alt'),
+          loaded: image.complete && image.naturalWidth > 0,
+          naturalWidth: image.naturalWidth,
+          naturalHeight: image.naturalHeight,
+          renderedWidth: Math.round(rect.width),
+          renderedHeight: Math.round(rect.height),
+          top: Math.round(rect.top + scrollY),
+          sectionHeading: headingFor(image),
+          loading: image.loading,
+          objectFit: getComputedStyle(image).objectFit
+        };
+      }),
+      backgroundImages: [...document.querySelectorAll('*')].flatMap((node, index) => {
+        const value = getComputedStyle(node).backgroundImage;
+        if (!value || value === 'none') return [];
+        const rect = node.getBoundingClientRect();
+        return [{ index, backgroundImage: value, width: Math.round(rect.width), height: Math.round(rect.height), top: Math.round(rect.top + scrollY) }];
+      }).filter(item => item.width > 0 && item.height > 0),
+      h2: [...document.querySelectorAll('h2')].map(node => node.textContent.trim()).filter(Boolean)
+    };
+  });
+
+  const brokenImages = inventory.images.filter(image => !image.loaded && image.renderedWidth > 0 && image.renderedHeight > 0);
+  const missingAlt = inventory.images.filter(image => image.alt === null);
+  if (brokenImages.length) failures.push({ viewport: name, kind: 'broken-images', images: brokenImages });
+  if (failedRequests.length) failures.push({ viewport: name, kind: 'same-origin-request-failures', requests: failedRequests });
+  results.push({ viewport: name, ...inventory, brokenImages, missingAlt, pageErrors, failedRequests });
+
+  await mkdir(OUT, { recursive: true });
+  await page.screenshot({ path: `${OUT}/borg-el-arab-${name}.png`, fullPage: true, animations: 'disabled' });
+  await writeFile(`${OUT}/borg-el-arab-${name}.json`, JSON.stringify(results.at(-1), null, 2));
+  await context.close();
+}
+
+await inspectViewport('mobile', { width: 390, height: 844 });
+await inspectViewport('desktop', { width: 1440, height: 1000 });
+await writeFile(`${OUT}/summary.json`, JSON.stringify({ url: URL, generatedAt: new Date().toISOString(), results, failures }, null, 2));
+console.log(JSON.stringify({
+  url: URL,
+  viewports: results.map(result => ({
+    viewport: result.viewport,
+    pageHeight: result.pageHeight,
+    h1Count: result.h1.length,
+    imageCount: result.images.length,
+    brokenImages: result.brokenImages.length,
+    missingAlt: result.missingAlt.length,
+    pageErrors: result.pageErrors.length,
+    sameOriginRequestFailures: result.failedRequests.length,
+    images: result.images.map(image => ({
+      src: image.src, loaded: image.loaded, alt: image.alt,
+      top: image.top, sectionHeading: image.sectionHeading,
+      renderedWidth: image.renderedWidth, renderedHeight: image.renderedHeight
+    }))
+  })),
+  failures
+}, null, 2));
+await browser.close();
+if (failures.length) process.exit(1);
