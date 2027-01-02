@@ -768,6 +768,9 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     .map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>')
     .join('');
   const latestSourceCheckedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
+  const sourceReviewSummary = isBorgAirport
+    ? 'أعدّ الوكيل هذا الدليل مع فصل بيانات المطار المنشورة عن تفاصيل خدمة النقل. آخر مراجعة تحريرية شاملة: ' + escapeHtmlText(entry.editorialReviewedOn || 'غير محدد') + '؛ وآخر تحقق من المصادر المدرجة: ' + escapeHtmlText(latestSourceCheckedOn || 'غير محدد') + '.'
+    : 'المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ ' + escapeHtmlText(latestSourceCheckedOn || 'غير محدد') + '.';
   const approved = approvedFareForRoute(entry.routeId);
   const fareLines = approved
     ? [
@@ -788,7 +791,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<section aria-label="الفئات والأسعار"><ul>' + fareLines + '</ul></section>' +
     sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
-    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>أعدّ الوكيل هذا الدليل مع فصل بيانات المطار المنشورة عن تفاصيل خدمة النقل. آخر مراجعة تحريرية شاملة: ' + escapeHtmlText(entry.editorialReviewedOn || 'غير محدد') + '؛ وآخر تحقق من المصادر المدرجة: ' + escapeHtmlText(latestSourceCheckedOn || 'غير محدد') + '.</p><ul>' + sources + '</ul></section>' +
+    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>' + sourceReviewSummary + '</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
 }
