@@ -134,7 +134,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "heading": "المسافات التقريبية من المطار إلى أبرز الوجهات",
         "sourceRefs": [16,17,18],
         "body": "الأرقام التالية مؤشرات تخطيط منشورة وليست مسافات رسمية ثابتة؛ فهي تتغير باختلاف نقطة الوصول داخل الحي والطريق المختار. قارنت الصفحة بين أكثر من مخطط مسار عند توافره، وأظهرت بعض الوجهات نطاقًا بدل رقم واحد عندما اختلفت النتائج. لا تستخدم هذه القيم لحساب موعد التحرك بدقة؛ أدخل عنوان المبنى أو الفندق الفعلي ووقت الرحلة للحصول على مسار محدث.",
-        "table": [{"destination":"محرم بك","distance":"نحو 50–54 كم","note":"تقديرات منشورة تختلف باختلاف نقطة الوصول."},{"destination":"سيدي جابر","distance":"نحو 49–57 كم","note":"اختلاف واضح بين مخططات المسار ونقاط الوصول."},{"destination":"سموحة","distance":"نحو 51–58 كم","note":"نطاق تقديري وليس مسافة ثابتة لكل الحي."},{"destination":"سبورتنج","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"محطة الرمل","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"كفر عبده","distance":"نحو 58 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ستانلي وجليم","distance":"نحو 59 كم","note":"تقدير منشور؛ نقطة الوصول تؤثر في النتيجة."},{"destination":"سان ستيفانو","distance":"نحو 60 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"لوران","distance":"نحو 61 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"سيدي بشر","distance":"نحو 63 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ميامي","distance":"نحو 64 كم","note":"تقدير من مخطط مسار تجاري."}]
+        "table": [{"destination":"محرم بك","distance":"نحو 50–54 كم","note":"تقديرات منشورة تختلف باختلاف نقطة الوصول."},{"destination":"سيدي جابر","distance":"نحو 52–57 كم","note":"نطاق تقريبي من عدة مخططات مسار ونقاط وصول."},{"destination":"سموحة","distance":"نحو 58 كم","note":"تقدير منشور من مخطط مسار تجاري واحد."},{"destination":"سبورتنج","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"محطة الرمل","distance":"نحو 55 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"كفر عبده","distance":"نحو 58 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ستانلي وجليم","distance":"نحو 59 كم","note":"تقدير منشور؛ نقطة الوصول تؤثر في النتيجة."},{"destination":"سان ستيفانو","distance":"نحو 60 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"لوران","distance":"نحو 61 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"سيدي بشر","distance":"نحو 63 كم","note":"تقدير من مخطط مسار تجاري."},{"destination":"ميامي","distance":"نحو 64 كم","note":"تقدير من مخطط مسار تجاري."}]
       },
       {
         "heading": "مواسم الحج والعمرة وفترات زيادة الحركة",
@@ -258,9 +258,9 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "checkedOn": "2027-01-02"
       },
       {
-        "label": "مسافة القيادة من مطار برج العرب إلى سيدي جابر وسموحة",
+        "label": "مسافة القيادة من مطار الإسكندرية الدولي إلى طريق سيدي جابر",
         "publisher": "Rome2Rio – مخطط مسارات",
-        "href": "https://www.rome2rio.com/s/Borg-El-Arab-Airport-HBE/Sidi-Gaber",
+        "href": "https://www.rome2rio.com/s/WMJW-XH8-Alexandria-International-Airport-ALY-Borg-El-Arab-Airport-Rd-New-Borg-El-Arab-Alexandria-Governorate-21934-Egypt/Sidi-Gabir-Rd-Sidi-Gabir-Sidi-Gaber-Alexandria-Governorate-Egypt",
         "checkedOn": "2027-01-02"
       },
       {
