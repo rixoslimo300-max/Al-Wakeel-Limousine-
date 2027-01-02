@@ -2069,7 +2069,7 @@ button *,
 .aw-home-hero-description { max-width: 56ch !important; font-size: .9375rem !important; line-height: 1.7 !important; color: rgba(246,245,241,.74) !important; }
 .aw-home-hero-actions { margin-top: 18px !important; }
 @media (max-width: 767px) {
-  .aw-home-hero { min-height: calc(100svh - 110px) !important; }
+  .aw-home-hero { min-height: calc(100svh - 175px) !important; }
   .aw-home-hero-brand { flex-wrap: wrap !important; row-gap: 4px !important; }
   .aw-home-hero-brand span { white-space: nowrap !important; font-size: .9375rem !important; }
   .aw-home-hero-brand i { display: none !important; }
