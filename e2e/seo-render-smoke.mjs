@@ -204,6 +204,10 @@ try {
         assert.ok(state.loaded, 'each locally hosted WebP archive image must load successfully in the browser');
       }
 
+      const distanceRows = jsPage.locator('#destination-section-16 table tbody tr');
+      assert.equal(await distanceRows.count(), 11, 'the airport guide must publish the 11 reviewed route-distance reference rows');
+      assert.ok(await jsPage.locator('#destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'airport identity facts must expose their direct supporting sources');
+      assert.ok(await jsPage.locator('#destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'route-distance estimates must expose their route-planner sources');
       const visibleText = await jsPage.locator('body').innerText();
       assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
       assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
