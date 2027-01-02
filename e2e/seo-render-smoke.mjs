@@ -214,7 +214,7 @@ try {
       );
       assert.match(
         hydratedVisuals[3]?.src || '',
-        /^\\/assets\\/fleet_toyota_corolla-[A-Za-z0-9_-]+\\.webp$/,
+        /^\/assets\/fleet_toyota_corolla-[A-Za-z0-9_-]+\.webp$/,
         'the fleet photograph must use its locally bundled, content-hashed WebP asset',
       );
       const visualStates = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
