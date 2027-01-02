@@ -35,6 +35,8 @@
 - وزارة الطيران المدني: [حصاد الشركة القابضة للمطارات لعام 2025 – 14 يناير 2026](https://www.civilaviation.gov.eg/Media/NewsDetails?NewsID=1624)
 - EUROCONTROL: [نشرة الملاحة الجوية المصرية – تغيير رمز ICAO](https://www.eurocontrol.int/sites/default/files/2025-09/he-2025-02.pdf)
 - AEGEAN Hub: [إخطار تغيير رمز IATA إلى ALY](https://www.aegeanhub.com/en/booking-process-and-sales/newsletter/)
+- IATA: [البحث الرسمي عن رمز ALY](https://www.iata.org/en/publications/directories/code-search/?airport.search=ALY)
+- وزارة الطيران المدني: [جولة مبنى الركاب الجديد والصور الأرشيفية – 7 نوفمبر 2024](https://web.civilaviation.gov.eg/Media/NewsDetails?NewsID=1397)
 - رئاسة الجمهورية: [محور التعمير – المشير أبو ذكري](https://www.presidency.eg/ar/قسم-الأخبار/أخبار-رئاسية/الرئيس-عبد-الفتاح-السيسي-يفتتح-محور-التعمير-بالإسكندرية-محور-أبو-ذكري-5-12-2022/)
 
 **قاعدة النشر:** لا تُعاد إضافة أي مسافة حي أو زمن وصول أو معلومة تشغيلية متغيرة إلى الصفحة إلا بعد تحديد نقطة القياس والمصدر والتاريخ وسياق الاستخدام. وتاريخ المراجعة التحريرية منفصل عن تاريخ التحقق من كل مصدر.
