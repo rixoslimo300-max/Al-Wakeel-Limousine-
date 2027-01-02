@@ -112,16 +112,16 @@ export const DestinationPage: React.FC<{
           </figure>
           <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد">
             <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg" referrerPolicy="no-referrer" alt="صورة أرشيفية لصالة الركاب داخل مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية – وزارة الطيران المدني، نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">صالة مبنى الركاب الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg" referrerPolicy="no-referrer" alt="صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.</figcaption>
             </figure>
             <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg" referrerPolicy="no-referrer" alt="مدخل وصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية في صورة أرشيفية رسمية – نوفمبر 2024" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">منطقة داخلية بالمبنى — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg" referrerPolicy="no-referrer" alt="مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.</figcaption>
             </figure>
             <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg" referrerPolicy="no-referrer" alt="المساحة الداخلية لمبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية – صورة أرشيفية من وزارة الطيران المدني" width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">مشهد من المبنى الجديد — صورة أرشيفية رسمية، نوفمبر 2024.</figcaption>
+              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg" referrerPolicy="no-referrer" alt="مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
+              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.</figcaption>
             </figure>
           </div>
         </section>
