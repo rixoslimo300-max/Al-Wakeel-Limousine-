@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-labelledby="title desc">
+  <title id="title">كيف نحدد مسار الانتقال من مطار الإسكندرية الدولي</title>
+  <desc id="desc">رسم توضيحي غير مقياسي يربط بين المطار وشبكة الطرق وعنوان الوصول المحدد. لا يعرض مسارًا ملاحيًا أو مسافة أو زمنًا.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101010"/><stop offset="1" stop-color="#24211a"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a9874b"/><stop offset="1" stop-color="#e0c58d"/></linearGradient>
+  </defs>
+  <rect width="1200" height="520" rx="28" fill="url(#bg)"/>
+  <rect x="22" y="22" width="1156" height="476" rx="22" fill="none" stroke="#b99a61" stroke-opacity=".55" stroke-width="2"/>
+  <text x="600" y="76" fill="#f5f1e8" font-family="Arial,sans-serif" font-size="34" text-anchor="middle" font-weight="700">المسار يبدأ من عنوان محدد</text>
+  <text x="600" y="116" fill="#cbb88e" font-family="Arial,sans-serif" font-size="20" text-anchor="middle">رسم توضيحي غير مقياسي — لا يمثل خريطة أو مسافة طريق</text>
+  <g font-family="Arial,sans-serif" text-anchor="middle">
+    <rect x="820" y="170" width="280" height="175" rx="20" fill="#191919" stroke="#b99a61" stroke-width="2"/>
+    <circle cx="960" cy="218" r="27" fill="url(#gold)"/>
+    <path d="M945 221h30l-4-8h-22zM957 207v-9h6v9" fill="#171717"/>
+    <text x="960" y="274" fill="#f5f1e8" font-size="24" font-weight="700">مطار الإسكندرية الدولي</text>
+    <text x="960" y="310" fill="#c7c2b7" font-size="18">نقطة الانطلاق أو الوصول</text>
+    <rect x="460" y="170" width="280" height="175" rx="20" fill="#191919" stroke="#b99a61" stroke-width="2"/>
+    <circle cx="600" cy="218" r="27" fill="url(#gold)"/>
+    <path d="M582 219h36M600 201v36M586 207l28 24M614 207l-28 24" stroke="#171717" stroke-width="4" stroke-linecap="round"/>
+    <text x="600" y="274" fill="#f5f1e8" font-size="24" font-weight="700">شبكة الطرق</text>
+    <text x="600" y="310" fill="#c7c2b7" font-size="18">المسار يتغير حسب الظروف</text>
+    <rect x="100" y="170" width="280" height="175" rx="20" fill="#191919" stroke="#b99a61" stroke-width="2"/>
+    <circle cx="240" cy="218" r="27" fill="url(#gold)"/>
+    <path d="M225 220l15-13 15 13v16h-30z" fill="#171717"/>
+    <text x="240" y="274" fill="#f5f1e8" font-size="24" font-weight="700">عنوانك الفعلي</text>
+    <text x="240" y="310" fill="#c7c2b7" font-size="18">الحي والشارع أو رابط الموقع</text>
+  </g>
+  <g fill="none" stroke="#d2b77f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M820 258H756l-16 0"/>
+    <path d="M460 258H396l-16 0"/>
+  </g>
+  <g fill="#d2b77f">
+    <path d="M765 248l-16 10 16 10z"/>
+    <path d="M405 248l-16 10 16 10z"/>
+  </g>
+  <text x="600" y="405" fill="#f5f1e8" font-family="Arial,sans-serif" font-size="22" text-anchor="middle">المسافة وزمن الرحلة لا يُحددان من اسم الحي وحده</text>
+  <text x="600" y="443" fill="#c7c2b7" font-family="Arial,sans-serif" font-size="18" text-anchor="middle">أرسل نقطة الانطلاق أو الوصول وموعد التحرك لمراجعة المسار المناسب</text>
+</svg>

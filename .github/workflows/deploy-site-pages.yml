@@ -196,6 +196,20 @@ jobs:
 
       - name: Static and hydrated SEO checks for airport guides
         run: node e2e/seo-render-smoke.mjs
+      - name: Verify airport guide images and visual distribution after deployment
+        env:
+          REQUIRE_DESTINATION_VISUALS: "1"
+        run: node e2e/airport-guide-visual-audit.mjs
+
+      - name: Upload post-deploy airport guide visual audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: airport-guide-visual-audit-post-deploy
+          path: artifacts/airport-guide-visual-audit/
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: No-JavaScript crawlability checks for every public route
         run: node e2e/seo-route-discovery-smoke.mjs
 

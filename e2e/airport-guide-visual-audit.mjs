@@ -85,6 +85,17 @@ async function inspectViewport(name, viewport) {
         return [{ index, backgroundImage: value, width: Math.round(rect.width), height: Math.round(rect.height), top: Math.round(rect.top + scrollY) }];
       }).filter(item => item.width > 0 && item.height > 0),
       h2: [...document.querySelectorAll('h2')].map(node => node.textContent.trim()).filter(Boolean),
+      destinationVisuals: [...document.querySelectorAll('figure[data-destination-visual]')].map((figure) => {
+        const image = figure.querySelector('img');
+        const section = figure.closest('article, section');
+        return {
+          src: image?.currentSrc || image?.src || '',
+          alt: image?.getAttribute('alt'),
+          loaded: Boolean(image && image.complete && image.naturalWidth > 0),
+          sectionHeading: section?.querySelector('h2')?.textContent?.trim() || '',
+          top: Math.round(figure.getBoundingClientRect().top + scrollY)
+        };
+      }),
       quickNavigation: (() => {
         const nav = document.querySelector('nav[aria-label="محتويات دليل مطار برج العرب"]');
         const pricing = document.querySelector('[aria-label="الفئات والأسعار"]');
@@ -108,6 +119,27 @@ async function inspectViewport(name, viewport) {
   }
   const brokenImages = inventory.images.filter(image => !image.loaded && image.renderedWidth > 0 && image.renderedHeight > 0);
   const missingAlt = inventory.images.filter(image => image.alt === null);
+  if (process.env.REQUIRE_DESTINATION_VISUALS === '1') {
+    const visualSections = new Set(inventory.destinationVisuals.map((visual) => visual.sectionHeading).filter(Boolean));
+    const visualSources = inventory.destinationVisuals.map((visual) => visual.src);
+    const duplicateVisualSources = visualSources.filter((src, index) => visualSources.indexOf(src) !== index);
+    const visualFailures = {
+      count: inventory.destinationVisuals.length,
+      distinctSections: visualSections.size,
+      unloaded: inventory.destinationVisuals.filter((visual) => !visual.loaded),
+      missingAlt: inventory.destinationVisuals.filter((visual) => !visual.alt?.trim()),
+      duplicateVisualSources
+    };
+    if (
+      inventory.destinationVisuals.length < 4 ||
+      visualSections.size < 4 ||
+      visualFailures.unloaded.length ||
+      visualFailures.missingAlt.length ||
+      duplicateVisualSources.length
+    ) {
+      failures.push({ viewport: name, kind: 'destination-visual-distribution', details: visualFailures });
+    }
+  }
   if (brokenImages.length) failures.push({ viewport: name, kind: 'broken-images', images: brokenImages });
   if (pageErrors.length) failures.push({ viewport: name, kind: 'page-errors', errors: pageErrors });
   if (failedRequests.length) failures.push({ viewport: name, kind: 'same-origin-request-failures', requests: failedRequests });
@@ -119,7 +151,9 @@ async function inspectViewport(name, viewport) {
   await context.close();
 }
 
-await inspectViewport('mobile', { width: 390, height: 844 });
+await inspectViewport('mobile-360', { width: 360, height: 800 });
+await inspectViewport('mobile-390', { width: 390, height: 844 });
+await inspectViewport('mobile-430', { width: 430, height: 932 });
 await inspectViewport('desktop', { width: 1440, height: 1000 });
 await writeFile(`${OUT}/summary.json`, JSON.stringify({ url: TARGET_URL, generatedAt: new Date().toISOString(), results, failures }, null, 2));
 console.log(JSON.stringify({
@@ -137,7 +171,8 @@ console.log(JSON.stringify({
       src: image.src, loaded: image.loaded, alt: image.alt,
       top: image.top, sectionHeading: image.sectionHeading,
       renderedWidth: image.renderedWidth, renderedHeight: image.renderedHeight
-    }))
+    })),
+    destinationVisuals: result.destinationVisuals
   })),
   failures
 }, null, 2));
