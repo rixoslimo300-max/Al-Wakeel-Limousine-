@@ -352,7 +352,7 @@ for (const route of publicRoutes) {
       assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 16, route.path + ': each factual section must expose its own contextual citations');
       assert.match(visibleText, /آخر مراجعة تحريرية بتاريخ 2027-01-02/, route.path + ': static source register must expose its editorial review date');
       assert.equal((html.match(/<th scope="row">/g) || []).length, 11, route.path + ': the distance table must include 11 reviewed destination rows');
-      assert.match(html, /49–57 كم/, route.path + ': route-planner disagreement must be represented as a range');
+      assert.match(html, /52–57 كم/, route.path + ': route-planner disagreement must be represented as a range');
       assert.doesNotMatch(visibleText, /تصور بصري لفئة SUV|رسم توضيحي لآلية التنسيق/, route.path + ': internal image provenance disclaimers must not reach customers');
       assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
       assert.match(visibleText, /محمد سعد تفاصيل الطلب ويخصص السيارة والسائق/, route.path + ': owner-led trip allocation must be explained');
