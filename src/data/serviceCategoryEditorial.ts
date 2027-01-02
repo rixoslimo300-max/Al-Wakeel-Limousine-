@@ -1,8 +1,6 @@
 import type { ServiceCategorySlug } from './serviceCategoryTypes';
 import { withTitleSuffix } from '../../config/seo-limits.mjs';
 
-import type { ServiceCategorySlug } from './serviceCategoryTypes';
-
 /**
  * Long-form category copy rendered into the no-JavaScript HTML snapshot.
  * This is content, not SEO metadata; the live category UI references the same
