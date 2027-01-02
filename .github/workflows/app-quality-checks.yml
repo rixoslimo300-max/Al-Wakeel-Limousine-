@@ -171,6 +171,9 @@ jobs:
 
   airport-guide-visual-audit:
     name: Airport guide visual audit
+    # On main pushes the strict visual audit runs after Cloudflare finishes
+    # publishing, avoiding a race while the production alias is switching.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
