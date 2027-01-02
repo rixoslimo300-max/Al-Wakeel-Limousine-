@@ -768,7 +768,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
   // A leg whose words name no city yet cannot be priced: the form asks for the
   // list. A real city with no published fare keeps the quote wording.
-  const addressNeedsPick = (label: string, city: string) => !isPricedLocation(label, city) && !city;
+  const addressNeedsPick = (label: string, city = '') => !isPricedLocation(label, city) && !city;
   const outboundAddressOpen = useMemo(
     () =>
       addressNeedsPick(formData.pickupLocation, formData.pickupCity) ||

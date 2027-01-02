@@ -13,8 +13,14 @@ async function inspectViewport(name, viewport) {
   page.setDefaultTimeout(10000);
   const pageErrors = [];
   const failedRequests = [];
+  let closingContext = false;
   page.on('pageerror', error => pageErrors.push(String(error).slice(0, 300)));
   page.on('requestfailed', request => {
+    // Playwright may abort still-open analytics/script requests when the
+    // viewport context is deliberately closed after the audit. Those teardown
+    // cancellations are not failed page loads; keep recording every failure
+    // that occurs during navigation, rendering, scrolling and screenshots.
+    if (closingContext) return;
     if (new URL(request.url()).origin === new URL(TARGET_URL).origin) {
       failedRequests.push({ url: request.url(), error: request.failure()?.errorText || 'request failed' });
     }
@@ -148,6 +154,7 @@ async function inspectViewport(name, viewport) {
   await mkdir(OUT, { recursive: true });
   await page.screenshot({ path: `${OUT}/borg-el-arab-${name}.png`, fullPage: true, animations: 'disabled' });
   await writeFile(`${OUT}/borg-el-arab-${name}.json`, JSON.stringify(results.at(-1), null, 2));
+  closingContext = true;
   await context.close();
 }
 

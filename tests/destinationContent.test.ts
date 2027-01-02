@@ -30,9 +30,12 @@ test('unsupported neighborhood distance table and unrelated airport topics stay 
   ].join(' ');
   assert.ok(!page.sections.some((section) => section.table?.length));
   assert.doesNotMatch(content, /Ahlan Transfer|Blue Bus|Rome2Rio|صالة Pearl|التأشيرة الإلكترونية|الشبورة|مواصفات المدرج/);
-  assert.doesNotMatch(content, /40\s*كم\s*(?:جنوب غرب|شرق)/);
+  assert.match(content, /40 كيلومترًا شرق مدينة الإسكندرية/);
   assert.match(content, /لا ننشر جدولًا ثابتًا لمسافات الأحياء/);
   assert.match(content, /أربع ساعات قبل موعد التحرك بالسيارة/);
+  assert.match(content, /ساحات انتظار السيارات/);
+  assert.match(content, /1000 سيارة ملاكي/);
+  assert.match(content, /سطر احتساب السعر/);
 });
 
 test('airport identity and live approved fares remain consistent', () => {
@@ -57,4 +60,5 @@ test('airport FAQs are unique and answer the page intent', () => {
   assert.ok(questions.some((question) => question.includes('حجز استقبال')));
   assert.ok(questions.some((question) => question.includes('المسافة')));
   assert.ok(questions.some((question) => question.includes('مهلة')));
+  assert.ok(questions.some((question) => question.includes('ساحة انتظار')));
 });
