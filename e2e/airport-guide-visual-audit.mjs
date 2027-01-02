@@ -25,6 +25,9 @@ async function inspectViewport(name, viewport) {
     failures.push({ viewport: name, kind: 'page-response', status: response?.status() ?? null });
   }
 
+  await page.waitForLoadState('load', { timeout: 20000 }).catch(() => undefined);
+  await page.waitForTimeout(300);
+
   await page.evaluate(async () => {
     if (document.fonts?.ready) await document.fonts.ready;
     const step = Math.max(500, Math.floor(window.innerHeight * 0.75));
