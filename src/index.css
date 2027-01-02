@@ -2062,7 +2062,7 @@ button *,
    Full-height cinematic hero with the copy low and the actions above the fold,
    the proof strip as a band under the hero, and a print-like section rhythm.
    Palette, fonts and radii are unchanged; the gold is one action per page. */
-.aw-home-hero { min-height: calc(100svh - 86px) !important; background: #0b0b0b; }
+.aw-home-hero { min-height: calc(100svh - 150px) !important; background: #0b0b0b; }
 .aw-home-hero-vignette { background: linear-gradient(180deg, rgba(8,8,8,.12) 0%, rgba(8,8,8,.30) 42%, rgba(8,8,8,.88) 74%, #0b0b0b 100%) !important; }
 .aw-home-hero-inner { align-items: flex-end !important; padding-bottom: clamp(14px,2.2vh,30px) !important; }
 .aw-home-hero-copy h1 { font-size: clamp(1.95rem, 3.1vw, 2.85rem) !important; line-height: 1.22 !important; letter-spacing: -.032em !important; max-width: 26ch; }
@@ -2071,6 +2071,7 @@ button *,
 .aw-home-hero-actions { margin-top: 18px !important; }
 .aw-home-hero-actions button { height: 54px !important; }
 @media (max-width: 767px) {
+  .aw-home-hero { min-height: calc(100svh - 110px) !important; }
   .aw-home-hero-copy h1 { font-size: clamp(1.85rem, 6.4vw, 2.35rem) !important; max-width: none; }
   .aw-home-hero-description { font-size: .875rem !important; line-height: 1.65 !important; }
   .aw-home-hero-eyebrow { font-size: 10px !important; margin-bottom: 6px !important; }
