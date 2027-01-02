@@ -358,6 +358,19 @@ for (const route of publicRoutes) {
       assert.match(html, /src="\/illustrations\/borg-airport-route-context\.svg"/, route.path + ': route context illustration must be prerendered locally');
       assert.match(html, /src="\/illustrations\/borg-airport-pickup-process\.svg"/, route.path + ': pickup process illustration must be prerendered locally');
       assert.match(html, /src="\/src\/assets\/images\/fleet_toyota_corolla\.webp"/, route.path + ': local fleet image must be prerendered');
+      const requiredVisualFiles = [
+        'images/borg-airport-archive-event-2024-1.webp',
+        'illustrations/borg-airport-route-context.svg',
+        'illustrations/borg-airport-pickup-process.svg',
+        'src/assets/images/fleet_toyota_corolla.webp',
+      ];
+      for (const relativePath of requiredVisualFiles) {
+        const absolutePath = join(dist, relativePath);
+        assert.ok(existsSync(absolutePath), route.path + ': missing local visual asset ' + relativePath);
+        if (relativePath.endsWith('.webp')) {
+          assert.ok(readFileSync(absolutePath).byteLength < 500 * 1024, route.path + ': WebP visual exceeds 500 KiB: ' + relativePath);
+        }
+      }
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);
