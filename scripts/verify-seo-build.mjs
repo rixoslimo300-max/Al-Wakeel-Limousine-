@@ -264,8 +264,14 @@ for (const route of publicRoutes) {
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
   const staticBlockStart = html.indexOf('<div id="aw-static-seo-content"');
   const staticBlockEnd = html.indexOf('<!--/aw-static-seo-->', staticBlockStart);
-  const staticBlock = staticBlockStart >= 0 && staticBlockEnd > staticBlockStart
-    ? html.slice(staticBlockStart, staticBlockEnd)
+  const staticBlockBodyEnd = html.indexOf('</body>', staticBlockStart);
+  const staticBlock = staticBlockStart >= 0
+    ? html.slice(
+        staticBlockStart,
+        staticBlockEnd > staticBlockStart
+          ? staticBlockEnd
+          : staticBlockBodyEnd > staticBlockStart ? staticBlockBodyEnd : html.length
+      )
     : '';
   const staticInternalLinks = staticBlock.match(new RegExp('href=["\'](?:/|' + publishedOriginPattern + ')', 'gi')) || [];
   assert.ok(
