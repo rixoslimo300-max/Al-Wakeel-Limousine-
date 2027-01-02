@@ -52,6 +52,24 @@ assertBudget('deferred Firebase Auth', findChunk('firebaseAuth-'), 100, 35);
 assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
 assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
 
+// Keep the public entry and its initial catalogue free of runtime imports
+// from the booking decision engine. BookingModal remains the on-demand owner.
+const bookingDomainChunk = findChunk('booking-domain-');
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const initialDataSource = readFileSync(new URL('../src/data/mockData.ts', import.meta.url), 'utf8');
+assert.doesNotMatch(
+  appSource,
+  /from\s*['"][^'"]*lib\/bookingEngine['"]/,
+  'The public App entry must use the lightweight booking catalogue, not bookingEngine.'
+);
+assert.doesNotMatch(
+  initialDataSource,
+  /from\s*['"][^'"]*lib\/bookingEngine['"]/,
+  'Initial catalogue data must not pull bookingEngine into the public entry.'
+);
+assertBudget('deferred booking domain', bookingDomainChunk, 55, 16);
+
+
 const routeBudgets = [
   // Raised from 140 KiB when the dashboard gained the notification report,
   // the build stamp and the immediate status push; gzip stayed inside 35.
