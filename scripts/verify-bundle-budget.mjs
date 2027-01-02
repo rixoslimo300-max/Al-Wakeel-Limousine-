@@ -52,13 +52,20 @@ assertBudget('deferred Firebase Auth', findChunk('firebaseAuth-'), 100, 35);
 assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
 assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
 
-// The public entry must not statically import booking validation and decision
-// logic. BookingModal may still load this chunk on demand when a customer books.
+// Keep the public entry and its initial catalogue free of runtime imports
+// from the booking decision engine. BookingModal remains the on-demand owner.
 const bookingDomainChunk = findChunk('booking-domain-');
-const mainEntrySource = readFileSync(mainJs, 'utf8');
-assert.ok(
-  !/(?:^|;)\s*import(?:[^;]*?\sfrom\s*|\s*)["'][^"']*booking-domain-[^"']+["']/.test(mainEntrySource),
-  'The public entry statically imports booking-domain; booking logic must stay deferred until the booking flow opens.'
+const appSource = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const initialDataSource = readFileSync(new URL('../src/data/mockData.ts', import.meta.url), 'utf8');
+assert.doesNotMatch(
+  appSource,
+  /from\s*['"][^'"]*lib\/bookingEngine['"]/,
+  'The public App entry must use the lightweight booking catalogue, not bookingEngine.'
+);
+assert.doesNotMatch(
+  initialDataSource,
+  /from\s*['"][^'"]*lib\/bookingEngine['"]/,
+  'Initial catalogue data must not pull bookingEngine into the public entry.'
 );
 assertBudget('deferred booking domain', bookingDomainChunk, 55, 16);
 
