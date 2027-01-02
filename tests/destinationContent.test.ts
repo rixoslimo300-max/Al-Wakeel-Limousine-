@@ -30,8 +30,14 @@ test('unsupported neighborhood distance table and unrelated airport topics stay 
   ].join(' ');
   assert.ok(!page.sections.some((section) => section.table?.length));
   assert.doesNotMatch(content, /Ahlan Transfer|Blue Bus|Rome2Rio|صالة Pearl|التأشيرة الإلكترونية|الشبورة|مواصفات المدرج/);
-  assert.match(content, /40 كيلومترًا شرق مدينة الإسكندرية/);
-  assert.match(content, /لا ننشر جدولًا ثابتًا لمسافات الأحياء/);
+  assert.doesNotMatch(content, /المطار يبعد نحو 40 كيلومترًا شرق مدينة الإسكندرية/);
+  assert.match(content, /البطاقة نفسها تصف الاتجاه بأنه «شرق المدينة»/);
+  assert.match(content, /لا ننشر اتجاهًا جغرافيًا قبل معالجة التعارض/);
+  assert.match(content, /لا ننشر جدول مسافات قبل تثبيت نقطة بداية ونهاية/);
+  const geography = page.sections.find((section) => section.heading === 'موقع المطار والمسافة إلى الإسكندرية');
+  assert.deepEqual(geography?.sourceRefs, [0, 9, 10]);
+  const terminals = page.sections.find((section) => section.heading.startsWith('مبنيا الركاب'));
+  assert.deepEqual(terminals?.sourceRefs, [1, 2]);
   assert.match(content, /أربع ساعات قبل موعد التحرك بالسيارة/);
   assert.match(content, /ساحات انتظار السيارات/);
   assert.match(content, /1000 سيارة ملاكي/);
