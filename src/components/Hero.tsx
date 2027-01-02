@@ -21,7 +21,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           <i />
           <small dir="ltr">PRIVATE TRANSPORT EXPERIENCE · 2014</small>
         </div>
-        <p className="aw-home-hero-eyebrow" dir="ltr">PRIVATE LIMOUSINE · AIRPORT TRANSFERS · EXECUTIVE MOBILITY</p>
+        <p className="aw-home-hero-eyebrow" dir="ltr">PRIVATE LIMOUSINE · AIRPORT TRANSFERS</p>
         <h1 id="welcome-title">{HOME_SEO.h1}<span>.</span></h1>
         <p className="aw-home-hero-description">من الإسكندرية إلى مطار برج العرب أو القاهرة أو العلمين، ومن مشاوير المدينة إلى الانتقالات بين المحافظات: سيارة خاصة بفئة تناسب عدد الركاب والحقائب، وسعر المسار المعتمد أو عرض واضح بعد مراجعة التفاصيل، قبل تأكيد الرحلة.</p>
         <div className="aw-home-hero-actions">
