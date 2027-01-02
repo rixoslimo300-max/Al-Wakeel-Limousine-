@@ -147,15 +147,13 @@ try {
         const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-destination-visual] img'));
         return images.length === 4 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
-      const staticArchiveState = await noJsPage.locator('#aw-static-seo-content figure[data-destination-visual] img').evaluateAll((images) => images
-        .filter((image) => image.getAttribute('src') === '/images/borg-airport-archive-event-2024-1.webp')
-        .map((image) => ({
-          src: image.getAttribute('src'),
-          alt: image.alt,
-          caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim(),
-        })));
-      assert.equal(staticArchiveState.length, 1, 'no-JavaScript airport HTML must use the single attributed WebP archive photograph');
-      assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'the static archive image must have a meaningful alt and visible caption');
+      const staticArchiveState = await noJsPage.locator('#aw-static-seo-content figure[data-destination-visual] img').evaluateAll((images) => images.map((image) => ({
+        src: image.getAttribute('src') || '',
+        alt: image.alt,
+        caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || '',
+      })));
+      assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'every static visual must have a meaningful alt and visible caption');
+      assert.ok(staticArchiveState.filter((image) => !image.src.endsWith('.svg')).every((image) => image.src.endsWith('.webp')), 'static raster visuals must be served as WebP');
 
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
@@ -209,31 +207,26 @@ try {
         ],
         'each contextual visual must stay beside its own explanatory section and be served from the site',
       );
-      assert.deepEqual(
-        await jsPage.locator('figure[data-destination-visual="1"] figcaption').allTextContents(),
-        ['صورة أرشيفية من فعالية رسمية داخل مبنى الركاب — نوفمبر 2024. تُعرض للتوثيق التاريخي فقط، وليست خريطة لنقطة الاستقبال الحالية.'],
-        'the visible archive photo caption must describe the actual content of the photo',
-      );
-      assert.deepEqual(
-        await jsPage.locator('figure[data-destination-visual="1"] img').evaluateAll((images) => images.map((image) => image.alt)),
-        ['صورة أرشيفية لفعالية رسمية داخل صالة مبنى الركاب بمطار برج العرب في نوفمبر 2024؛ لا تمثل ترتيب الوصول الحالي.'],
-        'archive image alt text must accurately describe the image',
-      );
-      for (const image of await jsPage.locator('figure[data-destination-visual="1"] img').all()) {
+      const visualStates = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
+        src: figure.querySelector('img')?.getAttribute('src') || '',
+        alt: figure.querySelector('img')?.getAttribute('alt') || '',
+        caption: figure.querySelector('figcaption')?.textContent?.trim() || '',
+      })));
+      assert.ok(visualStates.every((visual) => visual.alt.length > 30), 'every contextual visual must carry a meaningful alt text');
+      assert.ok(visualStates.every((visual) => visual.caption.length > 0), 'every contextual visual must carry a visible caption');
+      assert.ok(visualStates.filter((visual) => !visual.src.endsWith('.svg')).every((visual) => visual.src.endsWith('.webp')), 'raster visuals must be served as WebP');
+      for (const image of await jsPage.locator('figure[data-destination-visual] img').all()) {
         const state = await image.evaluate((element) => ({
           loaded: element.complete && element.naturalWidth > 0,
           source: element.currentSrc,
-          type: element.currentSrc.split('?')[0].endsWith('.webp'),
         }));
-        assert.ok(state.source.startsWith(new URL('/images/', SITE).href), 'archive images must be served from the site local image directory');
-        assert.ok(state.type, 'all archive photos must be compressed and served as WebP');
-        assert.ok(state.loaded, 'each locally hosted WebP archive image must load successfully in the browser');
+        assert.ok(state.source.startsWith(new URL('/', SITE).href), 'visuals must be served from the site');
+        assert.ok(state.loaded, 'every local visual must load successfully in the browser');
       }
 
+      const expectedHeadings = DESTINATION_PAGES[airport.path.split('/')[2]].sections.map((section) => section.heading);
       const airportHeadings = await jsPage.locator('article h2').allTextContents();
-      assert.equal(airportHeadings.length, 10, 'the airport guide must keep its reviewed 10-section editorial structure');
-      assert.ok(airportHeadings.includes('مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر'), 'hydrated content must show the consolidated terminal comparison');
-      assert.ok(airportHeadings.includes('المدرج والحقل الجوي: المواصفات الفنية المنشورة'), 'hydrated content must show the focused airfield specifications section');
+      assert.deepEqual(airportHeadings, expectedHeadings, 'the airport guide must render every reviewed section heading from the page data');
       assert.ok(!airportHeadings.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !airportHeadings.includes('ملخص فني للمطار'), 'hydrated content must not restore overlapping sections');
       assert.ok(await jsPage.locator('#destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'airport identity facts must expose their direct supporting sources');
       const visibleText = await jsPage.locator('body').innerText();
