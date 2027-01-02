@@ -27,7 +27,8 @@ export function buildDestinationSchemaGraph(
     'alexandria-borg-el-arab-airport': {
       '@type': 'Airport', '@id': `${pageUrl}#airport`,
       name: 'مطار الإسكندرية الدولي',
-      alternateName: ['مطار برج العرب الدولي', 'Borg El Arab Airport'],
+      alternateName: ['مطار برج العرب', 'مطار برج العرب الدولي', 'Borg El Arab Airport'],
+      sameAs: 'https://www.civilaviation.gov.eg/Airport/getAirport/8',
       iataCode: 'ALY', icaoCode: 'HEAX',
     },
     'alexandria-cairo-airport': {
