@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import fleetToyotaCorolla from '../assets/images/fleet_toyota_corolla.webp';
 import { ArrowLeft, ArrowLeftRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
   DESTINATION_HUB_PATH,
@@ -27,22 +28,22 @@ const BORG_SECTION_VISUALS: Record<number, { src: string; alt: string; caption: 
     width: 1000,
     height: 667,
   },
-  4: {
+  5: {
     src: '/illustrations/borg-airport-route-context.svg',
     alt: 'رسم تخطيطي غير مقياسي يوضح أن تحديد المسافة والمسار يبدأ من موقع المطار وينتهي بعنوان الوصول الفعلي عبر شبكة الطرق.',
     caption: 'رسم توضيحي غير مقياسي لفكرة تحديد المسار؛ لا يعرض طريقًا ملاحيًا أو مسافة أو زمن وصول.',
     width: 1200,
     height: 520,
   },
-  6: {
+  7: {
     src: '/illustrations/borg-airport-pickup-process.svg',
     alt: 'رسم توضيحي لثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة، مراجعة الطلب وتخصيص السيارة، ثم تأكيد نقطة اللقاء.',
     caption: 'خطوات تنسيق الاستقبال كما ينفذها المكتب بعد مراجعة تفاصيل الطلب.',
     width: 1200,
     height: 520,
   },
-  7: {
-    src: '/src/assets/images/fleet_toyota_corolla.webp',
+  8: {
+    src: fleetToyotaCorolla,
     alt: 'سيارة تويوتا كورولا من أسطول الوكيل، مثال بصري على إحدى سيارات السيدان؛ تخصيص السيارة الفعلية يتحدد وفق الحجز والتوافر.',
     caption: 'مثال من أسطول الوكيل؛ لا يعني ظهور الصورة تخصيص الطراز نفسه لكل حجز.',
     width: 1200,
