@@ -164,3 +164,31 @@ jobs:
           path: artifacts/link-button-audit/
           if-no-files-found: warn
           retention-days: 14
+
+  airport-guide-visual-audit:
+    name: Airport guide visual audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install isolated Playwright runner
+        run: npm install --no-save --no-audit --no-fund @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Capture mobile and desktop airport guide
+        run: node e2e/airport-guide-visual-audit.mjs
+      - name: Upload visual audit screenshots and inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: airport-guide-visual-audit
+          path: artifacts/airport-guide-visual-audit/
+          if-no-files-found: warn
+          retention-days: 14
