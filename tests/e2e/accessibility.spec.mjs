@@ -82,3 +82,37 @@ for (const route of publicRoutes) {
     ).toEqual([]);
   });
 }
+
+
+// The public landing-page scans above include the inline booking form. This
+// focused check covers the separate full-screen booking dialog customers use
+// on /book and verifies the progress indicator through its accessible name.
+test('booking dialog exposes its current progress to assistive technology', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/book', { waitUntil: 'domcontentloaded' });
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  const progress = dialog.getByRole('progressbar', { name: 'تقدم خطوات الحجز' });
+  await expect(progress).toHaveAttribute('aria-valuemin', '1');
+  await expect(progress).toHaveAttribute('aria-valuemax', '3');
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await expect(progress).toHaveAttribute('aria-valuetext', 'الخطوة 1 من 3');
+
+  const results = await new AxeBuilder({ page })
+    .include('[role="dialog"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+    .analyze();
+
+  expect(
+    results.violations.map(({ id, impact, description, nodes }) => ({
+      id,
+      impact,
+      description,
+      nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    })),
+    'Accessibility violations inside the booking dialog'
+  ).toEqual([]);
+});
