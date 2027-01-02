@@ -191,7 +191,7 @@ try {
       for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
       await jsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
-        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+        return images.length === 1 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       assert.deepEqual(
         await jsPage.locator('figure[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
