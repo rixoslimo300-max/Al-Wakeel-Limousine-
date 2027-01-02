@@ -62,3 +62,11 @@ export function routeLocationNotice(label: string, city = ''): RouteLocationNoti
     suggestions: [...suggestions],
   };
 }
+
+/**
+ * True when this leg names a place the published fares know, from what the
+ * customer typed or picked. False means the fare cannot be shown yet.
+ */
+export function isPricedLocation(label: string, city = ''): boolean {
+  return Boolean(resolvePricingEndpointFromLabels({ label: String(label ?? ''), city: city || '' }).endpoint);
+}

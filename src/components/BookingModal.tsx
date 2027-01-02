@@ -6,7 +6,7 @@ import { BookingShareButton } from './BookingShareButton';
 import { describePendingBookingNotice } from '../lib/pendingBookingNotice';
 import { COMPANY_ADDRESS_AR, COMPANY_SHORT_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
-import { routeLocationNotice, type RouteLocationNotice } from '../lib/routeLocationNotice';
+import { routeLocationNotice, isPricedLocation, type RouteLocationNotice } from '../lib/routeLocationNotice';
 
 /** One inline notice shape for the booking form: amber for a suggestion, gold for a state change. */
 function BookingNotice({ tone = 'amber', action, onClose, closeLabel, children }: {
@@ -267,14 +267,28 @@ const DEFAULT_FORM_DATA: WhatsAppBookingFormData = {
   phone: '',
 };
 
+const QUICK_CITY_MARKERS: Array<[string, string]> = [
+  ['القاهرة', 'القاهرة'],
+  ['سفنكس', 'الجيزة'],
+  ['العلمين', 'العلمين'],
+  ['الساحل', 'الساحل الشمالي'],
+  ['برج العرب', 'برج العرب'],
+  ['الإسكندرية', 'الإسكندرية'],
+  ['الاسكندرية', 'الإسكندرية'],
+  ['اسكندرية', 'الإسكندرية'],
+];
+
+/**
+ * The city a typed place names. A text that could be more than one city gives
+ * nothing back: the form asks the customer to pick from the list instead of
+ * guessing which city they meant.
+ */
 function getQuickLocationCity(value: string): string {
-  if (value.includes('القاهرة')) return 'القاهرة';
-  if (value.includes('سفنكس')) return 'الجيزة';
-  if (value.includes('العلمين')) return 'العلمين';
-  if (value.includes('الساحل')) return 'الساحل الشمالي';
-  if (value.includes('برج العرب')) return 'برج العرب';
-  if (value.includes('الإسكندرية')) return 'الإسكندرية';
-  return '';
+  const cities = new Set<string>();
+  for (const [marker, city] of QUICK_CITY_MARKERS) {
+    if (value.includes(marker)) cities.add(city);
+  }
+  return cities.size === 1 ? [...cities][0] : '';
 }
 
 function sanitizeIntegerInput(raw: string): string {
@@ -752,6 +766,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     [formData, pricingRules]
   );
 
+  // A fare only exists for a place the published fares know. While an address is
+  // still just words on screen, the form asks for the list instead of a number.
+  const outboundAddressOpen = useMemo(
+    () =>
+      !isPricedLocation(formData.pickupLocation, formData.pickupCity) ||
+      !isPricedLocation(formData.dropoffLocation, formData.dropoffCity),
+    [formData.pickupLocation, formData.dropoffLocation, formData.pickupCity, formData.dropoffCity]
+  );
+  const returnAddressOpen = useMemo(
+    () =>
+      !isPricedLocation(formData.returnPickupLocation, formData.returnPickupCity) ||
+      !isPricedLocation(formData.returnDropoffLocation, formData.returnDropoffCity),
+    [formData.returnPickupLocation, formData.returnDropoffLocation, formData.returnPickupCity, formData.returnDropoffCity]
+  );
+
   // Synchronize effective category whenever central capacity matrix changes
   useEffect(() => {
     if (!pricingSummary.countsConfirmed || !pricingSummary.outboundCapacity) return;
@@ -900,6 +929,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
+      // The city follows what was typed when the words name exactly one city,
+      // so a typed «مطار القاهرة» or «الإسكندرية» can be priced without a tap.
+      if (field === 'pickupLocation') next.pickupCity = getQuickLocationCity(String(value));
+      else if (field === 'dropoffLocation') next.dropoffCity = getQuickLocationCity(String(value));
+      else if (field === 'returnPickupLocation') next.returnPickupCity = getQuickLocationCity(String(value));
+      else if (field === 'returnDropoffLocation') next.returnDropoffCity = getQuickLocationCity(String(value));
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
@@ -1157,6 +1192,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   };
 
   const spotlightField = (id: string) => revealField(id);
+
+  /**
+   * Guided focus: once a field holds a complete value (a place picked from the
+   * list, a date chosen, a full time) the form moves to the next field and
+   * rings it. Typing alone never moves the page.
+   */
+  const advanceFromField = (id: string) => {
+    const sequence = getRequiredFieldSequence();
+    const index = sequence.findIndex((entry) => entry.id === id);
+    const next = index >= 0 ? sequence[index + 1] : null;
+    if (!next) return;
+    window.setTimeout(() => {
+      const host = document.getElementById(next.id);
+      const target = host && !(host instanceof HTMLInputElement || host instanceof HTMLSelectElement || host instanceof HTMLTextAreaElement)
+        ? host.querySelector<HTMLElement>('input, select, textarea')
+        : host;
+      target?.focus({ preventScroll: true });
+    }, 180);
+    revealField(next.id, { focus: true });
+  };
 
   /** The first field that still needs input once the return trip is gone. */
   const firstFieldNeedingInputAfterReturn = (): string | null => {
@@ -2269,9 +2324,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             resolvedCity={formData.pickupCity}
                             searchContextCity={!isAirportLocation(formData.dropoffLocation) ? formData.dropoffCity : ''}
                             excludeAirports={isAirportLocation(formData.dropoffLocation)}
-                            onChange={(value) => { if (handleEndpointChange('pickupLocation', value)) updateField('pickupCity', ''); }}
+                            onChange={(value) => { handleEndpointChange('pickupLocation', value); }}
                             onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('pickupCity', city); }}
-                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('pickup', place); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('pickup', place); advanceFromField('bk-pickup'); }}
                             onKeyDown={(event) => handleRequiredFieldEnter(event, 'pickupLocation')}
                             pricingRules={pricingRules}
                             placeholder="ادخل مكان التحرك"
@@ -2390,9 +2445,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             resolvedCity={formData.dropoffCity}
                             searchContextCity={formData.pickupCity}
                             excludeAirports={isAirportLocation(formData.pickupLocation)}
-                            onChange={(value) => { if (handleEndpointChange('dropoffLocation', value)) updateField('dropoffCity', ''); }}
+                            onChange={(value) => { handleEndpointChange('dropoffLocation', value); }}
                             onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('dropoffCity', city); }}
-                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('dropoff', place); }}
+                            onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('dropoff', place); advanceFromField('bk-dropoff'); }}
                             onKeyDown={(event) => handleRequiredFieldEnter(event, 'dropoffLocation')}
                             pricingRules={pricingRules}
                             placeholder="الوجهة أو مكان الوصول"
@@ -2444,7 +2499,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         autoFocus={!isInline && !formData.tripDate}
                         invalid={Boolean(errors.tripDate)}
                         min={getLocalDateInputValue()}
-                        onChange={(next) => updateField('tripDate', next)}
+                        onChange={(next) => {
+                          updateField('tripDate', next);
+                          if (/^\d{4}-\d{2}-\d{2}$/.test(next)) advanceFromField('bk-date');
+                        }}
                       />
                       {errors.tripDate && (
                         <p role="alert" className="mt-1.5 text-xs text-red-300">
@@ -2461,7 +2519,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         value={formData.tripTime}
                         autoFocus={!isInline && Boolean(formData.tripDate) && !formData.tripTime}
                         invalid={Boolean(errors.tripTime)}
-                        onChange={(next) => updateField('tripTime', next)}
+                        onChange={(next) => {
+                          updateField('tripTime', next);
+                          if (/^\d{1,2}:\d{2}/.test(next)) advanceFromField('bk-time');
+                        }}
                       />
                       {errors.tripTime && (
                         <p role="alert" className="mt-1 text-xs text-red-300">
@@ -2484,10 +2545,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <div className="flex items-center justify-between gap-3 border-t border-[#C9A96B]/20 pt-3">
                       <span className="text-sm font-semibold text-white">السعر المعتمد للرحلة</span>
                       <strong className="text-xl font-bold text-[#C9A96B] tabular-nums" data-testid="early-booking-price-value">
-                        {pricingSummary.outboundPriceEgp !== null ? `${formatEgp(pricingSummary.outboundPriceEgp)}` : 'السعر بعد مراجعة تفاصيل المسار'}
+                        {pricingSummary.outboundPriceEgp !== null ? `${formatEgp(pricingSummary.outboundPriceEgp)}` : outboundAddressOpen ? 'اختر العنوان من القائمة لعرض السعر' : 'السعر بعد مراجعة تفاصيل المسار'}
                       </strong>
                     </div>
-                    {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${formatEgp(pricingSummary.returnPriceEgp)}` : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
+                    {formData.hasReturnTrip && <div className="flex items-center justify-between gap-3 text-sm"><span className="text-[#DFC89B]">سعر العودة</span><strong className="text-white tabular-nums">{pricingSummary.returnPriceEgp !== null ? `${formatEgp(pricingSummary.returnPriceEgp)}` : returnAddressOpen ? 'اختر العنوان من القائمة لعرض السعر' : 'بعد مراجعة تفاصيل العودة'}</strong></div>}
                     {pricingSummary.requiresPriceReview || pricingSummary.outboundPriceEgp === null
                       ? <p className="text-xs leading-relaxed text-[#E8C89A]" role="status">هذا المسار يحتاج إلى مراجعة سعرية؛ ولن نعرض رقمًا تقديريًا على أنه سعر نهائي.</p>
                       : <p className="text-xs leading-relaxed text-[#A7AAA7]">السعر بيتحدث تلقائيًا لو غيّرت عدد الركاب أو الحقائب أو تفاصيل المسار.</p>}
@@ -2662,9 +2723,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   resolvedCity={formData.returnPickupCity}
                                   searchContextCity={!isAirportLocation(formData.returnDropoffLocation) ? formData.returnDropoffCity : ''}
                                   excludeAirports={isAirportLocation(formData.returnDropoffLocation)}
-                                  onChange={(value) => { if (handleEndpointChange('returnPickupLocation', value)) updateField('returnPickupCity', ''); }}
+                                  onChange={(value) => { handleEndpointChange('returnPickupLocation', value); }}
                                   onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnPickupCity', city); }}
-                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnPickup', place); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnPickup', place); advanceFromField('bk-return-pickup'); }}
                                   onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnPickupLocation')}
                                   pricingRules={pricingRules}
                                   placeholder="اكتب مدينة أو منطقة العودة"
@@ -2703,9 +2764,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   resolvedCity={formData.returnDropoffCity}
                                   searchContextCity={formData.returnPickupCity}
                                   excludeAirports={isAirportLocation(formData.returnPickupLocation)}
-                                  onChange={(value) => { if (handleEndpointChange('returnDropoffLocation', value)) updateField('returnDropoffCity', ''); }}
+                                  onChange={(value) => { handleEndpointChange('returnDropoffLocation', value); }}
                                   onCityChange={(city) => { if (!rejectedEndpointRef.current) updateField('returnDropoffCity', city); }}
-                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnDropoff', place); }}
+                                  onPlaceSelected={(place) => { if (rejectedEndpointRef.current) return; applyPlaceCoordinates('returnDropoff', place); advanceFromField('bk-return-dropoff'); }}
                                   onKeyDown={(event) => handleRequiredFieldEnter(event, 'returnDropoffLocation')}
                                   pricingRules={pricingRules}
                                   placeholder="اكتب وجهة العودة"
