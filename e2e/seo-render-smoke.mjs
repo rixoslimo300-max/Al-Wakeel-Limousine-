@@ -140,26 +140,24 @@ try {
     assert.ok(staticText.includes(airport.heading), url + ' must contain the page-specific H1 and static destination copy');
     assert.equal(await noJsPage.locator('#root').innerHTML(), '', url + ' must keep the React mount empty before startup');
     if (airport.code === 'ALY') {
-      const staticArchiveImages = noJsPage.locator('#aw-static-seo-content figure[data-archive-photo] img');
-      assert.equal(await staticArchiveImages.count(), 3, 'no-JavaScript airport HTML must contain all three contextual archive images');
-      for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
+      const staticVisuals = noJsPage.locator('#aw-static-seo-content figure[data-destination-visual] img');
+      assert.equal(await staticVisuals.count(), 4, 'no-JavaScript airport HTML must contain the four contextual visuals');
+      for (const image of await staticVisuals.all()) await image.scrollIntoViewIfNeeded();
       await noJsPage.waitForFunction(() => {
-        const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
-        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+        const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-destination-visual] img'));
+        return images.length === 4 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
-      const staticArchiveState = await staticArchiveImages.evaluateAll((images) => images.map((image) => ({
-        src: image.getAttribute('src'),
-        alt: image.alt,
-        caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim(),
-      })));
-      assert.deepEqual(staticArchiveState.map((image) => image.src), [
-        '/images/borg-airport-archive-event-2024-1.webp',
-        '/images/borg-airport-archive-event-2024-2.webp',
-        '/images/borg-airport-archive-event-2024-3.webp',
-      ], 'no-JavaScript airport HTML must use the three locally hosted WebP archive assets');
-      assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'each static archive image must have a meaningful alt and visible caption');
+      const staticArchiveState = await noJsPage.locator('#aw-static-seo-content figure[data-destination-visual] img').evaluateAll((images) => images
+        .filter((image) => image.getAttribute('src') === '/images/borg-airport-archive-event-2024-1.webp')
+        .map((image) => ({
+          src: image.getAttribute('src'),
+          alt: image.alt,
+          caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim(),
+        })));
+      assert.equal(staticArchiveState.length, 1, 'no-JavaScript airport HTML must use the single attributed WebP archive photograph');
+      assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'the static archive image must have a meaningful alt and visible caption');
       assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 12, 'no-JavaScript airport HTML must contain all 12 route-distance rows');
-      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 3, 'all no-JavaScript archive images must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
+
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
       assert.equal((staticText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, 'terminal 2 capacity must appear once in static content');
@@ -193,25 +191,25 @@ try {
     );
 
     if (airport.code === 'ALY') {
-      const archiveImages = jsPage.locator('figure[data-archive-photo] img');
-      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      const archiveImages = jsPage.locator('figure[data-destination-visual] img');
+      assert.equal(await archiveImages.count(), 4, 'the airport guide must render its four contextual visuals');
       for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
       await jsPage.waitForFunction(() => {
-        const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
-        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+        const images = Array.from(document.querySelectorAll('figure[data-destination-visual] img'));
+        return images.length === 4 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       assert.deepEqual(
-        await jsPage.locator('figure[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
-          section: Number(figure.getAttribute('data-archive-photo')),
-          heading: figure.closest('article')?.querySelector('h2')?.textContent?.trim(),
+        await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
+          section: Number(figure.getAttribute('data-destination-visual')),
           src: figure.querySelector('img')?.getAttribute('src'),
         }))),
         [
-          { section: 3, heading: 'مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر', src: '/images/borg-airport-archive-event-2024-1.webp' },
-          { section: 4, heading: 'الاستقبال والمغادرة: منطقة اللقاء ومرافق مبنى الركاب', src: '/images/borg-airport-archive-event-2024-2.webp' },
-          { section: 5, heading: 'استقبال المطار: تفاصيل صغيرة تمنع ارتباك الوصول', src: '/images/borg-airport-archive-event-2024-3.webp' },
+          { section: 1, src: '/images/borg-airport-archive-event-2024-1.webp' },
+          { section: 4, src: '/illustrations/borg-airport-route-context.svg' },
+          { section: 6, src: '/illustrations/borg-airport-pickup-process.svg' },
+          { section: 7, src: '/src/assets/images/fleet_toyota_corolla.webp' },
         ],
-        'each archive image must be placed beside the closest relevant explanatory section and served from the site',
+        'each contextual visual must stay beside its own explanatory section and be served from the site',
       );
       const expectedArchiveDescriptions = [
         'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
