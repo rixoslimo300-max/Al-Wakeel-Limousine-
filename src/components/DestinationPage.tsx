@@ -191,7 +191,7 @@ export const DestinationPage: React.FC<{
               <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
               <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
               {section.table && (
-                <div className="mt-4 overflow-x-auto rounded-xl border border-[#C9A96B]/20">
+                <div className="mt-4 overflow-x-auto rounded-xl border border-[#C9A96B]/20" role="region" aria-label={`جدول ${section.heading} قابل للتمرير أفقيًا`} tabIndex={0}>
                   <table className="w-full min-w-[520px] text-right text-sm">
                     <thead className="bg-[#222] text-[#DFC89B]">
                       <tr>
