@@ -154,14 +154,14 @@ try {
     );
 
     if (airport.code === 'ALY') {
-      const archiveImages = jsPage.locator('article[data-archive-photo] img');
+      const archiveImages = jsPage.locator('figure[data-archive-photo] img');
       await jsPage.waitForFunction(() => {
-        const images = Array.from(document.querySelectorAll('article[data-archive-photo] img'));
+        const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
         return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
       assert.deepEqual(
-        await jsPage.locator('article[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
+        await jsPage.locator('figure[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
           section: Number(figure.getAttribute('data-archive-photo')),
           heading: figure.closest('article')?.querySelector('h2')?.textContent?.trim(),
           src: figure.querySelector('img')?.getAttribute('src'),
@@ -179,7 +179,7 @@ try {
         'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
       ];
       assert.deepEqual(
-        await jsPage.locator('article[data-archive-photo] figcaption').allTextContents(),
+        await jsPage.locator('figure[data-archive-photo] figcaption').allTextContents(),
         expectedArchiveDescriptions,
         'the visible archive photo captions must describe the actual content of each photo',
       );
