@@ -52,6 +52,17 @@ assertBudget('deferred Firebase Auth', findChunk('firebaseAuth-'), 100, 35);
 assertBudget('deferred Firestore', findChunk('firebaseFirestore-'), 600, 180);
 assertBudget('foreground Messaging', findChunk('firebaseMessagingCore-'), 35, 12);
 
+// The public entry must not statically import booking validation and decision
+// logic. BookingModal may still load this chunk on demand when a customer books.
+const bookingDomainChunk = findChunk('booking-domain-');
+const mainEntrySource = readFileSync(mainJs, 'utf8');
+assert.ok(
+  !/(?:from\\s*|import\\s*)["'][^"']*booking-domain-[^"']+["']/.test(mainEntrySource),
+  'The public entry statically imports booking-domain; booking logic must stay deferred until the booking flow opens.'
+);
+assertBudget('deferred booking domain', bookingDomainChunk, 55, 16);
+
+
 const routeBudgets = [
   // Raised from 140 KiB when the dashboard gained the notification report,
   // the build stamp and the immediate status push; gzip stayed inside 35.
