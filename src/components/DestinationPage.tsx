@@ -190,6 +190,42 @@ export const DestinationPage: React.FC<{
             >
               <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
               <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
+              {section.table && (
+                <div className="mt-4 overflow-x-auto rounded-xl border border-[#C9A96B]/20" role="region" aria-label={`جدول ${section.heading} قابل للتمرير أفقيًا`} tabIndex={0}>
+                  <table className="w-full min-w-[520px] text-right text-sm">
+                    <thead className="bg-[#222] text-[#DFC89B]">
+                      <tr>
+                        <th scope="col" className="px-4 py-3 font-semibold">الوجهة</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">المسافة المرجعية</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">ملاحظة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {section.table.map((item) => (
+                        <tr key={item.destination} className="border-t border-[#C9A96B]/15">
+                          <th scope="row" className="px-4 py-3 text-[#F6F5F1] font-medium">{item.destination}</th>
+                          <td className="px-4 py-3 text-[#DFC89B] tabular-nums whitespace-nowrap">{item.distance}</td>
+                          <td className="px-4 py-3 text-[#B7B7B7]">{item.note || 'تقدير تقريبي'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {section.sourceRefs?.length ? (
+                <ul aria-label="مصادر هذا القسم" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-[#C9A96B]/10 pt-3">
+                  {section.sourceRefs.map((sourceIndex) => {
+                    const source = entry.sources[sourceIndex];
+                    if (!source) return null;
+                    return (
+                      <li key={source.href} className="text-xs leading-6">
+                        <a href={source.href} target="_blank" rel="noopener noreferrer" className="text-[#DFC89B] underline underline-offset-4 hover:text-white">{source.label}</a>
+                        <span className="text-[#8F8F8B]"> · {source.publisher} · تحقق {source.checkedOn}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
               {archivePhoto && (
                 <figure data-archive-photo={index} className="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]">
                   <img src={archivePhoto.src} alt={archivePhoto.alt} width="1000" height="667" loading="lazy" decoding="async" className="block h-auto w-full" />
