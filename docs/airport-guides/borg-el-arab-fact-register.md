@@ -45,6 +45,8 @@
 
 No road distance is approved for publication yet. A named district is not a route endpoint. The current candidate airport-side point is the mapped **New Terminal Building** (OSM/Mapcarta: 30.92733, 29.69972); it is a building reference point, not a verified public vehicle drop-off pin. The final origin must be the legal passenger pick-up/drop-off access point, confirmed against the live road network before routing.
 
+**Routing constraint:** the repository's Google Routes handler is deliberately disabled at the production Worker route (the `/routes/compute` path returns HTTP 410). Do not re-enable or call it for this project without separate approval of the Google Routes billing impact. Phase 2 must use a reproducible routing source that is already authorized and available, or remain unpublished; do not quietly turn on a paid API.
+
 Each measurement must store:
 - airport-side origin point (public vehicle drop-off / passenger-terminal access point, not the aerodrome reference point);
 - one named, mappable destination landmark;
