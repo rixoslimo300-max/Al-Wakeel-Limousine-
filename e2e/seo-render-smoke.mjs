@@ -194,18 +194,28 @@ try {
         const images = Array.from(document.querySelectorAll('figure[data-destination-visual] img'));
         return images.length === 4 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
+      const hydratedVisuals = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
+        section: Number(figure.getAttribute('data-destination-visual')),
+        src: figure.querySelector('img')?.getAttribute('src') || '',
+      })));
       assert.deepEqual(
-        await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
-          section: Number(figure.getAttribute('data-destination-visual')),
-          src: figure.querySelector('img')?.getAttribute('src'),
-        }))),
+        hydratedVisuals.map((visual) => visual.section),
+        [1, 4, 6, 7],
+        'each contextual visual must stay beside its own explanatory section',
+      );
+      assert.deepEqual(
+        hydratedVisuals.slice(0, 3),
         [
           { section: 1, src: '/images/borg-airport-archive-event-2024-1.webp' },
           { section: 4, src: '/illustrations/borg-airport-route-context.svg' },
           { section: 6, src: '/illustrations/borg-airport-pickup-process.svg' },
-          { section: 7, src: '/src/assets/images/fleet_toyota_corolla.webp' },
         ],
-        'each contextual visual must stay beside its own explanatory section and be served from the site',
+        'airport archive and explanatory diagrams must use their local stable asset paths',
+      );
+      assert.match(
+        hydratedVisuals[3]?.src || '',
+        /^\\/assets\\/fleet_toyota_corolla-[A-Za-z0-9_-]+\\.webp$/,
+        'the fleet photograph must use its locally bundled, content-hashed WebP asset',
       );
       const visualStates = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
         src: figure.querySelector('img')?.getAttribute('src') || '',
