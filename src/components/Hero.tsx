@@ -8,6 +8,7 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices }) => (
+  <>
   <section className="aw-home-hero" aria-labelledby="welcome-title">
     <div className="aw-home-hero-media" aria-hidden="true">
       <div className="aw-home-hero-vignette" />
@@ -39,4 +40,5 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
       <div><Sparkles aria-hidden="true" /><span>خبرة في النقل الخاص منذ 2014</span></div>
     </div>
   </div>
+  </>
 );
