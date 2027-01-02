@@ -1,11 +1,10 @@
 name: Import Borg airport archive photos as local WebP
 
 on:
-  push:
+  pull_request:
     branches:
-      - fix/borg-airport-local-webp-images
-    paths:
-      - .github/workflows/import-borg-archive-images.yml
+      - main
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: write
@@ -17,7 +16,7 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v4
         with:
-          ref: fix/borg-airport-local-webp-images
+          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -68,4 +67,4 @@ jobs:
           git add public/images/borg-airport-archive-event-2024-*.webp
           git diff --cached --quiet && echo "No image changes to commit" && exit 0
           git commit -m "Add optimized local WebP archive photos for Borg airport"
-          git push origin HEAD:fix/borg-airport-local-webp-images
+          git push origin HEAD:${GITHUB_HEAD_REF}
