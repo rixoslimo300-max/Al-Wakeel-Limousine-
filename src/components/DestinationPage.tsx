@@ -19,6 +19,23 @@ const PRICED_CATEGORIES: Array<{ key: ServiceCategoryKey; labelAr: string; route
   { key: 'suv_premium', labelAr: 'بريميوم', routeId: 'suvPrice' },
 ];
 
+const BORG_ARCHIVE_PHOTOS: Record<number, { src: string; alt: string; caption: string }> = {
+  3: {
+    src: '/images/borg-airport-archive-event-2024-1.webp',
+    alt: 'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+    caption: 'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+  },
+  4: {
+    src: '/images/borg-airport-archive-event-2024-2.webp',
+    alt: 'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
+    caption: 'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
+  },
+  5: {
+    src: '/images/borg-airport-archive-event-2024-3.webp',
+    alt: 'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
+    caption: 'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+  },
+};
 export const DestinationPage: React.FC<{
   slug: DestinationPageSlug;
   onNavigateHome: () => void;
@@ -98,7 +115,7 @@ export const DestinationPage: React.FC<{
       </section>
 
       {slug === 'alexandria-borg-el-arab-airport' && (
-        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="صور وإرشادات الانتقال من وإلى المطار">
+        <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار">
           <figure className="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]">
             <img
               src="/illustrations/borg-airport-pickup-process.svg"
@@ -110,20 +127,6 @@ export const DestinationPage: React.FC<{
               className="block h-auto w-full"
             />
           </figure>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3" aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد">
-            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425210_1397.jpg" referrerPolicy="no-referrer" alt="صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.</figcaption>
-            </figure>
-            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425225_1397.jpg" referrerPolicy="no-referrer" alt="مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.</figcaption>
-            </figure>
-            <figure className="overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#171717]">
-              <img src="https://www.civilaviation.gov.eg/News/e9c09efd-44c2-4587-9bb5-c4971b56dccb/20241110_103425241_1397.jpg" referrerPolicy="no-referrer" alt="مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024." width="1000" height="667" loading="lazy" decoding="async" className="block w-full h-auto" />
-              <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.</figcaption>
-            </figure>
-          </div>
         </section>
       )}
 
@@ -177,12 +180,25 @@ export const DestinationPage: React.FC<{
       </section>
 
       <section className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 space-y-4" aria-label="تفاصيل الخدمة">
-        {entry.sections.map((section, index) => (
-          <article id={slug === 'alexandria-borg-el-arab-airport' ? `destination-section-${index + 1}` : undefined} key={section.heading} className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5 scroll-mt-24">
-            <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
-            <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
-          </article>
-        ))}
+        {entry.sections.map((section, index) => {
+          const archivePhoto = slug === 'alexandria-borg-el-arab-airport' ? BORG_ARCHIVE_PHOTOS[index] : undefined;
+          return (
+            <article
+              id={slug === 'alexandria-borg-el-arab-airport' ? 'destination-section-' + (index + 1) : undefined}
+              key={section.heading}
+              className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5 scroll-mt-24"
+            >
+              <h2 className="font-card-heading text-white text-base">{section.heading}</h2>
+              <p className="font-body text-[#B7B7B7] leading-8 mt-2">{section.body}</p>
+              {archivePhoto && (
+                <figure data-archive-photo={index} className="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]">
+                  <img src={archivePhoto.src} alt={archivePhoto.alt} width="1000" height="667" loading="lazy" decoding="async" className="block h-auto w-full" />
+                  <figcaption className="px-3 py-2 text-xs leading-5 text-[#9A9A96]">{archivePhoto.caption}</figcaption>
+                </figure>
+              )}
+            </article>
+          );
+        })}
       </section>
 
       <section id={slug === 'alexandria-borg-el-arab-airport' ? 'destination-faq' : undefined} className="max-w-5xl mx-auto px-5 sm:px-8 mt-8 scroll-mt-24" aria-label="أسئلة شائعة">
