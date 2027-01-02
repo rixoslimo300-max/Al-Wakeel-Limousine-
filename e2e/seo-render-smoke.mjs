@@ -209,26 +209,17 @@ try {
         ],
         'each contextual visual must stay beside its own explanatory section and be served from the site',
       );
-      const expectedArchiveDescriptions = [
-        'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
-        'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
-        'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
-      ];
       assert.deepEqual(
-        await jsPage.locator('figure[data-archive-photo] figcaption').allTextContents(),
-        expectedArchiveDescriptions,
-        'the visible archive photo captions must describe the actual content of each photo',
+        await jsPage.locator('figure[data-destination-visual="1"] figcaption').allTextContents(),
+        ['صورة أرشيفية من فعالية رسمية داخل مبنى الركاب — نوفمبر 2024. تُعرض للتوثيق التاريخي فقط، وليست خريطة لنقطة الاستقبال الحالية.'],
+        'the visible archive photo caption must describe the actual content of the photo',
       );
       assert.deepEqual(
-        await archiveImages.evaluateAll((images) => images.map((image) => image.alt)),
-        [
-          'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
-          'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
-          'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
-        ],
-        'archive image alt text must accurately describe each image',
+        await jsPage.locator('figure[data-destination-visual="1"] img').evaluateAll((images) => images.map((image) => image.alt)),
+        ['صورة أرشيفية لفعالية رسمية داخل صالة مبنى الركاب بمطار برج العرب في نوفمبر 2024؛ لا تمثل ترتيب الوصول الحالي.'],
+        'archive image alt text must accurately describe the image',
       );
-      for (const image of await archiveImages.all()) {
+      for (const image of await jsPage.locator('figure[data-destination-visual="1"] img').all()) {
         const state = await image.evaluate((element) => ({
           loaded: element.complete && element.naturalWidth > 0,
           source: element.currentSrc,
