@@ -342,7 +342,7 @@ for (const route of publicRoutes) {
     const destinationSlug = route.path.split('/')[2];
     if (destinationSlug === 'alexandria-borg-el-arab-airport') {
       assert.match(html, /borg-airport-pickup-process\.svg/, route.path + ': airport pickup process graphic must be prerendered');
-      assert.doesNotMatch(html, /hero_soueast_s07_sm\.webp/, route.path + ': removed illustrative vehicle hero must not leak into crawler HTML');
+      assert.doesNotMatch(html, /تصور بصري لسيارة SUV سوداء أمام مبنى مطار/, route.path + ': removed illustrative vehicle hero and its provenance disclaimer must not leak into crawler HTML');
       assert.equal((html.match(/src="\/images\/borg-airport-archive-event-2024-[123]\.webp"/g) || []).length, 3, route.path + ': all three official archive photos must be prerendered as local WebP assets');
       assert.equal((html.match(/data-archive-photo="/g) || []).length, 3, route.path + ': archive photos must be placed in their relevant sections');
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
