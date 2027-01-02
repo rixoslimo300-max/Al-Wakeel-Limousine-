@@ -353,8 +353,8 @@ for (const route of publicRoutes) {
     if (destinationSlug === 'alexandria-borg-el-arab-airport') {
       assert.match(html, /class="aw-arrival-steps"/, route.path + ': airport handover steps must be prerendered as text');
       assert.doesNotMatch(html, /تصور بصري لسيارة SUV سوداء أمام مبنى مطار/, route.path + ': removed illustrative vehicle hero and its provenance disclaimer must not leak into crawler HTML');
-      assert.ok((html.match(/src="\/images\/borg-airport-archive-event-2024-[123]\.webp"/g) || []).length >= 1, route.path + ': the retained official archive photo must be prerendered as a local WebP asset');
-      assert.ok((html.match(/data-archive-photo="/g) || []).length >= 1, route.path + ': the retained archive photo must be placed in its relevant section');
+      assert.equal((html.match(/src="\/images\/borg-airport-archive-event-2024-[123]\.webp"/g) || []).length, 3, route.path + ': all three contextual archive photos must be prerendered as local WebP assets');
+      assert.equal((html.match(/data-archive-photo="/g) || []).length, 3, route.path + ': all three archive photos must be placed beside their relevant sections');
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);
