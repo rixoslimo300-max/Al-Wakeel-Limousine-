@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import fleetToyotaCorolla from '../assets/images/fleet_toyota_corolla.webp';
 import { ArrowLeft, ArrowLeftRight, CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
   DESTINATION_HUB_PATH,
@@ -42,7 +43,7 @@ const BORG_SECTION_VISUALS: Record<number, { src: string; alt: string; caption: 
     height: 520,
   },
   7: {
-    src: '/src/assets/images/fleet_toyota_corolla.webp',
+    src: fleetToyotaCorolla,
     alt: 'سيارة تويوتا كورولا من أسطول الوكيل، مثال بصري على إحدى سيارات السيدان؛ تخصيص السيارة الفعلية يتحدد وفق الحجز والتوافر.',
     caption: 'مثال من أسطول الوكيل؛ لا يعني ظهور الصورة تخصيص الطراز نفسه لكل حجز.',
     width: 1200,
