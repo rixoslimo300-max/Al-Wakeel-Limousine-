@@ -350,6 +350,7 @@ for (const route of publicRoutes) {
       assert.ok(html.lastIndexOf('aria-label="محتويات دليل مطار برج العرب"') > html.lastIndexOf('aria-label="صفحات ذات صلة"'), route.path + ': quick navigation must follow the substantive guide and related links');
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
       assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 16, route.path + ': each factual section must expose its own contextual citations');
+      assert.match(visibleText, /آخر مراجعة تحريرية بتاريخ 2027-01-02/, route.path + ': static source register must expose its editorial review date');
       assert.equal((html.match(/<th scope="row">/g) || []).length, 11, route.path + ': the distance table must include 11 reviewed destination rows');
       assert.match(html, /49–57 كم/, route.path + ': route-planner disagreement must be represented as a range');
       assert.doesNotMatch(visibleText, /تصور بصري لفئة SUV|رسم توضيحي لآلية التنسيق/, route.path + ': internal image provenance disclaimers must not reach customers');
