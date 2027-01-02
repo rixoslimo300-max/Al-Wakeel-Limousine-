@@ -154,19 +154,33 @@ try {
     );
 
     if (airport.code === 'ALY') {
-      const archiveImages = jsPage.locator('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] div[aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد"] img');
-      await jsPage.waitForFunction(() => {
-        const images = Array.from(document.querySelectorAll('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] div[aria-label="صور أرشيفية رسمية لمبنى الركاب الجديد"] img'));
-        return images.length === 3 && images.every((image) => image.complete);
-      }, { timeout: 20000 });
+      const archiveImages = jsPage.locator('figure[data-archive-photo] img');
       assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
+      for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
+      await jsPage.waitForFunction(() => {
+        const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
+        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+      }, { timeout: 20000 });
+      assert.deepEqual(
+        await jsPage.locator('figure[data-archive-photo]').evaluateAll((figures) => figures.map((figure) => ({
+          section: Number(figure.getAttribute('data-archive-photo')),
+          heading: figure.closest('article')?.querySelector('h2')?.textContent?.trim(),
+          src: figure.querySelector('img')?.getAttribute('src'),
+        }))),
+        [
+          { section: 3, heading: 'مبنى الركاب الثاني: التوسعة والطاقة الاستيعابية', src: '/images/borg-airport-archive-event-2024-1.webp' },
+          { section: 4, heading: 'الاستقبال والمغادرة: منطقة اللقاء ومرافق مبنى الركاب', src: '/images/borg-airport-archive-event-2024-2.webp' },
+          { section: 5, heading: 'استقبال المطار: تفاصيل صغيرة تمنع ارتباك الوصول', src: '/images/borg-airport-archive-event-2024-3.webp' },
+        ],
+        'each archive image must be placed beside the closest relevant explanatory section and served from the site',
+      );
       const expectedArchiveDescriptions = [
         'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
         'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
         'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
       ];
       assert.deepEqual(
-        await jsPage.locator('section[aria-label="صور وإرشادات الانتقال من وإلى المطار"] figcaption').allTextContents().then((captions) => captions.slice(0, 3)),
+        await jsPage.locator('figure[data-archive-photo] figcaption').allTextContents(),
         expectedArchiveDescriptions,
         'the visible archive photo captions must describe the actual content of each photo',
       );
@@ -182,12 +196,12 @@ try {
       for (const image of await archiveImages.all()) {
         const state = await image.evaluate((element) => ({
           loaded: element.complete && element.naturalWidth > 0,
-          referrerPolicy: element.referrerPolicy,
           source: element.currentSrc,
+          type: element.currentSrc.split('?')[0].endsWith('.webp'),
         }));
-        assert.ok(state.source.startsWith('https://www.civilaviation.gov.eg/News/'), 'archive images must use the verified www source host');
-        assert.ok(state.loaded, 'each official archive image must load successfully in the browser');
-        assert.equal(state.referrerPolicy, 'no-referrer', 'archive image requests must not send a cross-site referrer');
+        assert.ok(state.source.startsWith(new URL('/images/', SITE).href), 'archive images must be served from the site local image directory');
+        assert.ok(state.type, 'all archive photos must be compressed and served as WebP');
+        assert.ok(state.loaded, 'each locally hosted WebP archive image must load successfully in the browser');
       }
 
       const visibleText = await jsPage.locator('body').innerText();
