@@ -262,7 +262,11 @@ for (const route of publicRoutes) {
     route.path + ': boot-recovery.js must ship, so a failed app entry reveals the crawlable copy instead of a blank page'
   );
   assert.match(html, /<div id=["']root["']><\/div>/i, route.path + ': React mount point must remain empty before client startup');
-  const staticBlock = /<div id=["']aw-static-seo-content["'][^>]*>[\s\S]*?<\/div>/i.exec(html)?.[0] || '';
+  const staticBlockStart = html.indexOf('<div id="aw-static-seo-content"');
+  const staticBlockEnd = html.indexOf('<!--/aw-static-seo-->', staticBlockStart);
+  const staticBlock = staticBlockStart >= 0 && staticBlockEnd > staticBlockStart
+    ? html.slice(staticBlockStart, staticBlockEnd)
+    : '';
   const staticInternalLinks = staticBlock.match(new RegExp('href=["\'](?:/|' + publishedOriginPattern + ')', 'gi')) || [];
   assert.ok(
     staticInternalLinks.length >= 5,
@@ -311,8 +315,7 @@ for (const route of publicRoutes) {
   if (route.kind === 'service' || route.kind === 'section') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const mainEnd = html.indexOf('</main>', staticStart);
-    const staticEnd = html.indexOf('</div>', mainEnd >= 0 ? mainEnd : staticStart);
+    const staticEnd = html.indexOf('<!--/aw-static-seo-->', staticStart);
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
@@ -327,8 +330,7 @@ for (const route of publicRoutes) {
   if ((route.kind === 'destination' && route.path !== '/destinations/') || route.path === '/el-alamein-airport/') {
     const staticStart = html.indexOf('<div id="aw-static-seo-content" class="aw-static-seo-content');
     assert.notEqual(staticStart, -1, route.path + ': crawlable static HTML must exist');
-    const mainEnd = html.indexOf('</main>', staticStart);
-    const staticEnd = html.indexOf('</div>', mainEnd >= 0 ? mainEnd : staticStart);
+    const staticEnd = html.indexOf('<!--/aw-static-seo-->', staticStart);
     assert.notEqual(staticEnd, -1, route.path + ': crawlable static HTML must close');
     const visibleText = html.slice(staticStart, staticEnd)
       .replace(/<[^>]*>/g, ' ')
