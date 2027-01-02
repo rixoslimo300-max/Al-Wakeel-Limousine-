@@ -2236,7 +2236,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <label className="block font-label text-[#DFC89B] mb-2">
                       نوع الخدمة *
                     </label>
-                    {formNotice && (
+                    {formNotice?.tripType && (
                       <div className="mb-2">
                         <BookingNotice
                           tone={formNotice.gold ? 'gold' : 'amber'}
@@ -2983,6 +2983,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           </div>
 
 
+                          {formNotice && !formNotice.tripType && (
+                            <BookingNotice
+                              tone="gold"
+                              onClose={() => setFormNotice(null)}
+                              closeLabel="إغلاق التنبيه"
+                            >
+                              {formNotice.text}
+                            </BookingNotice>
+                          )}
                           {capacityNotice && (
                             <BookingNotice
                               tone="gold"
