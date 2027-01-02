@@ -766,18 +766,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     [formData, pricingRules]
   );
 
-  // A fare only exists for a place the published fares know. While an address is
-  // still just words on screen, the form asks for the list instead of a number.
+  // A leg whose words name no city yet cannot be priced: the form asks for the
+  // list. A real city with no published fare keeps the quote wording.
+  const addressNeedsPick = (label: string, city: string) => !isPricedLocation(label, city) && !city;
   const outboundAddressOpen = useMemo(
     () =>
-      !isPricedLocation(formData.pickupLocation, formData.pickupCity) ||
-      !isPricedLocation(formData.dropoffLocation, formData.dropoffCity),
+      addressNeedsPick(formData.pickupLocation, formData.pickupCity) ||
+      addressNeedsPick(formData.dropoffLocation, formData.dropoffCity),
     [formData.pickupLocation, formData.dropoffLocation, formData.pickupCity, formData.dropoffCity]
   );
   const returnAddressOpen = useMemo(
     () =>
-      !isPricedLocation(formData.returnPickupLocation, formData.returnPickupCity) ||
-      !isPricedLocation(formData.returnDropoffLocation, formData.returnDropoffCity),
+      addressNeedsPick(formData.returnPickupLocation, formData.returnPickupCity) ||
+      addressNeedsPick(formData.returnDropoffLocation, formData.returnDropoffCity),
     [formData.returnPickupLocation, formData.returnDropoffLocation, formData.returnPickupCity, formData.returnDropoffCity]
   );
 
