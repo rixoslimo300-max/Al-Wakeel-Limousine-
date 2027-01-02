@@ -1,3 +1,4 @@
+# Re-trigger image import using isolated tooling and clean git state
 name: Import Borg airport archive photos as local WebP
 
 on:
