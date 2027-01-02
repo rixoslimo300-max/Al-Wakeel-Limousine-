@@ -357,7 +357,9 @@ for (const route of publicRoutes) {
       assert.ok((html.match(/data-archive-photo="/g) || []).length >= 1, route.path + ': the retained archive photo must be placed in its relevant section');
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
-      const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);\n      const pricingTag = html.match(/<section\b[^>]*aria-label="الفئات والأسعار"[^>]*>/);\n      assert.ok(quickNavTag && pricingTag && html.indexOf(quickNavTag[0]) < html.indexOf(pricingTag[0]), route.path + ': quick navigation must appear before pricing and long-form guide sections');
+      const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);
+      const pricingTag = html.match(/<section\b[^>]*aria-label="الفئات والأسعار"[^>]*>/);
+      assert.ok(quickNavTag && pricingTag && html.indexOf(quickNavTag[0]) < html.indexOf(pricingTag[0]), route.path + ': quick navigation must appear before pricing and long-form guide sections');
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
       assert.match(visibleText, /مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر/, route.path + ': terminal capacities must be consolidated in one comparison section');
       assert.match(visibleText, /المدرج والحقل الجوي: المواصفات الفنية المنشورة/, route.path + ': technical facts must focus on runway and airfield specifications');
