@@ -140,7 +140,7 @@ try {
       for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
       await noJsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
-        return images.length === 1 && images.every((image) => image.complete && image.naturalWidth > 0);
+        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       const staticArchiveState = await staticArchiveImages.evaluateAll((images) => images.map((image) => ({
         src: image.getAttribute('src'),
@@ -149,10 +149,12 @@ try {
       })));
       assert.deepEqual(staticArchiveState.map((image) => image.src), [
         '/images/borg-airport-archive-event-2024-1.webp',
-      ], 'no-JavaScript airport HTML must use the retained locally hosted WebP archive asset');
+        '/images/borg-airport-archive-event-2024-2.webp',
+        '/images/borg-airport-archive-event-2024-3.webp',
+      ], 'no-JavaScript airport HTML must use the three locally hosted WebP archive assets');
       assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'each static archive image must have a meaningful alt and visible caption');
       assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 12, 'no-JavaScript airport HTML must contain all 12 route-distance rows');
-      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 1, 'the retained no-JavaScript archive image must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
+      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 3, 'all no-JavaScript archive images must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
       assert.equal((staticText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, 'terminal 2 capacity must appear once in static content');
