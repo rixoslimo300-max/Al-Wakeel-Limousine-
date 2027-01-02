@@ -7,6 +7,9 @@ name: Preview a design branch
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "design/**"
 
 permissions:
   contents: read
