@@ -244,7 +244,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "publisher": "FlightAware",
         "href": "https://www.flightaware.com/live/airport/HEAX",
         "checkedOn": "2027-01-01"
-      }
+      },
       {
         "label": "بوابة التأشيرة الإلكترونية المصرية ومتطلبات التقديم الإلكتروني",
         "publisher": "وزارة الداخلية المصرية – بوابة التأشيرة الإلكترونية",
