@@ -8,6 +8,34 @@ import { COMPANY_ADDRESS_AR, COMPANY_SHORT_NAME_AR } from '../lib/companyInfo';
 import { countLuggageAr, countPassengersAr } from '../lib/arabicCounts';
 import { routeLocationNotice, type RouteLocationNotice } from '../lib/routeLocationNotice';
 
+/** One inline notice shape for the booking form: amber for a suggestion, gold for a state change. */
+function BookingNotice({ tone = 'amber', action, onClose, closeLabel, children }: {
+  tone?: 'amber' | 'gold';
+  action?: React.ReactNode;
+  onClose: () => void;
+  closeLabel: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`flex items-start gap-2 rounded-xl border bg-[#101010] px-3 py-2 text-xs leading-relaxed text-[#DFC89B] ${tone === 'amber' ? 'border-amber-400/70' : 'border-[#C9A96B]/60'}`}
+    >
+      <span className="flex-1">{children}</span>
+      {action}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label={closeLabel}
+        className="shrink-0 -my-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
 /**
  * Two facts a first-time customer needs before pressing send. Payment terms are
  * deliberately absent: they are not ours to promise in the form.
@@ -507,6 +535,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     luggageCount: number;
     allowedCategories: ServiceCategoryKey[];
   } | null>(null);
+  // One notice slot: the route's service-type suggestion (needs approval) and the
+  // vehicle category handed back when the numbers fit it again.
+  const [formNotice, setFormNotice] = useState<{ text: string; gold?: boolean; tripType?: TripTypeOption } | null>(null);
+  // The category the customer had before a passenger count forced a bigger one.
+  const autoCategoryRef = useRef<{ from: ServiceCategoryKey; to: ServiceCategoryKey } | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -780,6 +813,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     value: WhatsAppBookingFormData[K]
   ) => {
     resetSubmissionBookingId();
+    let restoreCategory: ServiceCategoryKey | null = null;
     // A capacity change that drops the chosen category is explained once, on the
     // category step. Choosing a category by hand clears the note.
     if (field === 'passengersCount' || field === 'luggageCount') {
@@ -799,6 +833,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           preferredCategory: previousCategory,
         });
         if (allocation.effectiveCategory !== previousCategory) {
+          autoCategoryRef.current = { from: previousCategory, to: allocation.effectiveCategory };
           setCapacityNotice({
             from: previousCategory,
             passengersCount: nextPax,
@@ -820,7 +855,41 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         }
       }
     }
-    if (field === 'serviceCategory') setCapacityNotice(null);
+    if (field === 'serviceCategory') {
+      setCapacityNotice(null);
+      autoCategoryRef.current = null;
+      setFormNotice((current) => (current?.tripType ? current : null));
+    }
+    if (field === 'passengersCount' || field === 'luggageCount') {
+      const nextPaxValue = parseStrictInt(field === 'passengersCount' ? sanitizeIntegerInput(String(value)) : formData.passengersCount);
+      const nextBagsValue = parseStrictInt(field === 'luggageCount' ? sanitizeIntegerInput(String(value)) : formData.luggageCount);
+      const forced = autoCategoryRef.current;
+      if (forced && nextPaxValue !== null && nextPaxValue >= 1 && nextBagsValue !== null && nextBagsValue >= 0) {
+        const fitsAgain = allocateVehicleForTrip({
+          passengersCount: nextPaxValue,
+          luggageCount: nextBagsValue,
+          preferredCategory: forced.from,
+        }).effectiveCategory === forced.from;
+        if (fitsAgain) {
+          restoreCategory = forced.from;
+          autoCategoryRef.current = null;
+          setFormNotice({
+            gold: true,
+            text: `رجّعنا فئة العربية إلى ${SERVICE_CATEGORIES[forced.from].titleAr} لأن عدد الركاب والحقائب بقى يناسبها.`,
+          });
+        }
+      }
+    }
+    if (field === 'pickupLocation' || field === 'dropoffLocation') {
+      const nextOrigin = field === 'pickupLocation' ? String(value) : formData.pickupLocation;
+      const nextDestination = field === 'dropoffLocation' ? String(value) : formData.dropoffLocation;
+      const suggested = syncTripTypeWithRoute(formData.tripType, nextOrigin, nextDestination);
+      setFormNotice(
+        suggested === formData.tripType
+          ? null
+          : { text: `العنوان اللي كتبته يبان إنه «${suggested}». نحوّل نوع الخدمة؟`, tripType: suggested as TripTypeOption }
+      );
+    }
     setFormData((prev) => {
       const next: WhatsAppBookingFormData = { ...prev, [field]: value };
 
@@ -831,20 +900,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         returnDropoffLocation: ['returnDropoffLatitude', 'returnDropoffLongitude'],
       };
       coordinateFieldsByLocation[field]?.forEach((coordinateField) => { delete next[coordinateField]; });
-
-      // The service type follows the route. Leaving «توصيل إلى المطار» on a
-      // coastal trip made the summary and the WhatsApp message describe a trip
-      // the customer did not book.
-      if (field === 'pickupLocation' || field === 'dropoffLocation') {
-        const syncedTripType = syncTripTypeWithRoute(next.tripType, next.pickupLocation, next.dropoffLocation);
-        if (syncedTripType !== next.tripType) {
-          next.tripType = syncedTripType as WhatsAppBookingFormData['tripType'];
-          if (syncedTripType !== 'استقبال من المطار') {
-            next.airline = '';
-            next.flightNumber = '';
-          }
-        }
-      }
 
       if (field === 'tripType') {
         Object.assign(next, normalizeAirportRouteDirection(next));
@@ -887,7 +942,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             luggageCount: bags,
             preferredCategory: prev.serviceCategory,
           });
-          next.serviceCategory = outAlloc.effectiveCategory;
+          // A category the numbers forced is handed back the moment they fit again;
+          // a category the customer picked himself is never touched.
+          next.serviceCategory = restoreCategory ?? outAlloc.effectiveCategory;
         }
       }
 
@@ -2123,6 +2180,32 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <label className="block font-label text-[#DFC89B] mb-2">
                       نوع الخدمة *
                     </label>
+                    {formNotice && (
+                      <div className="mb-2">
+                        <BookingNotice
+                          tone={formNotice.gold ? 'gold' : 'amber'}
+                          onClose={() => setFormNotice(null)}
+                          closeLabel="إغلاق التنبيه"
+                          action={
+                            formNotice.tripType ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const next = formNotice.tripType;
+                                  setFormNotice(null);
+                                  if (next) setFormData((prev) => ({ ...prev, tripType: next }));
+                                }}
+                                className="shrink-0 inline-flex items-center min-h-[36px] px-3 rounded-lg bg-[#C9A96B] text-[#101010] text-xs font-bold"
+                              >
+                                تحويل إلى {formNotice.tripType}
+                              </button>
+                            ) : undefined
+                          }
+                        >
+                          {formNotice.text}
+                        </BookingNotice>
+                      </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2 aw-trip-type-grid">
                       {TRIP_TYPE_OPTIONS.map((typeOption) => {
                         const active = formData.tripType === typeOption;
@@ -2837,28 +2920,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-xs text-[#9A9A96]">اضغط على الفئة لمشاهدة السعر</span>
                           </div>
 
+
                           {capacityNotice && (
-                            <div
-                              role="status"
-                              aria-live="polite"
-                              className="flex items-start gap-2 rounded-xl border border-amber-400/70 bg-[#101010] px-3 py-2 text-xs leading-relaxed text-[#DFC89B]"
+                            <BookingNotice
+                              tone="gold"
+                              onClose={() => setCapacityNotice(null)}
+                              closeLabel="إغلاق تنبيه الفئة"
                             >
-                              <span className="flex-1">
                                 {SERVICE_CATEGORIES[capacityNotice.from].titleAr} حتى{' '}
                                 {SERVICE_CATEGORIES[capacityNotice.from].maxPassengers} ركاب — {countPassengersAr(parseStrictInt(formData.passengersCount))}
                                 {(parseStrictInt(formData.luggageCount) ?? 0) > 0 ? ` و${countLuggageAr(parseStrictInt(formData.luggageCount))}` : ''}{' '}
                                 يناسبه: {allowedCategories.map((key) => SERVICE_CATEGORIES[key].titleAr).join('، ')}
                                 {effectiveCategoryMeta ? `. تم تحديث اختيارك إلى ${effectiveCategoryMeta.titleAr}.` : '.'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setCapacityNotice(null)}
-                                aria-label="إغلاق تنبيه الفئة"
-                                className="shrink-0 -mt-1 -mb-1 grid h-8 w-8 place-items-center rounded-lg text-[#9A9A96] hover:text-white hover:bg-white/5 transition-colors"
-                              >
-                                <span aria-hidden="true" className="text-base leading-none">×</span>
-                              </button>
-                            </div>
+                              </BookingNotice>
                           )}
 
                           <div

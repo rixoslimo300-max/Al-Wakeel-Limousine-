@@ -85,7 +85,12 @@ const routeBudgets = [
   // Raised again from 97 KiB for the confirmation screen with the order number,
   // the capacity-change notice on the category step and the note that explains a
   // place outside the fare catalogue; gzip stayed inside 25.
-  ['BookingModal-', 101, 25],
+  // Raised from 101 KiB on 2027-01-02 for the booking-form fixes: the service
+  // type is proposed instead of overwritten, the vehicle category is handed back
+  // when the counts fit again, the fare follows an unambiguous typed city, and
+  // fields advance once their value is complete. gzip stayed inside 25.
+  // Lower this back as soon as the modal can be split; see the note above.
+  ['BookingModal-', 104, 25],
   ['CustomerProfilePage-', 55, 15],
   ['CustomerBookings-', 35, 8],
   ['ServiceCategoryPage-', 35, 8],
