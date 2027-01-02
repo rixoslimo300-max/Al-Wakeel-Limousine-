@@ -1427,8 +1427,7 @@ input[type="submit"] {
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 .aw-home-hero-actions button:hover { transform: translateY(-2px); }
-.aw-home-hero-primary,
-.aw-home-hero-secondary {
+.aw-home-hero-primary {
   color: #211A10;
   border: 1px solid rgba(255,239,207,.88);
   background: linear-gradient(180deg,#F0DFB9 0%,#D7BD8D 54%,#B89560 100%);
@@ -1438,8 +1437,16 @@ input[type="submit"] {
     inset 0 1px 0 rgba(255,255,255,.54),
     inset 0 -1px 0 rgba(111,79,39,.20);
 }
-.aw-home-hero-primary:hover,
-.aw-home-hero-secondary:hover { filter: brightness(1.045); }
+/* One Gold Rule: the second hero action is a ghost button, not a second gold fill. */
+.aw-home-hero-secondary {
+  color: #F6F5F1;
+  border: 1px solid rgba(220,196,148,.45);
+  background: rgba(16,16,16,.42);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+.aw-home-hero-primary:hover { filter: brightness(1.045); }
+.aw-home-hero-secondary:hover { border-color: rgba(220,196,148,.88); background: rgba(26,26,23,.58); }
 .aw-home-hero-proof {
   display: flex; align-items: center; gap: clamp(18px,3vw,38px);
   margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
