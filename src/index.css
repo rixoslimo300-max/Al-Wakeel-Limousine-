@@ -2107,3 +2107,10 @@ button *,
 
 /* Owner request: the brand name reads genuinely heavy, in the site's own Cairo face. */
 .aw-home-hero-brand span { font-family: Cairo, 'Plus Jakarta Sans', system-ui, sans-serif !important; font-weight: 900 !important; }
+
+/* Very narrow phones: keep both hero actions on the first screen. */
+@media (max-width: 359px) {
+  .aw-home-hero-copy h1 { font-size: 1.62rem !important; line-height: 1.26 !important; }
+  .aw-home-hero-description { font-size: .8125rem !important; line-height: 1.55 !important; }
+  .aw-home-hero-inner { padding-top: 96px !important; }
+}
