@@ -2067,9 +2067,7 @@ button *,
 .aw-home-hero-inner { align-items: flex-end !important; padding-bottom: clamp(14px,2.2vh,30px) !important; }
 .aw-home-hero-copy h1 { font-size: clamp(1.95rem, 3.1vw, 2.85rem) !important; line-height: 1.22 !important; letter-spacing: -.032em !important; max-width: 26ch; }
 .aw-home-hero-description { max-width: 56ch !important; font-size: .9375rem !important; line-height: 1.7 !important; color: rgba(246,245,241,.74) !important; }
-.aw-home-hero-eyebrow { margin-bottom: 10px !important; }
 .aw-home-hero-actions { margin-top: 18px !important; }
-.aw-home-hero-actions button { height: 54px !important; }
 @media (max-width: 767px) {
   .aw-home-hero { min-height: calc(100svh - 110px) !important; }
   .aw-home-hero-brand { flex-wrap: wrap !important; row-gap: 4px !important; }
@@ -2087,16 +2085,13 @@ button *,
 .aw-home-proofband-inner { max-width: 1360px; margin: 0 auto; display: flex; align-items: center; gap: clamp(18px,3vw,38px); padding: 22px clamp(24px,4vw,34px); }
 .aw-home-proofband-inner div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.8); font-size: .88235294rem; }
 .aw-home-proofband-inner svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
-@media (max-width: 767px) {
-  .aw-home-proofband-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 19px; }
-}
+@media (max-width: 767px) { .aw-home-proofband-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 19px; } }
 
 .section-shell:not(.aw-editorial-section) { padding-top: clamp(3.6rem,6vw,5.6rem) !important; padding-bottom: clamp(3.6rem,6vw,5.6rem) !important; border-top: 1px solid rgba(220,196,148,.14); }
 .aw-editorial-section { padding-top: clamp(2.2rem,3.4vw,3.2rem) !important; padding-bottom: clamp(2.2rem,3.4vw,3.2rem) !important; }
 .section-shell h2 { font-size: clamp(1.8rem,2.8vw,2.4rem) !important; letter-spacing: -.03em; }
 .section-shell:not(.aw-editorial-section) h2::after { content: ""; display: block; width: 48px; height: 1px; margin-top: 16px; background: linear-gradient(90deg,#C9A96B,rgba(201,169,107,0)); }
 .luxury-card-surface { border-radius: 0 !important; }
-.luxury-card-surface img { border-radius: 0 !important; }
 
 
 /* Arrival: the airport handover steps as a ruled list, not a decorated diagram. */
