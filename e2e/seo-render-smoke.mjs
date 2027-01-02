@@ -140,7 +140,7 @@ try {
       for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
       await noJsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
-        return images.length === 1 && images.every((image) => image.complete && image.naturalWidth > 0);
+        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
       }, { timeout: 20000 });
       const staticArchiveState = await staticArchiveImages.evaluateAll((images) => images.map((image) => ({
         src: image.getAttribute('src'),
@@ -149,10 +149,12 @@ try {
       })));
       assert.deepEqual(staticArchiveState.map((image) => image.src), [
         '/images/borg-airport-archive-event-2024-1.webp',
-      ], 'no-JavaScript airport HTML must use the retained locally hosted WebP archive asset');
+        '/images/borg-airport-archive-event-2024-2.webp',
+        '/images/borg-airport-archive-event-2024-3.webp',
+      ], 'no-JavaScript airport HTML must use all three locally hosted WebP archive assets');
       assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'each static archive image must have a meaningful alt and visible caption');
       assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 12, 'no-JavaScript airport HTML must contain all 12 route-distance rows');
-      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 1, 'the retained no-JavaScript archive image must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
+      assert.equal(await staticArchiveImages.evaluateAll((images) => images.filter((image) => image.loading === 'eager').length), 3, 'all no-JavaScript archive images must load eagerly rather than wait for JavaScript-driven lazy-load behavior');
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
       assert.equal((staticText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, 'terminal 2 capacity must appear once in static content');
@@ -187,7 +189,7 @@ try {
 
     if (airport.code === 'ALY') {
       const archiveImages = jsPage.locator('figure[data-archive-photo] img');
-      assert.equal(await archiveImages.count(), 1, 'the airport guide must render the single retained official archive image');
+      assert.equal(await archiveImages.count(), 3, 'the airport guide must render all three official archive images');
       for (const image of await archiveImages.all()) await image.scrollIntoViewIfNeeded();
       await jsPage.waitForFunction(() => {
         const images = Array.from(document.querySelectorAll('figure[data-archive-photo] img'));
@@ -201,11 +203,15 @@ try {
         }))),
         [
           { section: 3, heading: 'مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر', src: '/images/borg-airport-archive-event-2024-1.webp' },
+          { section: 4, heading: 'الاستقبال والمغادرة: منطقة اللقاء ومرافق مبنى الركاب', src: '/images/borg-airport-archive-event-2024-2.webp' },
+          { section: 5, heading: 'استقبال المطار: تفاصيل صغيرة تمنع ارتباك الوصول', src: '/images/borg-airport-archive-event-2024-3.webp' },
         ],
-        'the retained archive image must be placed beside the relevant terminal-capacity section and served from the site',
+        'each archive image must be placed beside the closest relevant explanatory section and served from the site',
       );
       const expectedArchiveDescriptions = [
-        'مشهد أرشيفي لصالة مبنى الركاب الجديد بمطار برج العرب الدولي خلال فعالية رسمية — نوفمبر 2024. الصورة توثيق تاريخي وليست تصويرًا للحالة التشغيلية الحالية.',
+        'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+        'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
+        'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
       ];
       assert.deepEqual(
         await jsPage.locator('figure[data-archive-photo] figcaption').allTextContents(),
@@ -215,7 +221,9 @@ try {
       assert.deepEqual(
         await archiveImages.evaluateAll((images) => images.map((image) => image.alt)),
         [
-          'صورة أرشيفية رسمية واسعة لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+          'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
+          'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
+          'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
         ],
         'archive image alt text must accurately describe each image',
       );
