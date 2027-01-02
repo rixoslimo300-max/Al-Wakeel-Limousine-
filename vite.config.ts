@@ -735,7 +735,11 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + archiveFigure + '</section>';
   }).join('');
   const destinationVisual = isBorgAirport
-    ? '<section class="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار"><figure class="overflow-hidden rounded-2xl border border-[#C9A96B]/25 bg-[#171717]"><img src="/illustrations/borg-airport-pickup-process.svg" alt="ثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة والركاب والحقائب، مراجعة الطلب وتخصيص السيارة والسائق، ثم تأكيد نقطة اللقاء والتواصل قبل الوصول" width="1200" height="520" loading="eager" decoding="async" class="block h-auto w-full"></figure></section>'
+    ? '<section class="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار"><div class="aw-arrival-steps" role="list" aria-label="ثلاث خطوات لتنسيق استقبال مطار برج العرب">'
+      + '<div role="listitem"><span class="aw-arrival-step-index" aria-hidden="true">٠١</span><h2>بيانات الرحلة</h2><p>رقم الرحلة · الموعد · الركاب · الحقائب · العنوان</p></div>'
+      + '<div role="listitem"><span class="aw-arrival-step-index" aria-hidden="true">٠٢</span><h2>مراجعة وتخصيص</h2><p>مراجعة الفئة والتوافر وتخصيص السيارة والسائق</p></div>'
+      + '<div role="listitem"><span class="aw-arrival-step-index" aria-hidden="true">٠٣</span><h2>تأكيد اللقاء</h2><p>نقطة الالتقاء والتواصل وتأكيد التفاصيل قبل الوصول</p></div>'
+      + '</div></section>'
     : '';
   const faqs = entry.faqs
     .map((faq, index) => '<section' + (isBorgAirport && index === 0 ? ' id="destination-faq"' : '') + '><h2>' + escapeHtmlText(faq.question) + '</h2><p>' + escapeHtmlText(faq.answer) + '</p></section>')

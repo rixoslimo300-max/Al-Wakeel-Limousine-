@@ -8,6 +8,7 @@ interface HeroProps {
 }
 
 export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices }) => (
+  <>
   <section className="aw-home-hero" aria-labelledby="welcome-title">
     <div className="aw-home-hero-media" aria-hidden="true">
       <div className="aw-home-hero-vignette" />
@@ -27,14 +28,17 @@ export const Hero: React.FC<HeroProps> = ({ onOpenBooking, onNavigateServices })
           <button type="button" onClick={onOpenBooking} className="aw-home-hero-primary">ابدأ حجز رحلتك <ArrowLeft aria-hidden="true" size={18} /></button>
           <button type="button" onClick={onNavigateServices} className="aw-home-hero-secondary">قارن فئات السيارات</button>
         </div>
-        <div className="aw-home-hero-proof">
-          <div><Plane aria-hidden="true" /><span>ليموزين المطارات من الإسكندرية</span></div>
-          <div><Crown aria-hidden="true" /><span>سيدان وبريميوم وميني فان وفان</span></div>
-          <div><Sparkles aria-hidden="true" /><span>خبرة في النقل الخاص منذ 2014</span></div>
-        </div>
       </div>
       <div className="aw-home-hero-visual-note" dir="ltr"><span>AL WAKEEL</span><i /> EXECUTIVE MOBILITY</div>
     </div>
     <div className="aw-home-hero-bottomline" />
   </section>
+  <div className="aw-home-proofband">
+    <div className="aw-home-proofband-inner">
+      <div><Plane aria-hidden="true" /><span>ليموزين المطارات من الإسكندرية</span></div>
+      <div><Crown aria-hidden="true" /><span>سيدان وبريميوم وميني فان وفان</span></div>
+      <div><Sparkles aria-hidden="true" /><span>خبرة في النقل الخاص منذ 2014</span></div>
+    </div>
+  </div>
+  </>
 );

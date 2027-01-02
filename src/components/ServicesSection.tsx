@@ -212,7 +212,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                           e.stopPropagation();
                           onSelectCategory(item.key);
                         }}
-                        className="min-h-[48px] bg-[#C9A96B] hover:bg-[#d4b679] text-[#101010] font-bold py-3 px-3 sm:px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base"
+                        className="min-h-[48px] border border-[rgba(220,196,148,.45)] bg-transparent text-[#F6F5F1] hover:border-[rgba(220,196,148,.85)] hover:bg-[#242424] font-bold py-3 px-3 sm:px-4 rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-sm sm:text-base"
                       >
                         <span>احجز هذه الفئة</span>
                         <ArrowUpLeft className="w-4 h-4 shrink-0" />
@@ -231,7 +231,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                         }}
                         aria-label={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت مشاركة الفئة' : 'تم نسخ رابط الفئة') : 'مشاركة الفئة'}
                         title={shareFeedback?.slug === categorySlug ? (shareFeedback.status === 'shared' ? 'تمت المشاركة' : 'تم نسخ الرابط') : 'مشاركة الفئة'}
-                        className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-[#C9A96B] hover:bg-[#d4b679] border border-[#E8D2A8] text-[#101010] inline-flex items-center justify-center shadow-md transition-colors"
+                        className="min-w-[48px] min-h-[48px] px-3 rounded-xl bg-transparent hover:bg-[#242424] border border-[rgba(220,196,148,.35)] text-[#EDE7DA] inline-flex items-center justify-center transition-colors"
                       >
                         {shareFeedback?.slug === categorySlug ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
                       </button>

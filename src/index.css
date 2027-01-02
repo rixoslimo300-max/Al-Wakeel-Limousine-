@@ -1447,12 +1447,6 @@ input[type="submit"] {
 }
 .aw-home-hero-primary:hover { filter: brightness(1.045); }
 .aw-home-hero-secondary:hover { border-color: rgba(220,196,148,.88); background: rgba(26,26,23,.58); }
-.aw-home-hero-proof {
-  display: flex; align-items: center; gap: clamp(18px,3vw,38px);
-  margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
-}
-.aw-home-hero-proof div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.82); font-size: .88235294rem; white-space: nowrap; }
-.aw-home-hero-proof svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
 .aw-home-hero-visual-note {
   position: absolute; z-index: 1; left: clamp(24px,4vw,58px); bottom: 35px;
   display: flex; align-items: center; gap: 10px; color: rgba(255,245,222,.76);
@@ -1474,9 +1468,6 @@ input[type="submit"] {
   .aw-home-hero-copy h1 { font-size: clamp(2.3125rem,8.5vw,3.375rem); }
   .aw-home-hero-description { margin-top: 14px; font-size: 1rem; line-height: 1.85; }
   .aw-home-hero-actions { margin-top: 23px; }
-  .aw-home-hero-proof { margin-top: 28px; padding-top: 17px; gap: 12px; justify-content: space-between; }
-  .aw-home-hero-proof div { gap: 6px; font-size: .88235294rem; }
-  .aw-home-hero-proof svg { width: 15px; height: 15px; }
   .aw-home-hero-visual-note { display: none; }
 }
 @media (max-width: 430px) {
@@ -1488,8 +1479,6 @@ input[type="submit"] {
   .aw-home-hero-brand small { font-size: 12px; }
   .aw-home-hero-actions { flex-direction: column; align-items: stretch; }
   .aw-home-hero-actions button { width: 100%; min-height: 52px; }
-  .aw-home-hero-proof { gap: 7px; padding-left: 52px; }
-  .aw-home-hero-proof div { flex-direction: column; align-items: center; text-align: center; white-space: normal; line-height: 1.5; max-width: 33%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .aw-home-hero-actions button { transition: none; }
@@ -2068,3 +2057,48 @@ button *,
 @media(max-width:639px){.aw-booking-conversion-v2 .aw-premium-booking-scroll{padding:14px}.aw-booking-conversion-v2 .aw-booking-stage{padding:14px;border-radius:16px}.aw-booking-conversion-v2 .aw-service-tier-card{min-height:154px;padding:13px}.aw-booking-conversion-v2 .sticky.bottom-0{margin-inline:-14px;padding-inline:14px}}
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* AL WAKEEL "The Arrival" direction (Jan 2027).
+   Full-height cinematic hero with the copy low and the actions above the fold,
+   the proof strip as a band under the hero, and a print-like section rhythm.
+   Palette, fonts and radii are unchanged; the gold is one action per page. */
+.aw-home-hero { min-height: calc(100svh - 150px) !important; background: #0b0b0b; }
+.aw-home-hero-vignette { background: linear-gradient(180deg, rgba(8,8,8,.12) 0%, rgba(8,8,8,.30) 42%, rgba(8,8,8,.88) 74%, #0b0b0b 100%) !important; }
+.aw-home-hero-inner { align-items: flex-end !important; padding-bottom: clamp(14px,2.2vh,30px) !important; }
+.aw-home-hero-copy h1 { font-size: clamp(1.95rem, 3.1vw, 2.85rem) !important; line-height: 1.22 !important; letter-spacing: -.032em !important; max-width: 26ch; }
+.aw-home-hero-description { max-width: 56ch !important; font-size: .9375rem !important; line-height: 1.7 !important; color: rgba(246,245,241,.74) !important; }
+.aw-home-hero-actions { margin-top: 18px !important; }
+@media (max-width: 767px) {
+  .aw-home-hero { min-height: calc(100svh - 175px) !important; }
+  .aw-home-hero-brand { flex-wrap: wrap !important; row-gap: 4px !important; }
+  .aw-home-hero-brand span { white-space: nowrap !important; font-size: .9375rem !important; }
+  .aw-home-hero-brand i { display: none !important; }
+  .aw-home-hero-brand small { display: none !important; }
+  .aw-home-hero-copy h1 { font-size: clamp(1.85rem, 6.4vw, 2.35rem) !important; max-width: none; }
+  .aw-home-hero-description { font-size: .875rem !important; line-height: 1.65 !important; }
+  .aw-home-hero-eyebrow { font-size: 10px !important; margin-bottom: 6px !important; }
+  .aw-home-hero-inner { padding-bottom: 0 !important; }
+  .aw-home-hero-actions { margin-top: 8px !important; gap: 10px !important; flex-direction: row !important; align-items: stretch !important; }
+  .aw-home-hero-actions button { height: 50px !important; min-height: 50px !important; width: auto !important; flex: 1 1 0 !important; padding: 0 10px !important; font-size: .82rem !important; }
+}
+
+.aw-home-proofband { background: #0b0b0b; border-top: 1px solid rgba(220,196,148,.16); }
+.aw-home-proofband-inner { max-width: 1360px; margin: 0 auto; display: flex; align-items: center; gap: clamp(18px,3vw,38px); padding: 22px clamp(24px,4vw,34px); }
+.aw-home-proofband-inner div { display: flex; align-items: center; gap: 9px; color: rgba(244,241,233,.8); font-size: .88235294rem; }
+.aw-home-proofband-inner svg { width: 17px; height: 17px; color: #d8b978; stroke-width: 1.7; flex: none; }
+@media (max-width: 767px) { .aw-home-proofband-inner { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px 19px; } }
+
+.section-shell:not(.aw-editorial-section) { padding-top: clamp(3.6rem,6vw,5.6rem) !important; padding-bottom: clamp(3.6rem,6vw,5.6rem) !important; border-top: 1px solid rgba(220,196,148,.14); }
+.aw-editorial-section { padding-top: clamp(2.2rem,3.4vw,3.2rem) !important; padding-bottom: clamp(2.2rem,3.4vw,3.2rem) !important; }
+.section-shell h2 { font-size: clamp(1.8rem,2.8vw,2.4rem) !important; letter-spacing: -.03em; }
+.section-shell:not(.aw-editorial-section) h2::after { content: ""; display: block; width: 48px; height: 1px; margin-top: 16px; background: linear-gradient(90deg,#C9A96B,rgba(201,169,107,0)); }
+.luxury-card-surface { border-radius: 0 !important; }
+
+
+/* Arrival: the airport handover steps as a ruled list, not a decorated diagram. */
+.aw-arrival-steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: clamp(18px,2.6vw,34px); }
+.aw-arrival-steps > div { border-top: 1px solid rgba(220,196,148,.28); padding-top: 18px; }
+.aw-arrival-step-index { display: block; font: 600 12px 'Plus Jakarta Sans', sans-serif; letter-spacing: .22em; color: rgba(201,169,107,.9); direction: ltr; text-align: right; }
+.aw-arrival-steps h2 { margin: 10px 0 8px; font-family: Cairo, 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: clamp(1.05rem,1.5vw,1.3rem); color: #F7F4ED; }
+.aw-arrival-steps p { margin: 0; font-family: 'Noto Naskh Arabic', system-ui, sans-serif; font-weight: 600; font-size: .95rem; line-height: 1.75; color: #C2C2C2; }
+@media (max-width: 767px) { .aw-arrival-steps { grid-template-columns: 1fr; gap: 22px; } }
