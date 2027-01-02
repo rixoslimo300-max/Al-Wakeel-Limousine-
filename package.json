@@ -20,6 +20,7 @@
     "test:catalog-sync": "tsx --test tests/catalogSync.test.ts",
     "test:catalog-authority": "tsx --test tests/catalogAuthority.test.ts",
     "test:service-category-content": "tsx --test tests/serviceCategoryContentAuthority.test.ts",
+    "test:destination-content": "tsx --test tests/destinationContent.test.ts",
     "test:notifications": "tsx --test tests/notifications.test.ts",
     "test:push-onboarding": "tsx --test tests/pushOnboarding.test.ts",
     "test:customer-directory": "tsx --test tests/customerRecipientDirectory.test.ts",
