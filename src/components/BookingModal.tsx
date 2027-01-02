@@ -2430,7 +2430,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             id="bk-dropoff"
                             value={formData.dropoffLocation}
                             onChange={(value) => handleAirportEndpointSelection('dropoffLocation', 'dropoffCity', value)}
-                            placeholder="اختر مطار الوصول"
+                            placeholder="المطار اللي هنوصلك له"
                             className={`w-full min-h-[48px] bg-[#101010] border rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none ${
                               errors.dropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/30 focus:border-[#C9A96B]'
                             }`}
@@ -2751,7 +2751,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                   id="bk-return-dropoff"
                                   value={formData.returnDropoffLocation}
                                   onChange={(value) => handleAirportEndpointSelection('returnDropoffLocation', 'returnDropoffCity', value)}
-                                  placeholder="اختر مطار الوصول في العودة"
+                                  placeholder="المطار اللي هنوصلك له في العودة"
                                   className={`w-full min-h-[48px] bg-[#242424] border rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none ${
                                     errors.returnDropoffLocation ? 'border-red-400' : 'border-[#C9A96B]/25 focus:border-[#C9A96B]'
                                   }`}
@@ -3260,7 +3260,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="bk-fullname" className="block font-label text-[#DFC89B] mb-1.5">
-                        الاسم بالكامل *
+                        الاسم *
                       </label>
                       <div className="relative">
                         <UserIcon className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#C9A96B] pointer-events-none" />
@@ -3272,7 +3272,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           required
                           autoComplete="name"
                           enterKeyHint="next"
-                          placeholder="الاسم الثلاثي"
+                          placeholder="الاسم"
                           value={formData.fullName}
                           onChange={(e) => updateField('fullName', e.target.value)}
                           onKeyDown={(e) => handleRequiredFieldEnter(e, 'fullName')}

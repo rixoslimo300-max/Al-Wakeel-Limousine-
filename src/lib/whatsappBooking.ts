@@ -479,7 +479,9 @@ export function validateSectionA(data: WhatsAppBookingFormData): BookingValidati
 
   const fullName = sanitizeText(data.fullName);
   if (!fullName) {
-    errors.fullName = 'أدخل الاسم بالكامل.';
+    errors.fullName = 'أدخل الاسم.';
+  } else if (fullName.split(/\s+/).filter(Boolean).length < 2) {
+    errors.fullName = 'اكتب الاسم الأول واسم العائلة على الأقل.';
   } else if (fullName.length > 120) {
     errors.fullName = 'الاسم يجب ألا يتجاوز 120 حرفًا.';
   }
