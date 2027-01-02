@@ -161,7 +161,9 @@ One metal on black: a warm champagne accent over four steps of near-black, with 
 
 ### Named Rules
 
-**The One Gold Rule.** Gold marks the next action and the current selection. It never sets body copy, never fills a whole section, and never appears as a second accent. A page has one gold button doing the main job; gold hairlines and eyebrows are the only other permitted uses.
+**The One Gold Rule.** Gold marks the next action and the current selection, and nothing else. It fills one button per view (the primary CTA), the selected option and the current step. A second action beside the primary is a ghost button: transparent fill, 1px champagne hairline at ~45% alpha, ivory label. Field borders, form labels and icons are neutral or ivory, never gold. Gold hairlines stay on panel edges, section dividers and the focus ring.
+
+*Reference:* the primary-fill plus ghost-secondary pairing is adopted from Lamborghini's button system (gold fill for the main CTA, transparent outlined button for the second action), applied to this palette. Nothing else is taken from it: no `#000000`, no `#FFC000`, no square corners.
 
 **The No Flat Black Rule.** No surface is a single flat colour. Cards, panels and inputs are linear gradients between two near-black steps plus a 1px hairline (`rgba(255,255,255,.11-.12)` on neutral cards, `rgba(220,196,148,.18-.24)` on branded panels). A flat `#000` or `#101010` block inside a card reads as a hole.
 
@@ -179,7 +181,7 @@ Cairo is set heavy: display at weight 800 with `-0.045em` tracking, headings at 
 - **Title** (Cairo 600, 21px / 1.42): card headings, dialog headings, the booking shell's step title.
 - **Lead** (Noto Naskh 600, 19.125px / 1.9): the hero description and other one-paragraph introductions, at `rgba(244,241,233,.78)`.
 - **Body** (Noto Naskh 600, 17px / 1.5; long-form prose 17px / 1.68): everything else, at `#F2EFE7` on the page and `#C2C2C2` inside cards.
-- **Label** (Noto Naskh 700, 15px / 1.45, champagne `#D7C39B`): form labels, field captions, small facts under a heading.
+- **Label** (Noto Naskh 700, 15px / 1.45, ivory `#F0EDE4`): form labels, field captions, small facts under a heading. Labels are not gold; gold is reserved for the action and the current selection.
 - **Eyebrow** (Plus Jakarta Sans 600, 12px, `0.12em`, uppercase, `#D4B779`): one line of Latin above an Arabic headline. Always `dir="ltr"`.
 
 ### Named Rules
@@ -253,10 +255,39 @@ Sticky header, 86px, blurred near-black. Links are Cairo 500 at 17px in `rgba(24
 - **Reduced motion:** every reveal, tilt, sheen and pulse is disabled under `prefers-reduced-motion: reduce`: disabled, not shortened.
 - **WhatsApp bubble:** floats bottom-left and steps aside while the hero or the mobile booking form is on screen, so it never covers a CTA.
 
+## Responsive Behavior
+
+The site is mobile-first: most bookings arrive on a phone, in RTL, one thumb.
+
+### Breakpoints
+| Width | What changes |
+|---|---|
+| `1023px` and below | Hero switches to the smaller hero image, `min-height: 710px`, copy block bottom-aligned over the photograph. |
+| `767px` and below | Form controls are forced to `1rem` so iOS does not zoom when a field takes focus. |
+| `639px` and below | The booking shell becomes a bottom sheet: `96dvh`, `24px 24px 0 0` radius, sticky submit bar padded with `env(safe-area-inset-bottom)`. The journey strip stacks to one column. |
+| `430px` and below | Hero `700px`, gutters drop to `19px`, brand mark to `29px`. |
+| `420px` and below | Booking header `80px`, brand mark `36px`, stepper labels `10px`, stage padding `12px`. |
+| `390px` and below | Smallest supported phone width. |
+
+### Touch targets
+- Inputs, selects, textareas and the primary CTA: `54px`.
+- Secondary buttons and stacked hero actions: `52px`.
+- Icon buttons, stepper items, segmented options: `44px` minimum (`42px` at `420px`).
+- Text links inside the form keep a `44px` row height even when the label is smaller.
+
+### Collapsing
+- Hero actions stack full-width under `639px`.
+- Navigation collapses into a full-height drawer; every control inside stays Cairo.
+- The booking form's submit moves to a sticky bottom bar; it never scrolls away.
+- Photography keeps its aspect ratio and stays darkened; it is never cropped to hide the subject.
+
+### Type scaling
+Root is `17px`. `text-sm` is redefined to `17px`. Supporting text never goes below `15px`. Nothing shrinks below that on a phone.
+
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep one gold action per view; make the second action a dark segmented/idle surface (`#242424` fill, `#E0D2B4` text) rather than a second gold fill.
+- **Do** keep one gold action per view; the second action is a ghost button (transparent fill, 1px champagne hairline at ~45% alpha, ivory label), never a second gold fill.
 - **Do** set headings and every control in Cairo, and running text in Noto Naskh Arabic.
 - **Do** give every card a `145deg` gradient between two near-black steps and a 1px hairline.
 - **Do** use `#F7F4ED` / `#F6F5F1` for text and `#211A10` for text on gold.
@@ -275,3 +306,28 @@ Sticky header, 86px, blurred near-black. Links are Cairo 500 at 17px in `rgba(24
 - **Don't** ship a shadow without its hairline, or a glow on anything except focus and the booking pulse.
 - **Don't** use emoji or emoji-style illustration as an icon; icons are 1.7px-stroke line icons in champagne or ivory.
 - **Don't** add English sentences, marketing superlatives, or exclamation marks to Arabic copy.
+
+## Agent Prompt Guide
+
+Quick reference for any agent asked to build or change a screen on this site.
+
+### Tokens to repeat in the prompt
+- Canvas: `#111111` page, `#101010` hero and footer, `#171717` section bands.
+- Surfaces: card gradient `145deg #303030 → #252525 → #1D1D1D`, 1px `rgba(255,255,255,.12)` hairline.
+- Accent: champagne `#C9A96B`; button gradient `180deg #F0DFB9 → #D7BD8D → #B89560`; bottom edge `#80643E`.
+- Text: headings `#F7F4ED`, body `#F6F5F1`, muted body `#C2C2C2`, text on gold `#211A10`.
+- Radii: `10px` controls and cards, `13px` fields, `12px` chips, `18px` booking shell, `999px` circular icon buttons.
+- Type: Cairo 800 for display, Cairo 700 for headings, Noto Naskh Arabic 600 for body, Plus Jakarta Sans 600 uppercase for Latin eyebrows.
+
+### Prompts that fit this system
+- "Add a section below the fleet grid: near-black `145deg` gradient card, 1px hairline, Cairo 700 heading, Noto Naskh body, one gold CTA, everything `dir="rtl"`."
+- "Rebuild this block so the only gold is the primary button and the selected chip; make the second button a ghost button with a 1px champagne hairline."
+- "Audit this component against DESIGN.md and list every rule it breaks, with the line number. Do not change the copy."
+
+### Restate these in every prompt
+- Arabic first, RTL, `dir="ltr"` only on numbers, prices, phone numbers and Latin labels.
+- One gold action per view. Second action is a ghost button.
+- No `#FFFFFF` text, no `#000000` fill, no flat single-colour card.
+- Every raised surface gets a 1px hairline before any shadow.
+- Nothing below `15px`; body copy `17px`.
+- No emoji, no second accent colour, no light mode.

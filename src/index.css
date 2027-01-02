@@ -1427,8 +1427,7 @@ input[type="submit"] {
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
 }
 .aw-home-hero-actions button:hover { transform: translateY(-2px); }
-.aw-home-hero-primary,
-.aw-home-hero-secondary {
+.aw-home-hero-primary {
   color: #211A10;
   border: 1px solid rgba(255,239,207,.88);
   background: linear-gradient(180deg,#F0DFB9 0%,#D7BD8D 54%,#B89560 100%);
@@ -1438,8 +1437,16 @@ input[type="submit"] {
     inset 0 1px 0 rgba(255,255,255,.54),
     inset 0 -1px 0 rgba(111,79,39,.20);
 }
-.aw-home-hero-primary:hover,
-.aw-home-hero-secondary:hover { filter: brightness(1.045); }
+/* One Gold Rule: the second hero action is a ghost button, not a second gold fill. */
+.aw-home-hero-secondary {
+  color: #F6F5F1;
+  border: 1px solid rgba(220,196,148,.45);
+  background: rgba(16,16,16,.42);
+  box-shadow: none;
+  backdrop-filter: blur(6px);
+}
+.aw-home-hero-primary:hover { filter: brightness(1.045); }
+.aw-home-hero-secondary:hover { border-color: rgba(220,196,148,.88); background: rgba(26,26,23,.58); }
 .aw-home-hero-proof {
   display: flex; align-items: center; gap: clamp(18px,3vw,38px);
   margin-top: 42px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,.16);
@@ -1593,7 +1600,7 @@ input[type="submit"] {
 }
 .aw-booking-stage label {
   display: block;
-  color: #D7C39B !important;
+  color: #F0EDE4 !important;
   font-size: 0.88235294rem !important;
   font-weight: 700 !important;
   margin-bottom: 8px !important;
@@ -1605,7 +1612,7 @@ input[type="submit"] {
   padding-top: 13px !important;
   padding-bottom: 13px !important;
   border-radius: 13px !important;
-  border: 1px solid rgba(220,196,148,.20) !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
   background: linear-gradient(180deg, #252828 0%, #191B1B 100%) !important;
   color: #F7F7F5 !important;
   box-shadow: inset 0 1px 2px rgba(0,0,0,.38), inset 0 -1px 0 rgba(255,255,255,.035) !important;
@@ -1627,7 +1634,7 @@ input[type="submit"] {
 .aw-booking-stage [class*="bg-[#101010]"][class*="rounded-2xl"],
 .aw-booking-stage [class*="bg-[#101010]/80"][class*="rounded-2xl"] {
   background: linear-gradient(145deg, #292C2C 0%, #202222 68%, #1B1D1D 100%) !important;
-  border: 1px solid rgba(220,196,148,.20) !important;
+  border: 1px solid rgba(255,255,255,.13) !important;
   border-radius: 18px !important;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 10px 26px rgba(0,0,0,.16) !important;
 }
@@ -1684,7 +1691,7 @@ input[type="submit"] {
 .aw-booking-stage .sticky.bottom-0 button[type="submit"] { flex: 1 1 58%; }
 .aw-booking-stage [role="alert"] { color: #F29A9A !important; font-weight: 600; }
 .aw-booking-stage .text-[#9A9A96] { color: #A7AAA7 !important; }
-.aw-booking-stage .text-[#DFC89B] { color: #D7C39B !important; }
+.aw-booking-stage .text-[#DFC89B] { color: #F0EDE4 !important; }
 .aw-booking-stage .text-[#C9A96B] { color: #D8B979 !important; }
 .aw-booking-stage [class*="border-b"][class*="border-[#C9A96B]"] { border-color: rgba(220,196,148,.16) !important; }
 .aw-booking-stage .bg-\[\#242424\] { background-color: #303333 !important; }
@@ -1749,12 +1756,12 @@ input[type="submit"] {
 .aw-journey-stop{display:flex;flex-direction:column;gap:3px;min-width:0}
 .aw-journey-stop>span{color:#CFC2A2;font-size:15px;font-weight:700;letter-spacing:.03em}
 .aw-journey-stop>strong{color:#F5F2E9;font-size:1rem;line-height:1.55;font-weight:700;overflow-wrap:anywhere}
-.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:15px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(220,196,148,.18);background:rgba(10,12,11,.34);white-space:nowrap}
-.aw-journey-schedule svg{color:#D8B979}
+.aw-journey-schedule{display:flex;align-items:center;align-self:center;flex-wrap:wrap;gap:7px;color:#E1CEA5;font-size:15px;font-weight:700;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(10,12,11,.34);white-space:nowrap}
+.aw-journey-schedule svg{color:#EDE7DA}
 .aw-journey-schedule-divider{height:15px;width:1px;background:rgba(220,196,148,.28);margin:0 2px}
 .aw-trip-type-option{min-height:54px!important;border-radius:14px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
 .aw-trip-type-option:hover{transform:translateY(-1px);border-color:rgba(226,201,149,.62)!important}
-.aw-booking-route-fields>div{padding:14px;border-radius:17px;border:1px solid rgba(220,196,148,.12);background:rgba(14,16,15,.26);min-width:0}
+.aw-booking-route-fields>div{padding:14px;border-radius:17px;border:1px solid rgba(255,255,255,.10);background:rgba(14,16,15,.26);min-width:0}
 .aw-booking-route-fields input,.aw-booking-route-fields [role="combobox"]{box-shadow:inset 0 1px 2px rgba(0,0,0,.24)}
 .aw-service-tier-card{min-height:168px;background:linear-gradient(145deg,#292C2C 0%,#202222 70%,#191B1B 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 9px 22px rgba(0,0,0,.15)}
 .aw-service-tier-card:hover{transform:translateY(-3px);border-color:rgba(226,201,149,.72)!important;box-shadow:0 16px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06)}
@@ -1773,7 +1780,7 @@ input[type="submit"] {
 @media(prefers-reduced-motion:reduce){.aw-service-tier-card,.aw-trip-type-option{transition:none!important}.aw-service-tier-card:hover,.aw-trip-type-option:hover{transform:none!important}}
 
 .aw-booking-occasion-card,.aw-company-booking-card{
-  padding:15px;border:1px solid rgba(220,196,148,.20);border-radius:17px;
+  padding:15px;border:1px solid rgba(255,255,255,.13);border-radius:17px;
   background:linear-gradient(145deg,rgba(43,46,44,.88),rgba(25,28,27,.92));
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
 }
@@ -1790,7 +1797,7 @@ input[type="submit"] {
 
 /* Booking wizard refinement: calm density, focus-first navigation, compact suggestions. */
 .aw-booking-quick-locations {
-  color: rgba(214,193,154,.78);
+  color: rgba(246,245,241,.72);
   font-size: 15px;
 }
 .aw-booking-quick-locations summary {
@@ -2061,3 +2068,19 @@ button *,
 @media(max-width:639px){.aw-booking-conversion-v2 .aw-premium-booking-scroll{padding:14px}.aw-booking-conversion-v2 .aw-booking-stage{padding:14px;border-radius:16px}.aw-booking-conversion-v2 .aw-service-tier-card{min-height:154px;padding:13px}.aw-booking-conversion-v2 .sticky.bottom-0{margin-inline:-14px;padding-inline:14px}}
 @media(max-width:420px){.aw-booking-conversion-v2 .aw-premium-booking-header{min-height:80px;padding:11px 13px;gap:8px}.aw-booking-conversion-v2 .aw-booking-brand-mark{width:36px;height:36px;padding:4px}.aw-booking-conversion-v2 #booking-modal-title{font-size:1.1rem}.aw-booking-conversion-v2 .aw-booking-stepper{gap:3px;padding:6px}.aw-booking-conversion-v2 .aw-booking-stepper-item{min-height:42px;gap:4px;padding:4px 2px}.aw-booking-conversion-v2 .aw-booking-stepper-number{flex-basis:21px;width:21px;height:21px;font-size:10px}.aw-booking-conversion-v2 .aw-booking-stepper-label{font-size:10px}.aw-booking-conversion-v2 .aw-booking-stage{padding:12px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.aw-booking-conversion-v2 *,.aw-booking-conversion-v2 *:before,.aw-booking-conversion-v2 *:after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+
+/* AL WAKEEL One Gold Rule pass (Jan 2027).
+   Gold fills the primary action, the selected option and the current step only.
+   Form labels, field borders and icons move to the neutral/ivory palette.
+   Palette values, radii and type are unchanged. */
+.aw-booking-stage svg[class*="text-[#C9A96B]"],
+.aw-booking-stage svg[class*="text-[#DFC89B]"] { color: #EDE7DA !important; }
+/* Never touch a gold-filled control: its label and icons stay ink on gold. */
+.aw-booking-form button[class*="bg-[#C9A96B]"] svg { color: #101010 !important; }
+.aw-booking-form button[class*="border-[#C9A96B]"]:not([class*="bg-[#C9A96B]"]):not([aria-pressed="true"]) {
+  border-color: rgba(255,255,255,.16) !important;
+}
+.aw-booking-form button[class*="border-[#C9A96B]"]:not([class*="bg-[#C9A96B]"]):not([aria-pressed="true"]) svg {
+  color: #EDE7DA !important;
+}
