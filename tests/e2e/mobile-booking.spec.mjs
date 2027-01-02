@@ -16,7 +16,7 @@ async function setAirportDestination(scope) {
   if (await airportDropoffType.count()) {
     await airportDropoffType.click();
   }
-  const dropoff = scope.locator('#bk-dropoff');
+  const dropoff = scope.locator('#bk-dropoff').last();
   const tagName = await dropoff.evaluate((element) => element.tagName.toLowerCase());
   if (tagName === 'select') {
     await dropoff.selectOption('مطار الإسكندرية الدولي');
