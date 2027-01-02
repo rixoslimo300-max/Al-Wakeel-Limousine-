@@ -1,5 +1,10 @@
-import { PricingRule, ServiceCategoryKey } from '../types';
-import { AIRPORT_ROUTE_FARES, BOOKING_TIMING_MINUTES, DAILY_RENTAL_FARES } from '../../shared/pricing-fares.js';
+import { ServiceCategoryKey } from '../types';
+import type { PricingRule } from '../types';
+import { BOOKING_TIMING_MINUTES } from '../../shared/pricing-fares.js';
+import { DAILY_RENTAL_PACKAGES, OFFICIAL_ROUTE_PRICING, extractStructuredRouteRules } from '../data/bookingCatalog';
+import type { DailyRentalPackage, DailyRentalPackageId } from '../data/bookingCatalog';
+export { DAILY_RENTAL_PACKAGES, OFFICIAL_ROUTE_PRICING, extractStructuredRouteRules } from '../data/bookingCatalog';
+export type { DailyRentalPackage, DailyRentalPackageId } from '../data/bookingCatalog';
 import { cairoDateInputValue, cairoWallClockToEpoch } from './cairoTime';
 
 export {
@@ -191,53 +196,9 @@ export const AIRPORT_TRANSFER_ADVANTAGES: string[] = [
   'مراجعة سريعة لطلب الحجز وتأكيد التفاصيل بعد الاتفاق.',
 ];
 
-export type DailyRentalPackageId = 'daily-rental-8h' | 'daily-rental-12h';
-
-export interface DailyRentalPackage {
-  id: DailyRentalPackageId;
-  titleEn: string;
-  titleAr: string;
-  priceEgp: number;
-  maxHours: number;
-  maxKm: number;
-  durationLabelAr: string;
-  distanceLabelAr: string;
-  scopeLabelAr: string;
-  descriptionAr: string;
-}
-
 export const DAILY_RENTAL_HEADING_AR = 'لديك أكثر من مشوار اليوم؟ رتّبها في باقة واحدة داخل الإسكندرية';
 export const DAILY_RENTAL_INTRO_AR =
   'إذا كان جدولك يتضمن أكثر من مشوار داخل الإسكندرية، فاختر باقة سيارة بسائق بمدة ومسافة محددتين: 8 ساعات حتى 120 كم، أو 12 ساعة حتى 150 كم. قارن وقت الاستخدام والمسافة المتوقعة قبل الاختيار؛ فأي طلب يتجاوز حد الساعات أو الكيلومترات أو يخرج عن نطاق الإسكندرية يحتاج إلى مراجعة منفصلة قبل التأكيد.';
-
-export const DAILY_RENTAL_PACKAGES: DailyRentalPackage[] = [
-  {
-    id: 'daily-rental-8h',
-    titleEn: 'Daily Rental – 8 Hours',
-    titleAr: DAILY_RENTAL_FARES['daily-rental-8h'].titleAr,
-    priceEgp: DAILY_RENTAL_FARES['daily-rental-8h'].price,
-    maxHours: DAILY_RENTAL_FARES['daily-rental-8h'].maxHours,
-    maxKm: DAILY_RENTAL_FARES['daily-rental-8h'].maxKm,
-    durationLabelAr: 'حتى 8 ساعات',
-    distanceLabelAr: 'حتى 120 كم',
-    scopeLabelAr: 'داخل الإسكندرية',
-    descriptionAr:
-      'اختر باقة 8 ساعات إذا كانت تحركاتك متتابعة خلال جزء كبير من اليوم داخل الإسكندرية. الحد يصل إلى 120 كم؛ رتّب محطاتك ضمن المدة والمسافة، وراجع السعر المعلن قبل إرسال الطلب.',
-  },
-  {
-    id: 'daily-rental-12h',
-    titleEn: 'Daily Rental – 12 Hours',
-    titleAr: DAILY_RENTAL_FARES['daily-rental-12h'].titleAr,
-    priceEgp: DAILY_RENTAL_FARES['daily-rental-12h'].price,
-    maxHours: DAILY_RENTAL_FARES['daily-rental-12h'].maxHours,
-    maxKm: DAILY_RENTAL_FARES['daily-rental-12h'].maxKm,
-    durationLabelAr: 'حتى 12 ساعة',
-    distanceLabelAr: 'حتى 150 كم',
-    scopeLabelAr: 'داخل الإسكندرية',
-    descriptionAr:
-      'باقة 12 ساعة تناسب جدولًا أطول أو عددًا أكبر من التوقفات داخل الإسكندرية، بحد أقصى 150 كم. قارنها بباقة 8 ساعات وفق وقت البداية ونهاية الاستخدام والمسافة المتوقعة، لا وفق المدة وحدها.',
-  },
-];
 
 export function getDailyRentalPackage(packageId?: string | null): DailyRentalPackage {
   return (
@@ -318,29 +279,6 @@ export const STANDARD_JOURNEY_LOCATIONS: JourneyLocationOption[] = [
  * Route presentation fields that are not fares. Every figure comes from
  * shared/pricing-fares.js; only the labels and the legacy category id live here.
  */
-const OFFICIAL_ROUTE_METADATA: Record<string, { serviceId: string; notes: string }> = {
-  'route-alex-borg': {
-    serviceId: 'borg-el-arab-airport',
-    notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
-  },
-  'route-alex-cairo': {
-    serviceId: 'cairo-airport',
-    notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
-  },
-  'route-alex-sphinx': {
-    serviceId: 'sphinx-airport',
-    notes: 'سعر ثابت لاتجاه واحد بالاتجاهين (ذهاب أو عودة).',
-  },
-};
-
-export const OFFICIAL_ROUTE_PRICING: PricingRule[] = AIRPORT_ROUTE_FARES.map((fare) => ({
-  ...fare,
-  serviceId: OFFICIAL_ROUTE_METADATA[fare.id].serviceId,
-  vehicleCategoryId: 'sedan-luxury',
-  baseRate: fare.sedanPrice,
-  notes: OFFICIAL_ROUTE_METADATA[fare.id].notes,
-}));
-
 const LOCATION_ALIAS_MAP: Array<{ canonical: string; patterns: string[] }> = [
   {
     canonical: 'alexandria',
@@ -767,16 +705,6 @@ export function evaluateVehicleCapacity(params: {
       },
     },
   };
-}
-
-export function extractStructuredRouteRules(rules: PricingRule[]): PricingRule[] {
-  const structured = rules.filter(
-    (r) => Boolean(r.origin?.trim() && r.destination?.trim())
-  );
-  if (structured.length === 0) {
-    return OFFICIAL_ROUTE_PRICING;
-  }
-  return structured;
 }
 
 export interface TripQuoteResult {
