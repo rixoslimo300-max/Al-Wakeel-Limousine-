@@ -203,7 +203,7 @@ try {
       assert.ok(visualPlacement.every((visual) => visual.src.startsWith('/')), 'each contextual visual must be served from the site');
       const fleetVisual = visualPlacement.find((visual) => visual.heading.includes('اختيار السيارة'));
       assert.ok(
-        fleetVisual && /^\\/assets\\/fleet_toyota_corolla-[A-Za-z0-9_-]+\\.webp$/.test(fleetVisual.src),
+        fleetVisual && /^\/assets\/fleet_toyota_corolla-[A-Za-z0-9_-]+\.webp$/.test(fleetVisual.src),
         'the fleet photograph must use its locally bundled, content-hashed WebP asset',
       );
       const visualStates = await jsPage.locator('figure[data-destination-visual]').evaluateAll((figures) => figures.map((figure) => ({
