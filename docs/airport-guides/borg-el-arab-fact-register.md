@@ -56,7 +56,7 @@ Each measurement must store:
 
 | Requested area | Candidate destination reference point | Candidate coordinates (lat, lon) | Status |
 |---|---|---:|---|
-| Sidi Gaber | Sidi Gaber railway station | 31.219371, 29.942787 | Candidate from OSM/Mapcarta; route distance not verified |
+| Sidi Gaber | Sidi Gaber railway station | 31.21895, 29.94256 | Candidate from OSM/Mapcarta; route distance not verified |
 | Misr Station | Alexandria / Misr railway station | 31.19336, 29.90676 | Candidate from OSM/Mapcarta; route distance not verified |
 | Moharam Bek | Moharram Bey railway station | 31.18609, 29.92615 | Candidate from OSM/Mapcarta; route distance not verified |
 | Smouha | Victor Emmanuel Square | 31.21452, 29.94566 | Candidate from OSM-derived place listing; route distance not verified |
@@ -69,7 +69,7 @@ Each measurement must store:
 | Borg El Arab | A named central civic/commercial landmark in Borg El Arab | — | Coordinates unresolved; city-centre point must be selected |
 | New Borg El Arab | New Borg El Arab city mapped point | 30.86952, 29.60027 | City point candidate; city-authority/central landmark still to be fixed |
 
-**Geospatial references for candidate points:** OSM/Mapcarta records include Sidi Gaber Station (https://mapcarta.com/13042484), Misr Station (https://mapcarta.com/N1125997846), Moharram Bey Station (https://mapcarta.com/13049618), Smouha Victor Emmanuel Square (https://www.mypacer.com/parks/277289/mydn-smwh-alexandria), Roshdy Station (https://mapcarta.com/N4628330183), Alexandria Sporting Club (https://mapcarta.com/W28806216), Kafr Abdo (https://mapcarta.com/N9621572768), Gleem Station (https://mapcarta.com/N4478874012), Miami (https://mapcarta.com/34823362), Al Hanuvil (https://mapcarta.com/13176726), New Borg El Arab (https://mapcarta.com/13213936), and the New Terminal Building (https://mapcarta.com/W1187017965).
+**Geospatial references for candidate points:** OSM/Mapcarta records include Sidi Gaber Train Station (https://mapcarta.com/W1236306818), Misr Station (https://mapcarta.com/N1125997846), Moharram Bey Station (https://mapcarta.com/13049618), Smouha Victor Emmanuel Square (https://www.mypacer.com/parks/277289/mydn-smwh-alexandria), Roshdy Station (https://mapcarta.com/N4628330183), Alexandria Sporting Club (https://mapcarta.com/W28806216), Kafr Abdo (https://mapcarta.com/N9621572768), Gleem Station (https://mapcarta.com/N4478874012), Miami (https://mapcarta.com/34823362), Al Hanuvil (https://mapcarta.com/13176726), New Borg El Arab (https://mapcarta.com/13213936), and the New Terminal Building (https://mapcarta.com/W1187017965).
 
 These are **candidate reference points only**. Coordinates from OSM/Mapcarta identify mapped features; they do not establish the correct vehicle entrance, legal stopping point, or route distance.
 
