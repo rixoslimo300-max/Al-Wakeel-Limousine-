@@ -134,6 +134,36 @@ try {
     assert.ok(wordCount >= 275, url + ' must deliver at least 275 words of static destination content; got ' + wordCount);
     assert.ok(staticText.includes(airport.heading), url + ' must contain the page-specific H1 and static destination copy');
     assert.equal(await noJsPage.locator('#root').innerHTML(), '', url + ' must keep the React mount empty before startup');
+    if (airport.code === 'ALY') {
+      const staticArchiveImages = noJsPage.locator('#aw-static-seo-content figure[data-archive-photo] img');
+      assert.equal(await staticArchiveImages.count(), 3, 'no-JavaScript airport HTML must contain all three contextual archive images');
+      for (const image of await staticArchiveImages.all()) await image.scrollIntoViewIfNeeded();
+      await noJsPage.waitForFunction(() => {
+        const images = Array.from(document.querySelectorAll('#aw-static-seo-content figure[data-archive-photo] img'));
+        return images.length === 3 && images.every((image) => image.complete && image.naturalWidth > 0);
+      }, { timeout: 20000 });
+      const staticArchiveState = await staticArchiveImages.evaluateAll((images) => images.map((image) => ({
+        src: image.getAttribute('src'),
+        alt: image.alt,
+        caption: image.closest('figure')?.querySelector('figcaption')?.textContent?.trim(),
+      })));
+      assert.deepEqual(staticArchiveState.map((image) => image.src), [
+        '/images/borg-airport-archive-event-2024-1.webp',
+        '/images/borg-airport-archive-event-2024-2.webp',
+        '/images/borg-airport-archive-event-2024-3.webp',
+      ], 'no-JavaScript airport HTML must use the same locally hosted WebP archive assets');
+      assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'each static archive image must have a meaningful alt and visible caption');
+      assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 11, 'no-JavaScript airport HTML must contain all 11 route-distance rows');
+      assert.ok(await noJsPage.locator('#aw-static-seo-content #destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'static airport identity facts must expose contextual citations');
+      assert.ok(await noJsPage.locator('#aw-static-seo-content #destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'static route-distance estimates must expose their supporting route planners');
+      assert.ok(!staticText.includes('تصور بصري لفئة SUV') && !staticText.includes('رسم توضيحي لآلية التنسيق'), 'static airport copy must not expose internal image provenance disclaimers');
+      const staticQuickNavPosition = await noJsPage.locator('#aw-static-seo-content nav[aria-label="محتويات دليل مطار برج العرب"]').evaluate((nav) => {
+        const siblings = Array.from(nav.parentElement.children);
+        return { index: siblings.indexOf(nav), total: siblings.length };
+      });
+      assert.equal(staticQuickNavPosition.index, staticQuickNavPosition.total - 1, 'static quick navigation must be the final guide section');
+    }
+
     const staticSchema = parseSchema(await noJsPage.content());
     verifyAirportSchema(staticSchema, url, airport);
 
