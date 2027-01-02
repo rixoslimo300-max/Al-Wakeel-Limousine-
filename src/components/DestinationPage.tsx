@@ -154,8 +154,8 @@ export const DestinationPage: React.FC<{
           <div className="rounded-2xl border border-[#C9A96B]/20 bg-[#171717] p-5">
             <h2 className="font-card-heading text-white text-base mb-3">انتقل مباشرة إلى ما تحتاجه</h2>
             <ol className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 list-decimal list-inside text-xs sm:text-sm text-[#DFC89B]">
-              {entry.sections.map((_, index) => index).map((index) => (
-                <li key={entry.sections[index].heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{entry.sections[index].heading}</a></li>
+              {entry.sections.map((section, index) => (
+                <li key={section.heading}><a className="underline underline-offset-4 hover:text-white" href={`#destination-section-${index + 1}`}>{section.heading}</a></li>
               ))}
               <li><a className="underline underline-offset-4 hover:text-white" href="#destination-faq">الأسئلة الشائعة</a></li>
             </ol>
