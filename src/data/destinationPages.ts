@@ -245,8 +245,6 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "href": "https://www.flightaware.com/live/airport/HEAX",
         "checkedOn": "2027-01-01"
       }
-    ],
-
       {
         "label": "بوابة التأشيرة الإلكترونية المصرية ومتطلبات التقديم الإلكتروني",
         "publisher": "وزارة الداخلية المصرية – بوابة التأشيرة الإلكترونية",
@@ -277,6 +275,7 @@ export const DESTINATION_PAGES: Record<DestinationPageSlug, DestinationPageEntry
         "href": "https://www.presidency.eg/AR/قسم-الأخبار/أخبار-رئاسية/الرئيس-عبد-الفتاح-السيسي-يفتتح-محور-التعمير-بالإسكندرية-محور-أبو-ذكري-5-12-2022/",
         "checkedOn": "2027-01-02"
       },
+    ],
     faqs: [
         {
           "question": "هل مطار برج العرب هو نفسه مطار الإسكندرية الدولي؟",
