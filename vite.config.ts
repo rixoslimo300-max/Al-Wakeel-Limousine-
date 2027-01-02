@@ -695,21 +695,34 @@ function injectCompanySeoHtml(baseHtml: string, slug: string, siteOrigin: string
 function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const entry = DESTINATION_PAGES[slug];
   const isBorgAirport = slug === 'alexandria-borg-el-arab-airport';
-  const archivePhotos: Record<number, { src: string; alt: string; caption: string }> = {
-    3: {
+  const sectionVisuals: Record<number, { src: string; alt: string; caption: string; width: number; height: number }> = {
+    1: {
       src: '/images/borg-airport-archive-event-2024-1.webp',
-      alt: 'صورة أرشيفية رسمية لصالة مبنى الركاب الجديد بمطار برج العرب الدولي بالإسكندرية، خلال فعالية بحضور مسؤولين ووفود في نوفمبر 2024.',
-      caption: 'فعالية رسمية بحضور مسؤولين ووفود داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+      alt: 'صورة أرشيفية لفعالية رسمية داخل صالة مبنى الركاب بمطار برج العرب في نوفمبر 2024؛ لا تمثل ترتيب الوصول الحالي.',
+      caption: 'صورة أرشيفية من فعالية رسمية داخل مبنى الركاب — نوفمبر 2024. تُعرض للتوثيق التاريخي فقط، وليست خريطة لنقطة الاستقبال الحالية.',
+      width: 1000,
+      height: 667,
     },
     4: {
-      src: '/images/borg-airport-archive-event-2024-2.webp',
-      alt: 'مسؤول يلقي كلمة أمام شاشة عرض داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، وبجواره أعلام مصر ووزارة الطيران المدني — صورة أرشيفية، نوفمبر 2024.',
-      caption: 'كلمة رسمية داخل صالة مبنى الركاب الجديد بمطار برج العرب الدولي، بحضور أعلام مصر ووزارة الطيران المدني — نوفمبر 2024.',
+      src: '/illustrations/borg-airport-route-context.svg',
+      alt: 'رسم تخطيطي غير مقياسي يوضح أن تحديد المسافة والمسار يبدأ من موقع المطار وينتهي بعنوان الوصول الفعلي عبر شبكة الطرق.',
+      caption: 'رسم توضيحي غير مقياسي لفكرة تحديد المسار؛ لا يعرض طريقًا ملاحيًا أو مسافة أو زمن وصول.',
+      width: 1200,
+      height: 520,
     },
-    5: {
-      src: '/images/borg-airport-archive-event-2024-3.webp',
-      alt: 'مشهد واسع لقاعة مبنى الركاب الجديد بمطار برج العرب الدولي، يظهر الحضور ومنطقة الفعالية داخل الصالة — صورة أرشيفية رسمية، نوفمبر 2024.',
-      caption: 'مشهد واسع للفعالية داخل قاعة مبنى الركاب الجديد بمطار برج العرب الدولي — نوفمبر 2024.',
+    6: {
+      src: '/illustrations/borg-airport-pickup-process.svg',
+      alt: 'رسم توضيحي لثلاث خطوات لتنسيق استقبال مطار برج العرب: إرسال بيانات الرحلة، مراجعة الطلب وتخصيص السيارة، ثم تأكيد نقطة اللقاء.',
+      caption: 'خطوات تنسيق الاستقبال كما ينفذها المكتب بعد مراجعة تفاصيل الطلب.',
+      width: 1200,
+      height: 520,
+    },
+    7: {
+      src: '/src/assets/images/fleet_toyota_corolla.webp',
+      alt: 'سيارة تويوتا كورولا من أسطول الوكيل، مثال بصري على إحدى سيارات السيدان؛ تخصيص السيارة الفعلية يتحدد وفق الحجز والتوافر.',
+      caption: 'مثال من أسطول الوكيل؛ لا يعني ظهور الصورة تخصيص الطراز نفسه لكل حجز.',
+      width: 1200,
+      height: 800,
     },
   };
   const sections = entry.sections.map((section, index) => {
@@ -728,11 +741,11 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     const sourceLinks = sectionSources
       ? '<ul aria-label="مصادر هذا القسم">' + sectionSources + '</ul>'
       : '';
-    const archive = isBorgAirport ? archivePhotos[index] : undefined;
-    const archiveFigure = archive
-      ? '<figure data-archive-photo="' + index + '" class="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]"><img src="' + escapeHtmlAttr(archive.src) + '" alt="' + escapeHtmlAttr(archive.alt) + '" width="1000" height="667" loading="eager" decoding="async" class="block h-auto w-full"><figcaption class="px-3 py-2 text-xs leading-5 text-[#9A9A96]">' + escapeHtmlText(archive.caption) + '</figcaption></figure>'
+    const visual = isBorgAirport ? sectionVisuals[index] : undefined;
+    const visualFigure = visual
+      ? '<figure data-destination-visual="' + index + '" class="mt-5 mx-auto max-w-3xl overflow-hidden rounded-xl border border-[#C9A96B]/20 bg-[#101010]"><img src="' + escapeHtmlAttr(visual.src) + '" alt="' + escapeHtmlAttr(visual.alt) + '" width="' + visual.width + '" height="' + visual.height + '" loading="lazy" decoding="async" class="block h-auto w-full"><figcaption class="px-3 py-2 text-xs leading-5 text-[#9A9A96]">' + escapeHtmlText(visual.caption) + '</figcaption></figure>'
       : '';
-    return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + archiveFigure + '</section>';
+    return '<section id="destination-section-' + (index + 1) + '"><h2>' + escapeHtmlText(section.heading) + '</h2><p>' + escapeHtmlText(section.body) + '</p>' + table + sourceLinks + visualFigure + '</section>';
   }).join('');
   const destinationVisual = isBorgAirport
     ? '<section class="max-w-5xl mx-auto px-5 sm:px-8 mt-6" aria-label="إرشادات الانتقال من وإلى المطار"><div class="aw-arrival-steps" role="list" aria-label="ثلاث خطوات لتنسيق استقبال مطار برج العرب">'
@@ -754,7 +767,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
   const sources = entry.sources
     .map((source) => '<li><a href="' + escapeHtmlAttr(source.href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtmlText(source.label) + '</a> — ' + escapeHtmlText(source.publisher) + ' (آخر مراجعة: ' + escapeHtmlText(source.checkedOn) + ')</li>')
     .join('');
-  const lastReviewedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
+  const latestSourceCheckedOn = entry.sources.reduce((latest, source) => source.checkedOn > latest ? source.checkedOn : latest, '');
   const approved = approvedFareForRoute(entry.routeId);
   const fareLines = approved
     ? [
@@ -764,7 +777,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     : '<li>' + escapeHtmlText(QUOTE_LINE_AR) + '</li>';
   const quickNav = isBorgAirport
     ? '<nav aria-label="محتويات دليل مطار برج العرب"><div><h2>انتقل مباشرة إلى ما تحتاجه</h2><ol class="grid grid-cols-2 sm:grid-cols-3">'
-      + [0, 3, 4, 5, 6, 12, 15].filter((index) => entry.sections[index]).map((index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(entry.sections[index].heading) + '</a></li>').join('')
+      + entry.sections.map((section, index) => '<li><a href="#destination-section-' + (index + 1) + '">' + escapeHtmlText(section.heading) + '</a></li>').join('')
       + '<li><a href="#destination-faq">الأسئلة الشائعة</a></li></ol></div></nav>'
     : '';
   return (
@@ -775,7 +788,7 @@ function buildDestinationStaticSeoContent(slug: DestinationPageSlug): string {
     '<section aria-label="الفئات والأسعار"><ul>' + fareLines + '</ul></section>' +
     sections + faqs +
     '<p><a href="/book/">ابدأ طلب الحجز بعد تحديد الوجهة والفئة المناسبة</a></p>' +
-    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>المعلومات الجغرافية والتعريفية في هذه الصفحة روجعت بالرجوع إلى المصادر التالية، وآخر مراجعة تحريرية بتاريخ ' + escapeHtmlText(lastReviewedOn) + '.</p><ul>' + sources + '</ul></section>' +
+    '<section aria-label="مصادر معلومات الوجهة"><h2>مصادر المعلومات</h2><p>أعدّ الوكيل هذا الدليل مع فصل بيانات المطار المنشورة عن تفاصيل خدمة النقل. آخر مراجعة تحريرية شاملة: ' + escapeHtmlText(entry.editorialReviewedOn || 'غير محدد') + '؛ وآخر تحقق من المصادر المدرجة: ' + escapeHtmlText(latestSourceCheckedOn || 'غير محدد') + '.</p><ul>' + sources + '</ul></section>' +
     '<nav aria-label="صفحات ذات صلة"><ul>' + links + '</ul></nav>'
   );
 }
