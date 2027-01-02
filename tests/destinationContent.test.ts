@@ -30,7 +30,7 @@ test('unsupported neighborhood distance table and unrelated airport topics stay 
   ].join(' ');
   assert.ok(!page.sections.some((section) => section.table?.length));
   assert.doesNotMatch(content, /Ahlan Transfer|Blue Bus|Rome2Rio|صالة Pearl|التأشيرة الإلكترونية|الشبورة|مواصفات المدرج/);
-  assert.doesNotMatch(content, /40\s*كم\s*(?:جنوب غرب|شرق)/);
+  assert.match(content, /40 كيلومترًا شرق مدينة الإسكندرية/);
   assert.match(content, /لا ننشر جدولًا ثابتًا لمسافات الأحياء/);
   assert.match(content, /أربع ساعات قبل موعد التحرك بالسيارة/);
 });
