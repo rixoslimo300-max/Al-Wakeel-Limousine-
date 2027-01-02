@@ -42,7 +42,7 @@ const destinationOgImages = {
 };
 
 const destinationFactMarkers = {
-  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس 2026","16 سبتمبر 2026","31 يوليو 2024","عام 2010","24 ألف متر مربع","1.2 مليون راكب","40 ألف متر مربع","4.8 ملايين راكب","6 ملايين راكب","3,400 متر","45 مترًا","16 كاونترًا","سيرين للحقائب عند الوصول","سيرًا للمغادرة","40 كم","عشرة مواقف للطائرات"],
+  'alexandria-borg-el-arab-airport': ["4 سبتمبر 2025","HEBA","HEAX","ALY","HBE","8 أغسطس 2026","16 سبتمبر 2026","31 يوليو 2024","عام 2010","24 ألف متر مربع","1.2 مليون راكب سنويًا","40 ألف متر مربع","4.8 ملايين راكب سنويًا","6 ملايين راكب سنويًا","35 كيلومترًا","تسع حارات مرورية لكل اتجاه","40 كيلومترًا"],
   'alexandria-cairo-airport': ['مبنى الركاب 1', 'مبنى الركاب 2', 'مبنى الركاب 3', '31,434,571', '31,146,265', '232,981', '227,156', '0.93%', '2.56%', '26 ديسمبر 2026', '13 مطارًا دوليًا', 'المسافرين المصريين'],
   'alexandria-sphinx-airport': ['الكيلو 45', 'المتحف المصري الكبير', 'Fly Jordan', 'Flynas', 'سبع رحلات أسبوعيًا', 'يوليو 2026'],
   'alexandria-north-coast-marina': [
@@ -353,8 +353,11 @@ for (const route of publicRoutes) {
     if (destinationSlug === 'alexandria-borg-el-arab-airport') {
       assert.match(html, /class="aw-arrival-steps"/, route.path + ': airport handover steps must be prerendered as text');
       assert.doesNotMatch(html, /تصور بصري لسيارة SUV سوداء أمام مبنى مطار/, route.path + ': removed illustrative vehicle hero and its provenance disclaimer must not leak into crawler HTML');
-      assert.equal((html.match(/src="\/images\/borg-airport-archive-event-2024-[123]\.webp"/g) || []).length, 3, route.path + ': all three contextual archive photos must be prerendered as local WebP assets');
-      assert.equal((html.match(/data-archive-photo="/g) || []).length, 3, route.path + ': all three archive photos must be placed beside their relevant sections');
+      assert.equal((html.match(/data-destination-visual="/g) || []).length, 4, route.path + ': four contextual visuals must be placed beside their relevant sections');
+      assert.equal((html.match(/src="\/images\/borg-airport-archive-event-2024-1\.webp"/g) || []).length, 1, route.path + ': one attributed airport archive photograph should be used without repetitive event imagery');
+      assert.match(html, /src="\/illustrations\/borg-airport-route-context\.svg"/, route.path + ': route context illustration must be prerendered locally');
+      assert.match(html, /src="\/illustrations\/borg-airport-pickup-process\.svg"/, route.path + ': pickup process illustration must be prerendered locally');
+      assert.match(html, /src="\/src\/assets\/images\/fleet_toyota_corolla\.webp"/, route.path + ': local fleet image must be prerendered');
       assert.doesNotMatch(html, /civilaviation\.gov\.eg\/News\/e9c09efd-44c2-4587-9bb5-c4971b56dccb\/20241110_1034252(?:10|25|41)_1397\.jpg/, route.path + ': archive images must not hotlink the Ministry site');
       assert.match(html, /aria-label="محتويات دليل مطار برج العرب"/, route.path + ': navigable contents must be present');
       const quickNavTag = html.match(/<nav\b[^>]*aria-label="محتويات دليل مطار برج العرب"[^>]*>/);
@@ -362,19 +365,17 @@ for (const route of publicRoutes) {
       assert.ok(quickNavTag && pricingTag && html.indexOf(quickNavTag[0]) < html.indexOf(pricingTag[0]), route.path + ': quick navigation must appear before pricing and long-form guide sections');
       assert.match(html, /id="destination-section-1"/, route.path + ': section anchors must be present in prerendered HTML');
       assert.match(visibleText, /مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر/, route.path + ': terminal capacities must be consolidated in one comparison section');
-      assert.match(visibleText, /المدرج والحقل الجوي: المواصفات الفنية المنشورة/, route.path + ': technical facts must focus on runway and airfield specifications');
-      assert.doesNotMatch(visibleText, /مباني الركاب والطاقة الاستيعابية: ما يهم المسافر|ملخص فني للمطار/, route.path + ': superseded overlapping terminal and technical sections must be removed');
+      assert.doesNotMatch(visibleText, /مباني الركاب والطاقة الاستيعابية: ما يهم المسافر|ملخص فني للمطار|المدرج والحقل الجوي: المواصفات الفنية المنشورة/, route.path + ': superseded overlapping terminal and technical sections must be removed');
       assert.equal((visibleText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, route.path + ': terminal 1 design capacity must be stated once');
       assert.equal((visibleText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, route.path + ': terminal 2 design capacity must be stated once');
-      assert.equal((html.match(/loading="eager" decoding="async"/g) || []).length, 3, route.path + ': the three static archive photos must load eagerly for no-JavaScript crawlers');
-      assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 15, route.path + ': each factual section must expose its own contextual citations');
-      assert.match(visibleText, /آخر مراجعة تحريرية بتاريخ 2027-01-02/, route.path + ': static source register must expose its editorial review date');
-      assert.equal((html.match(/<th scope="row">/g) || []).length, 12, route.path + ': the distance table must include 12 reviewed destination rows');
-      assert.match(html, /50–54 كم/, route.path + ': Moharam Bek distance sources must be represented as a range');
-      assert.match(html, /55–57 كم/, route.path + ': Sidi Gaber distance sources must be represented as a range');
-      assert.doesNotMatch(visibleText, /تصور بصري لفئة SUV|رسم توضيحي لآلية التنسيق/, route.path + ': internal image provenance disclaimers must not reach customers');
+      assert.equal((html.match(/aria-label="مصادر هذا القسم"/g) || []).length, 6, route.path + ': factual sections must expose their contextual citations');
+      assert.match(visibleText, /آخر مراجعة تحريرية شاملة: 2027-01-02/, route.path + ': static source register must expose its editorial review date separately');
+      assert.doesNotMatch(html, /<th scope="row">/, route.path + ': unsupported neighborhood distance table must not be rendered');
+      assert.doesNotMatch(visibleText, /50–54 كم|55–57 كم/, route.path + ': unsupported neighborhood distance ranges must stay retired');
+      assert.match(visibleText, /رسم توضيحي غير مقياسي/, route.path + ': route illustration must be clearly identified as non-navigational');
+      assert.doesNotMatch(visibleText, /تصور بصري لفئة SUV/, route.path + ': removed illustrative SUV imagery must not leak into customer copy');
       assert.doesNotMatch(visibleText, /التقرير|تقرير المراجعة/, route.path + ': internal editorial report language must not reach customers');
-      assert.match(visibleText, /محمد سعد تفاصيل الطلب ويخصص السيارة والسائق/, route.path + ': owner-led trip allocation must be explained');
+      assert.match(visibleText, /يراجع محمد سعد تفاصيل الطلب/, route.path + ': owner-led trip allocation must be explained');
       assert.match(visibleText, /حصاد الشركة القابضة للمطارات لعام 2025/, route.path + ': later operational updates must be dated separately from 2024 design data');
       assert.doesNotMatch(visibleText, /24 كيلومترًا|50 كيلومترًا|55 كيلومترًا|67 كيلومترًا|81 كيلومترًا|89 كيلومترًا|202 كيلومترًا/, route.path + ': unsupported fixed point-to-point distances must not be rendered');
     }
