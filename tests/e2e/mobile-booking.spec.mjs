@@ -346,6 +346,9 @@ test('the trip time is chosen in Arabic and reads the same way throughout the th
   await page.goto('/book');
   await expect(page.getByRole('dialog')).toBeVisible();
 
+  // The service type is the customer's choice: the form no longer flips it from
+  // the route on its own, so the test picks the transfer explicitly.
+  await page.getByRole('button', { name: 'انتقال داخلي', exact: true }).click();
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
@@ -385,6 +388,9 @@ test('transfer booking separates trip, capacity and customer details into three 
   await expect(page.locator('#bk-fullname')).toHaveCount(0);
   await expect(dialog).toContainText('الخطوة 1 من 3');
   await expect(page.getByRole('button', { name: 'متابعة', exact: true })).toBeVisible();
+  // The service type is the customer's choice: the form no longer flips it from
+  // the route on its own, so the test picks the transfer explicitly.
+  await page.getByRole('button', { name: 'انتقال داخلي', exact: true }).click();
   await page.locator('#bk-pickup').fill('الإسكندرية');
   await page.locator('#bk-dropoff').fill('مطار برج العرب الدولي');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
