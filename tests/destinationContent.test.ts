@@ -45,6 +45,8 @@ test('airport identity and live approved fares remain consistent', () => {
   const airport = nodes.find((node) => node['@type'] === 'Airport');
   assert.equal(airport?.iataCode, 'ALY');
   assert.equal(airport?.icaoCode, 'HEAX');
+  const webpage = nodes.find((node) => node['@type'] === 'WebPage');
+  assert.equal((webpage?.author as Record<string, unknown>)?.['@id'], 'https://alwakeel-limousine.com/#organization');
 });
 
 test('airport FAQs are unique and answer the page intent', () => {
