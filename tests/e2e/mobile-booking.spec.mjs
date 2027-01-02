@@ -11,6 +11,20 @@ const localDateAfterDays = (days) => {
   return `${year}-${month}-${day}`;
 };
 
+async function setAirportDestination(scope) {
+  const airportDropoffType = scope.getByRole('button', { name: 'توصيل إلى المطار', exact: true });
+  if (await airportDropoffType.count()) {
+    await airportDropoffType.click();
+  }
+  const dropoff = scope.locator('#bk-dropoff');
+  const tagName = await dropoff.evaluate((element) => element.tagName.toLowerCase());
+  if (tagName === 'select') {
+    await dropoff.selectOption('مطار الإسكندرية الدولي');
+  } else {
+    await dropoff.fill('مطار الإسكندرية الدولي');
+  }
+}
+
 /** Pick a date the way the customer does: day, month in Arabic, year. */
 async function pickArabicDate(page, id, isoDate) {
   // Some destination pages keep the inline home form mounted behind the
@@ -135,7 +149,7 @@ test('mobile customer can complete the three-step transfer booking on a phone', 
 
   // Step 1: customer-selected route and schedule.
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(page);
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -174,7 +188,7 @@ test('first step shows the current approved fare and route survives back navigat
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(page);
   await expect(dialog.getByTestId('early-booking-price')).toBeVisible();
   await expect(dialog.getByTestId('early-booking-price')).toContainText('850');
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
@@ -219,7 +233,7 @@ test('failed booking save stays on the review step and preserves the customer de
   await page.route(blockProductionGoogleApis, (route) => route.abort());
   await page.goto('/book');
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(page);
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -283,7 +297,7 @@ test('the home page carries the same three-step booking form and the header lift
   await expect(inline).toContainText('الخطوة 1 من 3');
 
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await inline.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(inline);
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
@@ -348,7 +362,7 @@ test('the trip time is chosen in Arabic and reads the same way throughout the th
 
 
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(page);
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('6');
   await page.locator('#bk-time-minute').selectOption('45');
@@ -388,7 +402,7 @@ test('transfer booking separates trip, capacity and customer details into three 
   await expect(page.getByRole('button', { name: 'متابعة', exact: true })).toBeVisible();
 
   await page.locator('#bk-pickup').fill('الإسكندرية');
-  await page.locator('#bk-dropoff').selectOption('مطار الإسكندرية الدولي');
+  await setAirportDestination(page);
   await pickArabicDate(page, 'bk-date', localDateAfterDays(1));
   await page.locator('#bk-time-hour').selectOption('10');
   await page.locator('#bk-time-minute').selectOption('30');
