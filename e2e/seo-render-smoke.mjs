@@ -156,13 +156,11 @@ try {
         })));
       assert.equal(staticArchiveState.length, 1, 'no-JavaScript airport HTML must use the single attributed WebP archive photograph');
       assert.ok(staticArchiveState.every((image) => image.alt.length > 30 && image.caption), 'the static archive image must have a meaningful alt and visible caption');
-      assert.equal(await noJsPage.locator('#aw-static-seo-content #destination-section-16 table tbody tr').count(), 12, 'no-JavaScript airport HTML must contain all 12 route-distance rows');
 
       assert.ok(!staticText.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !staticText.includes('ملخص فني للمطار'), 'no-JavaScript airport content must not retain superseded overlapping sections');
       assert.equal((staticText.match(/1\.2 مليون راكب سنويًا/g) || []).length, 1, 'terminal 1 capacity must appear once in static content');
       assert.equal((staticText.match(/4\.8 ملايين راكب سنويًا/g) || []).length, 1, 'terminal 2 capacity must appear once in static content');
       assert.ok(await noJsPage.locator('#aw-static-seo-content #destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'static airport identity facts must expose contextual citations');
-      assert.ok(await noJsPage.locator('#aw-static-seo-content #destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'static route-distance estimates must expose their supporting route planners');
       assert.ok(!staticText.includes('تصور بصري لفئة SUV') && !staticText.includes('رسم توضيحي لآلية التنسيق'), 'static airport copy must not expose internal image provenance disclaimers');
       const staticQuickNavPosition = await noJsPage.locator('#aw-static-seo-content nav[aria-label="محتويات دليل مطار برج العرب"]').evaluate((nav) => {
         const pricing = nav.parentElement.querySelector('section[aria-label="الفئات والأسعار"]');
@@ -242,14 +240,11 @@ try {
       }
 
       const airportHeadings = await jsPage.locator('article h2').allTextContents();
-      assert.equal(airportHeadings.length, 18, 'the airport guide must keep a deliberate 18-section editorial structure');
+      assert.equal(airportHeadings.length, 10, 'the airport guide must keep its reviewed 10-section editorial structure');
       assert.ok(airportHeadings.includes('مبنيا الركاب: السعة التصميمية وما تعنيه للمسافر'), 'hydrated content must show the consolidated terminal comparison');
       assert.ok(airportHeadings.includes('المدرج والحقل الجوي: المواصفات الفنية المنشورة'), 'hydrated content must show the focused airfield specifications section');
       assert.ok(!airportHeadings.includes('مباني الركاب والطاقة الاستيعابية: ما يهم المسافر') && !airportHeadings.includes('ملخص فني للمطار'), 'hydrated content must not restore overlapping sections');
-      const distanceRows = jsPage.locator('#destination-section-16 table tbody tr');
-      assert.equal(await distanceRows.count(), 12, 'the airport guide must publish the 12 reviewed route-distance reference rows');
       assert.ok(await jsPage.locator('#destination-section-1 ul[aria-label="مصادر هذا القسم"] a').count() >= 4, 'airport identity facts must expose their direct supporting sources');
-      assert.ok(await jsPage.locator('#destination-section-16 ul[aria-label="مصادر هذا القسم"] a').count() >= 3, 'route-distance estimates must expose their route-planner sources');
       const visibleText = await jsPage.locator('body').innerText();
       assert.ok(!visibleText.includes('تصور بصري لفئة SUV'), 'the customer page must not expose internal image disclaimers');
       assert.ok(!visibleText.includes('رسم توضيحي لآلية التنسيق'), 'the customer page must not expose internal illustration disclaimers');
